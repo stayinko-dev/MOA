@@ -10,6 +10,10 @@ function DemoHarness({ onLogout = vi.fn(), onReset = vi.fn() }: { onLogout?: () 
   return <DemoApp state={state} dispatchDemo={dispatchDemo} onLogout={onLogout} onReset={onReset} />;
 }
 
+function mobileNavButton(name: string) {
+  return within(screen.getByRole('navigation', { name: 'Demo navigation' })).getByRole('button', { name });
+}
+
 describe('MOA demo application', () => {
   beforeEach(() => localStorage.clear());
 
@@ -20,10 +24,18 @@ describe('MOA demo application', () => {
     expect(screen.getByText(/ordered lunch in korean/i)).toBeInTheDocument();
   });
 
+  it('keeps every demo section reachable from the desktop sidebar', async () => {
+    const user = userEvent.setup();
+    render(<DemoHarness />);
+    const sidebar = screen.getByRole('navigation', { name: 'Demo sections' });
+    await user.click(within(sidebar).getByRole('button', { name: 'Test Center' }));
+    expect(screen.getByRole('heading', { name: 'Test Center' })).toBeInTheDocument();
+  });
+
   it('publishes a post attributed to the current demo profile', async () => {
     const user = userEvent.setup();
     render(<DemoHarness />);
-    await user.click(screen.getByRole('button', { name: 'Create' }));
+    await user.click(mobileNavButton('Create'));
     await user.type(screen.getByLabelText('Write your post'), 'My first demo post');
     await user.selectOptions(screen.getByLabelText('Choose a topic'), 'Cooking');
     await user.click(screen.getByRole('button', { name: 'Publish post' }));
@@ -36,7 +48,7 @@ describe('MOA demo application', () => {
   it('shows a validation error and does not publish a blank post', async () => {
     const user = userEvent.setup();
     render(<DemoHarness />);
-    await user.click(screen.getByRole('button', { name: 'Create' }));
+    await user.click(mobileNavButton('Create'));
     expect(screen.getByRole('button', { name: 'Publish post' })).toBeDisabled();
     await user.type(screen.getByLabelText('Write your post'), '   ');
     await user.click(screen.getByRole('button', { name: 'Publish post' }));
@@ -78,7 +90,7 @@ describe('MOA demo application', () => {
   it('searches by words and filters the feed by topic', async () => {
     const user = userEvent.setup();
     render(<DemoHarness />);
-    await user.click(screen.getByRole('button', { name: 'Explore' }));
+    await user.click(mobileNavButton('Explore'));
     const search = screen.getByLabelText('Search posts and topics');
     await user.type(search, 'Han River');
     expect(screen.getByText(/morning walk along the han river/i)).toBeInTheDocument();
@@ -92,7 +104,7 @@ describe('MOA demo application', () => {
   it('edits the demo profile and displays its authored posts', async () => {
     const user = userEvent.setup();
     render(<DemoHarness />);
-    await user.click(screen.getByRole('button', { name: 'Profile' }));
+    await user.click(mobileNavButton('Profile'));
     await user.click(screen.getByRole('button', { name: 'Edit profile' }));
     const name = screen.getByLabelText('Display name');
     await user.clear(name);
@@ -101,10 +113,10 @@ describe('MOA demo application', () => {
     await user.type(screen.getByLabelText('Bio'), 'Testing the MOA demo.');
     await user.click(screen.getByRole('button', { name: 'Save profile' }));
     expect(screen.getByText('Moa Tester')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Create' }));
+    await user.click(mobileNavButton('Create'));
     await user.type(screen.getByLabelText('Write your post'), 'A post from my profile');
     await user.click(screen.getByRole('button', { name: 'Publish post' }));
-    await user.click(screen.getByRole('button', { name: 'Profile' }));
+    await user.click(mobileNavButton('Profile'));
     expect(screen.getByText('A post from my profile')).toBeInTheDocument();
   });
 
@@ -115,7 +127,7 @@ describe('MOA demo application', () => {
     writeDemoState(localStorage, savedState);
     const before = localStorage.getItem('moa.demo.v1');
     render(<DemoHarness />);
-    await user.click(screen.getByRole('button', { name: 'Test Center' }));
+    await user.click(mobileNavButton('Test Center'));
     expect(screen.getByText(/checks run on temporary sample data/i)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Run all checks' }));
     await waitFor(() => expect(screen.getAllByText('Pass').length).toBeGreaterThanOrEqual(8));
@@ -127,7 +139,7 @@ describe('MOA demo application', () => {
     const user = userEvent.setup();
     const onReset = vi.fn();
     render(<DemoHarness onReset={onReset} />);
-    await user.click(screen.getByRole('button', { name: 'Test Center' }));
+    await user.click(mobileNavButton('Test Center'));
     await user.click(screen.getByRole('button', { name: 'Reset demo data' }));
     expect(onReset).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Confirm reset' }));
