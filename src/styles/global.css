@@ -228,6 +228,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .demo-rail { position: fixed; top: 72px; bottom: 0; left: 0; display: flex; width: 245px; flex-direction: column; padding: 45px 27px; border-right: 1px solid var(--line); background: #f2f2e9; }
   .demo-rail strong { font-size: 19px; line-height: 1.35; letter-spacing: -.04em; }
   .demo-rail p { color: var(--muted); font-size: 12px; line-height: 1.5; }
+  .demo-rail-nav { display: grid; gap: 7px; margin-top: 32px; }
+  .demo-rail-nav button { display: flex; min-height: 43px; align-items: center; gap: 11px; border: 0; border-radius: 12px; padding: 0 12px; color: var(--muted); background: transparent; cursor: pointer; text-align: left; font-size: 11px; font-weight: 700; }
+  .demo-rail-nav button > span { width: 20px; color: currentColor; font-size: 18px; text-align: center; }
+  .demo-rail-nav button.is-active { color: var(--leaf-dark); background: #e4e9d7; }
   .demo-rail-note { margin-top: 30px; border-top: 1px solid var(--line); padding-top: 14px; color: var(--leaf-dark); font-size: 10px; font-weight: 800; line-height: 1.8; }
   .demo-main { width: min(calc(100% - 300px), 760px); margin: 36px 35px 30px 285px; }
   .demo-mobile-status, .demo-bottom-nav { display: none; }
