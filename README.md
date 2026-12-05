@@ -1,5 +1,9 @@
 # MOA 2.0 — Connect. Share. Experience.
 
+## Native app in development
+
+The active rebuild is an Expo / React Native app for iOS and Android in [`native/`](native/README.md). Start it from that folder with `npm install` followed by `npm start`. The static prototype at `outputs/index.html` remains available for reference; it is not the native app.
+
 Mobile-first social app concept centered on interest-based posts, meetups, and free challenges.
 
 ## Preview
@@ -29,4 +33,3 @@ The schema includes initial RLS policies and a private `moa-media` bucket. It ha
 ## Preserved previous version
 
 The pre-2.0 prototype is kept at `work/backups/moafans-pre-moa2.html` for rollback/reference. It is not the active product UI.
-

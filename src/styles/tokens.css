@@ -1,0 +1,16 @@
+:root {
+  color-scheme: light;
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  --ink: #20251f;
+  --muted: #747a70;
+  --paper: #f6f6f0;
+  --surface: #fffefa;
+  --line: #e7e8dd;
+  --leaf: #9aac68;
+  --leaf-dark: #53643d;
+  --lime: #e6edcf;
+  --lavender: #e8e5f2;
+  --shadow: 0 14px 44px rgba(37, 45, 30, .06);
+}
