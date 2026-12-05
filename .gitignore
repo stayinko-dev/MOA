@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env*
+!.env.example
+native/.expo/
+native/.expo-home/
+native/.claude/
+native/.vscode/
+native/preview*.log
+work/

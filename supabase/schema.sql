@@ -251,4 +251,3 @@ create or replace function public.add_meetup_host() returns trigger language plp
 begin insert into public.meetup_members(meetup_id,user_id,role,status) values(new.id,new.host_id,'host','active') on conflict(meetup_id,user_id) do nothing; return new; end; $$;
 drop trigger if exists on_meetup_created_add_host on public.meetups;
 create trigger on_meetup_created_add_host after insert on public.meetups for each row execute function public.add_meetup_host();
-
