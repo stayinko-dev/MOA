@@ -149,7 +149,7 @@
     // ==========================================
     // 1. 초기 데이터 및 상태 관리 (State)
     // ==========================================
-    const CATEGORIES = ['전체', '독서', '카페', '러닝', '영화', '음악'];
+    const CATEGORIES = ['전체', '독서', '카페', '러닝', '영화', '음악', '언어교환', '집구하기', '외국인 도움주기'];
 
     const PHOTO_PRESETS = [
       {
@@ -297,6 +297,72 @@
           comments: [
             { id: 'c4', author: '도윤', text: '인연이라는 단어를 이렇게 담담하게 풀어낼 수 있다니 좋았어요.', time: '1일 전' }
           ]
+        },
+        {
+          id: 'p5',
+          author: {
+            name: '민지',
+            handle: '@minji.speaks',
+            avatarBg: 'bg-violet-100 text-violet-800',
+            tags: ['언어교환', '여행', '카페']
+          },
+          category: '언어교환',
+          title: '서울에서 영어와 한국어를 같이 연습해요',
+          note: '매주 토요일 카페에서 30분씩 언어를 바꿔가며 편하게 대화해요. 초보도 환영합니다!',
+          imageUrl: 'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=800&q=80',
+          fallbackGradient: 'from-violet-800 to-indigo-900',
+          linkText: '',
+          linkUrl: '#',
+          createdAt: '4시간 전',
+          likes: 18,
+          isLiked: false,
+          isSaved: false,
+          isMine: false,
+          comments: []
+        },
+        {
+          id: 'p6',
+          author: {
+            name: '제이미',
+            handle: '@jamie.in.seoul',
+            avatarBg: 'bg-sky-100 text-sky-800',
+            tags: ['집구하기', '서울', '외국인 도움주기']
+          },
+          category: '집구하기',
+          title: '홍대입구역 근처 단기 임대 방을 찾고 있어요',
+          note: '교환학생으로 2월부터 4개월 머무를 예정이에요. 가구가 있고 지하철역과 가까운 방을 찾습니다. 안전한 계약 정보도 알려주세요.',
+          imageUrl: 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=80',
+          fallbackGradient: 'from-sky-800 to-slate-800',
+          linkText: '',
+          linkUrl: '#',
+          createdAt: '어제',
+          likes: 12,
+          isLiked: false,
+          isSaved: false,
+          isMine: false,
+          comments: []
+        },
+        {
+          id: 'p7',
+          author: {
+            name: '수아',
+            handle: '@sua.localguide',
+            avatarBg: 'bg-emerald-100 text-emerald-800',
+            tags: ['외국인 도움주기', '생활정보', '서울']
+          },
+          category: '외국인 도움주기',
+          title: '처음 서울에 온 분, 생활 정착 같이 도와드려요',
+          note: '공항에서 시내 이동, 교통카드 충전, 동네 병원 찾기처럼 처음이라 막막한 일을 함께 알아봐요. 영어로 편하게 질문 남겨주세요.',
+          imageUrl: 'https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=800&q=80',
+          fallbackGradient: 'from-emerald-800 to-teal-900',
+          linkText: '',
+          linkUrl: '#',
+          createdAt: '2일 전',
+          likes: 23,
+          isLiked: false,
+          isSaved: false,
+          isMine: false,
+          comments: []
         }
       ],
 
@@ -1672,3 +1738,4 @@
   </script>
 </body>
 </html>
+
