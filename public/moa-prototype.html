@@ -1,0 +1,1674 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>MOA — Connect through what you love</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Pretendard & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans KR"', 'Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            display: ['Inter', '"Noto Sans KR"', 'sans-serif'],
+          },
+          colors: {
+            stonebg: '#F6F5F2',
+            surface: '#FFFFFF',
+            charcoal: '#1C1B1A',
+            muted: '#6E6B66',
+            subtle: '#E9E6E0',
+            coral: {
+              DEFAULT: '#E05A47',
+              light: '#FDF0EE',
+              dark: '#C44735'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* 커스텀 스크롤바 숨김 및 부드러운 스크롤 */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    body {
+      background-color: #EAE7E1;
+      color: #1C1B1A;
+      -webkit-tap-highlight-color: transparent;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0.5; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.22s ease-out forwards;
+    }
+    .safe-pb {
+      padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center items-start sm:py-6 font-sans antialiased">
+
+  <!-- 데스크톱 안내 사이드 배지 (큰 화면에서만 표시) -->
+  <div class="hidden lg:flex flex-col justify-between fixed left-10 top-10 bottom-10 w-72 pointer-events-none select-none">
+    <div>
+      <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/80 backdrop-blur border border-stone-200/80 text-xs font-medium text-muted mb-4 shadow-sm">
+        <span class="w-2 h-2 rounded-full bg-coral animate-pulse"></span>
+        Interactive Web App MVP
+      </div>
+      <h1 class="font-display text-3xl font-bold tracking-tight text-charcoal">MOA</h1>
+      <p class="text-sm text-muted mt-1 leading-relaxed">
+        Connect through what you love.<br/>
+        취향 기록에서 실제 모임과 연결까지 이어지는<br/>모바일 퍼스트 웹앱 프로토타입입니다.
+      </p>
+      <div class="mt-6 space-y-2.5 text-xs text-muted bg-white/70 backdrop-blur p-4 rounded-2xl border border-stone-200/70">
+        <p class="font-semibold text-charcoal">💡 테스트 가이드</p>
+        <p>• <span class="text-charcoal font-medium">홈 피드:</span> 취향 일치도 확인, 공감/저장, 댓글 작성</p>
+        <p>• <span class="text-charcoal font-medium">모임 라운지:</span> 소모임 상세 보기, 실시간 신청/개설</p>
+        <p>• <span class="text-charcoal font-medium">+ 기록:</span> 30초 취향 카드 작성 후 즉시 피드 반영</p>
+        <p>• <span class="text-charcoal font-medium">마이:</span> 취향 태그 재설정 시 피드 일치율 실시간 변화</p>
+      </div>
+    </div>
+    <div class="text-[11px] text-muted/80">
+      Optimized for Mobile Viewport (375px – 480px)
+    </div>
+  </div>
+
+  <!-- 메인 모바일 웹앱 컨테이너 -->
+  <div id="app-shell" class="w-full max-w-[480px] min-h-screen sm:min-h-[840px] sm:h-[860px] bg-stonebg sm:rounded-[36px] sm:shadow-[0_24px_60px_-15px_rgba(28,27,26,0.16)] sm:border sm:border-stone-300/80 flex flex-col relative overflow-hidden">
+
+    <!-- 상단 헤더 (탭별로 동적 변경) -->
+    <header id="app-header" class="sticky top-0 z-30 bg-stonebg/95 backdrop-blur-md border-b border-subtle/80 px-4 pt-3.5 pb-2.5 transition-all">
+      <!-- JS로 렌더링 -->
+    </header>
+
+    <!-- 메인 스크롤 콘텐츠 영역 -->
+    <main id="app-main" class="flex-1 overflow-y-auto no-scrollbar safe-pb">
+      <!-- JS로 렌더링 -->
+    </main>
+
+    <!-- 하단 고정 내비게이션 바 -->
+    <nav class="sticky bottom-0 z-30 bg-white/95 backdrop-blur-md border-t border-subtle px-2 pt-1.5 pb-2 sm:pb-3 flex items-center justify-around">
+      <button onclick="switchTab('home')" data-tab="home" class="nav-btn flex flex-col items-center justify-center w-16 py-1 rounded-xl transition-colors text-charcoal">
+        <i data-lucide="compass" class="w-5 h-5 mb-0.5"></i>
+        <span class="text-[11px] font-medium">홈</span>
+      </button>
+
+      <button onclick="switchTab('moim')" data-tab="moim" class="nav-btn flex flex-col items-center justify-center w-16 py-1 rounded-xl transition-colors text-muted">
+        <i data-lucide="users" class="w-5 h-5 mb-0.5"></i>
+        <span class="text-[11px] font-medium">모임</span>
+      </button>
+
+      <button onclick="openCreateRecordModal()" class="flex flex-col items-center justify-center -mt-4 group">
+        <div class="w-12 h-12 rounded-2xl bg-charcoal group-hover:bg-coral text-white flex items-center justify-center shadow-lg shadow-charcoal/20 transition-all duration-200 group-active:scale-95">
+          <i data-lucide="plus" class="w-6 h-6"></i>
+        </div>
+        <span class="text-[11px] font-semibold text-charcoal mt-1">기록</span>
+      </button>
+
+      <button onclick="switchTab('my')" data-tab="my" class="nav-btn flex flex-col items-center justify-center w-16 py-1 rounded-xl transition-colors text-muted relative">
+        <i data-lucide="bookmark" class="w-5 h-5 mb-0.5"></i>
+        <span class="text-[11px] font-medium">마이</span>
+        <span id="my-badge" class="hidden absolute top-1 right-4 w-1.5 h-1.5 rounded-full bg-coral"></span>
+      </button>
+    </nav>
+
+    <!-- 토스트 메시지 컨테이너 -->
+    <div id="toast-container" class="pointer-events-none fixed sm:absolute bottom-20 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-[400px] flex flex-col items-center gap-2"></div>
+
+    <!-- 모달 / 바텀시트 오버레이 영역 -->
+    <div id="modal-root" class="hidden fixed sm:absolute inset-0 z-40 bg-charcoal/45 backdrop-blur-[2px] flex items-end sm:items-end justify-center transition-opacity">
+      <!-- 동적 모달 내용 -->
+    </div>
+
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. 초기 데이터 및 상태 관리 (State)
+    // ==========================================
+    const CATEGORIES = ['전체', '독서', '카페', '러닝', '영화', '음악'];
+
+    const PHOTO_PRESETS = [
+      {
+        id: 'cafe',
+        label: '핸드드립 & 우드 무드',
+        url: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=800&q=80',
+        gradient: 'from-amber-800 to-stone-700'
+      },
+      {
+        id: 'book',
+        label: '고요한 독서 기록',
+        url: 'https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=800&q=80',
+        gradient: 'from-stone-700 to-neutral-800'
+      },
+      {
+        id: 'running',
+        label: '새벽 한강 러닝',
+        url: 'https://images.unsplash.com/photo-1552674605-db6ffd4facb5?auto=format&fit=crop&w=800&q=80',
+        gradient: 'from-sky-800 to-slate-800'
+      },
+      {
+        id: 'cinema',
+        label: '심야 독립영화관',
+        url: 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=800&q=80',
+        gradient: 'from-rose-900 to-zinc-900'
+      },
+      {
+        id: 'music',
+        label: '바이닐 & 재즈 바',
+        url: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=800&q=80',
+        gradient: 'from-indigo-900 to-stone-900'
+      }
+    ];
+
+    const state = {
+      activeTab: 'home', // 'home' | 'moim' | 'my'
+      selectedCategory: '전체',
+      searchQuery: '',
+      isSearchOpen: false,
+      moimFilter: '전체', // '전체' | '모집중' | '이번 주'
+      mySubTab: 'records', // 'records' | 'saved' | 'moims'
+
+      // 현재 사용자 프로필
+      user: {
+        isLoggedIn: false,
+        name: '서연',
+        handle: '@seoyeon.archive',
+        bio: '주말 아침 필터커피와 에세이, 가끔 5km 러닝을 기록합니다.',
+        tasteTags: ['독서', '카페', '영화']
+      },
+
+      // 피드 데이터
+      posts: [
+        {
+          id: 'p1',
+          author: {
+            name: '도윤',
+            handle: '@doyoon_roast',
+            avatarBg: 'bg-amber-100 text-amber-800',
+            tags: ['카페', '독서', '음악']
+          },
+          category: '카페',
+          title: '성수 로스터리 — 에티오피아 내추럴 핸드드립',
+          note: '산미가 과하지 않고 자두처럼 은은하게 퍼지는 여운이 길어요. 혼자 책 읽기 딱 좋은 채광과 플레이리스트까지 완벽했던 오후.',
+          imageUrl: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=800&q=80',
+          fallbackGradient: 'from-amber-800 to-stone-700',
+          linkText: '성수 오프스페이스 위치 & 원두 노트',
+          linkUrl: '#place-seongsu',
+          createdAt: '2시간 전',
+          likes: 34,
+          isLiked: false,
+          isSaved: true,
+          isMine: false,
+          comments: [
+            { id: 'c1', author: '지민', text: '여기 창가 자리 햇살 진짜 좋죠! 저도 지난주에 다녀왔어요.', time: '1시간 전' },
+            { id: 'c2', author: '현우', text: '원두 정보 저장해둡니다 🙌', time: '32분 전' }
+          ]
+        },
+        {
+          id: 'p2',
+          author: {
+            name: '수빈',
+            handle: '@subin.pages',
+            avatarBg: 'bg-emerald-100 text-emerald-800',
+            tags: ['독서', '영화', '카페']
+          },
+          category: '독서',
+          title: '『물고기는 존재하지 않는다』 — 룰루 밀러',
+          note: '질서를 찾으려 애쓰던 한 과학자의 집착을 따라가다 결국 나 자신의 기준을 돌아보게 되는 책. 밑줄 친 문장만 스무 개가 넘는다.',
+          imageUrl: 'https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=800&q=80',
+          fallbackGradient: 'from-stone-700 to-neutral-800',
+          linkText: '책 속 밑줄 문장 아카이브 보기',
+          linkUrl: '#book-note',
+          createdAt: '5시간 전',
+          likes: 58,
+          isLiked: true,
+          isSaved: false,
+          isMine: false,
+          comments: [
+            { id: 'c3', author: '서연', text: '후반부 반전 읽고 한동안 멍해졌던 기억이 나네요.', time: '3시간 전' }
+          ]
+        },
+        {
+          id: 'p3',
+          author: {
+            name: '태오',
+            handle: '@taeo_run',
+            avatarBg: 'bg-sky-100 text-sky-800',
+            tags: ['러닝', '음악', '카페']
+          },
+          category: '러닝',
+          title: '반포 한강공원 6km 선셋 빌드업 러닝',
+          note: '초반 3km는 540 페이스로 가볍게 풀고 마지막 2km만 호흡을 올렸더니 개운함이 다르네요. 러닝 후 마시는 아이스 아메리카노가 보상 그 자체.',
+          imageUrl: 'https://images.unsplash.com/photo-1552674605-db6ffd4facb5?auto=format&fit=crop&w=800&q=80',
+          fallbackGradient: 'from-sky-800 to-slate-800',
+          linkText: '러닝 코스 GPX & 추천 플레이리스트',
+          linkUrl: '#run-course',
+          createdAt: '어제',
+          likes: 41,
+          isLiked: false,
+          isSaved: false,
+          isMine: false,
+          comments: []
+        },
+        {
+          id: 'p4',
+          author: {
+            name: '서연',
+            handle: '@seoyeon.archive',
+            avatarBg: 'bg-rose-100 text-rose-800',
+            tags: ['독서', '카페', '영화']
+          },
+          category: '영화',
+          title: '『패스트 라이브즈 (Past Lives)』 재관람 기록',
+          note: '말보다 침묵과 시선이 더 많은 이야기를 건네는 영화. 이스트 빌리지 바에 나란히 앉은 마지막 장면의 여운이 오래 남는다.',
+          imageUrl: 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=800&q=80',
+          fallbackGradient: 'from-rose-900 to-zinc-900',
+          linkText: 'OST 플레이리스트 & 명대사 노트',
+          linkUrl: '#movie-pastlives',
+          createdAt: '2일 전',
+          likes: 27,
+          isLiked: false,
+          isSaved: false,
+          isMine: true,
+          comments: [
+            { id: 'c4', author: '도윤', text: '인연이라는 단어를 이렇게 담담하게 풀어낼 수 있다니 좋았어요.', time: '1일 전' }
+          ]
+        }
+      ],
+
+      // 모임 데이터
+      moims: [
+        {
+          id: 'm1',
+          title: '토요 아침 연남동 침묵 독서 & 한 줄 나눔',
+          category: '독서',
+          dateLabel: '이번 주 토요일 · 오전 10:30',
+          isThisWeek: true,
+          location: '연남동 북라운지 2층',
+          fee: '12,000원 (음료 1잔 포함)',
+          currentCount: 5,
+          maxCount: 6,
+          host: {
+            name: '수빈',
+            bio: '한 달에 4권 읽고 문장을 수집하는 기록가',
+            tags: ['독서', '카페', '영화']
+          },
+          description: '각자 읽고 싶은 책 한 권을 가져와 70분간 온전히 몰입해 읽고, 마지막 30분 동안 오늘 가장 마음에 남은 한 문장만 가볍게 나누는 소규모 모임입니다. 억지 자기소개나 과한 네트워킹 없이 조용한 취향 교류를 원하시는 분께 추천해요.',
+          participants: ['수빈(호스트)', '지민', '현우', '하은', '민재'],
+          isJoined: false,
+          isHosted: false
+        },
+        {
+          id: 'm2',
+          title: '성수 로스터리 3곳 필터커피 테이스팅 워크',
+          category: '카페',
+          dateLabel: '이번 주 일요일 · 오후 2:00',
+          isThisWeek: true,
+          location: '성수역 3번 출구 집결',
+          fee: '무료 (각자 음료 결제)',
+          currentCount: 4,
+          maxCount: 5,
+          host: {
+            name: '도윤',
+            bio: '주말마다 스페셜티 원두 노트를 기록합니다',
+            tags: ['카페', '음악', '독서']
+          },
+          description: '성수 일대의 개성 있는 스페셜티 로스터리 3곳을 천천히 걸으며 각 매장의 시그니처 필터커피를 비교 시음합니다. 커피 전문 지식이 없어도 "내가 어떤 향과 산미를 좋아하는지" 발견하고 싶은 분이면 누구나 환영합니다.',
+          participants: ['도윤(호스트)', '서연', '유진', '준호'],
+          isJoined: true,
+          isHosted: false
+        },
+        {
+          id: 'm3',
+          title: '여의도 한강 5km 초보 환영 굿페이스 러닝',
+          category: '러닝',
+          dateLabel: '다음 주 수요일 · 오후 7:30',
+          isThisWeek: false,
+          location: '여의나루역 2번 출구 물품보관함 앞',
+          fee: '무료',
+          currentCount: 7,
+          maxCount: 10,
+          host: {
+            name: '태오',
+            bio: '기록보다 꾸준함을 즐기는 시티 러너',
+            tags: ['러닝', '음악']
+          },
+          description: '600~620 페이스로 대화 가능한 속도로 5km를 함께 달립니다. 러닝 후에는 근처 편의점 앞에서 스트레칭과 이온음료 타임 후 자유롭게 해산합니다.',
+          participants: ['태오(호스트)', '소라', '민수', '예진', '재원', '다은', '성민'],
+          isJoined: false,
+          isHosted: false
+        },
+        {
+          id: 'm4',
+          title: '온라인 심야 영화 살롱: 고레에다 히로카즈 감독전',
+          category: '영화',
+          dateLabel: '이번 주 금요일 · 오후 9:30',
+          isThisWeek: true,
+          location: '온라인 (MOA 음성 라운지)',
+          fee: '무료',
+          currentCount: 8,
+          maxCount: 8,
+          host: {
+            name: '하린',
+            bio: '독립영화와 사운드트랙을 사랑합니다',
+            tags: ['영화', '음악', '독서']
+          },
+          description: '각자 사전에 영화를 감상한 뒤 금요일 밤 따뜻한 차 한 잔과 함께 인상 깊었던 연출과 장면에 대해 1시간 동안 이야기 나눕니다.',
+          participants: ['하린(호스트)', '지훈', '세아', '동현', '나연', '우진', '보람', '시우'],
+          isJoined: false,
+          isHosted: false
+        }
+      ]
+    };
+
+    // ==========================================
+    // 2. 유틸리티 함수
+    // ==========================================
+    function calculateMatchScore(authorTags) {
+      const myTags = state.user.tasteTags;
+      if (!myTags || myTags.length === 0) return 75;
+      const intersection = authorTags.filter(t => myTags.includes(t));
+      const base = 68;
+      const bonus = Math.round((intersection.length / Math.max(myTags.length, 1)) * 29);
+      return Math.min(99, base + bonus);
+    }
+
+    function showToast(message, icon = 'check-circle-2') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = 'animate-fade-in bg-charcoal/95 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2 backdrop-blur-md';
+      toast.innerHTML = `<i data-lucide="${icon}" class="w-4 h-4 text-coral shrink-0"></i><span>${message}</span>`;
+      container.appendChild(toast);
+      lucide.createIcons({ root: toast });
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(6px)';
+        toast.style.transition = 'all 0.2s ease';
+        setTimeout(() => toast.remove(), 220);
+      }, 2400);
+    }
+
+    function updateNavUI() {
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const tab = btn.getAttribute('data-tab');
+        if (tab === state.activeTab) {
+          btn.classList.remove('text-muted');
+          btn.classList.add('text-charcoal', 'font-semibold');
+        } else {
+          btn.classList.remove('text-charcoal', 'font-semibold');
+          btn.classList.add('text-muted');
+        }
+      });
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      updateNavUI();
+      renderApp();
+      document.getElementById('app-main').scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ==========================================
+    // 3. 헤더 렌더링
+    // ==========================================
+    function renderHeader() {
+      const header = document.getElementById('app-header');
+
+      if (state.activeTab === 'home') {
+        header.innerHTML = `
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="font-display text-xl font-bold tracking-tight text-charcoal">MOA</span>
+              <span class="text-[11px] font-medium text-coral bg-coral-light px-2 py-0.5 rounded-full">취향 피드</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="toggleSearch()" class="p-2 rounded-full hover:bg-subtle/70 text-charcoal transition-colors" aria-label="검색">
+                <i data-lucide="${state.isSearchOpen ? 'x' : 'search'}" class="w-4 h-4"></i>
+              </button>
+              <button onclick="openTasteOnboardingModal()" class="text-[11px] font-medium px-2.5 py-1.5 rounded-full bg-white border border-subtle text-charcoal hover:border-charcoal/40 transition-colors flex items-center gap-1">
+                <i data-lucide="sliders-horizontal" class="w-3 h-3 text-coral"></i>
+                <span>내 취향 ${state.user.tasteTags.length}</span>
+              </button>
+            </div>
+          </div>
+
+          ${state.isSearchOpen ? `
+            <div class="mt-2.5 animate-fade-in">
+              <div class="relative">
+                <i data-lucide="search" class="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input
+                  type="text"
+                  id="feed-search-input"
+                  value="${state.searchQuery}"
+                  oninput="handleSearchInput(this.value)"
+                  placeholder="책, 카페, 러닝 코스, 취향 키워드 검색..."
+                  class="w-full bg-white border border-subtle rounded-xl pl-9 pr-8 py-2 text-xs text-charcoal placeholder:text-muted focus:outline-none focus:border-coral"
+                />
+                ${state.searchQuery ? `
+                  <button onclick="handleSearchInput('')" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-charcoal">
+                    <i data-lucide="x-circle" class="w-3.5 h-3.5"></i>
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- 카테고리 가로 스크롤 칩 -->
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar mt-2.5 pb-0.5">
+            ${CATEGORIES.map(cat => {
+              const active = state.selectedCategory === cat;
+              return `
+                <button
+                  onclick="selectCategory('${cat}')"
+                  class="shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
+                    active
+                      ? 'bg-charcoal text-white shadow-sm'
+                      : 'bg-white text-muted border border-subtle hover:text-charcoal'
+                  }"
+                >
+                  ${cat}
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else if (state.activeTab === 'moim') {
+        header.innerHTML = `
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-lg font-bold text-charcoal tracking-tight">취향 라운지 & 모임</h2>
+              <p class="text-[11px] text-muted">온라인 기록을 넘어 결이 맞는 사람들과 만나보세요</p>
+            </div>
+            <button onclick="openCreateMoimModal()" class="px-3 py-2 rounded-xl bg-coral hover:bg-coral-dark text-white text-xs font-semibold shadow-sm transition-all flex items-center gap-1 active:scale-95">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>모임 개설</span>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-1.5 mt-3">
+            ${['전체', '모집중', '이번 주'].map(filter => {
+              const active = state.moimFilter === filter;
+              return `
+                <button
+                  onclick="selectMoimFilter('${filter}')"
+                  class="px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
+                    active
+                      ? 'bg-charcoal text-white'
+                      : 'bg-white text-muted border border-subtle hover:text-charcoal'
+                  }"
+                >
+                  ${filter}
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else if (state.activeTab === 'my') {
+        header.innerHTML = `
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <h2 class="text-lg font-bold text-charcoal tracking-tight">마이 아카이브</h2>
+            </div>
+            <button onclick="toggleGuestMode()" class="text-[11px] font-medium px-2.5 py-1.5 rounded-full bg-white border border-subtle text-muted hover:text-charcoal transition-colors flex items-center gap-1">
+              <span class="w-1.5 h-1.5 rounded-full ${state.user.isLoggedIn ? 'bg-emerald-500' : 'bg-amber-400'}"></span>
+              <span>${state.user.isLoggedIn ? '로그인됨' : '게스트 모드'}</span>
+            </button>
+          </div>
+        `;
+      }
+    }
+
+    // ==========================================
+    // 4. 메인 콘텐츠 렌더링
+    // ==========================================
+    function renderMain() {
+      const main = document.getElementById('app-main');
+
+      if (state.activeTab === 'home') {
+        renderHomeFeed(main);
+      } else if (state.activeTab === 'moim') {
+        renderMoimTab(main);
+      } else if (state.activeTab === 'my') {
+        renderMyArchive(main);
+      }
+
+      lucide.createIcons({ root: main });
+    }
+
+    // 4-1. 홈 / 디스커버리 피드
+    function renderHomeFeed(container) {
+      const filteredPosts = state.posts.filter(post => {
+        const matchCat = state.selectedCategory === '전체' || post.category === state.selectedCategory;
+        const q = state.searchQuery.trim().toLowerCase();
+        const matchQuery = !q ||
+          post.title.toLowerCase().includes(q) ||
+          post.note.toLowerCase().includes(q) ||
+          post.category.toLowerCase().includes(q) ||
+          post.author.name.toLowerCase().includes(q);
+        return matchCat && matchQuery;
+      });
+
+      const featuredMoim = state.moims[0];
+
+      container.innerHTML = `
+        <div class="p-4 space-y-4">
+          <!-- 이번 주 취향 소모임 추천 미니 배너 -->
+          <div onclick="openMoimDetail('${featuredMoim.id}')" class="cursor-pointer bg-white rounded-2xl p-3.5 border border-subtle shadow-[0_2px_10px_rgba(0,0,0,0.02)] hover:border-coral/50 transition-all group">
+            <div class="flex items-center justify-between gap-3">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5 mb-1">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-coral bg-coral-light px-2 py-0.5 rounded-md">이번 주 취향 모임</span>
+                  <span class="text-[11px] text-muted truncate">${featuredMoim.dateLabel}</span>
+                </div>
+                <p class="text-sm font-semibold text-charcoal truncate group-hover:text-coral transition-colors">
+                  ${featuredMoim.title}
+                </p>
+                <p class="text-[11px] text-muted mt-0.5">
+                  ${featuredMoim.location} · 잔여 ${featuredMoim.maxCount - featuredMoim.currentCount}자리
+                </p>
+              </div>
+              <div class="w-9 h-9 rounded-xl bg-stonebg group-hover:bg-coral group-hover:text-white text-charcoal flex items-center justify-center shrink-0 transition-colors">
+                <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+              </div>
+            </div>
+          </div>
+
+          <!-- 피드 카드 리스트 -->
+          ${filteredPosts.length === 0 ? `
+            <div class="bg-white rounded-3xl p-8 text-center border border-subtle my-4">
+              <div class="w-12 h-12 rounded-2xl bg-stonebg text-muted mx-auto flex items-center justify-center mb-3">
+                <i data-lucide="sparkles" class="w-5 h-5"></i>
+              </div>
+              <p class="text-sm font-semibold text-charcoal">아직 해당하는 취향 기록이 없어요</p>
+              <p class="text-xs text-muted mt-1">첫 번째 취향 아카이브를 남겨보세요!</p>
+              <button onclick="openCreateRecordModal()" class="mt-4 px-4 py-2 rounded-xl bg-charcoal text-white text-xs font-medium">
+                + 첫 기록 남기기
+              </button>
+            </div>
+          ` : filteredPosts.map(post => renderPostCard(post)).join('')}
+        </div>
+      `;
+    }
+
+    function renderPostCard(post) {
+      const matchScore = post.isMine ? 100 : calculateMatchScore(post.author.tags);
+
+      return `
+        <article class="bg-white rounded-3xl border border-subtle/90 overflow-hidden shadow-[0_4px_20px_-6px_rgba(28,27,26,0.05)] animate-fade-in">
+          <!-- 작성자 및 취향 일치도 헤더 -->
+          <div class="px-4 pt-3.5 pb-2.5 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-full ${post.author.avatarBg} flex items-center justify-center text-xs font-bold shrink-0">
+                ${post.author.name.slice(0, 1)}
+              </div>
+              <div>
+                <div class="flex items-center gap-1.5">
+                  <span class="text-xs font-semibold text-charcoal">${post.author.name}</span>
+                  ${post.isMine ? `<span class="text-[10px] px-1.5 py-0.2 bg-stonebg text-muted rounded font-medium">나</span>` : ''}
+                  <span class="text-[11px] text-muted">· ${post.createdAt}</span>
+                </div>
+                <p class="text-[11px] text-muted">${post.author.handle}</p>
+              </div>
+            </div>
+
+            ${!post.isMine ? `
+              <div class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-coral-light text-coral text-[11px] font-semibold">
+                <i data-lucide="sparkles" class="w-3 h-3"></i>
+                <span>취향 일치 ${matchScore}%</span>
+              </div>
+            ` : `
+              <span class="text-[11px] text-muted bg-stonebg px-2.5 py-1 rounded-full font-medium">내 아카이브</span>
+            `}
+          </div>
+
+          <!-- 큐레이션 이미지 / 비주얼 카드 -->
+          <div class="px-4">
+            <div class="relative rounded-2xl overflow-hidden aspect-[16/10] bg-gradient-to-br ${post.fallbackGradient}">
+              ${post.imageUrl ? `
+                <img
+                  src="${post.imageUrl}"
+                  alt="${post.title}"
+                  onerror="this.style.display='none'"
+                  class="w-full h-full object-cover"
+                />
+              ` : ''}
+              <span class="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-charcoal/75 backdrop-blur-md text-white text-[11px] font-medium">
+                ${post.category}
+              </span>
+            </div>
+          </div>
+
+          <!-- 본문 및 한줄평 -->
+          <div class="px-4 pt-3 pb-3">
+            <h3 class="text-[15px] font-bold text-charcoal leading-snug">
+              ${post.title}
+            </h3>
+            <p class="text-[13px] text-charcoal/85 leading-relaxed mt-1.5">
+              ${post.note}
+            </p>
+
+            ${post.linkText ? `
+              <button onclick="showToast('큐레이션 링크가 열렸습니다: ${post.linkText.replace(/'/g, '')}', 'external-link')" class="mt-3 w-full flex items-center justify-between px-3 py-2 rounded-xl bg-stonebg hover:bg-subtle/70 text-left transition-colors group">
+                <div class="flex items-center gap-2 min-w-0">
+                  <i data-lucide="link-2" class="w-3.5 h-3.5 text-coral shrink-0"></i>
+                  <span class="text-xs font-medium text-charcoal truncate">${post.linkText}</span>
+                </div>
+                <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-muted group-hover:translate-x-0.5 transition-transform shrink-0"></i>
+              </button>
+            ` : ''}
+          </div>
+
+          <!-- 하단 액션 바 (공감, 댓글, 아카이브 저장) -->
+          <div class="px-4 py-2.5 border-t border-subtle/60 flex items-center justify-between bg-stonebg/30">
+            <div class="flex items-center gap-4">
+              <button onclick="toggleLike('${post.id}')" class="flex items-center gap-1.5 text-xs font-medium transition-colors ${post.isLiked ? 'text-coral' : 'text-muted hover:text-charcoal'}">
+                <i data-lucide="heart" class="w-4 h-4 ${post.isLiked ? 'fill-coral text-coral' : ''}"></i>
+                <span>공감 ${post.likes}</span>
+              </button>
+
+              <button onclick="openCommentsModal('${post.id}')" class="flex items-center gap-1.5 text-xs font-medium text-muted hover:text-charcoal transition-colors">
+                <i data-lucide="message-circle" class="w-4 h-4"></i>
+                <span>대화 ${post.comments.length}</span>
+              </button>
+            </div>
+
+            <button onclick="toggleSavePost('${post.id}')" class="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition-all ${
+              post.isSaved
+                ? 'bg-charcoal text-white'
+                : 'text-muted hover:bg-subtle/70 hover:text-charcoal'
+            }">
+              <i data-lucide="bookmark" class="w-3.5 h-3.5 ${post.isSaved ? 'fill-white' : ''}"></i>
+              <span>${post.isSaved ? '담김' : '담기'}</span>
+            </button>
+          </div>
+        </article>
+      `;
+    }
+
+    // 4-2. 모임 / 라운지 탭
+    function renderMoimTab(container) {
+      const filteredMoims = state.moims.filter(m => {
+        if (state.moimFilter === '모집중') return m.currentCount < m.maxCount;
+        if (state.moimFilter === '이번 주') return m.isThisWeek;
+        return true;
+      });
+
+      container.innerHTML = `
+        <div class="p-4 space-y-3.5">
+          ${filteredMoims.map(moim => {
+            const isFull = moim.currentCount >= moim.maxCount && !moim.isJoined;
+            const percent = Math.min(100, Math.round((moim.currentCount / moim.maxCount) * 100));
+
+            return `
+              <div onclick="openMoimDetail('${moim.id}')" class="cursor-pointer bg-white rounded-3xl p-4 border border-subtle hover:border-charcoal/30 transition-all shadow-[0_3px_14px_-4px_rgba(0,0,0,0.04)] animate-fade-in">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <div class="flex items-center gap-1.5">
+                    <span class="px-2.5 py-0.5 rounded-lg bg-stonebg text-charcoal text-[11px] font-semibold">
+                      ${moim.category}
+                    </span>
+                    ${moim.isJoined ? `
+                      <span class="px-2 py-0.5 rounded-lg bg-coral-light text-coral text-[11px] font-semibold">
+                        참여 예정
+                      </span>
+                    ` : isFull ? `
+                      <span class="px-2 py-0.5 rounded-lg bg-stone-200 text-muted text-[11px] font-medium">
+                        마감됨
+                      </span>
+                    ` : `
+                      <span class="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-medium">
+                        모집중
+                      </span>
+                    `}
+                  </div>
+                  <span class="text-xs font-semibold text-charcoal">${moim.fee.split(' ')[0]}</span>
+                </div>
+
+                <h3 class="text-[15px] font-bold text-charcoal leading-snug">
+                  ${moim.title}
+                </h3>
+
+                <div class="mt-2.5 space-y-1 text-xs text-muted">
+                  <div class="flex items-center gap-1.5">
+                    <i data-lucide="calendar" class="w-3.5 h-3.5 text-coral shrink-0"></i>
+                    <span>${moim.dateLabel}</span>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <i data-lucide="map-pin" class="w-3.5 h-3.5 text-muted shrink-0"></i>
+                    <span>${moim.location}</span>
+                  </div>
+                </div>
+
+                <!-- 정원 진행 바 -->
+                <div class="mt-3.5 pt-3 border-t border-subtle/60 flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-2">
+                    <div class="w-6 h-6 rounded-full bg-charcoal text-white text-[10px] font-bold flex items-center justify-center">
+                      ${moim.host.name.slice(0, 1)}
+                    </div>
+                    <span class="text-xs text-muted">호스트 <strong class="text-charcoal font-medium">${moim.host.name}</strong></span>
+                  </div>
+
+                  <div class="flex items-center gap-2">
+                    <div class="w-16 h-1.5 bg-stonebg rounded-full overflow-hidden">
+                      <div class="h-full ${isFull ? 'bg-muted' : 'bg-coral'} rounded-full transition-all" style="width: ${percent}%"></div>
+                    </div>
+                    <span class="text-[11px] font-semibold text-charcoal">${moim.currentCount}/${moim.maxCount}명</span>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    // 4-3. 마이 아카이브 탭
+    function renderMyArchive(container) {
+      const myRecords = state.posts.filter(p => p.isMine);
+      const savedPosts = state.posts.filter(p => p.isSaved);
+      const joinedMoims = state.moims.filter(m => m.isJoined || m.isHosted);
+
+      container.innerHTML = `
+        <div class="p-4 space-y-4">
+          <!-- 프로필 요약 카드 -->
+          <div class="bg-white rounded-3xl p-5 border border-subtle shadow-sm">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-14 h-14 rounded-2xl bg-charcoal text-white text-lg font-bold flex items-center justify-center shrink-0">
+                  ${state.user.name.slice(0, 1)}
+                </div>
+                <div>
+                  <div class="flex items-center gap-1.5">
+                    <h3 class="text-base font-bold text-charcoal">${state.user.name}</h3>
+                    <button onclick="openEditProfileModal()" class="p-1 rounded-lg hover:bg-stonebg text-muted hover:text-charcoal" title="프로필 수정">
+                      <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>
+                  <p class="text-xs text-muted">${state.user.handle}</p>
+                </div>
+              </div>
+
+              <button onclick="copyProfileLink()" class="px-3 py-1.5 rounded-xl bg-stonebg hover:bg-subtle text-charcoal text-xs font-medium flex items-center gap-1.5 transition-colors">
+                <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+                <span>공유</span>
+              </button>
+            </div>
+
+            <p class="text-xs text-charcoal/85 leading-relaxed mt-3">
+              ${state.user.bio}
+            </p>
+
+            <!-- 내 취향 키워드 배지 -->
+            <div class="mt-3.5 flex flex-wrap items-center gap-1.5">
+              ${state.user.tasteTags.map(tag => `
+                <span class="px-2.5 py-1 rounded-full bg-coral-light text-coral text-[11px] font-semibold">
+                  #${tag}
+                </span>
+              `).join('')}
+              <button onclick="openTasteOnboardingModal()" class="px-2.5 py-1 rounded-full bg-stonebg text-muted hover:text-charcoal text-[11px] font-medium">
+                + 취향 편집
+              </button>
+            </div>
+
+            <!-- 활동 요약 수치 -->
+            <div class="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-subtle/70 text-center">
+              <button onclick="switchMySubTab('records')" class="py-1 rounded-xl hover:bg-stonebg transition-colors">
+                <div class="text-base font-bold text-charcoal">${myRecords.length}</div>
+                <div class="text-[11px] text-muted">내 기록</div>
+              </button>
+              <button onclick="switchMySubTab('saved')" class="py-1 rounded-xl hover:bg-stonebg transition-colors">
+                <div class="text-base font-bold text-charcoal">${savedPosts.length}</div>
+                <div class="text-[11px] text-muted">저장한 취향</div>
+              </button>
+              <button onclick="switchMySubTab('moims')" class="py-1 rounded-xl hover:bg-stonebg transition-colors">
+                <div class="text-base font-bold text-coral">${joinedMoims.length}</div>
+                <div class="text-[11px] text-muted">참여 모임</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- 서브 탭 전환 -->
+          <div class="flex bg-subtle/60 p-1 rounded-2xl">
+            ${[
+              { id: 'records', label: `내 기록 (${myRecords.length})` },
+              { id: 'saved', label: `저장함 (${savedPosts.length})` },
+              { id: 'moims', label: `참여 모임 (${joinedMoims.length})` }
+            ].map(tab => `
+              <button
+                onclick="switchMySubTab('${tab.id}')"
+                class="flex-1 py-2 rounded-xl text-xs font-semibold transition-all ${
+                  state.mySubTab === tab.id
+                    ? 'bg-white text-charcoal shadow-sm'
+                    : 'text-muted hover:text-charcoal'
+                }"
+              >
+                ${tab.label}
+              </button>
+            `).join('')}
+          </div>
+
+          <!-- 서브 탭 콘텐츠 -->
+          <div class="space-y-3">
+            ${state.mySubTab === 'records' ? (
+              myRecords.length === 0 ? renderEmptyMyBox('아직 작성한 취향 기록이 없어요', '오늘 인상 깊었던 공간, 책, 음악을 남겨보세요.', '+ 기록 작성하기', 'openCreateRecordModal()')
+              : myRecords.map(p => renderCompactArchiveItem(p)).join('')
+            ) : ''}
+
+            ${state.mySubTab === 'saved' ? (
+              savedPosts.length === 0 ? renderEmptyMyBox('저장한 취향 카드가 없어요', '홈 피드에서 마음에 드는 기록의 [담기]를 눌러보세요.', '홈 피드 둘러보기', "switchTab('home')")
+              : savedPosts.map(p => renderCompactArchiveItem(p)).join('')
+            ) : ''}
+
+            ${state.mySubTab === 'moims' ? (
+              joinedMoims.length === 0 ? renderEmptyMyBox('신청한 취향 모임이 없어요', '비슷한 취향의 사람들과 가볍게 만나보세요.', '모임 라운지 보기', "switchTab('moim')")
+              : joinedMoims.map(m => `
+                <div onclick="openMoimDetail('${m.id}')" class="cursor-pointer bg-white rounded-2xl p-4 border border-subtle hover:border-coral/40 transition-all flex items-center justify-between gap-3">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 mb-1">
+                      <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-coral-light text-coral">${m.isHosted ? '내가 개설' : '참여 확정'}</span>
+                      <span class="text-[11px] text-muted">${m.dateLabel}</span>
+                    </div>
+                    <p class="text-sm font-bold text-charcoal truncate">${m.title}</p>
+                    <p class="text-xs text-muted mt-0.5">${m.location}</p>
+                  </div>
+                  <i data-lucide="chevron-right" class="w-4 h-4 text-muted shrink-0"></i>
+                </div>
+              `).join('')
+            ) : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCompactArchiveItem(post) {
+      return `
+        <div class="bg-white rounded-2xl p-3.5 border border-subtle flex items-center gap-3">
+          <div class="w-16 h-16 rounded-xl overflow-hidden bg-gradient-to-br ${post.fallbackGradient} shrink-0">
+            ${post.imageUrl ? `<img src="${post.imageUrl}" onerror="this.style.display='none'" class="w-full h-full object-cover" />` : ''}
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5">
+              <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-stonebg text-charcoal">${post.category}</span>
+              <span class="text-[11px] text-muted">${post.createdAt}</span>
+            </div>
+            <h4 class="text-xs font-bold text-charcoal truncate mt-1">${post.title}</h4>
+            <p class="text-[11px] text-muted line-clamp-1 mt-0.5">${post.note}</p>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderEmptyMyBox(title, desc, btnLabel, actionFn) {
+      return `
+        <div class="bg-white rounded-3xl p-7 text-center border border-subtle">
+          <p class="text-sm font-semibold text-charcoal">${title}</p>
+          <p class="text-xs text-muted mt-1">${desc}</p>
+          <button onclick="${actionFn}" class="mt-4 px-4 py-2 rounded-xl bg-charcoal text-white text-xs font-medium">
+            ${btnLabel}
+          </button>
+        </div>
+      `;
+    }
+
+    // ==========================================
+    // 5. 인터랙션 핸들러 (피드 / 모임 / 프로필)
+    // ==========================================
+    function toggleSearch() {
+      state.isSearchOpen = !state.isSearchOpen;
+      if (!state.isSearchOpen) state.searchQuery = '';
+      renderApp();
+      if (state.isSearchOpen) {
+        setTimeout(() => document.getElementById('feed-search-input')?.focus(), 50);
+      }
+    }
+
+    function handleSearchInput(val) {
+      state.searchQuery = val;
+      renderMain();
+    }
+
+    function selectCategory(cat) {
+      state.selectedCategory = cat;
+      renderApp();
+    }
+
+    function selectMoimFilter(filter) {
+      state.moimFilter = filter;
+      renderApp();
+    }
+
+    function switchMySubTab(subTab) {
+      state.mySubTab = subTab;
+      renderMain();
+    }
+
+    function requireLoginGuard(actionCallback) {
+      if (!state.user.isLoggedIn) {
+        openLoginPromptModal(actionCallback);
+        return false;
+      }
+      return true;
+    }
+
+    function toggleLike(postId) {
+      const post = state.posts.find(p => p.id === postId);
+      if (!post) return;
+      post.isLiked = !post.isLiked;
+      post.likes += post.isLiked ? 1 : -1;
+      renderMain();
+    }
+
+    function toggleSavePost(postId) {
+      if (!requireLoginGuard(() => toggleSavePost(postId))) return;
+      const post = state.posts.find(p => p.id === postId);
+      if (!post) return;
+      post.isSaved = !post.isSaved;
+      showToast(post.isSaved ? '마이 아카이브에 취향을 담았습니다' : '저장함에서 해제되었습니다', 'bookmark');
+      renderMain();
+    }
+
+    function toggleGuestMode() {
+      if (state.user.isLoggedIn) {
+        state.user.isLoggedIn = false;
+        showToast('게스트 둘러보기 모드로 전환되었습니다', 'user');
+        renderApp();
+      } else showLoginPrompt();
+    }
+
+    function copyProfileLink() {
+      const shareUrl = `https://stayinko-dev.github.io/MOA/${state.user.handle}`;
+      const tempInput = document.createElement('input');
+      tempInput.value = shareUrl;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+      showToast('프로필 아카이브 링크가 클립보드에 복사되었습니다!', 'link');
+    }
+
+    // ==========================================
+    // 6. 모달 & 바텀시트 시스템
+    // ==========================================
+    function openModal(htmlContent) {
+      const root = document.getElementById('modal-root');
+      root.innerHTML = htmlContent;
+      root.classList.remove('hidden');
+      lucide.createIcons({ root });
+
+      root.onclick = (e) => {
+        if (e.target === root) closeModal();
+      };
+    }
+
+    function closeModal() {
+      const root = document.getElementById('modal-root');
+      root.classList.add('hidden');
+      root.innerHTML = '';
+    }
+
+    // 6-1. 댓글 바텀시트
+    function openCommentsModal(postId) {
+      const post = state.posts.find(p => p.id === postId);
+      if (!post) return;
+
+      openModal(`
+        <div class="w-full max-w-[480px] bg-white rounded-t-3xl p-5 max-h-[80vh] flex flex-col animate-slide-up">
+          <div class="flex items-center justify-between pb-3 border-b border-subtle">
+            <div>
+              <h3 class="text-sm font-bold text-charcoal">취향 대화 (${post.comments.length})</h3>
+              <p class="text-[11px] text-muted truncate max-w-[280px]">${post.title}</p>
+            </div>
+            <button onclick="closeModal()" class="p-1.5 rounded-full hover:bg-stonebg text-muted">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <div id="modal-comment-list" class="flex-1 overflow-y-auto py-4 space-y-3 min-h-[160px]">
+            ${post.comments.length === 0 ? `
+              <div class="text-center py-8 text-xs text-muted">
+                아직 대화가 없어요. 첫 번째 감상을 남겨보세요!
+              </div>
+            ` : post.comments.map(c => `
+              <div class="bg-stonebg/80 rounded-2xl p-3">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="text-xs font-semibold text-charcoal">${c.author}</span>
+                  <span class="text-[10px] text-muted">${c.time}</span>
+                </div>
+                <p class="text-xs text-charcoal/90 leading-relaxed">${c.text}</p>
+              </div>
+            `).join('')}
+          </div>
+
+          <form onsubmit="submitComment(event, '${post.id}')" class="pt-3 border-t border-subtle flex items-center gap-2">
+            <input
+              type="text"
+              id="new-comment-input"
+              required
+              placeholder="공감하는 포인트나 질문을 남겨보세요..."
+              class="flex-1 bg-stonebg rounded-xl px-3.5 py-2.5 text-xs text-charcoal placeholder:text-muted focus:outline-none focus:ring-1 focus:ring-coral"
+            />
+            <button type="submit" class="px-4 py-2.5 rounded-xl bg-charcoal hover:bg-coral text-white text-xs font-semibold transition-colors shrink-0">
+              등록
+            </button>
+          </form>
+        </div>
+      `);
+    }
+
+    function submitComment(e, postId) {
+      e.preventDefault();
+      if (!requireLoginGuard(() => openCommentsModal(postId))) return;
+      const input = document.getElementById('new-comment-input');
+      const text = input.value.trim();
+      if (!text) return;
+
+      const post = state.posts.find(p => p.id === postId);
+      post.comments.push({
+        id: 'c-' + Date.now(),
+        author: state.user.name,
+        text,
+        time: '방금 전'
+      });
+
+      renderMain();
+      openCommentsModal(postId);
+      showToast('대화가 등록되었습니다');
+    }
+
+    // 6-2. 모임 상세 바텀시트
+    function openMoimDetail(moimId) {
+      const moim = state.moims.find(m => m.id === moimId);
+      if (!moim) return;
+
+      const isFull = moim.currentCount >= moim.maxCount && !moim.isJoined;
+      const matchScore = calculateMatchScore(moim.host.tags);
+
+      openModal(`
+        <div class="w-full max-w-[480px] bg-white rounded-t-3xl p-5 max-h-[88vh] overflow-y-auto no-scrollbar animate-slide-up">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-1 rounded-lg bg-stonebg text-charcoal text-xs font-semibold">${moim.category}</span>
+              <span class="px-2.5 py-1 rounded-full bg-coral-light text-coral text-[11px] font-semibold">호스트 취향 일치 ${matchScore}%</span>
+            </div>
+            <button onclick="closeModal()" class="p-1.5 rounded-full hover:bg-stonebg text-muted">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <h3 class="text-lg font-bold text-charcoal leading-snug">${moim.title}</h3>
+
+          <div class="mt-3.5 bg-stonebg rounded-2xl p-3.5 space-y-2 text-xs">
+            <div class="flex items-center justify-between">
+              <span class="text-muted flex items-center gap-1.5"><i data-lucide="calendar" class="w-3.5 h-3.5 text-coral"></i>일시</span>
+              <span class="font-semibold text-charcoal">${moim.dateLabel}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-muted flex items-center gap-1.5"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-coral"></i>장소</span>
+              <span class="font-semibold text-charcoal">${moim.location}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-muted flex items-center gap-1.5"><i data-lucide="wallet" class="w-3.5 h-3.5 text-coral"></i>참가비</span>
+              <span class="font-semibold text-charcoal">${moim.fee}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-muted flex items-center gap-1.5"><i data-lucide="users" class="w-3.5 h-3.5 text-coral"></i>인원</span>
+              <span class="font-semibold text-charcoal">${moim.currentCount} / ${moim.maxCount}명</span>
+            </div>
+          </div>
+
+          <!-- 호스트 소개 -->
+          <div class="mt-4 p-3.5 rounded-2xl border border-subtle flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <div class="w-10 h-10 rounded-full bg-charcoal text-white font-bold text-xs flex items-center justify-center">
+                ${moim.host.name.slice(0, 1)}
+              </div>
+              <div>
+                <p class="text-xs font-bold text-charcoal">호스트 ${moim.host.name}</p>
+                <p class="text-[11px] text-muted mt-0.5">${moim.host.bio}</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 모임 소개글 -->
+          <div class="mt-4">
+            <h4 class="text-xs font-bold text-charcoal mb-1.5">모임 안내</h4>
+            <p class="text-xs text-charcoal/85 leading-relaxed whitespace-pre-line">
+              ${moim.description}
+            </p>
+          </div>
+
+          <!-- 참여 멤버 미리보기 -->
+          <div class="mt-4">
+            <h4 class="text-xs font-bold text-charcoal mb-2">함께하는 멤버 (${moim.participants.length})</h4>
+            <div class="flex flex-wrap gap-1.5">
+              ${moim.participants.map(p => `
+                <span class="px-2.5 py-1 rounded-full bg-stonebg text-[11px] font-medium text-charcoal">
+                  ${p}
+                </span>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- 하단 CTA 버튼 -->
+          <div class="mt-6 pt-3 border-t border-subtle">
+            ${moim.isHosted ? `
+              <button disabled class="w-full py-3.5 rounded-2xl bg-stonebg text-charcoal text-xs font-bold">
+                내가 개설한 모임입니다
+              </button>
+            ` : moim.isJoined ? `
+              <button onclick="toggleJoinMoim('${moim.id}')" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5">
+                <i data-lucide="check-circle" class="w-4 h-4"></i>
+                <span>신청 완료 (탭하여 신청 취소)</span>
+              </button>
+            ` : isFull ? `
+              <button disabled class="w-full py-3.5 rounded-2xl bg-stone-200 text-muted text-xs font-bold cursor-not-allowed">
+                정원이 마감되었습니다
+              </button>
+            ` : `
+              <button onclick="toggleJoinMoim('${moim.id}')" class="w-full py-3.5 rounded-2xl bg-coral hover:bg-coral-dark text-white text-xs font-bold shadow-lg shadow-coral/25 transition-all active:scale-[0.99]">
+                이 취향 모임 신청하기
+              </button>
+            `}
+          </div>
+        </div>
+      `);
+    }
+
+    function toggleJoinMoim(moimId) {
+      if (!requireLoginGuard(() => openMoimDetail(moimId))) return;
+      const moim = state.moims.find(m => m.id === moimId);
+      if (!moim) return;
+
+      if (moim.isJoined) {
+        moim.isJoined = false;
+        moim.currentCount = Math.max(1, moim.currentCount - 1);
+        moim.participants = moim.participants.filter(name => name !== state.user.name);
+        showToast('모임 신청이 취소되었습니다', 'info');
+      } else {
+        if (moim.currentCount >= moim.maxCount) return;
+        moim.isJoined = true;
+        moim.currentCount += 1;
+        moim.participants.push(state.user.name);
+        showToast('모임 신청 완료! 마이 아카이브에 추가되었습니다', 'check-circle-2');
+      }
+
+      renderMain();
+      openMoimDetail(moimId);
+    }
+
+    // 6-3. + 30초 취향 기록 작성 모달
+    let selectedPhotoPreset = PHOTO_PRESETS[0];
+    let uploadedCustomDataUrl = null;
+    let selectedRecordCategory = '카페';
+
+    function openCreateRecordModal() {
+      if (!requireLoginGuard(() => openCreateRecordModal())) return;
+      uploadedCustomDataUrl = null;
+      selectedPhotoPreset = PHOTO_PRESETS[0];
+      selectedRecordCategory = state.user.tasteTags[0] || '카페';
+
+      openModal(`
+        <div class="w-full max-w-[480px] bg-white rounded-t-3xl p-5 max-h-[90vh] overflow-y-auto no-scrollbar animate-slide-up">
+          <div class="flex items-center justify-between pb-3 border-b border-subtle">
+            <div>
+              <h3 class="text-base font-bold text-charcoal">30초 취향 기록</h3>
+              <p class="text-[11px] text-muted">오늘 마음에 남은 한 조각을 아카이브에 남겨보세요</p>
+            </div>
+            <button onclick="closeModal()" class="p-1.5 rounded-full hover:bg-stonebg text-muted">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <form onsubmit="submitNewRecord(event)" class="mt-4 space-y-4">
+            <!-- 카테고리 선택 -->
+            <div>
+              <label class="block text-xs font-bold text-charcoal mb-2">카테고리</label>
+              <div class="flex flex-wrap gap-1.5" id="record-cat-chips">
+                ${CATEGORIES.filter(c => c !== '전체').map(cat => `
+                  <button
+                    type="button"
+                    onclick="selectRecordCat('${cat}', this)"
+                    class="rec-cat-btn px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
+                      selectedRecordCategory === cat
+                        ? 'bg-charcoal text-white'
+                        : 'bg-stonebg text-muted hover:text-charcoal'
+                    }"
+                  >
+                    ${cat}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- 제목 / 아이템 이름 -->
+            <div>
+              <label class="block text-xs font-bold text-charcoal mb-1.5">무엇을 경험했나요? *</label>
+              <input
+                type="text"
+                id="record-title"
+                required
+                placeholder="예: 연남동 딥로스트 카페, 책 『여름의 빌라』"
+                class="w-full bg-stonebg rounded-xl px-3.5 py-2.5 text-xs text-charcoal placeholder:text-muted focus:outline-none focus:ring-1 focus:ring-coral"
+              />
+            </div>
+
+            <!-- 한 줄 감상 -->
+            <div>
+              <label class="block text-xs font-bold text-charcoal mb-1.5">가장 좋았던 포인트 한 줄 *</label>
+              <textarea
+                id="record-note"
+                rows="3"
+                required
+                placeholder="비슷한 취향의 사람들에게 추천하고 싶은 이유를 가볍게 적어주세요."
+                class="w-full bg-stonebg rounded-xl px-3.5 py-2.5 text-xs text-charcoal placeholder:text-muted focus:outline-none focus:ring-1 focus:ring-coral resize-none"
+              ></textarea>
+            </div>
+
+            <!-- 무드 커버 선택 또는 이미지 업로드 -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="text-xs font-bold text-charcoal">무드 커버 선택</label>
+                <label class="text-[11px] font-medium text-coral cursor-pointer hover:underline flex items-center gap-1">
+                  <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
+                  <span>내 사진 올리기</span>
+                  <input type="file" accept="image/*" onchange="handleRecordImageUpload(event)" class="hidden" />
+                </label>
+              </div>
+
+              <div id="custom-upload-preview" class="hidden mb-2 relative rounded-xl overflow-hidden h-28 border border-subtle">
+                <img id="custom-upload-img" class="w-full h-full object-cover" />
+                <button type="button" onclick="clearCustomUpload()" class="absolute top-2 right-2 px-2 py-1 rounded-lg bg-charcoal/80 text-white text-[10px]">
+                  기본 무드 사용
+                </button>
+              </div>
+
+              <div id="preset-grid" class="grid grid-cols-5 gap-1.5">
+                ${PHOTO_PRESETS.map((preset, idx) => `
+                  <button
+                    type="button"
+                    onclick="selectPresetCover('${preset.id}', this)"
+                    class="preset-btn relative rounded-xl overflow-hidden aspect-square border-2 transition-all ${idx === 0 ? 'border-coral scale-[0.98]' : 'border-transparent opacity-75 hover:opacity-100'}"
+                    title="${preset.label}"
+                  >
+                    <img src="${preset.url}" alt="${preset.label}" class="w-full h-full object-cover" />
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- 추천 링크 / 장소 태그 (선택) -->
+            <div>
+              <label class="block text-xs font-bold text-charcoal mb-1.5">추천 링크 또는 장소 메모 (선택)</label>
+              <input
+                type="text"
+                id="record-link"
+                placeholder="예: 네이버 지도 링크, 플레이리스트 제목 등"
+                class="w-full bg-stonebg rounded-xl px-3.5 py-2.5 text-xs text-charcoal placeholder:text-muted focus:outline-none focus:ring-1 focus:ring-coral"
+              />
+            </div>
+
+            <button type="submit" class="w-full py-3.5 rounded-2xl bg-charcoal hover:bg-coral text-white text-xs font-bold shadow-lg transition-colors">
+              피드와 내 아카이브에 게시하기
+            </button>
+          </form>
+        </div>
+      `);
+    }
+
+    function selectRecordCat(cat, btnEl) {
+      selectedRecordCategory = cat;
+      document.querySelectorAll('.rec-cat-btn').forEach(b => {
+        b.classList.remove('bg-charcoal', 'text-white');
+        b.classList.add('bg-stonebg', 'text-muted');
+      });
+      btnEl.classList.remove('bg-stonebg', 'text-muted');
+      btnEl.classList.add('bg-charcoal', 'text-white');
+    }
+
+    function selectPresetCover(presetId, btnEl) {
+      selectedPhotoPreset = PHOTO_PRESETS.find(p => p.id === presetId) || PHOTO_PRESETS[0];
+      document.querySelectorAll('.preset-btn').forEach(b => {
+        b.classList.remove('border-coral', 'scale-[0.98]');
+        b.classList.add('border-transparent', 'opacity-75');
+      });
+      btnEl.classList.remove('border-transparent', 'opacity-75');
+      btnEl.classList.add('border-coral', 'scale-[0.98]');
+    }
+
+    function handleRecordImageUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        uploadedCustomDataUrl = e.target.result;
+        document.getElementById('custom-upload-img').src = uploadedCustomDataUrl;
+        document.getElementById('custom-upload-preview').classList.remove('hidden');
+        document.getElementById('preset-grid').classList.add('opacity-40', 'pointer-events-none');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearCustomUpload() {
+      uploadedCustomDataUrl = null;
+      document.getElementById('custom-upload-preview').classList.add('hidden');
+      document.getElementById('preset-grid').classList.remove('opacity-40', 'pointer-events-none');
+    }
+
+    function submitNewRecord(e) {
+      e.preventDefault();
+      const title = document.getElementById('record-title').value.trim();
+      const note = document.getElementById('record-note').value.trim();
+      const linkText = document.getElementById('record-link').value.trim();
+
+      if (!title || !note) return;
+
+      const newPost = {
+        id: 'p-' + Date.now(),
+        author: {
+          name: state.user.name,
+          handle: state.user.handle,
+          avatarBg: 'bg-rose-100 text-rose-800',
+          tags: [...state.user.tasteTags]
+        },
+        category: selectedRecordCategory,
+        title,
+        note,
+        imageUrl: uploadedCustomDataUrl || selectedPhotoPreset.url,
+        fallbackGradient: selectedPhotoPreset.gradient,
+        linkText: linkText || '',
+        linkUrl: '#custom',
+        createdAt: '방금 전',
+        likes: 1,
+        isLiked: true,
+        isSaved: false,
+        isMine: true,
+        comments: []
+      };
+
+      state.posts.unshift(newPost);
+      state.selectedCategory = '전체';
+      closeModal();
+      switchTab('home');
+      showToast('새 취향 기록이 피드와 마이 아카이브에 등록되었습니다!');
+    }
+
+    // 6-4. 새 모임 개설 모달
+    function openCreateMoimModal() {
+      if (!requireLoginGuard(() => openCreateMoimModal())) return;
+
+      openModal(`
+        <div class="w-full max-w-[480px] bg-white rounded-t-3xl p-5 max-h-[90vh] overflow-y-auto no-scrollbar animate-slide-up">
+          <div class="flex items-center justify-between pb-3 border-b border-subtle">
+            <div>
+              <h3 class="text-base font-bold text-charcoal">새 취향 소모임 개설</h3>
+              <p class="text-[11px] text-muted">작고 밀도 높은 취향 만남을 직접 열어보세요</p>
+            </div>
+            <button onclick="closeModal()" class="p-1.5 rounded-full hover:bg-stonebg text-muted">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <form onsubmit="submitNewMoim(event)" class="mt-4 space-y-3.5">
+            <div>
+              <label class="block text-xs font-bold text-charcoal mb-1.5">모임 제목 *</label>
+              <input type="text" id="moim-title" required placeholder="예: 일요 오전 망원동 필터커피 & 에세이 모임" class="w-full bg-stonebg rounded-xl px-3.5 py-2.5 text-xs text-charcoal focus:outline-none focus:ring-1 focus:ring-coral" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-xs font-bold text-charcoal mb-1.5">카테고리</label>
+                <select id="moim-cat" class="w-full bg-stonebg rounded-xl px-3 py-2.5 text-xs text-charcoal focus:outline-none">
+                  ${CATEGORIES.filter(c => c !== '전체').map(c => `<option value="${c}">${c}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-charcoal mb-1.5">모집 정원 (명)</label>
+                <input type="number" id="moim-max" min="2" max="20" value="6" required class="w-full bg-stonebg rounded-xl px-3 py-2.5 text-xs text-charcoal focus:outline-none" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-xs font-bold text-charcoal mb-1.5">일시 *</label>
+                <input type="text" id="moim-date" required placeholder="예: 이번 주 토요일 오후 3시" class="w-full bg-stonebg rounded-xl px-3 py-2.5 text-xs text-charcoal focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-charcoal mb-1.5">장소 *</label>
+                <input type="text" id="moim-loc" required placeholder="예: 망원동 카페거리 / 온라인" class="w-full bg-stonebg rounded-xl px-3 py-2.5 text-xs text-charcoal focus:outline-none" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-charcoal mb-1.5">참가비 안내</label>
+              <input type="text" id="moim-fee" value="무료 (각자 음료 결제)" class="w-full bg-stonebg rounded-xl px-3.5 py-2.5 text-xs text-charcoal focus:outline-none" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-charcoal mb-1.5">모임 소개 *</label>
+              <textarea id="moim-desc" rows="3" required placeholder="어떤 분위기로 진행되는지, 어떤 분과 함께하고 싶은지 적어주세요." class="w-full bg-stonebg rounded-xl px-3.5 py-2.5 text-xs text-charcoal focus:outline-none resize-none"></textarea>
+            </div>
+
+            <button type="submit" class="w-full py-3.5 rounded-2xl bg-coral hover:bg-coral-dark text-white text-xs font-bold shadow-lg shadow-coral/25 transition-colors">
+              모임 라운지에 게시하기
+            </button>
+          </form>
+        </div>
+      `);
+    }
+
+    function submitNewMoim(e) {
+      e.preventDefault();
+      const title = document.getElementById('moim-title').value.trim();
+      const category = document.getElementById('moim-cat').value;
+      const maxCount = parseInt(document.getElementById('moim-max').value, 10) || 6;
+      const dateLabel = document.getElementById('moim-date').value.trim();
+      const location = document.getElementById('moim-loc').value.trim();
+      const fee = document.getElementById('moim-fee').value.trim() || '무료';
+      const description = document.getElementById('moim-desc').value.trim();
+
+      const newMoim = {
+        id: 'm-' + Date.now(),
+        title,
+        category,
+        dateLabel,
+        isThisWeek: dateLabel.includes('이번 주'),
+        location,
+        fee,
+        currentCount: 1,
+        maxCount,
+        host: {
+          name: state.user.name,
+          bio: state.user.bio,
+          tags: [...state.user.tasteTags]
+        },
+        description,
+        participants: [`${state.user.name}(호스트)`],
+        isJoined: true,
+        isHosted: true
+      };
+
+      state.moims.unshift(newMoim);
+      closeModal();
+      switchTab('moim');
+      showToast('새 취향 소모임이 개설되었습니다!');
+    }
+
+    // 6-5. 취향 온보딩 / 태그 편집 모달 (일치율 실시간 반영 확인용)
+    let tempTasteTags = [];
+
+    function openTasteOnboardingModal() {
+      tempTasteTags = [...state.user.tasteTags];
+
+      openModal(`
+        <div class="w-full max-w-[480px] bg-white rounded-t-3xl p-5 animate-slide-up">
+          <div class="flex items-center justify-between pb-3 border-b border-subtle">
+            <div>
+              <h3 class="text-base font-bold text-charcoal">내 핵심 취향 선택</h3>
+              <p class="text-[11px] text-muted">선택한 취향을 기준으로 피드와 모임의 일치도가 계산됩니다</p>
+            </div>
+            <button onclick="closeModal()" class="p-1.5 rounded-full hover:bg-stonebg text-muted">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <div class="py-5 flex flex-wrap gap-2" id="onboarding-tag-list">
+            ${CATEGORIES.filter(c => c !== '전체').map(tag => {
+              const selected = tempTasteTags.includes(tag);
+              return `
+                <button
+                  type="button"
+                  onclick="toggleTempTasteTag('${tag}', this)"
+                  class="px-4 py-2.5 rounded-2xl text-xs font-semibold border transition-all ${
+                    selected
+                      ? 'bg-coral text-white border-coral shadow-sm'
+                      : 'bg-stonebg text-charcoal border-subtle hover:border-charcoal/40'
+                  }"
+                >
+                  #${tag}
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          <button onclick="saveTasteTags()" class="w-full py-3.5 rounded-2xl bg-charcoal text-white text-xs font-bold">
+            취향 저장하고 일치도 업데이트
+          </button>
+        </div>
+      `);
+    }
+
+    function toggleTempTasteTag(tag, btn) {
+      if (tempTasteTags.includes(tag)) {
+        tempTasteTags = tempTasteTags.filter(t => t !== tag);
+        btn.classList.remove('bg-coral', 'text-white', 'border-coral', 'shadow-sm');
+        btn.classList.add('bg-stonebg', 'text-charcoal', 'border-subtle');
+      } else {
+        tempTasteTags.push(tag);
+        btn.classList.remove('bg-stonebg', 'text-charcoal', 'border-subtle');
+        btn.classList.add('bg-coral', 'text-white', 'border-coral', 'shadow-sm');
+      }
+    }
+
+    function saveTasteTags() {
+      if (tempTasteTags.length === 0) {
+        showToast('최소 1개 이상의 취향을 선택해주세요', 'alert-circle');
+        return;
+      }
+      state.user.tasteTags = [...tempTasteTags];
+      closeModal();
+      renderApp();
+      showToast('취향 키워드가 반영되어 일치율이 업데이트되었습니다!');
+    }
+
+    // 6-6. 프로필 수정 모달
+    function openEditProfileModal() {
+      openModal(`
+        <div class="w-full max-w-[480px] bg-white rounded-t-3xl p-5 animate-slide-up">
+          <div class="flex items-center justify-between pb-3 border-b border-subtle">
+            <h3 class="text-base font-bold text-charcoal">프로필 편집</h3>
+            <button onclick="closeModal()" class="p-1.5 rounded-full hover:bg-stonebg text-muted">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <form onsubmit="saveProfileEdit(event)" class="mt-4 space-y-3.5">
+            <div>
+              <label class="block text-xs font-bold text-charcoal mb-1.5">닉네임</label>
+              <input type="text" id="edit-name" value="${state.user.name}" required class="w-full bg-stonebg rounded-xl px-3.5 py-2.5 text-xs text-charcoal focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-charcoal mb-1.5">한 줄 취향 소개</label>
+              <textarea id="edit-bio" rows="2" required class="w-full bg-stonebg rounded-xl px-3.5 py-2.5 text-xs text-charcoal focus:outline-none resize-none">${state.user.bio}</textarea>
+            </div>
+            <button type="submit" class="w-full py-3 rounded-2xl bg-charcoal text-white text-xs font-bold">
+              저장하기
+            </button>
+          </form>
+        </div>
+      `);
+    }
+
+    function saveProfileEdit(e) {
+      e.preventDefault();
+      state.user.name = document.getElementById('edit-name').value.trim() || state.user.name;
+      state.user.bio = document.getElementById('edit-bio').value.trim() || state.user.bio;
+      closeModal();
+      renderApp();
+      showToast('프로필 정보가 수정되었습니다');
+    }
+
+    // 6-7. 게스트 모드 시 3초 소셜 로그인 안내 모달
+    function openLoginPromptModal(nextAction) {
+      window._pendingPostLoginAction = nextAction;
+      openModal(`
+        <div class="w-full max-w-[480px] bg-white rounded-t-3xl p-6 text-center animate-slide-up">
+          <div class="w-12 h-12 rounded-2xl bg-coral-light text-coral mx-auto flex items-center justify-center mb-3">
+            <i data-lucide="sparkles" class="w-6 h-6"></i>
+          </div>
+          <h3 class="text-base font-bold text-charcoal">3초 만에 내 취향 아카이브 시작하기</h3>
+          <p class="text-xs text-muted mt-1.5 leading-relaxed">
+            둘러보기는 자유롭게 가능합니다. 이 화면은 브라우저 안에서만 동작하는 샘플 데모입니다.
+          </p>
+          <div class="mt-5 space-y-2">
+            <button onclick="completeQuickLogin()" class="w-full py-3 rounded-2xl bg-[#FEE500] text-[#191919] text-xs font-bold flex items-center justify-center gap-2">
+              <span>카카오 로그인 (미리보기)</span>
+            </button>
+            <button onclick="completeQuickLogin()" class="w-full py-3 rounded-2xl bg-charcoal text-white text-xs font-bold">
+              데모 계정(${state.user.name})으로 바로 계속하기
+            </button>
+          </div>
+        </div>
+      `);
+    }
+
+    function completeQuickLogin() {
+      state.user.isLoggedIn = true;
+      closeModal();
+      renderApp();
+      showToast(`${state.user.name}님 환영합니다!`);
+      if (typeof window._pendingPostLoginAction === 'function') {
+        const fn = window._pendingPostLoginAction;
+        window._pendingPostLoginAction = null;
+        fn();
+      }
+    }
+
+    // ==========================================
+    // 7. 전체 앱 렌더링 초기화
+    // ==========================================
+    function renderApp() {
+      renderHeader();
+      renderMain();
+      updateNavUI();
+      lucide.createIcons();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderApp();
+    });
+  </script>
+</body>
+</html>
