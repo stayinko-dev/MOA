@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -81,14 +81,14 @@
       <h1 class="font-display text-3xl font-bold tracking-tight text-charcoal">MOA</h1>
       <p class="text-sm text-muted mt-1 leading-relaxed">
         Connect through what you love.<br/>
-        취향 기록에서 실제 모임과 연결까지 이어지는<br/>모바일 퍼스트 웹앱 프로토타입입니다.
+        A mobile-first space to share interests and meet people.
       </p>
       <div class="mt-6 space-y-2.5 text-xs text-muted bg-white/70 backdrop-blur p-4 rounded-2xl border border-stone-200/70">
-        <p class="font-semibold text-charcoal">💡 테스트 가이드</p>
-        <p>• <span class="text-charcoal font-medium">홈 피드:</span> 취향 일치도 확인, 공감/저장, 댓글 작성</p>
-        <p>• <span class="text-charcoal font-medium">모임 라운지:</span> 소모임 상세 보기, 실시간 신청/개설</p>
-        <p>• <span class="text-charcoal font-medium">+ 기록:</span> 30초 취향 카드 작성 후 즉시 피드 반영</p>
-        <p>• <span class="text-charcoal font-medium">마이:</span> 취향 태그 재설정 시 피드 일치율 실시간 변화</p>
+        <p class="font-semibold text-charcoal">💡 Try the prototype</p>
+        <p>• <span class="text-charcoal font-medium">Home:</span> browse, react, save, and comment</p>
+        <p>• <span class="text-charcoal font-medium">Meetups:</span> explore, join, or host a group</p>
+        <p>• <span class="text-charcoal font-medium">+ Record:</span> post a taste card to your feed</p>
+        <p>• <span class="text-charcoal font-medium">My:</span> manage your archive and interests</p>
       </div>
     </div>
     <div class="text-[11px] text-muted/80">
@@ -149,7 +149,136 @@
     // ==========================================
     // 1. 초기 데이터 및 상태 관리 (State)
     // ==========================================
-    const CATEGORIES = ['전체', '독서', '카페', '러닝', '영화', '음악', '언어교환', '집구하기', '외국인 도움주기'];
+    const CATEGORIES = ['All', 'Books', 'Cafes', 'Running', 'Movies', 'Music', 'Language Exchange', 'Housing', 'Expat Help', 'Travel', 'Cooking', 'Restaurants', 'Beauty'];
+    const ENGLISH_COPY = {
+      '취향 피드': 'Taste Feed', '검색': 'Search', '내 취향': 'My interests',
+      '책, 카페, 러닝 코스, 취향 키워드 검색...': 'Search books, cafes, running routes, and interests...',
+      '취향 라운지 & 모임': 'Meetups & Communities', '온라인 기록을 넘어 결이 맞는 사람들과 만나보세요': 'Meet people who share your interests, online and in person.',
+      '모임 개설': 'Host a meetup', '전체': 'All', '모집중': 'Open', '이번 주': 'This week',
+      '마이 아카이브': 'My Archive', '로그인됨': 'Signed in', '게스트 모드': 'Guest mode',
+      '이번 주 취향 모임': 'Featured meetup', '취향 일치': 'Taste match', '내 아카이브': 'My archive',
+      '담기': 'Save', '담김': 'Saved', '기록': 'Record', '홈': 'Home', '모임': 'Meetups', '마이': 'My',
+      '취향 대화': 'Comments', '아직 대화가 없어요. 첫 번째 감상을 남겨보세요!': 'No comments yet. Be the first to share a thought!',
+      '공감하는 포인트나 질문을 남겨보세요...': 'Share a thought or ask a question...', '등록': 'Post',
+      '모임 신청 완료! 마이 아카이브에 추가되었습니다': 'You joined the meetup. It was added to My Archive.',
+      '모임 신청이 취소되었습니다': 'Your meetup application was cancelled.', '이 취향 모임 신청하기': 'Join this meetup',
+      '신청 완료 (탭하여 신청 취소)': 'Joined (tap to leave)', '모임 안내': 'About this meetup',
+      '함께하는 멤버': 'Members', '호스트': 'Host', '일시': 'Date & time', '장소': 'Location', '참가비': 'Price', '인원': 'Spots',
+      '새 취향 소모임 개설': 'Host a new meetup', '작고 밀도 높은 취향 만남을 직접 열어보세요': 'Bring people together around an interest you love.',
+      '모임 제목 *': 'Meetup name *', '카테고리': 'Topic', '모집 정원 (명)': 'Group size', '일시 *': 'Date & time *', '장소 *': 'Location *',
+      '참가비 안내': 'Price details', '모임 소개 *': 'About the meetup *', '모임 라운지에 게시하기': 'Publish meetup',
+      '30초 취향 기록': 'Quick taste note', '오늘 마음에 남은 한 조각을 아카이브에 남겨보세요': 'Save a little moment from today to your archive.',
+      '무엇을 경험했나요? *': 'What did you experience? *', '가장 좋았던 포인트 한 줄 *': 'What did you love most? *',
+      '무드 커버 선택': 'Choose a cover', '내 사진 올리기': 'Upload a photo', '추천 링크 또는 장소 메모 (선택)': 'Link or place note (optional)',
+      '피드와 내 아카이브에 게시하기': 'Post to feed and archive', '새 취향 기록이 피드와 마이 아카이브에 등록되었습니다!': 'Your taste note is now in the feed and your archive!',
+      '내 핵심 취향 선택': 'Choose your interests', '선택한 취향을 기준으로 피드와 모임의 일치도가 계산됩니다': 'Your interests help match you with people and meetups.',
+      '취향 저장하고 일치도 업데이트': 'Save interests and refresh matches', '최소 1개 이상의 취향을 선택해주세요': 'Choose at least one interest.',
+      '취향 키워드가 반영되어 일치율이 업데이트되었습니다!': 'Your interest matches have been updated!',
+      '취향 편집': 'Edit interests', '프로필 수정': 'Edit profile', '공유': 'Share',
+      '내 기록': 'My notes', '저장한 취향': 'Saved', '참여 모임': 'Joined meetups', '내가 개설': 'Hosted',
+      '아직 작성한 취향 기록이 없어요': 'You have no taste notes yet.', '신청한 취향 모임이 없어요': 'You have no joined meetups yet.',
+      '저장한 취향 카드가 없어요': 'You have no saved notes yet.', '오늘 인상 깊었던 공간, 책, 음악을 남겨보세요.': 'Save a place, book, or song that stayed with you.',
+      '+ 첫 기록 남기기': '+ Write your first note', '+ 기록 작성하기': '+ Write a note',
+      '둘러보기는 자유롭게 가능합니다. 이 화면은 브라우저 안에서만 동작하는 샘플 데모입니다.': 'Browse freely. This is a sample demo that runs only in this browser.',
+      '카카오 로그인 (미리보기)': 'Kakao sign-in (preview)', '프로필 편집': 'Edit profile',
+      '고요한 독서 기록': 'Quiet reading', '새벽 한강 러닝': 'Dawn river run', '심야 독립영화관': 'Late-night cinema',
+      '핸드드립 & 우드 무드': 'Coffee & warm wood', '바이닐 & 재즈 바': 'Vinyl & jazz', '기본 무드 사용': 'Use default cover',
+      '예: 연남동 딥로스트 카페, 책 『여름의 빌라』': 'e.g. a Yeonnam cafe or a book you loved',
+      '예: 망원동 카페거리 / 온라인': 'e.g. Mangwon or online', '예: 일요 오전 망원동 필터커피 & 에세이 모임': 'e.g. Sunday coffee and essays in Mangwon',
+      '예: 이번 주 토요일 오후 3시': 'e.g. Saturday at 3 PM', '어떤 분위기로 진행되는지, 어떤 분과 함께하고 싶은지 적어주세요.': 'Describe the plan and who you would like to meet.',
+      '성수 로스터리 3곳 필터커피 테이스팅 워크': 'A filter coffee tasting walk through Seongsu',
+      '토요 아침 연남동 침묵 독서 & 한 줄 나눔': 'Saturday morning silent reading in Yeonnam',
+      '여의도 한강 5km 초보 환영 굿페이스 러닝': 'Beginner-friendly 5K along the Yeouido river path',
+      '온라인 심야 영화 살롱: 고레에다 히로카즈 감독전': 'Late-night film salon: a Hirokazu Kore-eda series',
+      '서울': 'Seoul', '연남동 북라운지 2층': 'Yeonnam Book Lounge, 2F', '성수역 3번 출구 집결': 'Meet at Seongsu Station Exit 3',
+      '여의나루역 2번 출구 물품보관함 앞': 'Yeouinaru Station Exit 2, by the lockers', '온라인 (MOA 음성 라운지)': 'Online (MOA audio lounge)',
+      '이번 주 토요일 · 오전 10:30': 'This Saturday · 10:30 AM', '이번 주 일요일 · 오후 2:00': 'This Sunday · 2:00 PM',
+      '다음 주 수요일 · 오후 7:30': 'Next Wednesday · 7:30 PM', '이번 주 금요일 · 오후 9:30': 'This Friday · 9:30 PM',
+      '무료': 'Free', '무료 (각자 음료 결제)': 'Free (drinks on your own)', '모집중': 'Open', '마감됨': 'Full', '참여 예정': 'Going',
+      '주말 아침 필터커피와 에세이, 가끔 5km 러닝을 기록합니다.': 'I collect weekend coffee spots, essays, and the occasional 5K run.',
+      '서울에서 영어와 한국어를 같이 연습해요': 'Practice Korean and English over coffee in Seoul',
+      '매주 토요일 카페에서 30분씩 언어를 바꿔가며 편하게 대화해요. 초보도 환영합니다!': 'We switch languages every 30 minutes at a cafe on Saturdays. Beginners are welcome!',
+      '홍대입구역 근처 단기 임대 방을 찾고 있어요': 'Looking for a furnished short-term room near Hongdae',
+      '교환학생으로 2월부터 4개월 머무를 예정이에요. 가구가 있고 지하철역과 가까운 방을 찾습니다. 안전한 계약 정보도 알려주세요.': 'I’ll be an exchange student for four months starting in February. I’m looking for a furnished place near a subway station and safe rental advice.',
+      '처음 서울에 온 분, 생활 정착 같이 도와드려요': 'New to Seoul? I can help you get settled',
+      '공항에서 시내 이동, 교통카드 충전, 동네 병원 찾기처럼 처음이라 막막한 일을 함께 알아봐요. 영어로 편하게 질문 남겨주세요.': 'Airport transfers, transit cards, or finding a nearby clinic—ask me anything in English and we’ll figure it out together.',
+      '찾을 수 있는 취향 기록이 없어요': 'No notes found for this topic yet.', '아직 해당하는 취향 기록이 없어요': 'No notes found for this topic yet.',
+      '첫 번째 취향 아카이브를 남겨보세요!': 'Be the first to share a taste note!', '지금 취향 카드가 담겼어요': 'Saved to your archive.',
+      '저장함에서 해제되었습니다': 'Removed from saved notes.', '대화가 등록되었습니다': 'Comment posted.',
+      '새 취향 소모임이 개설되었습니다!': 'Your meetup is live!', '모임 상세 보기': 'View meetup details',
+      '제목 / 아이템 이름': 'Title / item name', '본문 및 한줄평': 'Your note', '프로필 정보가 수정되었습니다': 'Profile updated.',
+      '프로필 아카이브 링크가 클립보드에 복사되었습니다!': 'Profile link copied!', '내 취향 키워드 배지': 'Interest badges',
+      '내용을 입력해주세요': 'Please enter some text.', '어떤 것을 나누고 싶으신가요?': 'What would you like to share?',
+      '책 속 밑줄 문장 아카이브 보기': 'View favorite passages', '성수 오프스페이스 위치 & 원두 노트': 'Seongsu cafe & bean notes',
+      '러닝 코스 GPX & 추천 플레이리스트': 'Running route & playlist', 'OST 플레이리스트 & 명대사 노트': 'Soundtrack & favorite lines',
+      '예: 네이버 지도 링크, 플레이리스트 제목 등': 'e.g. a map link or playlist name',
+      '이번 주 취향 소모임 추천 미니 배너': 'Featured meetup',
+      '호스트 취향 일치': 'Host interest match', '취향 기록에서 실제 모임과 연결까지 이어지는': 'Share what you love. Find people who love it too.',
+      '3초 만에 내 취향 아카이브 시작하기': 'Start your interest archive', '데모 계정(${state.user.name})으로 바로 계속하기': `Continue with demo (${state.user.name})`,
+      '나연': 'Nayeon', '도윤': 'Doyun', '수빈': 'Subin', '태오': 'Taeo', '하린': 'Harin', '수아': 'Sua',
+      '민지': 'Minji', '서연': 'Soyeon', '지민': 'Jimin', '현우': 'Hyunwoo', '유진': 'Yujin', '준호': 'Junho',
+      '소라': 'Sora', '민수': 'Minsu', '예진': 'Yejin', '재원': 'Jaewon', '다은': 'Daeun', '성민': 'Seongmin',
+      '지훈': 'Jihoon', '세아': 'Sea', '동현': 'Donghyun', '우진': 'Woojin', '보람': 'Boram', '시우': 'Siwoo',
+      '독서': 'Books', '카페': 'Cafes', '러닝': 'Running', '영화': 'Movies', '음악': 'Music', '언어교환': 'Language Exchange',
+      '집구하기': 'Housing', '외국인 도움주기': 'Expat Help', '여행': 'Travel', '생활정보': 'Local Tips',
+      '2시간 전': '2h ago', '5시간 전': '5h ago', '어제': 'Yesterday', '2일 전': '2 days ago', '방금 전': 'Just now',
+      '1시간 전': '1h ago', '32분 전': '32m ago', '3시간 전': '3h ago', '1일 전': '1 day ago',
+      '소개': 'Bio', '닉네임': 'Display name', '프로필 저장': 'Save profile', '프로필 링크 공유': 'Share profile link',
+      '정원이 마감되었습니다': 'This meetup is full.', '내가 개설한 모임입니다': 'You are hosting this meetup.', '참여 멤버 미리보기': 'Preview members',
+      '참여 확정': 'Confirmed', '모임 라운지 보기': 'Explore meetups', '한 줄 감상': 'Your takeaway', '장소 태그': 'Place',
+      '무드 커버 선택 또는 이미지 업로드': 'Choose a cover or upload a photo', '추천 링크 / 장소 태그 (선택)': 'Link or place (optional)',
+      '마이 아카이브 탭': 'Archive sections', '참여 모임': 'Joined meetups', '저장함': 'Saved', '내가 개설': 'Hosted', '내 기록': 'My notes',
+      '새 취향 소모임이 개설되었습니다!': 'Your meetup is live!', '프로필 정보가 수정되었습니다': 'Profile updated.',
+      '게스트 둘러보기 모드로 전환되었습니다': 'Switched to guest mode.', '마이 아카이브에 취향을 담았습니다': 'Saved to your archive.',
+      '취향 기록에서 실제 모임과 연결까지 이어지는': 'Share what you love. Find people who love it too.',
+      '서울에서 영어와 한국어를 같이 연습해요': 'Practice Korean and English over coffee in Seoul',
+      '참여 예정': 'Going', '저장하기': 'Save', '취향 편집': 'Edit interests', '프로필 편집': 'Edit profile'
+    };
+    function englishText(value) {
+      const trimmed = value.trim();
+      if (ENGLISH_COPY[trimmed]) return value.replace(trimmed, ENGLISH_COPY[trimmed]);
+      return value
+        .replace(/공감\s+(\d+)/g, 'Like $1')
+        .replace(/대화\s+(\d+)/g, 'Comments $1')
+        .replace(/취향 일치\s*(\d+)%/g, 'Taste match $1%')
+        .replace(/내 취향\s+(\d+)/g, 'My interests $1')
+        .replace(/([^\s]+)님 환영합니다!/g, 'Welcome, $1!')
+        .replace(/데모 계정\(([^)]+)\)으로 바로 계속하기/g, 'Continue as demo ($1)')
+        .replace(/취향 대화 \((\d+)\)/g, 'Comments ($1)')
+        .replace(/함께하는 멤버 \((\d+)\)/g, 'Members ($1)')
+        .replace(/내 기록 \((\d+)\)/g, 'My notes ($1)')
+        .replace(/저장함 \((\d+)\)/g, 'Saved ($1)')
+        .replace(/참여 모임 \((\d+)\)/g, 'Joined meetups ($1)');
+    }
+    function localizeEnglish(root) {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      let node;
+      while ((node = walker.nextNode())) {
+        const translated = englishText(node.nodeValue);
+        if (translated !== node.nodeValue) node.nodeValue = translated;
+      }
+      root.querySelectorAll?.('[placeholder],[aria-label],[title]').forEach(element => {
+        ['placeholder', 'aria-label', 'title'].forEach(attribute => {
+          const value = element.getAttribute(attribute);
+          if (value) element.setAttribute(attribute, englishText(value));
+        });
+      });
+    }
+    const englishObserver = new MutationObserver(records => {
+      records.forEach(record => {
+        if (record.type === 'characterData') {
+          const translated = englishText(record.target.nodeValue);
+          if (translated !== record.target.nodeValue) record.target.nodeValue = translated;
+        }
+        record.addedNodes.forEach(node => {
+          if (node.nodeType === Node.TEXT_NODE) {
+            const translated = englishText(node.nodeValue);
+            if (translated !== node.nodeValue) node.nodeValue = translated;
+          } else if (node.nodeType === Node.ELEMENT_NODE) localizeEnglish(node);
+        });
+      });
+    });
+    englishObserver.observe(document.body, { childList: true, characterData: true, subtree: true });
 
     const PHOTO_PRESETS = [
       {
@@ -186,7 +315,7 @@
 
     const state = {
       activeTab: 'home', // 'home' | 'moim' | 'my'
-      selectedCategory: '전체',
+      selectedCategory: 'All',
       searchQuery: '',
       isSearchOpen: false,
       moimFilter: '전체', // '전체' | '모집중' | '이번 주'
@@ -195,10 +324,10 @@
       // 현재 사용자 프로필
       user: {
         isLoggedIn: false,
-        name: '서연',
-        handle: '@seoyeon.archive',
-        bio: '주말 아침 필터커피와 에세이, 가끔 5km 러닝을 기록합니다.',
-        tasteTags: ['독서', '카페', '영화']
+        name: 'Soyeon',
+        handle: '@soyeon.archive',
+        bio: 'I collect weekend coffee spots, essays, and the occasional 5K run.',
+        tasteTags: ['Books', 'Cafes', 'Movies']
       },
 
       // 피드 데이터
@@ -206,17 +335,17 @@
         {
           id: 'p1',
           author: {
-            name: '도윤',
+            name: 'Doyun',
             handle: '@doyoon_roast',
             avatarBg: 'bg-amber-100 text-amber-800',
-            tags: ['카페', '독서', '음악']
+            tags: ['Cafes', 'Books', 'Music']
           },
-          category: '카페',
-          title: '성수 로스터리 — 에티오피아 내추럴 핸드드립',
-          note: '산미가 과하지 않고 자두처럼 은은하게 퍼지는 여운이 길어요. 혼자 책 읽기 딱 좋은 채광과 플레이리스트까지 완벽했던 오후.',
+          category: 'Cafes',
+          title: 'A slow afternoon at a Seongsu roastery',
+          note: 'A gentle plum finish, warm light, and the perfect playlist for reading alone.',
           imageUrl: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=800&q=80',
           fallbackGradient: 'from-amber-800 to-stone-700',
-          linkText: '성수 오프스페이스 위치 & 원두 노트',
+          linkText: 'Seongsu cafe & bean notes',
           linkUrl: '#place-seongsu',
           createdAt: '2시간 전',
           likes: 34,
@@ -224,24 +353,24 @@
           isSaved: true,
           isMine: false,
           comments: [
-            { id: 'c1', author: '지민', text: '여기 창가 자리 햇살 진짜 좋죠! 저도 지난주에 다녀왔어요.', time: '1시간 전' },
-            { id: 'c2', author: '현우', text: '원두 정보 저장해둡니다 🙌', time: '32분 전' }
+            { id: 'c1', author: 'Jimin', text: 'The window seats get the best sunlight. I went last week too!', time: '1h ago' },
+            { id: 'c2', author: 'Hyunwoo', text: 'Saving the bean details 🙌', time: '32m ago' }
           ]
         },
         {
           id: 'p2',
           author: {
-            name: '수빈',
+            name: 'Subin',
             handle: '@subin.pages',
             avatarBg: 'bg-emerald-100 text-emerald-800',
-            tags: ['독서', '영화', '카페']
+            tags: ['Books', 'Movies', 'Cafes']
           },
-          category: '독서',
-          title: '『물고기는 존재하지 않는다』 — 룰루 밀러',
-          note: '질서를 찾으려 애쓰던 한 과학자의 집착을 따라가다 결국 나 자신의 기준을 돌아보게 되는 책. 밑줄 친 문장만 스무 개가 넘는다.',
+          category: 'Books',
+          title: 'Reading “Why Fish Don’t Exist” by Lulu Miller',
+          note: 'A scientist’s search for order made me rethink my own assumptions. I underlined more than twenty passages.',
           imageUrl: 'https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=800&q=80',
           fallbackGradient: 'from-stone-700 to-neutral-800',
-          linkText: '책 속 밑줄 문장 아카이브 보기',
+          linkText: 'View my favorite passages',
           linkUrl: '#book-note',
           createdAt: '5시간 전',
           likes: 58,
@@ -249,23 +378,23 @@
           isSaved: false,
           isMine: false,
           comments: [
-            { id: 'c3', author: '서연', text: '후반부 반전 읽고 한동안 멍해졌던 기억이 나네요.', time: '3시간 전' }
+            { id: 'c3', author: 'Soyeon', text: 'That final reveal left me speechless for a while.', time: '3h ago' }
           ]
         },
         {
           id: 'p3',
           author: {
-            name: '태오',
+            name: 'Taeo',
             handle: '@taeo_run',
             avatarBg: 'bg-sky-100 text-sky-800',
-            tags: ['러닝', '음악', '카페']
+            tags: ['Running', 'Music', 'Cafes']
           },
-          category: '러닝',
-          title: '반포 한강공원 6km 선셋 빌드업 러닝',
-          note: '초반 3km는 540 페이스로 가볍게 풀고 마지막 2km만 호흡을 올렸더니 개운함이 다르네요. 러닝 후 마시는 아이스 아메리카노가 보상 그 자체.',
+          category: 'Running',
+          title: 'A 6K sunset run along the Han River',
+          note: 'I kept the first 3K easy, then picked up the pace for the final 2K. An iced Americano after the run was the perfect reward.',
           imageUrl: 'https://images.unsplash.com/photo-1552674605-db6ffd4facb5?auto=format&fit=crop&w=800&q=80',
           fallbackGradient: 'from-sky-800 to-slate-800',
-          linkText: '러닝 코스 GPX & 추천 플레이리스트',
+          linkText: 'Running route & playlist',
           linkUrl: '#run-course',
           createdAt: '어제',
           likes: 41,
@@ -277,38 +406,38 @@
         {
           id: 'p4',
           author: {
-            name: '서연',
-            handle: '@seoyeon.archive',
+            name: 'Soyeon',
+            handle: '@soyeon.archive',
             avatarBg: 'bg-rose-100 text-rose-800',
-            tags: ['독서', '카페', '영화']
+            tags: ['Books', 'Cafes', 'Movies']
           },
-          category: '영화',
-          title: '『패스트 라이브즈 (Past Lives)』 재관람 기록',
-          note: '말보다 침묵과 시선이 더 많은 이야기를 건네는 영화. 이스트 빌리지 바에 나란히 앉은 마지막 장면의 여운이 오래 남는다.',
+          category: 'Movies',
+          title: 'Rewatching Past Lives',
+          note: 'Silence and a lingering look say more than words. The final scene in the East Village stayed with me.',
           imageUrl: 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=800&q=80',
           fallbackGradient: 'from-rose-900 to-zinc-900',
-          linkText: 'OST 플레이리스트 & 명대사 노트',
+          linkText: 'Soundtrack & favorite lines',
           linkUrl: '#movie-pastlives',
-          createdAt: '2일 전',
+          createdAt: '2 days ago',
           likes: 27,
           isLiked: false,
           isSaved: false,
           isMine: true,
           comments: [
-            { id: 'c4', author: '도윤', text: '인연이라는 단어를 이렇게 담담하게 풀어낼 수 있다니 좋았어요.', time: '1일 전' }
+            { id: 'c4', author: 'Doyun', text: 'I love how quietly this film explores the idea of connection.', time: '1d ago' }
           ]
         },
         {
           id: 'p5',
           author: {
-            name: '민지',
+            name: 'Minji',
             handle: '@minji.speaks',
             avatarBg: 'bg-violet-100 text-violet-800',
-            tags: ['언어교환', '여행', '카페']
+            tags: ['Language Exchange', 'Travel', 'Cafes']
           },
-          category: '언어교환',
-          title: '서울에서 영어와 한국어를 같이 연습해요',
-          note: '매주 토요일 카페에서 30분씩 언어를 바꿔가며 편하게 대화해요. 초보도 환영합니다!',
+          category: 'Language Exchange',
+          title: 'Practice Korean and English over coffee in Seoul',
+          note: 'We switch languages every 30 minutes at a cafe on Saturdays. Beginners are welcome!',
           imageUrl: 'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=800&q=80',
           fallbackGradient: 'from-violet-800 to-indigo-900',
           linkText: '',
@@ -323,14 +452,14 @@
         {
           id: 'p6',
           author: {
-            name: '제이미',
+            name: 'Jamie',
             handle: '@jamie.in.seoul',
             avatarBg: 'bg-sky-100 text-sky-800',
-            tags: ['집구하기', '서울', '외국인 도움주기']
+            tags: ['Housing', 'Seoul', 'Expat Help']
           },
-          category: '집구하기',
-          title: '홍대입구역 근처 단기 임대 방을 찾고 있어요',
-          note: '교환학생으로 2월부터 4개월 머무를 예정이에요. 가구가 있고 지하철역과 가까운 방을 찾습니다. 안전한 계약 정보도 알려주세요.',
+          category: 'Housing',
+          title: 'Looking for a furnished short-term room near Hongdae',
+          note: 'I’ll be an exchange student for four months starting in February. I’m looking for a furnished place near a subway station and safe rental advice.',
           imageUrl: 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=80',
           fallbackGradient: 'from-sky-800 to-slate-800',
           linkText: '',
@@ -345,14 +474,14 @@
         {
           id: 'p7',
           author: {
-            name: '수아',
+            name: 'Sua',
             handle: '@sua.localguide',
             avatarBg: 'bg-emerald-100 text-emerald-800',
-            tags: ['외국인 도움주기', '생활정보', '서울']
+            tags: ['Expat Help', 'Local Tips', 'Seoul']
           },
-          category: '외국인 도움주기',
-          title: '처음 서울에 온 분, 생활 정착 같이 도와드려요',
-          note: '공항에서 시내 이동, 교통카드 충전, 동네 병원 찾기처럼 처음이라 막막한 일을 함께 알아봐요. 영어로 편하게 질문 남겨주세요.',
+          category: 'Expat Help',
+          title: 'New to Seoul? I can help you get settled',
+          note: 'Airport transfers, transit cards, or finding a nearby clinic—ask me anything in English and we’ll figure it out together.',
           imageUrl: 'https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=800&q=80',
           fallbackGradient: 'from-emerald-800 to-teal-900',
           linkText: '',
@@ -363,6 +492,34 @@
           isSaved: false,
           isMine: false,
           comments: []
+        },
+        {
+          id: 'p8', author: { name: 'Maya', handle: '@maya.moves', avatarBg: 'bg-orange-100 text-orange-800', tags: ['Travel', 'Seoul'] },
+          category: 'Travel', title: 'A quiet weekend escape to Jeju',
+          note: 'Three days of coastal walks, local markets, and slow mornings. Here are a few places worth saving.',
+          imageUrl: 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=800&q=80', fallbackGradient: 'from-cyan-800 to-blue-900',
+          linkText: '', linkUrl: '#', createdAt: '3 days ago', likes: 16, isLiked: false, isSaved: false, isMine: false, comments: []
+        },
+        {
+          id: 'p9', author: { name: 'Eunji', handle: '@eunji.cooks', avatarBg: 'bg-lime-100 text-lime-800', tags: ['Cooking', 'Restaurants'] },
+          category: 'Cooking', title: 'A 20-minute kimchi fried rice recipe',
+          note: 'A quick weeknight recipe with pantry staples. Add a fried egg and scallions on top.',
+          imageUrl: 'https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=800&q=80', fallbackGradient: 'from-lime-800 to-emerald-900',
+          linkText: '', linkUrl: '#', createdAt: '4 days ago', likes: 31, isLiked: false, isSaved: false, isMine: false, comments: []
+        },
+        {
+          id: 'p10', author: { name: 'Alex', handle: '@alex.eats', avatarBg: 'bg-red-100 text-red-800', tags: ['Restaurants', 'Travel'] },
+          category: 'Restaurants', title: 'Five dumpling spots around Euljiro',
+          note: 'A short list of neighborhood favorites, from handmade mandu to late-night soup dumplings.',
+          imageUrl: 'https://images.unsplash.com/photo-1563245372-f21724e3856d?auto=format&fit=crop&w=800&q=80', fallbackGradient: 'from-red-800 to-orange-900',
+          linkText: '', linkUrl: '#', createdAt: '5 days ago', likes: 22, isLiked: false, isSaved: false, isMine: false, comments: []
+        },
+        {
+          id: 'p11', author: { name: 'Hana', handle: '@hana.skinnotes', avatarBg: 'bg-pink-100 text-pink-800', tags: ['Beauty', 'Lifestyle'] },
+          category: 'Beauty', title: 'My simple, fragrance-free skincare routine',
+          note: 'Three gentle steps that work for my sensitive skin. Sharing what I learned after a month of keeping it simple.',
+          imageUrl: 'https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?auto=format&fit=crop&w=800&q=80', fallbackGradient: 'from-pink-800 to-rose-900',
+          linkText: '', linkUrl: '#', createdAt: '1 week ago', likes: 29, isLiked: false, isSaved: false, isMine: false, comments: []
         }
       ],
 
@@ -371,80 +528,80 @@
         {
           id: 'm1',
           title: '토요 아침 연남동 침묵 독서 & 한 줄 나눔',
-          category: '독서',
-          dateLabel: '이번 주 토요일 · 오전 10:30',
+          category: 'Books',
+          dateLabel: 'This Saturday · 10:30 AM',
           isThisWeek: true,
-          location: '연남동 북라운지 2층',
-          fee: '12,000원 (음료 1잔 포함)',
+          location: 'Yeonnam Book Lounge, 2F',
+          fee: '₩12,000 (includes one drink)',
           currentCount: 5,
           maxCount: 6,
           host: {
-            name: '수빈',
-            bio: '한 달에 4권 읽고 문장을 수집하는 기록가',
-            tags: ['독서', '카페', '영화']
+            name: 'Subin',
+            bio: 'A reader who finishes four books a month and collects favorite lines',
+            tags: ['Books', 'Cafes', 'Movies']
           },
-          description: '각자 읽고 싶은 책 한 권을 가져와 70분간 온전히 몰입해 읽고, 마지막 30분 동안 오늘 가장 마음에 남은 한 문장만 가볍게 나누는 소규모 모임입니다. 억지 자기소개나 과한 네트워킹 없이 조용한 취향 교류를 원하시는 분께 추천해요.',
-          participants: ['수빈(호스트)', '지민', '현우', '하은', '민재'],
+          description: 'Bring a book, settle in for 70 minutes of quiet reading, then share one line that stayed with you. No forced introductions—just a small, calm gathering.',
+          participants: ['Subin (host)', 'Jimin', 'Hyunwoo', 'Haeun', 'Minjae'],
           isJoined: false,
           isHosted: false
         },
         {
           id: 'm2',
           title: '성수 로스터리 3곳 필터커피 테이스팅 워크',
-          category: '카페',
-          dateLabel: '이번 주 일요일 · 오후 2:00',
+          category: 'Cafes',
+          dateLabel: 'This Sunday · 2:00 PM',
           isThisWeek: true,
-          location: '성수역 3번 출구 집결',
+          location: 'Meet at Seongsu Station Exit 3',
           fee: '무료 (각자 음료 결제)',
           currentCount: 4,
           maxCount: 5,
           host: {
-            name: '도윤',
-            bio: '주말마다 스페셜티 원두 노트를 기록합니다',
-            tags: ['카페', '음악', '독서']
+            name: 'Doyun',
+            bio: 'I keep notes on specialty coffee beans every weekend',
+            tags: ['Cafes', 'Music', 'Books']
           },
-          description: '성수 일대의 개성 있는 스페셜티 로스터리 3곳을 천천히 걸으며 각 매장의 시그니처 필터커피를 비교 시음합니다. 커피 전문 지식이 없어도 "내가 어떤 향과 산미를 좋아하는지" 발견하고 싶은 분이면 누구나 환영합니다.',
-          participants: ['도윤(호스트)', '서연', '유진', '준호'],
+          description: 'Walk between three independent roasters and compare their signature brews. No coffee expertise needed—come discover the flavors you like.',
+          participants: ['Doyun (host)', 'Soyeon', 'Yujin', 'Junho'],
           isJoined: true,
           isHosted: false
         },
         {
           id: 'm3',
           title: '여의도 한강 5km 초보 환영 굿페이스 러닝',
-          category: '러닝',
-          dateLabel: '다음 주 수요일 · 오후 7:30',
+          category: 'Running',
+          dateLabel: 'Next Wednesday · 7:30 PM',
           isThisWeek: false,
-          location: '여의나루역 2번 출구 물품보관함 앞',
+          location: 'Yeouinaru Station Exit 2, by the lockers',
           fee: '무료',
           currentCount: 7,
           maxCount: 10,
           host: {
-            name: '태오',
-            bio: '기록보다 꾸준함을 즐기는 시티 러너',
-            tags: ['러닝', '음악']
+            name: 'Taeo',
+            bio: 'A city runner who values consistency over pace',
+            tags: ['Running', 'Music']
           },
-          description: '600~620 페이스로 대화 가능한 속도로 5km를 함께 달립니다. 러닝 후에는 근처 편의점 앞에서 스트레칭과 이온음료 타임 후 자유롭게 해산합니다.',
-          participants: ['태오(호스트)', '소라', '민수', '예진', '재원', '다은', '성민'],
+          description: 'Run 5K at a conversational pace, then cool down together with a quick stretch and sports drink.',
+          participants: ['Taeo (host)', 'Sora', 'Minsu', 'Yejin', 'Jaewon', 'Daeun', 'Seongmin'],
           isJoined: false,
           isHosted: false
         },
         {
           id: 'm4',
           title: '온라인 심야 영화 살롱: 고레에다 히로카즈 감독전',
-          category: '영화',
-          dateLabel: '이번 주 금요일 · 오후 9:30',
+          category: 'Movies',
+          dateLabel: 'This Friday · 9:30 PM',
           isThisWeek: true,
-          location: '온라인 (MOA 음성 라운지)',
+          location: 'Online (MOA audio lounge)',
           fee: '무료',
           currentCount: 8,
           maxCount: 8,
           host: {
-            name: '하린',
-            bio: '독립영화와 사운드트랙을 사랑합니다',
-            tags: ['영화', '음악', '독서']
+            name: 'Harin',
+            bio: 'I love independent films and soundtracks',
+            tags: ['Movies', 'Music', 'Books']
           },
-          description: '각자 사전에 영화를 감상한 뒤 금요일 밤 따뜻한 차 한 잔과 함께 인상 깊었던 연출과 장면에 대해 1시간 동안 이야기 나눕니다.',
-          participants: ['하린(호스트)', '지훈', '세아', '동현', '나연', '우진', '보람', '시우'],
+          description: 'Watch the film in advance, then join a relaxed one-hour conversation about the scenes that stayed with you.',
+          participants: ['Harin (host)', 'Jihoon', 'Sea', 'Donghyun', 'Nayeon', 'Woojin', 'Boram', 'Siwoo'],
           isJoined: false,
           isHosted: false
         }
@@ -467,7 +624,7 @@
       const container = document.getElementById('toast-container');
       const toast = document.createElement('div');
       toast.className = 'animate-fade-in bg-charcoal/95 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2 backdrop-blur-md';
-      toast.innerHTML = `<i data-lucide="${icon}" class="w-4 h-4 text-coral shrink-0"></i><span>${message}</span>`;
+      toast.innerHTML = `<i data-lucide="${icon}" class="w-4 h-4 text-coral shrink-0"></i><span>${englishText(message)}</span>`;
       container.appendChild(toast);
       lucide.createIcons({ root: toast });
 
@@ -629,7 +786,7 @@
     // 4-1. 홈 / 디스커버리 피드
     function renderHomeFeed(container) {
       const filteredPosts = state.posts.filter(post => {
-        const matchCat = state.selectedCategory === '전체' || post.category === state.selectedCategory;
+        const matchCat = state.selectedCategory === 'All' || post.category === state.selectedCategory;
         const q = state.searchQuery.trim().toLowerCase();
         const matchQuery = !q ||
           post.title.toLowerCase().includes(q) ||
@@ -1082,6 +1239,7 @@
     function openModal(htmlContent) {
       const root = document.getElementById('modal-root');
       root.innerHTML = htmlContent;
+      localizeEnglish(root);
       root.classList.remove('hidden');
       lucide.createIcons({ root });
 
@@ -1289,13 +1447,13 @@
     // 6-3. + 30초 취향 기록 작성 모달
     let selectedPhotoPreset = PHOTO_PRESETS[0];
     let uploadedCustomDataUrl = null;
-    let selectedRecordCategory = '카페';
+    let selectedRecordCategory = 'Cafes';
 
     function openCreateRecordModal() {
       if (!requireLoginGuard(() => openCreateRecordModal())) return;
       uploadedCustomDataUrl = null;
       selectedPhotoPreset = PHOTO_PRESETS[0];
-      selectedRecordCategory = state.user.tasteTags[0] || '카페';
+      selectedRecordCategory = state.user.tasteTags[0] || 'Cafes';
 
       openModal(`
         <div class="w-full max-w-[480px] bg-white rounded-t-3xl p-5 max-h-[90vh] overflow-y-auto no-scrollbar animate-slide-up">
@@ -1314,7 +1472,7 @@
             <div>
               <label class="block text-xs font-bold text-charcoal mb-2">카테고리</label>
               <div class="flex flex-wrap gap-1.5" id="record-cat-chips">
-                ${CATEGORIES.filter(c => c !== '전체').map(cat => `
+                ${CATEGORIES.filter(c => c !== 'All').map(cat => `
                   <button
                     type="button"
                     onclick="selectRecordCat('${cat}', this)"
@@ -1476,7 +1634,7 @@
       };
 
       state.posts.unshift(newPost);
-      state.selectedCategory = '전체';
+      state.selectedCategory = 'All';
       closeModal();
       switchTab('home');
       showToast('새 취향 기록이 피드와 마이 아카이브에 등록되었습니다!');
@@ -1508,7 +1666,7 @@
               <div>
                 <label class="block text-xs font-bold text-charcoal mb-1.5">카테고리</label>
                 <select id="moim-cat" class="w-full bg-stonebg rounded-xl px-3 py-2.5 text-xs text-charcoal focus:outline-none">
-                  ${CATEGORIES.filter(c => c !== '전체').map(c => `<option value="${c}">${c}</option>`).join('')}
+                  ${CATEGORIES.filter(c => c !== 'All').map(c => `<option value="${c}">${c}</option>`).join('')}
                 </select>
               </div>
               <div>
@@ -1602,7 +1760,7 @@
           </div>
 
           <div class="py-5 flex flex-wrap gap-2" id="onboarding-tag-list">
-            ${CATEGORIES.filter(c => c !== '전체').map(tag => {
+            ${CATEGORIES.filter(c => c !== 'All').map(tag => {
               const selected = tempTasteTags.includes(tag);
               return `
                 <button
@@ -1730,12 +1888,13 @@
       renderMain();
       updateNavUI();
       lucide.createIcons();
+      localizeEnglish(document.body);
     }
 
     window.addEventListener('DOMContentLoaded', () => {
       renderApp();
+      localizeEnglish(document.body);
     });
   </script>
 </body>
 </html>
-
