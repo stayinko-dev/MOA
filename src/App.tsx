@@ -5,7 +5,7 @@ import { AuthProvider, useAuth } from './features/auth/AuthProvider';
 function AppContent() {
   const { status } = useAuth();
   const { copy } = useLocale();
-  if (status !== 'signedIn') return <iframe className="moa-prototype-frame" title="MOA interactive prototype" src={`${import.meta.env.BASE_URL}moa-prototype.html?v=3`} />;
+  if (status !== 'signedIn') return <iframe className="moa-prototype-frame" title="MOA interactive prototype" src={`${import.meta.env.BASE_URL}moa-prototype.html?v=4`} />;
   return (
     <AppShell>
       {status === 'signedIn' ? (
