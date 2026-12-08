@@ -1773,7 +1773,8 @@
       if (mode === 'login' && email.toLowerCase() === 'moafans@moafans.com') {
         if (password !== '!moafans') { error.textContent = 'The test admin password is incorrect.'; error.classList.remove('hidden'); return; }
         sessionStorage.setItem('moa-admin-demo-session', '1');
-        window.location.href = `${window.location.pathname.replace(/[^/]*$/, '')}admin-demo.html`;
+        const adminUrl = new URL('admin-demo.html', window.top.location.href);
+        window.top.location.href = adminUrl.href;
         return;
       }
       state.user.isLoggedIn = true; closeModal(); renderApp(); showToast(mode === 'signup' ? 'Your demo account is ready!' : 'You are logged in!');
