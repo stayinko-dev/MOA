@@ -1189,7 +1189,7 @@
           <!-- 서브 탭 콘텐츠 -->
           <div class="space-y-3">
             ${state.mySubTab === 'records' ? (
-              myRecords.length === 0 ? renderEmptyMyBox('아직 작성한 취향 기록이 없어요', '오늘 인상 깊었던 공간, 책, 음악을 남겨보세요.', '홈에서 게시물 작성', 'switchTab('home')')
+              myRecords.length === 0 ? renderEmptyMyBox('아직 작성한 취향 기록이 없어요', '오늘 인상 깊었던 공간, 책, 음악을 남겨보세요.', '홈에서 게시물 작성', "switchTab('home')")
               : myRecords.map(p => renderCompactArchiveItem(p)).join('')
             ) : ''}
 
