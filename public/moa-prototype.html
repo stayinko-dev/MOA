@@ -140,7 +140,7 @@
         <p>• <span class="text-charcoal font-medium">Home:</span> browse, react, save, and comment</p>
         <p>• <span class="text-charcoal font-medium">Meetups:</span> explore, join, or host a group</p>
         <p>• <span class="text-charcoal font-medium">Shorts:</span> upload and watch short videos</p>
-        <p>• <span class="text-charcoal font-medium">My:</span> manage your archive and interests</p>
+        <p>• <span class="text-charcoal font-medium">Profile:</span> manage your posts and profile</p>
       </div>
     </div>
     <div class="text-[11px] text-muted/80">
@@ -186,7 +186,7 @@
       </button>
 
       <button onclick="switchTab('my')" data-tab="my" class="nav-btn flex flex-col items-center justify-center w-16 py-1 rounded-xl transition-colors text-muted relative">
-        <i data-lucide="bookmark" class="w-5 h-5 mb-0.5"></i>
+        <i data-lucide="user-round" class="w-5 h-5 mb-0.5"></i>
         <span class="text-[11px] font-medium">Profile</span>
         <span id="my-badge" class="hidden absolute top-1 right-4 w-1.5 h-1.5 rounded-full bg-coral"></span>
       </button>
@@ -671,7 +671,10 @@
 
     try {
       const savedDemoUser = sessionStorage.getItem('moa-user-demo-session');
-      if (savedDemoUser) Object.assign(state.user, JSON.parse(savedDemoUser), { isLoggedIn: true });
+      if (savedDemoUser) {
+        Object.assign(state.user, JSON.parse(savedDemoUser), { isLoggedIn: true });
+        if (state.user.handle === '@moafan') state.posts.forEach(post => { post.isMine = post.author.handle === state.user.handle; });
+      }
     } catch (_) { sessionStorage.removeItem('moa-user-demo-session'); }
 
     // ==========================================
@@ -1851,6 +1854,7 @@
         state.user.handle = '@moafan';
         state.user.bio = 'Sharing what I love on MOA.';
         state.user.tasteTags = ['Books', 'Cafes', 'Travel'];
+        state.posts.forEach(post => { post.isMine = post.author.handle === state.user.handle; });
       }
       if (mode === 'login') sessionStorage.setItem('moa-user-demo-session', JSON.stringify({ name: state.user.name, handle: state.user.handle, bio: state.user.bio, tasteTags: state.user.tasteTags }));
       state.user.isLoggedIn = true; closeModal(); renderApp(); showToast(mode === 'signup' ? 'Your demo account is ready!' : 'You are logged in!');
