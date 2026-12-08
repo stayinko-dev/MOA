@@ -120,7 +120,7 @@ export function AuthScreen() {
 
         <form className="auth-form" onSubmit={(event) => void submit(event)}>
           <TextField id="auth-email" label={text.email} type="email" value={email} autoComplete="email" required onChange={(event) => setEmail(event.target.value)} />
-          {(mode === 'login' || mode === 'signup' || recoveryMode) && <TextField id="auth-password" label={recoveryMode ? text.resetTitle : text.password} type="password" value={password} minLength={8} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required onChange={(event) => setPassword(event.target.value)} />}
+          {(mode === 'login' || mode === 'signup' || recoveryMode) && <TextField id="auth-password" label={recoveryMode ? text.resetTitle : text.password} type="password" value={password} minLength={mode === 'signup' || recoveryMode ? 8 : undefined} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required onChange={(event) => setPassword(event.target.value)} />}
           {(mode === 'signup' || recoveryMode) && <TextField id="auth-confirm-password" label={text.confirmPassword} type="password" value={confirmPassword} minLength={8} autoComplete="new-password" required onChange={(event) => setConfirmPassword(event.target.value)} />}
 
           {mode === 'signup' && (
@@ -146,4 +146,5 @@ export function AuthScreen() {
     </section>
   );
 }
+
 
