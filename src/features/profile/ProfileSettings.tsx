@@ -1,0 +1,186 @@
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
+import { getSupabaseClient } from '../../lib/supabase/client';
+
+type ProfileRow = {
+  id: string;
+  username: string;
+  display_name: string;
+  avatar_path: string | null;
+  bio: string;
+  country_code: string | null;
+  city: string | null;
+  language: 'en' | 'ko';
+  interests: string[];
+  visibility: 'public' | 'followers' | 'private';
+};
+
+type ProfileSettingsProps = { userId: string; email?: string; onBack: () => void };
+const interestOptions = ['Language Exchange', 'Travel', 'Cooking', 'Restaurants', 'Beauty', 'Fitness', 'Help', 'Housing', 'Books', 'Cafes', 'Movies', 'Music'];
+
+export function ProfileSettings({ userId, email, onBack }: ProfileSettingsProps) {
+  const [profile, setProfile] = useState<ProfileRow | null>(null);
+  const [username, setUsername] = useState('');
+  const [displayName, setDisplayName] = useState('');
+  const [bio, setBio] = useState('');
+  const [countryCode, setCountryCode] = useState('');
+  const [city, setCity] = useState('');
+  const [language, setLanguage] = useState<'en' | 'ko'>('en');
+  const [visibility, setVisibility] = useState<'public' | 'followers' | 'private'>('public');
+  const [interests, setInterests] = useState<string[]>([]);
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    async function loadProfile() {
+      const client = getSupabaseClient();
+      if (!client) { setError('Supabase is not configured.'); setLoading(false); return; }
+      const { data, error: loadError } = await client.from('profiles')
+        .select('id, username, display_name, avatar_path, bio, country_code, city, language, interests, visibility')
+        .eq('id', userId).maybeSingle();
+      if (!active) return;
+      if (loadError) setError(loadError.message);
+      else if (!data) setError('Your profile record is missing. Please sign out and create your account again.');
+      else {
+        const row = data as ProfileRow;
+        setProfile(row);
+        setUsername(row.username ?? '');
+        setDisplayName(row.display_name || email?.split('@')[0] || '');
+        setBio(row.bio ?? '');
+        setCountryCode(row.country_code ?? '');
+        setCity(row.city ?? '');
+        setLanguage(row.language ?? 'en');
+        setVisibility(row.visibility ?? 'public');
+        setInterests(row.interests ?? []);
+        if (row.avatar_path) {
+          const { data: signed, error: imageError } = await client.storage.from('moa-media').createSignedUrl(row.avatar_path, 3600);
+          if (active && !imageError) setAvatarUrl(signed.signedUrl);
+        }
+      }
+      if (active) setLoading(false);
+    }
+    void loadProfile();
+    return () => { active = false; };
+  }, [email, userId]);
+
+  function toggleInterest(interest: string) {
+    setInterests((current) => current.includes(interest)
+      ? current.filter((item) => item !== interest)
+      : current.length < 10 ? [...current, interest] : current);
+  }
+
+  function chooseAvatar(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0] ?? null;
+    setError('');
+    if (file && !file.type.startsWith('image/')) { setError('Choose an image file.'); return; }
+    if (file && file.size > 50 * 1024 * 1024) { setError('The image must be 50 MB or smaller.'); return; }
+    setAvatarFile(file);
+    if (file) setAvatarUrl(URL.createObjectURL(file));
+  }
+
+  async function saveProfile(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError('');
+    setMessage('');
+    const normalizedUsername = username.trim().toLowerCase();
+    if (!/^[a-z0-9_.]{3,30}$/.test(normalizedUsername)) {
+      setError('Use 3–30 characters: letters, numbers, periods, or underscores.');
+      return;
+    }
+    if (!profile) { setError('Your profile could not be loaded.'); return; }
+
+    const client = getSupabaseClient();
+    if (!client) { setError('Supabase is not configured.'); return; }
+    setSaving(true);
+    let uploadedPath: string | null = null;
+    try {
+      const { data: existing, error: usernameError } = await client.from('profiles')
+        .select('id').eq('username', normalizedUsername).neq('id', userId).limit(1);
+      if (usernameError) throw usernameError;
+      if (existing?.length) { setError('That username is already taken.'); setSaving(false); return; }
+
+      let avatarPath = profile.avatar_path;
+      if (avatarFile) {
+        const extension = avatarFile.name.split('.').pop()?.toLowerCase() || 'jpg';
+        uploadedPath = `${userId}/avatars/${crypto.randomUUID()}.${extension}`;
+        const { error: uploadError } = await client.storage.from('moa-media').upload(uploadedPath, avatarFile, {
+          upsert: false,
+          contentType: avatarFile.type,
+        });
+        if (uploadError) throw uploadError;
+        avatarPath = uploadedPath;
+      }
+
+      const { data, error: updateError } = await client.from('profiles').update({
+        username: normalizedUsername,
+        display_name: displayName.trim(),
+        avatar_path: avatarPath,
+        bio: bio.trim(),
+        country_code: countryCode.trim().toUpperCase() || null,
+        city: city.trim() || null,
+        language,
+        interests,
+        visibility,
+        updated_at: new Date().toISOString(),
+      }).eq('id', userId).select('id, username, display_name, avatar_path, bio, country_code, city, language, interests, visibility').maybeSingle();
+
+      if (updateError) throw updateError;
+      if (!data) throw new Error('No profile row was updated. Sign out and sign in again, then retry.');
+      const saved = data as ProfileRow;
+      setProfile(saved);
+      setAvatarFile(null);
+      if (saved.avatar_path) {
+        const { data: signed } = await client.storage.from('moa-media').createSignedUrl(saved.avatar_path, 3600);
+        setAvatarUrl(signed?.signedUrl ?? null);
+      }
+      setMessage('Profile saved to your account.');
+    } catch (saveError) {
+      if (uploadedPath) await client.storage.from('moa-media').remove([uploadedPath]);
+      const dbError = saveError as { code?: string; message?: string };
+      setError(dbError.code === '23505' ? 'That username is already taken.' : dbError.message || 'Your profile could not be saved.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <main className="profile-settings">
+      <div className="profile-settings-shell">
+        <div className="profile-settings-heading">
+          <button className="profile-back-button" type="button" onClick={onBack} aria-label="Back to MOA">←</button>
+          <div><span className="profile-eyebrow">YOUR MOA PROFILE</span><h1>Edit profile</h1></div>
+          <span className="profile-email">{email}</span>
+        </div>
+
+        {error && <p className="profile-alert" role="alert">{error}</p>}
+        {message && <p className="profile-success" role="status">{message}</p>}
+        {loading ? <p className="profile-loading" role="status">Loading your profile…</p> : (
+          <form className="profile-settings-card" onSubmit={(event) => void saveProfile(event)}>
+            <section className="profile-photo-row" aria-label="Profile photo">
+              {avatarUrl ? <img className="profile-photo" src={avatarUrl} alt="Your profile" /> : <div className="profile-photo profile-photo-placeholder">{(displayName || username || 'M').slice(0, 1).toUpperCase()}</div>}
+              <div><strong>Profile photo</strong><p>Use a clear image so people can recognize you.</p><label className="profile-upload-button">Choose photo<input type="file" accept="image/*" onChange={chooseAvatar} /></label></div>
+            </section>
+
+            <div className="profile-fields-grid">
+              <label className="profile-field"><span>Username</span><div className="profile-username-input"><span>@</span><input value={username} maxLength={30} autoComplete="username" required onChange={(event) => setUsername(event.target.value)} /></div></label>
+              <label className="profile-field"><span>Display name</span><input value={displayName} maxLength={60} autoComplete="nickname" onChange={(event) => setDisplayName(event.target.value)} /></label>
+              <label className="profile-field profile-field-wide"><span>Bio</span><textarea value={bio} maxLength={300} rows={3} placeholder="A little about what you love" onChange={(event) => setBio(event.target.value)} /><small>{bio.length}/300</small></label>
+              <label className="profile-field"><span>Country code</span><input value={countryCode} maxLength={2} placeholder="US" onChange={(event) => setCountryCode(event.target.value.replace(/[^a-z]/gi, '').slice(0, 2))} /></label>
+              <label className="profile-field"><span>City</span><input value={city} maxLength={80} placeholder="New York" onChange={(event) => setCity(event.target.value)} /></label>
+              <label className="profile-field"><span>Language</span><select value={language} onChange={(event) => setLanguage(event.target.value as 'en' | 'ko')}><option value="en">English</option><option value="ko">한국어</option></select></label>
+              <label className="profile-field"><span>Profile visibility</span><select value={visibility} onChange={(event) => setVisibility(event.target.value as ProfileRow['visibility'])}><option value="public">Public</option><option value="followers">Followers only</option><option value="private">Private</option></select></label>
+            </div>
+
+            <fieldset className="profile-interests"><legend>Interests <small>Choose up to 10</small></legend><div>{interestOptions.map((interest) => <button type="button" key={interest} aria-pressed={interests.includes(interest)} className={interests.includes(interest) ? 'is-selected' : ''} onClick={() => toggleInterest(interest)}>{interest}</button>)}</div></fieldset>
+            <footer className="profile-settings-footer"><span>Your profile changes are saved to your Supabase account.</span><button className="profile-save-button" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save profile'}</button></footer>
+          </form>
+        )}
+      </div>
+    </main>
+  );
+}
+
