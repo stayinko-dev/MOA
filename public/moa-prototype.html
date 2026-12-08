@@ -667,6 +667,11 @@
       ]
     };
 
+    try {
+      const savedDemoUser = sessionStorage.getItem('moa-user-demo-session');
+      if (savedDemoUser) Object.assign(state.user, JSON.parse(savedDemoUser), { isLoggedIn: true });
+    } catch (_) { sessionStorage.removeItem('moa-user-demo-session'); }
+
     // ==========================================
     // 2. 유틸리티 함수
     // ==========================================
@@ -1284,6 +1289,7 @@
     function toggleGuestMode() {
       if (state.user.isLoggedIn) {
         state.user.isLoggedIn = false;
+        sessionStorage.removeItem('moa-user-demo-session');
         showToast('게스트 둘러보기 모드로 전환되었습니다', 'user');
         renderApp();
       } else showLoginPrompt();
@@ -1798,6 +1804,12 @@
       const password = document.getElementById('auth-password').value;
       const error = document.getElementById('auth-error');
       if (mode === 'signup' && (!email.includes('@') || password.length < 8)) { error.textContent = 'Enter a valid email and a password of at least 8 characters.'; error.classList.remove('hidden'); return; }
+      if (mode === 'login' && email.toLowerCase() === 'moafans@moafans.com') {
+        if (password !== '!moafans') { error.textContent = 'The test admin password is incorrect.'; error.classList.remove('hidden'); return; }
+        sessionStorage.setItem('moa-admin-demo-session', '1');
+        window.top.location.href = new URL('admin-demo.html', window.top.location.href).href;
+        return;
+      }
       if (mode === 'login' && email.toLowerCase() === 'moafan@moafan.com') {
         if (password !== '!moafan') { error.textContent = 'The test account password is incorrect.'; error.classList.remove('hidden'); return; }
         state.user.name = 'MOAFAN';
@@ -1805,10 +1817,11 @@
         state.user.bio = 'Sharing what I love on MOA.';
         state.user.tasteTags = ['Books', 'Cafes', 'Travel'];
       }
+      if (mode === 'login') sessionStorage.setItem('moa-user-demo-session', JSON.stringify({ name: state.user.name, handle: state.user.handle, bio: state.user.bio, tasteTags: state.user.tasteTags }));
       state.user.isLoggedIn = true; closeModal(); renderApp(); showToast(mode === 'signup' ? 'Your demo account is ready!' : 'You are logged in!');
     }
 
-    function logoutDemo() { state.user.isLoggedIn = false; renderApp(); showToast('You have logged out.'); }
+    function logoutDemo() { state.user.isLoggedIn = false; sessionStorage.removeItem('moa-user-demo-session'); renderApp(); showToast('You have logged out.'); }
 
     // 6-7. 게스트 모드 시 3초 소셜 로그인 안내 모달
     function openLoginPromptModal(nextAction) {
@@ -1836,6 +1849,7 @@
 
     function completeQuickLogin() {
       state.user.isLoggedIn = true;
+      sessionStorage.setItem('moa-user-demo-session', JSON.stringify({ name: state.user.name, handle: state.user.handle, bio: state.user.bio, tasteTags: state.user.tasteTags }));
       closeModal();
       renderApp();
       showToast(`${state.user.name}님 환영합니다!`);
