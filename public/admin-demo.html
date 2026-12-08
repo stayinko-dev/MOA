@@ -72,7 +72,7 @@
       ],activity:[{time:'오전 10:50',title:'관리자 데모 세션 시작',detail:'브라우저 전용 샘플 작업 공간이 준비되었습니다.'}],reportFilter:'all'};
       let data=readData(), view='overview';
       const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-      function readData(){try{return {...initial,...JSON.parse(localStorage.getItem(STORE)||'{}')}}catch{return structuredClone(initial)}}
+      function readData(){try{const stored=JSON.parse(localStorage.getItem(STORE)||'{}');const savedReports=stored.reports||[];const reports=initial.reports.map(base=>({...base,...(savedReports.find(saved=>saved.id===base.id)||{})}));return {...initial,...stored,reports}}catch{return structuredClone(initial)}}
       function save(){localStorage.setItem(STORE,JSON.stringify(data))}
       function log(title,detail){data.activity.unshift({time:new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}),title,detail});data.activity=data.activity.slice(0,30);save()}
       function toast(message){const el=document.createElement('div');el.className='toast';el.textContent=message;$('#toastRoot').append(el);setTimeout(()=>el.remove(),2600)}
