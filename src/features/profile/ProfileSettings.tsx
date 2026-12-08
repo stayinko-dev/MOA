@@ -76,7 +76,11 @@ export function ProfileSettings({ userId, email, onBack }: ProfileSettingsProps)
   function chooseAvatar(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0] ?? null;
     setError('');
-    if (file && !file.type.startsWith('image/')) { setError('Choose an image file.'); return; }
+    if (file && !['image/jpeg', 'image/png', 'image/webp', 'image/heic'].includes(file.type)) {
+      setError('Choose a JPEG, PNG, WebP, or HEIC image.');
+      event.target.value = '';
+      return;
+    }
     if (file && file.size > 50 * 1024 * 1024) { setError('The image must be 50 MB or smaller.'); return; }
     setAvatarFile(file);
     if (file) setAvatarUrl(URL.createObjectURL(file));
@@ -162,7 +166,7 @@ export function ProfileSettings({ userId, email, onBack }: ProfileSettingsProps)
           <form className="profile-settings-card" onSubmit={(event) => void saveProfile(event)}>
             <section className="profile-photo-row" aria-label="Profile photo">
               {avatarUrl ? <img className="profile-photo" src={avatarUrl} alt="Your profile" /> : <div className="profile-photo profile-photo-placeholder">{(displayName || username || 'M').slice(0, 1).toUpperCase()}</div>}
-              <div><strong>Profile photo</strong><p>Use a clear image so people can recognize you.</p><label className="profile-upload-button">Choose photo<input type="file" accept="image/*" onChange={chooseAvatar} /></label></div>
+              <div><strong>Profile photo</strong><p>Use a clear image so people can recognize you.</p><label className="profile-upload-button">Choose photo<input type="file" accept="image/jpeg,image/png,image/webp,image/heic" onChange={chooseAvatar} /></label></div>
             </section>
 
             <div className="profile-fields-grid">
