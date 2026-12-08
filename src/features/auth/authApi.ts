@@ -14,8 +14,10 @@ function unavailable<T>(): AuthResult<T> {
   return { data: null, error: new Error('Connect Supabase to enable account access.') };
 }
 
-function redirectTo(path: string): string {
-  return new URL(path, window.location.origin).toString();
+function appRedirectUrl(query?: string): string {
+  const base = new URL(import.meta.env.BASE_URL || '/', window.location.origin);
+  if (query) base.search = query;
+  return base.toString();
 }
 
 export async function signUpWithEmail(
@@ -31,7 +33,7 @@ export async function signUpWithEmail(
     email: email.trim(),
     password,
     options: {
-      emailRedirectTo: redirectTo('/auth/callback'),
+      emailRedirectTo: appRedirectUrl(),
       data: {
         terms_version: consent.termsVersion,
         privacy_version: consent.privacyVersion,
@@ -56,14 +58,14 @@ export async function signInWithEmail(email: string, password: string, client?: 
 export async function signInWithProvider(provider: SupportedOAuthProvider, client?: AuthClient | null): Promise<AuthResult<{ provider: string; url: string | null }>> {
   const authClient = clientOrDefault(client);
   if (!authClient) return unavailable();
-  const { data, error } = await authClient.auth.signInWithOAuth({ provider, options: { redirectTo: redirectTo('/auth/callback') } });
+  const { data, error } = await authClient.auth.signInWithOAuth({ provider, options: { redirectTo: appRedirectUrl() } });
   return { data: error ? null : data, error };
 }
 
 export async function sendPasswordReset(email: string, client?: AuthClient | null): Promise<AuthResult<Record<string, never>>> {
   const authClient = clientOrDefault(client);
   if (!authClient) return unavailable();
-  const { data, error } = await authClient.auth.resetPasswordForEmail(email.trim(), { redirectTo: redirectTo('/auth/reset') });
+  const { data, error } = await authClient.auth.resetPasswordForEmail(email.trim(), { redirectTo: appRedirectUrl('?auth=recovery') });
   return { data: error ? null : data, error };
 }
 

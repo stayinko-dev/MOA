@@ -3,10 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { AuthProvider } from './AuthProvider';
 import { AuthScreen } from './AuthScreen';
 import { LocaleProvider } from '../../i18n/locale';
-import { DEMO_CREDENTIALS } from '../demo/demoState';
 
 function renderAuth() {
-  return render(<LocaleProvider><AuthProvider client={null}><AuthScreen onStartDemo={vi.fn()} /></AuthProvider></LocaleProvider>);
+  return render(<LocaleProvider><AuthProvider client={null}><AuthScreen /></AuthProvider></LocaleProvider>);
 }
 
 describe('authentication screen', () => {
@@ -15,15 +14,6 @@ describe('authentication screen', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(/connect supabase/i);
     expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /log in/i })).toBeDisabled();
-  });
-
-  it('shows local demo credentials and starts the demo without backend auth', () => {
-    const startDemo = vi.fn();
-    render(<LocaleProvider><AuthProvider client={null}><AuthScreen onStartDemo={startDemo} /></AuthProvider></LocaleProvider>);
-    expect(screen.getByText(DEMO_CREDENTIALS.email)).toBeInTheDocument();
-    expect(screen.getByText(DEMO_CREDENTIALS.password)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /start demo/i }));
-    expect(startDemo).toHaveBeenCalledWith(DEMO_CREDENTIALS.email, DEMO_CREDENTIALS.password);
   });
 
   it('requires both terms and privacy consent in signup mode', () => {

@@ -4,6 +4,14 @@
 html { min-width: 320px; background: var(--paper); scroll-behavior: smooth; }
 body { margin: 0; color: var(--ink); background: var(--paper); font-family: inherit; }
 .moa-prototype-frame { display: block; width: 100%; height: 100vh; height: 100dvh; border: 0; background: #faf8f5; }
+.cloud-preview { display: flex; width: 100%; height: 100vh; height: 100dvh; flex-direction: column; }
+.cloud-session-bar { display: flex; min-height: 62px; align-items: center; gap: 16px; padding: 8px 16px; border-bottom: 1px solid var(--line); background: #fffefa; font-size: 11px; }
+.cloud-session-bar > div { display: grid; gap: 3px; min-width: 0; }
+.cloud-session-bar strong { max-width: 230px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cloud-session-bar span, .cloud-session-bar p { color: var(--muted); }
+.cloud-session-bar p { flex: 1; margin: 0; }
+.cloud-session-bar button { min-width: 70px; min-height: 44px; border: 1px solid var(--line); border-radius: 999px; padding: 0 14px; color: var(--ink); background: white; cursor: pointer; font-size: 11px; font-weight: 700; }
+.cloud-preview .moa-prototype-frame { flex: 1; height: auto; min-height: 0; }
 button, a { font: inherit; }
 a { color: inherit; text-decoration: none; }
 button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 3px solid #74884d; outline-offset: 3px; }
@@ -51,6 +59,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .bottom-nav { display: none; }
 }
 @media (max-width: 520px) {
+  .cloud-session-bar { min-height: 56px; gap: 10px; padding-inline: 10px; font-size: 9px; }
+  .cloud-session-bar strong { max-width: 145px; }
+  .cloud-session-bar p { display: none; }
+  .cloud-session-bar button { min-height: 42px; }
   .topbar { height: 64px; padding-inline: 16px; }
   .wordmark { font-size: 21px; }
   .main-content { width: min(100% - 28px, 850px); margin-top: 25px; }

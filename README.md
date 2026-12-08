@@ -23,11 +23,17 @@ MOA 2.0 removes the dedicated Shorts feed and the Help Matching and Housing serv
 
 ## Supabase preparation
 
-1. Review `supabase/schema.sql` and apply it to a development Supabase project before production use.
-2. Configure Auth, then provide the project URL and publishable key through the app's deployment configuration. Never place the `service_role` key in browser code or this public repository.
-3. Connect the UI to Supabase Auth, Postgres, and Storage. The current HTML preview does not contain that client integration.
-4. Validate RLS for visibility, author-only edits, meetup membership, event RSVP, challenge check-ins, reports, and blocks with multiple test accounts before exposing private group content.
+### Web sign-in
+
+1. Copy `.env.example` to `.env.local` and fill in the Supabase project URL and publishable key for local development.
+2. In Supabase Authentication → URL Configuration, set the Site URL to `https://stayinko-dev.github.io/MOA/` and allow that URL as a redirect. Add `http://localhost:5173/` while testing locally.
+3. In the GitHub repository, add Actions variables named `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. The Pages workflow passes them into the Vite build.
+4. Enable Email in Supabase Auth. For Google, Apple, or Kakao, configure each provider in Supabase and its provider console, including the callback URL Supabase shows.
+5. Build and deploy again after setting the Actions variables. Without them, the site shows the sign-in screen in an unavailable state.
+
+The public web entry now uses Supabase Auth for email signup, email login, OAuth, password reset, session persistence, and logout. The publishable key is designed for browser use; never put the `service_role` key in browser code, Actions variables, or this public repository.
+
+This is an authentication connection only. Posts, likes, comments, profile edits, and media in the interactive HTML prototype are still browser-local and are not synchronized to Supabase or across devices. The existing SQL schema has not been applied to or verified against the user's project. Connect and validate those features separately, including RLS, before treating the app as a multi-user cloud service.
 
 The schema includes initial RLS policies and a private `moa-media` bucket. It has not been applied to or verified against the user's Supabase project. Review and migrate it in a development project first; application logic still needs to be wired to these tables.
-
 

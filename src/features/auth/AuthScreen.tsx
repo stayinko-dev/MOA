@@ -4,13 +4,12 @@ import { TextField } from '../../components/ui/TextField';
 import { Toast } from '../../components/ui/Toast';
 import { useLocale } from '../../i18n/locale';
 import { useAuth } from './AuthProvider';
-import { DEMO_CREDENTIALS } from '../demo/demoState';
 import { sendPasswordReset, signInWithEmail, signInWithProvider, signUpWithEmail, updatePassword, type SupportedOAuthProvider } from './authApi';
 
 type ScreenMode = 'login' | 'signup' | 'reset';
 const consentVersions = { termsVersion: '2026-11-27', privacyVersion: '2026-11-27' };
 
-export function AuthScreen({ onStartDemo }: { onStartDemo?: (email: string, password: string) => boolean }) {
+export function AuthScreen() {
   const { copy, locale } = useLocale();
   const { status, recoveryMode, error: sessionError, clearRecoveryMode } = useAuth();
   const text = copy.auth;
@@ -102,21 +101,6 @@ export function AuthScreen({ onStartDemo }: { onStartDemo?: (email: string, pass
         <span className="eyebrow">{locale === 'en' ? 'WELCOME BACK' : '다시 만나 반가워요'}</span>
         <h2 id="auth-title">{title}</h2>
         <p className="auth-subtitle">{text.subtitle}</p>
-
-        {mode === 'login' && (
-          <section className="demo-access" aria-label="Local demo access">
-            <div className="demo-access-heading"><div><span className="eyebrow">BROWSER-ONLY TEST ACCOUNT</span><h3>Explore MOA in demo mode</h3></div><span className="demo-pill">DEMO</span></div>
-            <dl className="demo-credentials">
-              <div><dt>Demo ID</dt><dd>{DEMO_CREDENTIALS.email}</dd></div>
-              <div><dt>Password</dt><dd>{DEMO_CREDENTIALS.password}</dd></div>
-            </dl>
-            <p>Sample activity stays in this browser. No Supabase account or server data is used.</p>
-            <Button className="demo-start" type="button" onClick={() => {
-              const started = onStartDemo?.(DEMO_CREDENTIALS.email, DEMO_CREDENTIALS.password) ?? false;
-              if (!started) setErrorMessage('Demo mode could not start. Please try again.');
-            }}>Start demo <span aria-hidden="true">↗</span></Button>
-          </section>
-        )}
 
         {status === 'unavailable' && <Toast>{text.configNotice}</Toast>}
         {status === 'loading' && <Toast kind="success">{text.loading}</Toast>}
