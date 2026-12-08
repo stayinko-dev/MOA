@@ -53,7 +53,7 @@
       const DEMO_EMAIL='admin@moa.test', DEMO_PASSWORD='MOA-demo-2026';
       const STORE='moa-admin-demo-v1', SESSION='moa-admin-demo-session';
       const initial={reports:[
-        {id:'R-2041',type:'Post',subject:'반복적인 홍보 링크',target:'@minji.weekend',reason:'스팸 또는 오해를 유발하는 콘텐츠',date:'오늘 오전 10:42',status:'pending',targetTopic:'Travel',targetContent:'Three hidden-gem bakeries for a slow weekend in Busan.',targetContext:'게시물 본문에 같은 홍보 링크가 반복해서 포함되어 있습니다.'},
+        {id:'R-2041',type:'Post',subject:'반복적인 홍보 링크',target:'@minji.weekend',reason:'스팸 또는 오해를 유발하는 콘텐츠',date:'오늘 오전 10:42',status:'pending',targetTopic:'Travel',targetContent:'Busan weekend deal! Use my discount code and follow this link for the best rates. Same offer posted repeatedly.',targetContext:'게시물 본문에 같은 홍보 링크가 반복해서 포함되어 있습니다.'},
         {id:'R-2038',type:'Comment',subject:'Language Exchange 댓글 신고',target:'@learnwithjay',reason:'괴롭힘 또는 따돌림',date:'오늘 오전 9:18',status:'pending',targetTopic:'Language Exchange',targetContent:'“People like you should stop joining these meetups.”',targetContext:'언어교환 게시물의 댓글로 신고된 내용입니다.'},
         {id:'R-2032',type:'Profile',subject:'사칭 의심 프로필',target:'@sofia.seoul',reason:'사칭',date:'어제 오후 6:07',status:'pending',targetName:'Sofia Lee',targetContent:'서울 여행과 카페를 소개하는 크리에이터라고 소개하고 있습니다.',targetContext:'프로필 정보와 신고 내용을 대조해 확인하세요.'},
         {id:'R-2027',type:'Post',subject:'주제와 무관한 주거 홍보',target:'@roomfinder_kr',reason:'상업성 스팸',date:'어제 오후 3:31',status:'pending',targetTopic:'Housing',targetContent:'DM me for guaranteed housing. Pay the deposit before viewing.',targetContext:'집을 보기 전에 보증금을 보내라고 안내하는 게시물입니다.'},
@@ -72,7 +72,7 @@
       ],activity:[{time:'오전 10:50',title:'관리자 데모 세션 시작',detail:'브라우저 전용 샘플 작업 공간이 준비되었습니다.'}],reportFilter:'all'};
       let data=readData(), view='overview';
       const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-      function readData(){try{const stored=JSON.parse(localStorage.getItem(STORE)||'{}');const savedReports=stored.reports||[];const reports=initial.reports.map(base=>({...base,...(savedReports.find(saved=>saved.id===base.id)||{})}));return {...initial,...stored,reports}}catch{return structuredClone(initial)}}
+      function readData(){try{const stored=JSON.parse(localStorage.getItem(STORE)||'{}');const savedReports=stored.reports||[];const reports=initial.reports.map(base=>{const saved=savedReports.find(item=>item.id===base.id);return {...saved,...base,status:saved?.status||base.status}});return {...initial,...stored,reports}}catch{return structuredClone(initial)}}
       function save(){localStorage.setItem(STORE,JSON.stringify(data))}
       function log(title,detail){data.activity.unshift({time:new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}),title,detail});data.activity=data.activity.slice(0,30);save()}
       function toast(message){const el=document.createElement('div');el.className='toast';el.textContent=message;$('#toastRoot').append(el);setTimeout(()=>el.remove(),2600)}
