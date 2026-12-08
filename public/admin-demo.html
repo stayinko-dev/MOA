@@ -29,10 +29,10 @@
     </div>
     <div class="login-panel"><form id="loginForm" class="login-card">
       <span class="eyebrow"><i class="dot"></i> 관리자 전용</span><h2>다시 오셨군요</h2><p>MOA 운영 대시보드에 로그인하세요.</p>
-      <div class="field"><label for="adminEmail">관리자 아이디</label><input id="adminEmail" type="text" autocomplete="username" required value="moafans" /></div>
+      <div class="field"><label for="adminEmail">관리자 이메일</label><input id="adminEmail" type="email" autocomplete="username" required value="moafans@moafans.com" /></div>
       <div class="field"><label for="adminPassword">비밀번호</label><input id="adminPassword" type="password" autocomplete="current-password" required placeholder="데모 비밀번호 입력" /></div>
       <button class="primary" type="submit">관리자 대시보드 로그인 <span aria-hidden="true">↗</span></button><div id="loginError" class="login-error" role="alert"></div>
-      <div class="credential-box"><div class="credential-title">임시 데모 계정</div><div class="credential-line"><span>아이디</span><code>moafans</code></div><div class="credential-line"><span>비밀번호</span><code>1234</code></div><p class="demo-warning">데모 전용입니다. 샘플 데이터는 이 브라우저에만 저장되며 실제 관리자 권한은 제공하지 않습니다.</p></div>
+      <div class="credential-box"><div class="credential-title">임시 데모 계정</div><div class="credential-line"><span>이메일</span><code>moafans@moafans.com</code></div><div class="credential-line"><span>비밀번호</span><code>!moafans</code></div><p class="demo-warning">데모 전용입니다. 샘플 데이터는 이 브라우저에만 저장되며 실제 관리자 권한은 제공하지 않습니다.</p></div>
       <a class="login-back" href="./">← MOA로 돌아가기</a>
     </form></div>
   </section>
@@ -50,7 +50,7 @@
   <div id="modalRoot" class="hidden"></div><div id="toastRoot" aria-live="polite"></div>
   <script>
     (()=>{
-      const DEMO_ID='moafans', DEMO_PASSWORD='1234';
+      const DEMO_ID='moafans@moafans.com', DEMO_PASSWORD='!moafans';
       const STORE='moa-admin-demo-v1', SESSION='moa-admin-demo-session';
       const initial={reports:[
         {id:'R-2048',type:'Post',subject:'동영상 미리보기 테스트',target:'@mia.afterhours',reason:'미디어 미리보기 기능 테스트',date:'오늘 오전 11:16',status:'pending',targetTopic:'Travel',targetVideo:'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',targetVideoType:'video/mp4',targetContent:'A few seconds from a spring garden walk.',targetContext:'관리자 신고 검토에서 동영상 재생과 게시물 본문 표시를 확인하기 위한 샘플입니다.'},
