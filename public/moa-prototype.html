@@ -68,6 +68,56 @@
       padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
     }
   </style>
+  <style id="moa-shadcn-design">
+    /* MOA uses shadcn/ui's quiet, high-contrast primitives with a warmer taste-led palette. */
+    :root {
+      --moa-bg: #f7f5f1;
+      --moa-card: #fffefa;
+      --moa-ink: #241f1c;
+      --moa-muted: #77716b;
+      --moa-line: #e9e3dc;
+      --moa-accent: #cf705d;
+      --moa-accent-soft: #f8eae5;
+      --moa-shadow: 0 8px 28px rgba(45, 34, 27, .055);
+    }
+    body { background: #efede8; color: var(--moa-ink); font-family: Inter, "Noto Sans KR", sans-serif; }
+    #app-shell { background: var(--moa-bg); border-color: #e4ded6; box-shadow: 0 28px 80px -25px rgba(44, 34, 27, .22); }
+    #app-header { background: rgba(247, 245, 241, .92); border-color: var(--moa-line); }
+    #app-header .text-coral, #app-main .text-coral { color: var(--moa-accent); }
+    #app-header .bg-coral-light, #app-main .bg-coral-light { background: var(--moa-accent-soft); }
+    #app-header .border-subtle, #app-main .border-subtle { border-color: var(--moa-line); }
+    #app-main article,
+    #app-main > div > [onclick^="openMoimDetail"] {
+      border-color: var(--moa-line);
+      background: var(--moa-card);
+      box-shadow: var(--moa-shadow);
+      transition: transform .22s cubic-bezier(.2,.8,.2,1), box-shadow .22s ease, border-color .22s ease;
+    }
+    #app-main article:hover,
+    #app-main > div > [onclick^="openMoimDetail"]:hover { border-color: #ddc4b9; box-shadow: 0 14px 34px rgba(45, 34, 27, .09); transform: translateY(-2px); }
+    #app-shell button { -webkit-tap-highlight-color: transparent; }
+    #app-shell button:focus-visible, #app-shell input:focus-visible, #app-shell textarea:focus-visible, #app-shell select:focus-visible {
+      outline: 3px solid rgba(207, 112, 93, .34); outline-offset: 2px;
+    }
+    #app-header .bg-charcoal, #app-main .bg-charcoal { background-color: var(--moa-ink); }
+    #app-header .bg-coral, #app-main .bg-coral { background-color: var(--moa-accent); }
+    #app-header [class~="hover:bg-coral"]:hover, #app-main [class~="hover:bg-coral"]:hover { background-color: #b95d4b; }
+    #app-shell nav { border-color: var(--moa-line); background: rgba(255, 254, 250, .94); padding-bottom: max(.5rem, env(safe-area-inset-bottom)); }
+    #app-shell nav .nav-btn { min-height: 48px; transition: color .18s ease, background .18s ease, transform .18s ease; }
+    #app-shell nav .nav-btn:active { transform: scale(.94); }
+    #app-shell nav .nav-btn[data-tab="home"].text-charcoal,
+    #app-shell nav .nav-btn[data-tab="moim"].text-charcoal,
+    #app-shell nav .nav-btn[data-tab="my"].text-charcoal { color: var(--moa-accent); }
+    #app-shell nav button.group > div { border-radius: 17px; background: var(--moa-accent); box-shadow: 0 8px 18px rgba(207, 112, 93, .25); }
+    #modal-root > div { border: 1px solid rgba(255,255,255,.7); box-shadow: 0 -18px 55px rgba(34, 27, 22, .16); }
+    #toast-container > div { border: 1px solid var(--moa-line); border-radius: 16px; box-shadow: 0 12px 32px rgba(34, 27, 22, .14); }
+    @media (min-width: 640px) {
+      #app-shell { min-height: min(900px, calc(100dvh - 48px)); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #app-main article, #app-main > div > [onclick^="openMoimDetail"], #app-shell nav .nav-btn { transition: none; }
+    }
+  </style>
 </head>
 <body class="min-h-screen flex justify-center items-start sm:py-6 font-sans antialiased">
 
@@ -87,7 +137,7 @@
         <p class="font-semibold text-charcoal">💡 Try the prototype</p>
         <p>• <span class="text-charcoal font-medium">Home:</span> browse, react, save, and comment</p>
         <p>• <span class="text-charcoal font-medium">Meetups:</span> explore, join, or host a group</p>
-        <p>• <span class="text-charcoal font-medium">+ Record:</span> post a taste card to your feed</p>
+        <p>• <span class="text-charcoal font-medium">Shorts:</span> upload and watch short videos</p>
         <p>• <span class="text-charcoal font-medium">My:</span> manage your archive and interests</p>
       </div>
     </div>
@@ -121,11 +171,16 @@
         <span class="text-[11px] font-medium">모임</span>
       </button>
 
-      <button onclick="openCreateRecordModal()" class="flex flex-col items-center justify-center -mt-4 group">
+      <button onclick="switchTab('shorts')" data-tab="shorts" class="nav-btn flex flex-col items-center justify-center w-16 py-1 rounded-xl transition-colors text-muted">
+        <i data-lucide="clapperboard" class="w-5 h-5 mb-0.5"></i>
+        <span class="text-[11px] font-medium">Shorts</span>
+      </button>
+
+      <button onclick="openCreateShortModal()" class="flex flex-col items-center justify-center -mt-4 group">
         <div class="w-12 h-12 rounded-2xl bg-charcoal group-hover:bg-coral text-white flex items-center justify-center shadow-lg shadow-charcoal/20 transition-all duration-200 group-active:scale-95">
           <i data-lucide="plus" class="w-6 h-6"></i>
         </div>
-        <span class="text-[11px] font-semibold text-charcoal mt-1">기록</span>
+        <span class="text-[11px] font-semibold text-charcoal mt-1">Upload</span>
       </button>
 
       <button onclick="switchTab('my')" data-tab="my" class="nav-btn flex flex-col items-center justify-center w-16 py-1 rounded-xl transition-colors text-muted relative">
@@ -157,7 +212,7 @@
       '모임 개설': 'Host a meetup', '전체': 'All', '모집중': 'Open', '이번 주': 'This week',
       '마이 아카이브': 'My Archive', '로그인됨': 'Signed in', '게스트 모드': 'Guest mode',
       '이번 주 취향 모임': 'Featured meetup', '취향 일치': 'Taste match', '내 아카이브': 'My archive',
-      '담기': 'Save', '담김': 'Saved', '기록': 'Record', '홈': 'Home', '모임': 'Meetups', '마이': 'My',
+      '담기': 'Save', '담김': 'Saved', '기록': 'Shorts', '홈': 'Home', '모임': 'Meetups', '마이': 'My',
       '취향 대화': 'Comments', '아직 대화가 없어요. 첫 번째 감상을 남겨보세요!': 'No comments yet. Be the first to share a thought!',
       '공감하는 포인트나 질문을 남겨보세요...': 'Share a thought or ask a question...', '등록': 'Post',
       '모임 신청 완료! 마이 아카이브에 추가되었습니다': 'You joined the meetup. It was added to My Archive.',
@@ -167,15 +222,15 @@
       '새 취향 소모임 개설': 'Host a new meetup', '작고 밀도 높은 취향 만남을 직접 열어보세요': 'Bring people together around an interest you love.',
       '모임 제목 *': 'Meetup name *', '카테고리': 'Topic', '모집 정원 (명)': 'Group size', '일시 *': 'Date & time *', '장소 *': 'Location *',
       '참가비 안내': 'Price details', '모임 소개 *': 'About the meetup *', '모임 라운지에 게시하기': 'Publish meetup',
-      '30초 취향 기록': 'Quick taste note', '오늘 마음에 남은 한 조각을 아카이브에 남겨보세요': 'Save a little moment from today to your archive.',
+      '30초 취향 기록': 'Upload a Short', '오늘 마음에 남은 한 조각을 아카이브에 남겨보세요': 'Share a short video with your community.',
       '무엇을 경험했나요? *': 'What did you experience? *', '가장 좋았던 포인트 한 줄 *': 'What did you love most? *',
       '무드 커버 선택': 'Choose a cover', '내 사진 올리기': 'Upload a photo', '추천 링크 또는 장소 메모 (선택)': 'Link or place note (optional)',
-      '피드와 내 아카이브에 게시하기': 'Post to feed and archive', '새 취향 기록이 피드와 마이 아카이브에 등록되었습니다!': 'Your taste note is now in the feed and your archive!',
+      '피드와 내 아카이브에 게시하기': 'Post Short', '새 취향 기록이 피드와 마이 아카이브에 등록되었습니다!': 'Your Short is now in your feed!',
       '내 핵심 취향 선택': 'Choose your interests', '선택한 취향을 기준으로 피드와 모임의 일치도가 계산됩니다': 'Your interests help match you with people and meetups.',
       '취향 저장하고 일치도 업데이트': 'Save interests and refresh matches', '최소 1개 이상의 취향을 선택해주세요': 'Choose at least one interest.',
       '취향 키워드가 반영되어 일치율이 업데이트되었습니다!': 'Your interest matches have been updated!',
       '취향 편집': 'Edit interests', '프로필 수정': 'Edit profile', '공유': 'Share',
-      '내 기록': 'My notes', '저장한 취향': 'Saved', '참여 모임': 'Joined meetups', '내가 개설': 'Hosted',
+      '내 기록': 'My Shorts', '저장한 취향': 'Saved', '참여 모임': 'Joined meetups', '내가 개설': 'Hosted',
       '아직 작성한 취향 기록이 없어요': 'You have no taste notes yet.', '신청한 취향 모임이 없어요': 'You have no joined meetups yet.',
       '저장한 취향 카드가 없어요': 'You have no saved notes yet.', '오늘 인상 깊었던 공간, 책, 음악을 남겨보세요.': 'Save a place, book, or song that stayed with you.',
       '+ 첫 기록 남기기': '+ Write your first note', '+ 기록 작성하기': '+ Write a note',
@@ -724,6 +779,8 @@
             }).join('')}
           </div>
         `;
+      } else if (state.activeTab === 'shorts') {
+        header.innerHTML = `<div class="flex items-center justify-between"><div><h2 class="text-lg font-bold text-charcoal">Shorts</h2><p class="text-[11px] text-muted">Quick videos from people who share your interests</p></div><button onclick="openCreateShortModal()" class="px-3 py-2 rounded-xl bg-charcoal text-white text-xs font-semibold">＋ Upload</button></div>`;
       } else if (state.activeTab === 'moim') {
         header.innerHTML = `
           <div class="flex items-center justify-between">
@@ -778,6 +835,8 @@
 
       if (state.activeTab === 'home') {
         renderHomeFeed(main);
+      } else if (state.activeTab === 'shorts') {
+        renderHomeFeed(main);
       } else if (state.activeTab === 'moim') {
         renderMoimTab(main);
       } else if (state.activeTab === 'my') {
@@ -790,7 +849,7 @@
     // 4-1. 홈 / 디스커버리 피드
     function renderHomeFeed(container) {
       const filteredPosts = state.posts.filter(post => {
-        const matchCat = state.selectedCategory === 'All' || post.category === state.selectedCategory;
+        const matchCat = state.activeTab === 'shorts' ? !!post.videoUrl : (state.selectedCategory === 'All' || post.category === state.selectedCategory);
         const q = state.searchQuery.trim().toLowerCase();
         const matchQuery = !q ||
           post.title.toLowerCase().includes(q) ||
@@ -833,7 +892,7 @@
               </div>
               <p class="text-sm font-semibold text-charcoal">아직 해당하는 취향 기록이 없어요</p>
               <p class="text-xs text-muted mt-1">첫 번째 취향 아카이브를 남겨보세요!</p>
-              <button onclick="openCreateRecordModal()" class="mt-4 px-4 py-2 rounded-xl bg-charcoal text-white text-xs font-medium">
+              <button onclick="openCreateShortModal()" class="mt-4 px-4 py-2 rounded-xl bg-charcoal text-white text-xs font-medium">
                 + 첫 기록 남기기
               </button>
             </div>
@@ -876,7 +935,7 @@
           <!-- 큐레이션 이미지 / 비주얼 카드 -->
           <div class="px-4">
             <div class="relative rounded-2xl overflow-hidden aspect-[16/10] bg-gradient-to-br ${post.fallbackGradient}">
-              ${post.imageUrl ? `
+              ${post.videoUrl ? `<video src="${post.videoUrl}" controls playsinline preload="metadata" class="w-full h-full object-cover"></video>` : post.imageUrl ? `
                 <img
                   src="${post.imageUrl}"
                   alt="${post.title}"
@@ -1101,7 +1160,7 @@
           <!-- 서브 탭 콘텐츠 -->
           <div class="space-y-3">
             ${state.mySubTab === 'records' ? (
-              myRecords.length === 0 ? renderEmptyMyBox('아직 작성한 취향 기록이 없어요', '오늘 인상 깊었던 공간, 책, 음악을 남겨보세요.', '+ 기록 작성하기', 'openCreateRecordModal()')
+              myRecords.length === 0 ? renderEmptyMyBox('아직 작성한 취향 기록이 없어요', '오늘 인상 깊었던 공간, 책, 음악을 남겨보세요.', '+ 기록 작성하기', 'openCreateShortModal()')
               : myRecords.map(p => renderCompactArchiveItem(p)).join('')
             ) : ''}
 
@@ -1135,7 +1194,7 @@
       return `
         <div class="bg-white rounded-2xl p-3.5 border border-subtle flex items-center gap-3">
           <div class="w-16 h-16 rounded-xl overflow-hidden bg-gradient-to-br ${post.fallbackGradient} shrink-0">
-            ${post.imageUrl ? `<img src="${post.imageUrl}" onerror="this.style.display='none'" class="w-full h-full object-cover" />` : ''}
+            ${post.videoUrl ? `<video src="${post.videoUrl}" playsinline muted class="w-full h-full object-cover"></video>` : post.imageUrl ? `<img src="${post.imageUrl}" onerror="this.style.display='none'" class="w-full h-full object-cover" />` : ''}
           </div>
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-1.5">
@@ -1448,200 +1507,44 @@
       openMoimDetail(moimId);
     }
 
-    // 6-3. + 30초 취향 기록 작성 모달
-    let selectedPhotoPreset = PHOTO_PRESETS[0];
-    let uploadedCustomDataUrl = null;
-    let selectedRecordCategory = 'Cafes';
+    // 6-3. Short video upload
+    let selectedShortFile = null;
+    let selectedShortUrl = null;
 
-    function openCreateRecordModal() {
-      if (!requireLoginGuard(() => openCreateRecordModal())) return;
-      uploadedCustomDataUrl = null;
-      selectedPhotoPreset = PHOTO_PRESETS[0];
-      selectedRecordCategory = state.user.tasteTags[0] || 'Cafes';
-
+    function openCreateShortModal() {
+      if (!requireLoginGuard(() => openCreateShortModal())) return;
+      selectedShortFile = null;
+      if (selectedShortUrl) URL.revokeObjectURL(selectedShortUrl);
+      selectedShortUrl = null;
       openModal(`
         <div class="w-full max-w-[480px] bg-white rounded-t-3xl p-5 max-h-[90vh] overflow-y-auto no-scrollbar animate-slide-up">
-          <div class="flex items-center justify-between pb-3 border-b border-subtle">
-            <div>
-              <h3 class="text-base font-bold text-charcoal">30초 취향 기록</h3>
-              <p class="text-[11px] text-muted">오늘 마음에 남은 한 조각을 아카이브에 남겨보세요</p>
-            </div>
-            <button onclick="closeModal()" class="p-1.5 rounded-full hover:bg-stonebg text-muted">
-              <i data-lucide="x" class="w-4 h-4"></i>
-            </button>
-          </div>
-
-          <form onsubmit="submitNewRecord(event)" class="mt-4 space-y-4">
-            <!-- 카테고리 선택 -->
-            <div>
-              <label class="block text-xs font-bold text-charcoal mb-2">카테고리</label>
-              <div class="flex flex-wrap gap-1.5" id="record-cat-chips">
-                ${CATEGORIES.filter(c => c !== 'All').map(cat => `
-                  <button
-                    type="button"
-                    onclick="selectRecordCat('${cat}', this)"
-                    class="rec-cat-btn px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
-                      selectedRecordCategory === cat
-                        ? 'bg-charcoal text-white'
-                        : 'bg-stonebg text-muted hover:text-charcoal'
-                    }"
-                  >
-                    ${cat}
-                  </button>
-                `).join('')}
-              </div>
-            </div>
-
-            <!-- 제목 / 아이템 이름 -->
-            <div>
-              <label class="block text-xs font-bold text-charcoal mb-1.5">무엇을 경험했나요? *</label>
-              <input
-                type="text"
-                id="record-title"
-                required
-                placeholder="예: 연남동 딥로스트 카페, 책 『여름의 빌라』"
-                class="w-full bg-stonebg rounded-xl px-3.5 py-2.5 text-xs text-charcoal placeholder:text-muted focus:outline-none focus:ring-1 focus:ring-coral"
-              />
-            </div>
-
-            <!-- 한 줄 감상 -->
-            <div>
-              <label class="block text-xs font-bold text-charcoal mb-1.5">가장 좋았던 포인트 한 줄 *</label>
-              <textarea
-                id="record-note"
-                rows="3"
-                required
-                placeholder="비슷한 취향의 사람들에게 추천하고 싶은 이유를 가볍게 적어주세요."
-                class="w-full bg-stonebg rounded-xl px-3.5 py-2.5 text-xs text-charcoal placeholder:text-muted focus:outline-none focus:ring-1 focus:ring-coral resize-none"
-              ></textarea>
-            </div>
-
-            <!-- 무드 커버 선택 또는 이미지 업로드 -->
-            <div>
-              <div class="flex items-center justify-between mb-1.5">
-                <label class="text-xs font-bold text-charcoal">무드 커버 선택</label>
-                <label class="text-[11px] font-medium text-coral cursor-pointer hover:underline flex items-center gap-1">
-                  <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
-                  <span>내 사진 올리기</span>
-                  <input type="file" accept="image/*" onchange="handleRecordImageUpload(event)" class="hidden" />
-                </label>
-              </div>
-
-              <div id="custom-upload-preview" class="hidden mb-2 relative rounded-xl overflow-hidden h-28 border border-subtle">
-                <img id="custom-upload-img" class="w-full h-full object-cover" />
-                <button type="button" onclick="clearCustomUpload()" class="absolute top-2 right-2 px-2 py-1 rounded-lg bg-charcoal/80 text-white text-[10px]">
-                  기본 무드 사용
-                </button>
-              </div>
-
-              <div id="preset-grid" class="grid grid-cols-5 gap-1.5">
-                ${PHOTO_PRESETS.map((preset, idx) => `
-                  <button
-                    type="button"
-                    onclick="selectPresetCover('${preset.id}', this)"
-                    class="preset-btn relative rounded-xl overflow-hidden aspect-square border-2 transition-all ${idx === 0 ? 'border-coral scale-[0.98]' : 'border-transparent opacity-75 hover:opacity-100'}"
-                    title="${preset.label}"
-                  >
-                    <img src="${preset.url}" alt="${preset.label}" class="w-full h-full object-cover" />
-                  </button>
-                `).join('')}
-              </div>
-            </div>
-
-            <!-- 추천 링크 / 장소 태그 (선택) -->
-            <div>
-              <label class="block text-xs font-bold text-charcoal mb-1.5">추천 링크 또는 장소 메모 (선택)</label>
-              <input
-                type="text"
-                id="record-link"
-                placeholder="예: 네이버 지도 링크, 플레이리스트 제목 등"
-                class="w-full bg-stonebg rounded-xl px-3.5 py-2.5 text-xs text-charcoal placeholder:text-muted focus:outline-none focus:ring-1 focus:ring-coral"
-              />
-            </div>
-
-            <button type="submit" class="w-full py-3.5 rounded-2xl bg-charcoal hover:bg-coral text-white text-xs font-bold shadow-lg transition-colors">
-              피드와 내 아카이브에 게시하기
-            </button>
+          <div class="flex items-center justify-between pb-3 border-b border-subtle"><div><h3 class="text-base font-bold text-charcoal">Upload a Short</h3><p class="text-[11px] text-muted">Vertical video · up to 60 seconds</p></div><button type="button" onclick="closeModal()" class="p-1.5 rounded-full text-muted" aria-label="Close">×</button></div>
+          <form onsubmit="submitNewShort(event)" class="mt-4 space-y-4">
+            <label class="flex min-h-40 cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-subtle bg-stonebg p-4 text-center"><span class="text-2xl">▶</span><span class="mt-2 text-sm font-semibold text-charcoal">Choose a video</span><span class="mt-1 text-[11px] text-muted">MP4, WebM, or MOV · max 100 MB</span><input id="short-file" type="file" accept="video/*" required class="sr-only" onchange="handleShortVideoUpload(event)" /></label>
+            <div id="short-video-preview" class="hidden overflow-hidden rounded-2xl bg-black"><video id="short-preview-player" controls playsinline class="max-h-[45vh] w-full"></video></div>
+            <textarea id="short-caption" rows="3" maxlength="500" placeholder="Write a caption..." class="w-full resize-none rounded-xl bg-stonebg px-3.5 py-3 text-sm text-charcoal focus:outline-none focus:ring-1 focus:ring-coral"></textarea>
+            <p id="short-upload-error" class="hidden text-xs text-red-600" role="alert"></p><button type="submit" class="w-full rounded-2xl bg-charcoal py-3.5 text-sm font-bold text-white hover:bg-coral">Post Short</button>
           </form>
-        </div>
-      `);
+        </div>`);
     }
 
-    function selectRecordCat(cat, btnEl) {
-      selectedRecordCategory = cat;
-      document.querySelectorAll('.rec-cat-btn').forEach(b => {
-        b.classList.remove('bg-charcoal', 'text-white');
-        b.classList.add('bg-stonebg', 'text-muted');
-      });
-      btnEl.classList.remove('bg-stonebg', 'text-muted');
-      btnEl.classList.add('bg-charcoal', 'text-white');
-    }
-
-    function selectPresetCover(presetId, btnEl) {
-      selectedPhotoPreset = PHOTO_PRESETS.find(p => p.id === presetId) || PHOTO_PRESETS[0];
-      document.querySelectorAll('.preset-btn').forEach(b => {
-        b.classList.remove('border-coral', 'scale-[0.98]');
-        b.classList.add('border-transparent', 'opacity-75');
-      });
-      btnEl.classList.remove('border-transparent', 'opacity-75');
-      btnEl.classList.add('border-coral', 'scale-[0.98]');
-    }
-
-    function handleRecordImageUpload(event) {
-      const file = event.target.files?.[0];
+    function handleShortVideoUpload(event) {
+      const file = event.target.files?.[0], error = document.getElementById('short-upload-error');
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        uploadedCustomDataUrl = e.target.result;
-        document.getElementById('custom-upload-img').src = uploadedCustomDataUrl;
-        document.getElementById('custom-upload-preview').classList.remove('hidden');
-        document.getElementById('preset-grid').classList.add('opacity-40', 'pointer-events-none');
-      };
-      reader.readAsDataURL(file);
+      if (!file.type.startsWith('video/')) { error.textContent = 'Choose a video file.'; error.classList.remove('hidden'); return; }
+      if (file.size > 100 * 1024 * 1024) { error.textContent = 'Video must be 100 MB or smaller.'; error.classList.remove('hidden'); event.target.value = ''; return; }
+      if (selectedShortUrl) URL.revokeObjectURL(selectedShortUrl);
+      selectedShortFile = file; selectedShortUrl = URL.createObjectURL(file);
+      const player = document.getElementById('short-preview-player'); player.src = selectedShortUrl;
+      player.onloadedmetadata = () => { if (player.duration > 60) { error.textContent = 'Shorts must be 60 seconds or less.'; error.classList.remove('hidden'); selectedShortFile = null; player.removeAttribute('src'); player.load(); return; } error.classList.add('hidden'); document.getElementById('short-video-preview').classList.remove('hidden'); };
     }
 
-    function clearCustomUpload() {
-      uploadedCustomDataUrl = null;
-      document.getElementById('custom-upload-preview').classList.add('hidden');
-      document.getElementById('preset-grid').classList.remove('opacity-40', 'pointer-events-none');
-    }
-
-    function submitNewRecord(e) {
-      e.preventDefault();
-      const title = document.getElementById('record-title').value.trim();
-      const note = document.getElementById('record-note').value.trim();
-      const linkText = document.getElementById('record-link').value.trim();
-
-      if (!title || !note) return;
-
-      const newPost = {
-        id: 'p-' + Date.now(),
-        author: {
-          name: state.user.name,
-          handle: state.user.handle,
-          avatarBg: 'bg-rose-100 text-rose-800',
-          tags: [...state.user.tasteTags]
-        },
-        category: selectedRecordCategory,
-        title,
-        note,
-        imageUrl: uploadedCustomDataUrl || selectedPhotoPreset.url,
-        fallbackGradient: selectedPhotoPreset.gradient,
-        linkText: linkText || '',
-        linkUrl: '#custom',
-        createdAt: '방금 전',
-        likes: 1,
-        isLiked: true,
-        isSaved: false,
-        isMine: true,
-        comments: []
-      };
-
-      state.posts.unshift(newPost);
-      state.selectedCategory = 'All';
-      closeModal();
-      switchTab('home');
-      showToast('새 취향 기록이 피드와 마이 아카이브에 등록되었습니다!');
+    function submitNewShort(event) {
+      event.preventDefault();
+      if (!selectedShortFile || !selectedShortUrl) { const error = document.getElementById('short-upload-error'); error.textContent = 'Choose a video first.'; error.classList.remove('hidden'); return; }
+      const caption = document.getElementById('short-caption').value.trim();
+      state.posts.unshift({ id:'short-' + Date.now(), author:{ name:state.user.name, handle:state.user.handle, avatarBg:'bg-rose-100 text-rose-800', tags:[...state.user.tasteTags] }, category:'Shorts', title:caption || 'My new Short', note:caption, videoUrl:selectedShortUrl, videoName:selectedShortFile.name, fallbackGradient:'from-stone-800 to-stone-950', linkText:'', linkUrl:'#', createdAt:'Just now', likes:0, isLiked:false, isSaved:false, isMine:true, comments:[] });
+      selectedShortUrl = null; selectedShortFile = null; closeModal(); switchTab('shorts'); showToast('Your Short was posted in this browser session!', 'video');
     }
 
     // 6-4. 새 모임 개설 모달
@@ -1902,3 +1805,4 @@
   </script>
 </body>
 </html>
+
