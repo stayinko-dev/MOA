@@ -176,11 +176,11 @@
         <span class="text-[11px] font-medium">Shorts</span>
       </button>
 
-      <button onclick="openCreateShortModal()" class="flex flex-col items-center justify-center -mt-4 group">
+      <button onclick="openCreateOptionsModal()" class="flex flex-col items-center justify-center -mt-4 group">
         <div class="w-12 h-12 rounded-2xl bg-charcoal group-hover:bg-coral text-white flex items-center justify-center shadow-lg shadow-charcoal/20 transition-all duration-200 group-active:scale-95">
           <i data-lucide="plus" class="w-6 h-6"></i>
         </div>
-        <span class="text-[11px] font-semibold text-charcoal mt-1">Upload</span>
+        <span class="text-[11px] font-semibold text-charcoal mt-1">Create</span>
       </button>
 
       <button onclick="switchTab('my')" data-tab="my" class="nav-btn flex flex-col items-center justify-center w-16 py-1 rounded-xl transition-colors text-muted relative">
@@ -1511,7 +1511,35 @@
       openMoimDetail(moimId);
     }
 
-    // 6-3. Short video upload
+    // 6-3. Create post or Short
+    let selectedPostImageDataUrl = null;
+
+    function openCreateOptionsModal() {
+      if (!requireLoginGuard(() => openCreateOptionsModal())) return;
+      openModal(`<div class="w-full max-w-[480px] rounded-t-3xl bg-white p-5 animate-slide-up"><div class="mb-4"><h3 class="text-base font-bold text-charcoal">Create something</h3><p class="mt-1 text-[11px] text-muted">Share a post or a short video.</p></div><div class="space-y-2"><button onclick="openCreatePostModal()" class="flex w-full items-center gap-3 rounded-2xl border border-subtle p-4 text-left hover:bg-stonebg"><span class="text-xl">✎</span><span><strong class="block text-sm">Write a post</strong><small class="text-xs text-muted">Text and a photo for your feed</small></span></button><button onclick="openCreateShortModal()" class="flex w-full items-center gap-3 rounded-2xl border border-subtle p-4 text-left hover:bg-stonebg"><span class="text-xl">▶</span><span><strong class="block text-sm">Create a Short</strong><small class="text-xs text-muted">Upload a vertical video</small></span></button></div><button onclick="closeModal()" class="mt-3 w-full py-2 text-xs text-muted">Cancel</button></div>`);
+    }
+
+    function openCreatePostModal() {
+      if (!requireLoginGuard(() => openCreatePostModal())) return;
+      selectedPostImageDataUrl = null;
+      openModal(`<div class="w-full max-w-[480px] rounded-t-3xl bg-white p-5 max-h-[90vh] overflow-y-auto animate-slide-up"><div class="mb-4 flex items-center justify-between"><div><h3 class="text-base font-bold text-charcoal">Write a post</h3><p class="text-[11px] text-muted">Share a thought or add a photo.</p></div><button onclick="closeModal()" class="rounded-full p-2 text-muted" aria-label="Close">×</button></div><form onsubmit="submitNewPost(event)" class="space-y-3"><select id="post-category" class="w-full rounded-xl bg-stonebg px-3 py-3 text-sm text-charcoal">${CATEGORIES.filter(c=>c!=='All').map(c=>`<option value="${c}">${c}</option>`).join('')}</select><input id="post-title" maxlength="100" required placeholder="Give your post a title" class="w-full rounded-xl bg-stonebg px-3.5 py-3 text-sm focus:outline-none focus:ring-1 focus:ring-coral"/><textarea id="post-body" maxlength="2000" required rows="5" placeholder="What would you like to share?" class="w-full resize-none rounded-xl bg-stonebg px-3.5 py-3 text-sm focus:outline-none focus:ring-1 focus:ring-coral"></textarea><label class="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-subtle bg-white p-3 text-sm font-semibold text-charcoal">＋ Add a photo<input type="file" accept="image/*" class="sr-only" onchange="handlePostPhotoUpload(event)"/></label><p id="post-upload-error" class="hidden text-xs text-red-600" role="alert"></p><div id="post-photo-preview" class="hidden overflow-hidden rounded-xl"><img id="post-photo-image" class="max-h-64 w-full object-cover" alt="Post photo preview"/></div><button type="submit" class="w-full rounded-xl bg-charcoal py-3 text-sm font-semibold text-white">Post</button></form></div>`);
+    }
+
+    function handlePostPhotoUpload(event) {
+      const file=event.target.files?.[0], error=document.getElementById('post-upload-error'); if(!file)return;
+      if(!file.type.startsWith('image/')){error.textContent='Choose an image file.';error.classList.remove('hidden');return;}
+      if(file.size>10*1024*1024){error.textContent='Photos must be 10 MB or smaller.';error.classList.remove('hidden');event.target.value='';return;}
+      const reader=new FileReader();reader.onload=()=>{selectedPostImageDataUrl=reader.result;document.getElementById('post-photo-image').src=selectedPostImageDataUrl;document.getElementById('post-photo-preview').classList.remove('hidden');error.classList.add('hidden');};reader.readAsDataURL(file);
+    }
+
+    function submitNewPost(event) {
+      event.preventDefault();const title=document.getElementById('post-title').value.trim(),note=document.getElementById('post-body').value.trim();if(!title||!note)return;
+      const category=document.getElementById('post-category').value;
+      state.posts.unshift({id:'post-'+Date.now(),author:{name:state.user.name,handle:state.user.handle,avatarBg:'bg-rose-100 text-rose-800',tags:[...state.user.tasteTags]},category,title,note,imageUrl:selectedPostImageDataUrl||'',fallbackGradient:'from-stone-700 to-neutral-800',linkText:'',linkUrl:'#',createdAt:'Just now',likes:0,isLiked:false,isSaved:false,isMine:true,comments:[]});
+      selectedPostImageDataUrl=null;closeModal();state.selectedCategory='All';switchTab('home');showToast('Your post was added to the feed.');
+    }
+
+    // Short video upload
     let selectedShortFile = null;
     let selectedShortUrl = null;
 
@@ -1770,12 +1798,12 @@
       const password = document.getElementById('auth-password').value;
       const error = document.getElementById('auth-error');
       if (mode === 'signup' && (!email.includes('@') || password.length < 8)) { error.textContent = 'Enter a valid email and a password of at least 8 characters.'; error.classList.remove('hidden'); return; }
-      if (mode === 'login' && email.toLowerCase() === 'moafans@moafans.com') {
-        if (password !== '!moafans') { error.textContent = 'The test admin password is incorrect.'; error.classList.remove('hidden'); return; }
-        sessionStorage.setItem('moa-admin-demo-session', '1');
-        const adminUrl = new URL('admin-demo.html', window.top.location.href);
-        window.top.location.href = adminUrl.href;
-        return;
+      if (mode === 'login' && email.toLowerCase() === 'moafan@moafan.com') {
+        if (password !== '!moafan') { error.textContent = 'The test account password is incorrect.'; error.classList.remove('hidden'); return; }
+        state.user.name = 'MOAFAN';
+        state.user.handle = '@moafan';
+        state.user.bio = 'Sharing what I love on MOA.';
+        state.user.tasteTags = ['Books', 'Cafes', 'Travel'];
       }
       state.user.isLoggedIn = true; closeModal(); renderApp(); showToast(mode === 'signup' ? 'Your demo account is ready!' : 'You are logged in!');
     }
