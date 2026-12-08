@@ -1770,6 +1770,12 @@
       const password = document.getElementById('auth-password').value;
       const error = document.getElementById('auth-error');
       if (!email || password.length < 8) { error.textContent = 'Enter a valid email and a password of at least 8 characters.'; error.classList.remove('hidden'); return; }
+      if (mode === 'login' && email.toLowerCase() === 'admin@moa.test') {
+        if (password !== 'MOA-demo-2026') { error.textContent = 'The demo admin password is incorrect.'; error.classList.remove('hidden'); return; }
+        sessionStorage.setItem('moa-admin-demo-session', '1');
+        window.location.href = `${window.location.pathname.replace(/[^/]*$/, '')}admin-demo.html`;
+        return;
+      }
       state.user.isLoggedIn = true; closeModal(); renderApp(); showToast(mode === 'signup' ? 'Your demo account is ready!' : 'You are logged in!');
     }
 
