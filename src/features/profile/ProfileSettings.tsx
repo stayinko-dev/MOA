@@ -53,9 +53,10 @@ export function ProfileSettings({ userId, email, onBack }: ProfileSettingsProps)
         .select('id, username, display_name, avatar_path, bio, country_code, city, language, interests, visibility')
         .eq('id', userId).maybeSingle();
       if (!active) return;
-      try { setBlockedMembers(await loadBlockedMembers(client)); }
-      catch (cause) { if (active) setBlockedError(cause instanceof Error ? cause.message : 'Blocked members could not be loaded.'); }
-      finally { if (active) setBlockedLoading(false); }
+      void loadBlockedMembers(client)
+        .then((members) => { if (active) setBlockedMembers(members); })
+        .catch((cause) => { if (active) setBlockedError(cause instanceof Error ? cause.message : 'Blocked members could not be loaded.'); })
+        .finally(() => { if (active) setBlockedLoading(false); });
       if (loadError) setError(loadError.message);
       else if (!data) setError('Your profile record is missing. Please sign out and create your account again.');
       else {
