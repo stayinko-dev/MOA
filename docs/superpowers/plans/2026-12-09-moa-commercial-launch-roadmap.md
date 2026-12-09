@@ -86,7 +86,7 @@
 
 - Full web test suite: 24 files, 100 tests passed.
 - Removed the unused signed-in iframe bridge and its Explore link; the initial JS bundle is about 492 KB and the previous Vite dynamic-import warning is gone.
-- GitHub Actions run #54 for the current PR head passed.
+- GitHub Actions for the current PR head passed.
 - Production build and GitHub Pages `/MOA/` base-path build both passed with TypeScript checks.
 - Community-room, notification, report, and block migrations are prepared only; their PostgreSQL behavior has not been executed against the development database. No schema grants or migration were applied.
 
