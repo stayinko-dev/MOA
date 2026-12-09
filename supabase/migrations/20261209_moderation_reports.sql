@@ -49,10 +49,12 @@ create policy "admin update report status" on public.reports for update
 create table if not exists public.admin_audit_logs (
   id uuid primary key default gen_random_uuid(),
   actor_id uuid references public.profiles(id) on delete set null,
-  action text not null check (action = 'report_status_updated'),
+  action text not null check (action in ('report_status_updated', 'post_visibility_updated')),
   report_id uuid references public.reports(id) on delete set null,
-  previous_status text not null check (previous_status in ('open', 'reviewing', 'resolved', 'dismissed')),
-  new_status text not null check (new_status in ('open', 'reviewing', 'resolved', 'dismissed')),
+  subject_type text check (subject_type in ('report', 'post')),
+  subject_id uuid,
+  previous_status text not null check (previous_status in ('open', 'reviewing', 'resolved', 'dismissed', 'visible', 'hidden')),
+  new_status text not null check (new_status in ('open', 'reviewing', 'resolved', 'dismissed', 'visible', 'hidden')),
   created_at timestamptz not null default now()
 );
 alter table public.admin_audit_logs enable row level security;
@@ -75,7 +77,7 @@ declare
   actor uuid := auth.uid();
   previous text;
 begin
-  if actor is null or (auth.jwt() -> 'app_metadata' ->> 'role') <> 'admin' then
+  if actor is null or (auth.jwt() -> 'app_metadata' ->> 'role') is distinct from 'admin' then
     raise exception 'Administrator access is required.' using errcode = '42501';
   end if;
   if requested_report is null or requested_status not in ('open', 'reviewing', 'resolved', 'dismissed') then
@@ -186,3 +188,4 @@ $$;
 
 revoke all on function public.submit_moa_report(text, uuid, text) from public, anon, authenticated;
 grant execute on function public.submit_moa_report(text, uuid, text) to authenticated;
+
