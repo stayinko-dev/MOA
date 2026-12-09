@@ -79,6 +79,23 @@ describe('CommunitiesPage', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('keeps the community draft and shows an inline error when creation fails', async () => {
+    const user = userEvent.setup();
+    vi.mocked(createCommunity).mockRejectedValueOnce(Object.assign(new Error('permission denied'), { code: '42501' }));
+    render(<CommunitiesPage {...props} />);
+    await screen.findByRole('heading', { name: 'Weekend Seoul Walks' });
+    await user.click(screen.getByRole('button', { name: 'Create a community' }));
+
+    const dialog = screen.getByRole('dialog');
+    await user.type(within(dialog).getByLabelText('Community name'), 'Beginner cooks');
+    await user.type(within(dialog).getByLabelText('Description'), 'Share weeknight recipes.');
+    await user.click(within(dialog).getByRole('button', { name: 'Create community' }));
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('permissions are not enabled in the development database');
+    expect(within(dialog).getByLabelText('Community name')).toHaveValue('Beginner cooks');
+    expect(within(dialog).getByLabelText('Description')).toHaveValue('Share weeknight recipes.');
+  });
+
   it('opens profile and Explore from the fixed mobile navigation', async () => {
     const user = userEvent.setup();
     render(<CommunitiesPage {...props} />);

@@ -27,6 +27,7 @@ export function CommunitiesPage({ client, userId, onBack, onOpenExplore, onOpenP
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [composerOpen, setComposerOpen] = useState(false);
+  const [createError, setCreateError] = useState('');
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [createTopic, setCreateTopic] = useState('Language Exchange');
@@ -79,13 +80,24 @@ export function CommunitiesPage({ client, userId, onBack, onOpenExplore, onOpenP
 
   async function submitCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setBusyId('create'); setError('');
+    setBusyId('create'); setError(''); setCreateError('');
     try {
       await createCommunity(client, userId, { name, description, topic: createTopic, visibility, join_policy: visibility === 'private' ? 'invite' : joinPolicy, cover });
-      setName(''); setDescription(''); setCover(null); setComposerOpen(false);
+      setName(''); setDescription(''); setCover(null); setComposerOpen(false); setCreateError('');
       await refresh();
-    } catch (cause) { setError(messageFor(cause)); }
+    } catch (cause) { setCreateError(messageFor(cause)); }
     finally { setBusyId(null); }
+  }
+
+  function openCreateComposer() {
+    setCreateError('');
+    setComposerOpen(true);
+  }
+
+  function closeCreateComposer() {
+    if (busyId === 'create') return;
+    setComposerOpen(false);
+    setCreateError('');
   }
 
   async function join(community: Community) {
@@ -158,7 +170,7 @@ export function CommunitiesPage({ client, userId, onBack, onOpenExplore, onOpenP
         <header className="communities-heading">
           <button className="communities-back" type="button" onClick={onBack} aria-label="Back to Home">←</button>
           <div><span className="home-feed-eyebrow">FIND YOUR PEOPLE</span><h1>Communities</h1><p>Small groups built around what you love.</p></div>
-          <button className="communities-create-button" type="button" onClick={() => setComposerOpen(true)}>Create a community <span aria-hidden="true">↗</span></button>
+          <button className="communities-create-button" type="button" onClick={openCreateComposer}>Create a community <span aria-hidden="true">↗</span></button>
         </header>
 
         <form className="communities-search" onSubmit={(event) => void submitSearch(event)} role="search">
@@ -173,7 +185,7 @@ export function CommunitiesPage({ client, userId, onBack, onOpenExplore, onOpenP
         {inviteNotice && <div className="community-success" role="status">{inviteNotice}<button type="button" onClick={() => setInviteNotice('')} aria-label="Dismiss message">×</button></div>}
         {error && <div className="home-feed-alert" role="alert"><span>{error}</span><button type="button" onClick={() => void refresh()}>Reload communities</button></div>}
         {loading ? <div className="home-feed-loading" role="status">Loading communities…</div> : filtered.length === 0 ? (
-          <section className="communities-empty"><span aria-hidden="true">◎</span><h2>{hasCommunityFilter ? 'No communities match your search.' : 'Start the first community.'}</h2><p>{hasCommunityFilter ? 'Try another keyword or topic.' : 'Create a small space where people can share, ask, and meet.'}</p><button type="button" onClick={() => setComposerOpen(true)}>Create a community</button></section>
+          <section className="communities-empty"><span aria-hidden="true">◎</span><h2>{hasCommunityFilter ? 'No communities match your search.' : 'Start the first community.'}</h2><p>{hasCommunityFilter ? 'Try another keyword or topic.' : 'Create a small space where people can share, ask, and meet.'}</p><button type="button" onClick={openCreateComposer}>Create a community</button></section>
         ) : <div className="communities-grid">{filtered.map((community) => {
           const member = community.membership;
           const host = member?.role === 'host';
@@ -202,16 +214,20 @@ export function CommunitiesPage({ client, userId, onBack, onOpenExplore, onOpenP
         <button type="button" onClick={onOpenProfile}><span aria-hidden="true">◉</span><small>Profile</small></button>
       </nav>
 
-      {composerOpen && <div className="home-feed-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setComposerOpen(false); }}>
+      {composerOpen && <div className="home-feed-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) closeCreateComposer(); }}>
         <section className="home-feed-composer community-composer" role="dialog" aria-modal="true" aria-labelledby="community-create-title">
-          <header><div><span className="home-feed-eyebrow">START A SHARED INTEREST</span><h2 id="community-create-title">Create a community</h2></div><button type="button" onClick={() => setComposerOpen(false)} aria-label="Close community form">×</button></header>
-          <form onSubmit={(event) => void submitCreate(event)}>
+          <header><div><span className="home-feed-eyebrow">START A SHARED INTEREST</span><h2 id="community-create-title">Create a community</h2></div><button type="button" onClick={closeCreateComposer} disabled={busyId === 'create'} aria-label="Close community form">×</button></header>
+          <form onSubmit={(event) => void submitCreate(event)} aria-busy={busyId === 'create'}>
+            <fieldset className="home-feed-composer-fields" disabled={busyId === 'create'}>
             <label>Community name<input value={name} onChange={(event) => setName(event.target.value)} required minLength={2} maxLength={80} placeholder="e.g. Weekend Seoul Walks" /></label>
             <label>Topic<select value={createTopic} onChange={(event) => setCreateTopic(event.target.value)}>{topics.map((item) => <option key={item}>{item}</option>)}</select></label>
             <label>Description<textarea value={description} onChange={(event) => setDescription(event.target.value)} maxLength={500} rows={3} placeholder="What will members share or do together?" /></label>
             <label>Access<select value={visibility} onChange={(event) => { const value = event.target.value as 'public' | 'private'; setVisibility(value); if (value === 'private') setJoinPolicy('invite'); }}>{<><option value="public">Public community</option><option value="private">Private · invite only</option></>}</select></label>
             {visibility === 'public' && <label>Joining<select value={joinPolicy} onChange={(event) => setJoinPolicy(event.target.value as CommunityJoinPolicy)}><option value="open">Anyone can join</option><option value="approval">Host approves requests</option><option value="invite">Invite only</option></select></label>}
             <label className="home-feed-upload">Cover image<input type="file" accept="image/jpeg,image/png,image/webp,image/heic" onChange={(event) => setCover(event.target.files?.[0] ?? null)} /><span>{cover ? `${cover.name} · ${(cover.size / 1024 / 1024).toFixed(1)} MB` : 'Optional · JPEG, PNG, WebP, or HEIC up to 10 MB'}</span></label>
+            </fieldset>
+            {busyId === 'create' && <div className="home-feed-publish-status" role="status" aria-live="polite"><strong>Creating your community…</strong><progress aria-label="Community creation in progress" /><small>Keep this window open while your community is saved.</small></div>}
+            {createError && <p className="home-feed-composer-error" role="alert">{createError}</p>}
             <footer><span>You'll be the community host.</span><button type="submit" disabled={busyId === 'create' || name.trim().length < 2}>{busyId === 'create' ? 'Creating…' : 'Create community'}</button></footer>
           </form>
         </section>
