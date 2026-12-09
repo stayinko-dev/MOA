@@ -610,9 +610,35 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .room-member { align-items: center; }
 .room-member > div:nth-child(2) { display: grid; flex: 1; gap: 3px; }
 .room-member > small { align-self: center; color: var(--muted); font-size: 9px; text-transform: capitalize; }
+.cloud-session-bar .cloud-notification-button { position: relative; display: grid; width: 44px; min-width: 44px; height: 44px; place-items: center; padding: 0; }
+.cloud-notification-button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
+.cloud-notification-button > span { position: absolute; top: -3px; right: -4px; display: grid; min-width: 18px; height: 18px; place-items: center; border: 2px solid #fffefa; border-radius: 999px; padding: 0 4px; color: white; background: #b74c44; font-size: 8px; font-weight: 800; }
+.activities-screen { min-height: calc(100dvh - 100px); padding: 24px 20px 40px; color: var(--ink); }
+.activities-main { width: min(100%, 760px); margin: 0 auto; }
+.activities-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.activities-heading h1 { margin: 4px 0; font-size: clamp(26px, 4vw, 36px); letter-spacing: -.045em; }
+.activities-heading p { margin: 0; color: var(--muted); font-size: 11px; }
+.activities-heading > button { min-height: 38px; border: 1px solid var(--line); border-radius: 999px; padding: 0 12px; color: var(--ink); background: white; cursor: pointer; font-size: 9px; font-weight: 750; }
+.activities-tabs { display: flex; gap: 18px; margin-bottom: 10px; border-bottom: 1px solid var(--line); }
+.activities-tabs button { position: relative; min-height: 42px; border: 0; padding: 0 8px; color: var(--muted); background: transparent; cursor: pointer; font-size: 11px; font-weight: 750; }
+.activities-tabs button.is-active { color: var(--leaf-dark); }
+.activities-tabs button.is-active::after { position: absolute; right: 0; bottom: -1px; left: 0; height: 2px; border-radius: 2px; background: var(--leaf-dark); content: ''; }
+.activities-list { display: grid; }
+.activity-item { display: flex; width: 100%; min-height: 70px; align-items: center; gap: 12px; border: 0; border-bottom: 1px solid var(--line); padding: 12px 10px; color: var(--ink); background: transparent; cursor: pointer; text-align: left; }
+.activity-item:hover, .activity-item.is-unread { background: #f3f5ee; }
+.activity-avatar { display: grid; width: 42px; height: 42px; flex: 0 0 42px; place-items: center; border-radius: 50%; color: white; background: var(--leaf-dark); font-size: 15px; font-weight: 800; }
+.activity-copy { display: grid; flex: 1; gap: 4px; font-size: 11px; line-height: 1.5; }
+.activity-copy strong { font-weight: 850; }
+.activity-copy small { color: var(--muted); font-size: 9px; }
+.activity-unread-dot { width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; background: #b74c44; }
+.activities-empty { border: 1px solid var(--line); border-radius: 22px; padding: 38px 20px; background: white; text-align: center; }
+.activities-empty > span { color: var(--leaf-dark); font-size: 28px; }
+.activities-empty h2 { margin: 10px 0 5px; font-size: 15px; }
+.activities-empty p { color: var(--muted); font-size: 11px; }
 @media (min-width: 860px) { .home-feed-screen { padding: 32px 30px 50px; } .home-feed-bottom-nav { display: none; } }
 @media (max-width: 700px) { .communities-grid { grid-template-columns: 1fr; } .communities-screen { padding-top: 16px; } }
 @media (max-width: 520px) { .cloud-home-button { min-width: 48px; min-height: 40px; padding-inline: 8px; font-size: 9px; } .home-feed-screen { padding: 16px 13px calc(76px + env(safe-area-inset-bottom)); } .home-feed-heading { padding-top: 8px; } .home-feed-heading h1 { font-size: 42px; } .home-feed-heading p { max-width: 240px; font-size: 11px; } .home-feed-post { border-radius: 19px; } .home-feed-post-header { padding: 12px 12px 5px; } .home-feed-post-copy { padding-inline: 13px; } .home-feed-actions { gap: 11px; padding-inline: 10px; } .home-feed-composer { border-radius: 20px; padding: 16px; } .communities-heading { align-items: flex-start; flex-wrap: wrap; gap: 10px; } .communities-heading > div { flex-basis: calc(100% - 58px); } .communities-heading p { font-size: 10px; } .communities-create-button { margin-left: 53px; } .community-card-content { padding: 13px; } }
 @media (max-width: 520px) { .profile-page-screen { padding: 14px 13px calc(78px + env(safe-area-inset-bottom)); } .profile-page-heading > .profile-page-edit { display: none; } .profile-page-edit-inline { display: block; } .profile-page-identity { gap: 10px; padding-inline: 14px; } .profile-page-avatar { width: 66px; height: 66px; flex-basis: 66px; margin-top: -30px; } .profile-page-bio, .profile-page-location, .profile-page-interests { margin-right: 14px; margin-left: 14px; } .profile-page-stats { gap: 15px; margin-inline: 14px; } .profile-page-stats div { display: grid; gap: 1px; } .profile-page-media-grid { gap: 3px; } }
 @media (max-width: 520px) { .explore-screen { padding: 15px 13px calc(78px + env(safe-area-inset-bottom)); } .explore-heading p { max-width: 280px; line-height: 1.5; } .explore-person, .explore-community { gap: 9px; padding: 10px; } .explore-post { border-radius: 16px; padding: 12px; } .explore-community > button { max-width: 104px; white-space: normal; } }
 @media (max-width: 520px) { .room-screen { padding: 15px 13px calc(34px + env(safe-area-inset-bottom)); } .room-heading { align-items: flex-start; gap: 8px; } .room-heading .communities-back { flex: 0 0 auto; } .room-role { margin-top: 4px; } .room-event { flex-wrap: wrap; align-items: flex-start; } .room-event-copy { min-width: calc(100% - 65px); } .room-event > button { margin-left: 59px; } .community-member-actions { flex-wrap: wrap; justify-content: flex-end; } }
+@media (max-width: 520px) { .activities-screen { padding: 15px 13px calc(78px + env(safe-area-inset-bottom)); } .activities-heading { align-items: flex-start; } .activities-heading p { max-width: 260px; line-height: 1.5; } .cloud-session-bar .cloud-notification-button { width: 40px; min-width: 40px; height: 40px; } }
