@@ -10,7 +10,7 @@
 
 ## Current evidence
 
-- The deployed web entry is React/Vite. User feeds, communities, profiles, and Activities use React. Admin reports use React; older admin tools are still loaded from `public/admin-demo.html` on demand, and some demo-only interactions remain in the prototype.
+- The deployed web entry is React/Vite. User feeds, communities, profiles, Activities, report moderation, and content moderation use React. The separate non-admin feature prototype still contains browser-local demo interactions.
 - Auth, profile editing, the account owner's archive, public member profiles, Home, Explore, community discovery, member-only community rooms, and the notification center use React. Community room posts/events and capacity-aware RSVP functions are implemented locally; their migrations are still unapplied in the development project.
 - The prototype contains browser-local interactions and sample data; those are not shared service data.
 - GitHub Pages last succeeded on the existing `main` commit. Current local code was synced to draft PR [#12](https://github.com/stayinko-dev/MOA/pull/12); it has not been merged or deployed. The source workspace itself still lacks Git metadata.
@@ -52,6 +52,7 @@
 - [x] Prepare recipient-only notifications with database triggers; keep the migration unapplied pending development validation.
 - [x] Add user report submission and a React admin review surface with reason/status filters, server-captured original snapshots, signed original media previews, status-only updates, and server-side duplicate/daily submission limits; its migration is prepared but unapplied.
 - [x] Record admin report status changes atomically with before/after values and display recent audit history; the migration is prepared but unapplied.
+- [x] Replace the admin iframe with a Korean React console for report review and content management; add visibility filters, likes/views/comments sorting, original media previews, audited hide/restore, and per-member daily view tracking. Migration is prepared but unapplied.
 - [ ] Add meetup and challenge client services and validate membership and daily-check-in constraints.
 - [ ] Keep production project untouched until development acceptance is recorded.
 
@@ -74,7 +75,7 @@
 
 1. Connect the development project, apply the ordered migrations from `docs/supabase-development-setup.md`, then validate policies and RPCs with separate user/admin accounts; production remains untouched.
 2. Add integrated development credentials and verify signup, profile, post/media, Explore, community, reporting, and blocking actions under RLS.
-3. Replace the remaining admin iframe tools with React screens and add persistent moderation audit history.
+3. Apply the reviewed admin content migration to development and verify sorting, hidden-post visibility, view recording, and audit controls with admin and member accounts.
 4. Keep the PWA branch isolated from public deployment until backend validation and launch gates pass.
 
 ## Latest local verification
@@ -82,4 +83,5 @@
 - Full web test suite: 20 files, 80 tests passed.
 - Production build and GitHub Pages `/MOA/` base-path build both passed with TypeScript checks. The initial JS chunk is 498 KB; Vite reports one non-fatal warning because `feedApi` is also statically imported by lazy features.
 - Community-room, notification, report, and block migrations are prepared only; their PostgreSQL behavior has not been executed against the development database. No schema grants or migration were applied.
+
 
