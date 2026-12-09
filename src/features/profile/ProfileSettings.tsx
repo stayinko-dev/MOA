@@ -36,6 +36,7 @@ export function ProfileSettings({ userId, email, onBack }: ProfileSettingsProps)
   const [error, setError] = useState('');
   const [blockedMembers, setBlockedMembers] = useState<BlockedMember[]>([]);
   const [blockedError, setBlockedError] = useState('');
+  const [blockedLoading, setBlockedLoading] = useState(true);
   const [blockedBusy, setBlockedBusy] = useState<string | null>(null);
 
   useEffect(() => {
@@ -49,6 +50,7 @@ export function ProfileSettings({ userId, email, onBack }: ProfileSettingsProps)
       if (!active) return;
       try { setBlockedMembers(await loadBlockedMembers(client)); }
       catch (cause) { if (active) setBlockedError(cause instanceof Error ? cause.message : 'Blocked members could not be loaded.'); }
+      finally { if (active) setBlockedLoading(false); }
       if (loadError) setError(loadError.message);
       else if (!data) setError('Your profile record is missing. Please sign out and create your account again.');
       else {
@@ -200,7 +202,8 @@ export function ProfileSettings({ userId, email, onBack }: ProfileSettingsProps)
             <section className="profile-blocked-members" aria-labelledby="blocked-members-title">
               <div><h2 id="blocked-members-title">Blocked members</h2><p>Blocked accounts cannot view your profile or posts, and their posts are hidden from you.</p></div>
               {blockedError && <p className="profile-alert" role="alert">Blocked list unavailable: {blockedError}</p>}
-              {!blockedError && !blockedMembers.length && <p className="profile-blocked-empty">No blocked members.</p>}
+              {blockedLoading && <p role="status">Loading blocked members…</p>}
+              {!blockedLoading && !blockedError && !blockedMembers.length && <p className="profile-blocked-empty">No blocked members.</p>}
               {blockedMembers.map((member) => <div className="profile-blocked-row" key={member.blocked_id}><span><strong>{member.display_name || member.username}</strong><small>@{member.username}</small></span><button type="button" disabled={blockedBusy === member.blocked_id} onClick={() => void removeBlock(member.blocked_id)}>{blockedBusy === member.blocked_id ? 'Saving…' : 'Unblock'}</button></div>)}
             </section>
             <footer className="profile-settings-footer"><span>Your profile changes are saved to your Supabase account.</span><button className="profile-save-button" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save profile'}</button></footer>
