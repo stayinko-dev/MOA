@@ -70,6 +70,23 @@ describe('email and OAuth authentication', () => {
     }
   });
 
+  it('preserves safe post and public profile targets through OAuth without retaining arbitrary query parameters', async () => {
+    const client = authClient();
+    const target = '2e1f4c33-b91a-4e3e-9e42-4ff17b169d24';
+    const previousUrl = window.location.href;
+    window.history.replaceState({}, '', `/?post=${target}&member=${target}&tracking=do-not-forward`);
+    try {
+      await signInWithProvider('apple', client);
+      const redirect = new URL(vi.mocked(client.auth.signInWithOAuth).mock.calls[0][0].options?.redirectTo as string);
+      expect(redirect.searchParams.get('post')).toBe(target);
+      expect(redirect.searchParams.get('member')).toBe(target);
+      expect(redirect.searchParams.has('tracking')).toBe(false);
+    } finally {
+      const previous = new URL(previousUrl);
+      window.history.replaceState({}, '', previous.pathname + previous.search + previous.hash);
+    }
+  });
+
   it('sends a password reset link to the requested email', async () => {
     const client = authClient();
     const result = await sendPasswordReset('mina@example.com', client);
@@ -91,6 +108,7 @@ describe('email and OAuth authentication', () => {
     expect(client.auth.signOut).toHaveBeenCalledOnce();
   });
 });
+
 
 
 
