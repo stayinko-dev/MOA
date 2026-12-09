@@ -20,8 +20,6 @@ function AuthenticatedPreview() {
   const { session, logout } = useAuth();
   const { copy, locale } = useLocale();
   const [logoutError, setLogoutError] = useState<string | null>(null);
-  const [adminPreviewReady, setAdminPreviewReady] = useState(false);
-  const [adminLegacyOpen, setAdminLegacyOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [profileEditing, setProfileEditing] = useState(false);
   const [communitiesOpen, setCommunitiesOpen] = useState(false);
@@ -193,14 +191,6 @@ function AuthenticatedPreview() {
     return () => window.removeEventListener('message', onMessage);
   }, [session, isAdmin, legacyPreviewOpen]);
 
-  useEffect(() => {
-    try {
-      if (isAdmin) window.sessionStorage.setItem('moa-admin-demo-session', '1');
-      else window.sessionStorage.removeItem('moa-admin-demo-session');
-    } catch { /* The parent session still controls access to the preview. */ }
-    setAdminPreviewReady(true);
-  }, [isAdmin]);
-
   async function handleLogout() {
     try { window.sessionStorage.removeItem('moa-admin-demo-session'); } catch { /* Ignore unavailable browser storage. */ }
     const error = await logout();
@@ -211,16 +201,15 @@ function AuthenticatedPreview() {
     <div className="cloud-preview">
       <header className="cloud-session-bar">
         <div><strong>{session?.user.email}</strong><span>{isAdmin ? (locale === 'en' ? 'Supabase admin account' : 'Supabase 관리자 계정') : (locale === 'en' ? 'Supabase account' : 'Supabase 계정')}</span></div>
-        <p>{isAdmin ? (locale === 'en' ? 'Admin preview uses sample data.' : '관리자 미리보기에는 샘플 데이터가 표시됩니다.') : (locale === 'en' ? 'Posts, media, and communities save to your development account; older preview interactions may stay in this browser.' : '게시물·미디어·커뮤니티는 개발 계정에 저장되며, 기존 미리보기의 일부 동작은 브라우저에만 저장될 수 있습니다.')}</p>
+        <p>{isAdmin ? '관리자 도구는 개발 데이터베이스를 사용합니다.' : (locale === 'en' ? 'Posts, media, and communities save to your development account; older preview interactions may stay in this browser.' : '게시물·미디어·커뮤니티는 개발 계정에 저장되며, 기존 미리보기의 일부 동작은 브라우저에만 저장될 수 있습니다.')}</p>
         {legacyPreviewOpen && !isAdmin && !profileOpen && <button className="cloud-home-button" type="button" onClick={() => setLegacyPreviewOpen(false)}>New Home</button>}
         {!isAdmin && <button className="cloud-notification-button" type="button" aria-label={`Notifications${unreadCount ? `, ${unreadCount} unread` : ''}`} onClick={() => { setActivitiesOpen(true); setProfileOpen(false); setCommunitiesOpen(false); setExploreOpen(false); setRoomCommunityId(null); setLegacyPreviewOpen(false); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>{unreadCount > 0 && <span>{unreadCount > 99 ? '99+' : unreadCount}</span>}</button>}
-        <button className="cloud-profile-button" type="button" onClick={() => {
+        {!isAdmin && <button className="cloud-profile-button" type="button" onClick={() => {
           setActivitiesOpen(false);
           if (profileEditing) setProfileEditing(false);
           else if (profileOpen) setProfileEditing(true);
           else setProfileOpen(true);
-        }}>{profileEditing ? 'Back to profile' : profileOpen ? 'Edit profile' : 'Profile'}</button>
-        {isAdmin && adminLegacyOpen && <button type="button" onClick={() => setAdminLegacyOpen(false)}>Reports</button>}
+        }}>{profileEditing ? 'Back to profile' : profileOpen ? 'Edit profile' : 'Profile'}</button>}
         <button type="button" onClick={() => void handleLogout()}>{copy.header.logout}</button>
       </header>
       {logoutError && <Toast>{logoutError}</Toast>}
@@ -262,8 +251,8 @@ function AuthenticatedPreview() {
       /></Suspense>}
       {viewedMemberId && session && !isAdmin && <Suspense fallback={<main className="home-feed-loading" role="status">Loading profile…</main>}><PublicProfilePage client={getSupabaseClient()!} viewerId={session.user.id} memberId={viewedMemberId} onBack={() => setViewedMemberId(null)} onGoHome={() => { setViewedMemberId(null); setActivitiesOpen(false); setCommunitiesOpen(false); setExploreOpen(false); }} onOpenCommunities={() => { setViewedMemberId(null); setActivitiesOpen(false); setCommunitiesOpen(true); }} onOpenExplore={() => { setViewedMemberId(null); setActivitiesOpen(false); setExploreOpen(true); }} onOpenProfile={() => { setViewedMemberId(null); setActivitiesOpen(false); setProfileOpen(true); }} /></Suspense>}
       {!viewedMemberId && activitiesOpen && !isAdmin && session && <Suspense fallback={<main className="home-feed-loading" role="status">Loading notifications…</main>}><ActivitiesPage client={getSupabaseClient()!} userId={session.user.id} onGoHome={() => setActivitiesOpen(false)} onOpenCommunities={() => { setActivitiesOpen(false); setCommunitiesOpen(true); }} onOpenExplore={() => { setActivitiesOpen(false); setExploreOpen(true); }} onOpenProfile={() => { setActivitiesOpen(false); setProfileOpen(true); }} onOpenMemberProfile={setViewedMemberId} onUnreadChange={setUnreadCount} /></Suspense>}
-      {isAdmin && !adminLegacyOpen && adminPreviewReady && <Suspense fallback={<main className="home-feed-loading" role="status">Loading moderation tools…</main>}><ModerationDashboard client={getSupabaseClient()!} onOpenLegacy={() => setAdminLegacyOpen(true)} /></Suspense>}
-      {!activitiesOpen && !profileOpen && ((isAdmin && adminLegacyOpen) || (!isAdmin && legacyPreviewOpen)) && (!isAdmin || adminPreviewReady) && <iframe ref={prototypeFrame} onLoad={() => prototypeFrame.current?.contentWindow?.postMessage({ source: 'moa-host', type: 'host-ready' }, window.location.origin)} className="moa-prototype-frame" title={isAdmin ? 'MOA legacy admin dashboard preview' : 'MOA existing features preview'} src={isAdmin ? `${import.meta.env.BASE_URL}admin-demo.html?source=supabase` : `${import.meta.env.BASE_URL}moa-prototype.html?v=13&tab=moim`} />}
+      {isAdmin && <Suspense fallback={<main className="home-feed-loading" role="status">Loading moderation tools…</main>}><ModerationDashboard client={getSupabaseClient()!} /></Suspense>}
+      {!activitiesOpen && !profileOpen && !isAdmin && legacyPreviewOpen && <iframe ref={prototypeFrame} onLoad={() => prototypeFrame.current?.contentWindow?.postMessage({ source: 'moa-host', type: 'host-ready' }, window.location.origin)} className="moa-prototype-frame" title="MOA existing features preview" src={`${import.meta.env.BASE_URL}moa-prototype.html?v=13&tab=moim`} />}
     </div>
   );
 }
@@ -280,3 +269,4 @@ function AppContent() {
 export default function App() {
   return <LocaleProvider><AuthProvider><AppContent /></AuthProvider></LocaleProvider>;
 }
+
