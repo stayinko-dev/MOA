@@ -10,10 +10,10 @@
 
 ## Current evidence
 
-- The deployed web entry is React/Vite, but the authenticated app body still loads `public/moa-prototype.html` in an iframe.
-- Auth and profile editing use Supabase. Post, media, follow, comment, like, and save handlers exist, but corresponding migrations are still unapplied in the development project.
+- The deployed web entry is React/Vite, but the authenticated app body still loads `public/moa-prototype.html` for the legacy/admin surfaces.
+- Auth, profile editing, the account owner's profile archive, Home, and community discovery use React. Post, media, follow, comment, like, save, and community handlers exist, but corresponding migrations are still unapplied in the development project.
 - The prototype contains browser-local interactions and sample data; those are not shared service data.
-- GitHub Pages workflow configuration exists, but this checkout has no usable Git metadata, so a deployment or repository sync cannot be verified from this workspace.
+- GitHub Pages last succeeded on the existing `main` commit. Current local code was synced to draft PR [#12](https://github.com/stayinko-dev/MOA/pull/12); it has not been merged or deployed. The source workspace itself still lacks Git metadata.
 - Native Expo app is separate and is not the current web launch target.
 
 ## Phases and acceptance criteria
@@ -29,6 +29,7 @@
 
 - [x] Move the signed-in Home feed and post composer into React; connect topic search, photo/video uploads, likes, comments, saves, follows, and profile-name matching to the feed service.
 - [x] Move community discovery, topic search, community creation, open/approval joins, and invite-link redemption flows into React feature modules.
+- [x] Move the signed-in account owner's profile, post/media archive, saved posts, follow counts, interests, and edit flow into React.
 - [ ] Move community rooms, member management/events, Explore, Activities, and profile into React feature modules.
 - [ ] Keep authentication and navigation outside any iframe; use deep links and shareable URLs.
 - [ ] Add loading, empty, permission-denied, retry, upload progress, and failure states to every network action.

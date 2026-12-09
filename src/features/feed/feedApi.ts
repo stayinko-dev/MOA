@@ -218,11 +218,21 @@ export async function formatFeedPost(
   };
 }
 
-export async function loadFeedPosts(client: Client, currentUserId: string): Promise<FeedPost[]> {
-  const { data: rows, error } = await client.from('posts')
+export async function loadFeedPosts(client: Client, currentUserId: string, options: { authorId?: string; savedOnly?: boolean } = {}): Promise<FeedPost[]> {
+  let savedPostIds: string[] | null = null;
+  if (options.savedOnly) {
+    const { data: savedRows, error: savedLookupError } = await client.from('saved_posts').select('post_id').eq('user_id', currentUserId);
+    if (savedLookupError) throw savedLookupError;
+    savedPostIds = (savedRows ?? []).map((item) => item.post_id);
+    if (!savedPostIds.length) return [];
+  }
+  let postQuery = client.from('posts')
     .select('id,user_id,body,created_at')
     .order('created_at', { ascending: false })
     .limit(50);
+  if (options.authorId) postQuery = postQuery.eq('user_id', options.authorId);
+  if (savedPostIds) postQuery = postQuery.in('id', savedPostIds);
+  const { data: rows, error } = await postQuery;
   if (error) throw error;
 
   const postRows = (rows ?? []) as PostRow[];

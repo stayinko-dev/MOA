@@ -5,6 +5,7 @@ import { AuthScreen } from './features/auth/AuthScreen';
 import { getSupabaseClient, supabaseConfig } from './lib/supabase/client';
 import { Toast } from './components/ui/Toast';
 import { ProfileSettings } from './features/profile/ProfileSettings';
+import { ProfilePage } from './features/profile/ProfilePage';
 import { addPostComment, createFeedPost, loadFeedPosts, setPostLike, setPostSaved, toggleFollow } from './features/feed/feedApi';
 import { HomeFeed } from './features/feed/HomeFeed';
 
@@ -16,6 +17,7 @@ function AuthenticatedPreview() {
   const [logoutError, setLogoutError] = useState<string | null>(null);
   const [adminPreviewReady, setAdminPreviewReady] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [profileEditing, setProfileEditing] = useState(false);
   const [communitiesOpen, setCommunitiesOpen] = useState(false);
   const [legacyPreviewOpen, setLegacyPreviewOpen] = useState(false);
   const prototypeFrame = useRef<HTMLIFrameElement>(null);
@@ -181,11 +183,23 @@ function AuthenticatedPreview() {
         <div><strong>{session?.user.email}</strong><span>{isAdmin ? (locale === 'en' ? 'Supabase admin account' : 'Supabase 관리자 계정') : (locale === 'en' ? 'Supabase account' : 'Supabase 계정')}</span></div>
         <p>{isAdmin ? (locale === 'en' ? 'Admin preview uses sample data.' : '관리자 미리보기에는 샘플 데이터가 표시됩니다.') : (locale === 'en' ? 'Posts, media, and communities save to your development account; older preview interactions may stay in this browser.' : '게시물·미디어·커뮤니티는 개발 계정에 저장되며, 기존 미리보기의 일부 동작은 브라우저에만 저장될 수 있습니다.')}</p>
         {legacyPreviewOpen && !isAdmin && !profileOpen && <button className="cloud-home-button" type="button" onClick={() => setLegacyPreviewOpen(false)}>New Home</button>}
-        <button className="cloud-profile-button" type="button" onClick={() => setProfileOpen((open) => !open)}>{profileOpen ? 'Back to MOA' : 'Edit profile'}</button>
+        <button className="cloud-profile-button" type="button" onClick={() => {
+          if (profileEditing) setProfileEditing(false);
+          else if (profileOpen) setProfileEditing(true);
+          else setProfileOpen(true);
+        }}>{profileEditing ? 'Back to profile' : profileOpen ? 'Edit profile' : 'Profile'}</button>
         <button type="button" onClick={() => void handleLogout()}>{copy.header.logout}</button>
       </header>
       {logoutError && <Toast>{logoutError}</Toast>}
-      {profileOpen && session && <ProfileSettings userId={session.user.id} email={session.user.email} onBack={() => setProfileOpen(false)} />}
+      {profileOpen && !profileEditing && session && <ProfilePage
+        client={getSupabaseClient()!}
+        userId={session.user.id}
+        onEditProfile={() => setProfileEditing(true)}
+        onGoHome={() => setProfileOpen(false)}
+        onOpenCommunities={() => { setProfileOpen(false); setCommunitiesOpen(true); }}
+        onOpenLegacy={() => { setProfileOpen(false); setLegacyPreviewOpen(true); }}
+      />}
+      {profileOpen && profileEditing && session && <ProfileSettings userId={session.user.id} email={session.user.email} onBack={() => setProfileEditing(false)} />}
       {!profileOpen && !isAdmin && !legacyPreviewOpen && !communitiesOpen && session && <HomeFeed
         client={getSupabaseClient()!}
         userId={session.user.id}
