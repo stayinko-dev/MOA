@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { getSupabaseClient } from '../../lib/supabase/client';
 import { ReportDialog } from '../moderation/ReportDialog';
 import { loadMemberProfile, setMemberBlocked, setMemberFollow, type MemberProfileData } from './publicProfileApi';
+import { buildMemberShareUrl } from '../../lib/navigation/deepLinks';
 
 type Client = NonNullable<ReturnType<typeof getSupabaseClient>>;
 type Props = { client: Client; viewerId: string; memberId: string; onBack: () => void; onGoHome: () => void; onOpenCommunities: () => void; onOpenExplore: () => void; onOpenProfile: () => void };
@@ -14,6 +15,7 @@ export function PublicProfilePage({ client, viewerId, memberId, onBack, onGoHome
   const [error, setError] = useState('');
   const [reportOpen, setReportOpen] = useState(false);
   const [reportNotice, setReportNotice] = useState('');
+  const [shareNotice, setShareNotice] = useState('');
 
   async function refresh() {
     setLoading(true); setError('');
@@ -44,6 +46,24 @@ export function PublicProfilePage({ client, viewerId, memberId, onBack, onGoHome
     finally { setBusy(false); }
   }
 
+  async function shareProfile() {
+    if (!profile) return;
+    const link = buildMemberShareUrl(profile.id);
+    setShareNotice(''); setError('');
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: `${profile.display_name || profile.username} on MOA`, text: 'Connect through what you love.', url: link });
+        setShareNotice('Profile shared.');
+      } else if (navigator.clipboard) {
+        await navigator.clipboard.writeText(link);
+        setShareNotice('Profile link copied.');
+      } else throw new Error('Sharing is unavailable in this browser.');
+    } catch (cause) {
+      if (cause instanceof Error && cause.name === 'AbortError') return;
+      setError(cause instanceof Error ? cause.message : 'Profile link could not be shared.');
+    }
+  }
+
   const profile = data?.profile;
   return (
     <div className="profile-page-screen public-profile-screen">
@@ -62,10 +82,11 @@ export function PublicProfilePage({ client, viewerId, memberId, onBack, onGoHome
               {profile.bio && <p className="profile-page-bio">{profile.bio}</p>}
               {(profile.city || profile.country_code) && <p className="profile-page-location"><span aria-hidden="true">⌖</span> {[profile.city, profile.country_code].filter(Boolean).join(', ')}</p>}
               {profile.interests.length > 0 && <div className="profile-page-interests" aria-label="Interests">{profile.interests.map((interest) => <span key={interest}>{interest}</span>)}</div>}
-              <div className="public-profile-safety-actions"><button className="public-profile-block" type="button" disabled={busy} onClick={() => void toggleBlock()}>Block @{profile.username}</button><button className="public-profile-report" type="button" onClick={() => setReportOpen(true)}>Report profile</button></div>
+              <div className="public-profile-safety-actions"><button className="public-profile-block" type="button" disabled={busy} onClick={() => void toggleBlock()}>Block @{profile.username}</button>{profile.visibility === 'public' && <button className="public-profile-share" type="button" onClick={() => void shareProfile()}>Share profile</button>}<button className="public-profile-report" type="button" onClick={() => setReportOpen(true)}>Report profile</button></div>
             </section>
           </>}
           {reportNotice && <div className="community-success" role="status">{reportNotice}<button type="button" aria-label="Dismiss report confirmation" onClick={() => setReportNotice('')}>×</button></div>}
+          {shareNotice && <div className="community-success" role="status">{shareNotice}<button type="button" aria-label="Dismiss share confirmation" onClick={() => setShareNotice('')}>×</button></div>}
           {!blocked && <section className="public-profile-posts" aria-label="Posts">
             <h2>Posts</h2>
             {data.posts.length ? data.posts.map((post) => <article className="profile-page-post" key={post.id} id={`post-${post.id}`}><div className="profile-page-post-avatar">{(profile.display_name || profile.username).slice(0, 1).toUpperCase()}</div><div className="profile-page-post-content"><header><strong>{profile.display_name || profile.username}</strong><span>@{profile.username} · {post.createdAt}</span></header><span className="home-feed-topic">{post.category}</span><h3>{post.title}</h3><p>{post.note}</p>{post.imageUrl && <img src={post.imageUrl} alt="Post attachment" loading="lazy" />}{post.videoUrl && <video src={post.videoUrl} controls playsInline preload="metadata" aria-label={`${post.title} video`} />}<small>♡ {post.likes}　◯ {post.comments.length}</small></div></article>) : <p className="public-profile-empty">No public posts yet.</p>}
@@ -79,3 +100,4 @@ export function PublicProfilePage({ client, viewerId, memberId, onBack, onGoHome
 }
 
 export default PublicProfilePage;
+
