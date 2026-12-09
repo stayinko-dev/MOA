@@ -28,6 +28,7 @@ Use the MOA **development** project only. Production must not be linked while re
 12. `20261209_posts_authenticated_grants.sql`
 13. `20261209_profiles_authenticated_grants.sql`
 14. `20261210_admin_content_tools.sql`
+15. `20261211_challenges.sql`
 
 Before running each file, check the SQL editor's project indicator and compare its project ref with the development project. Stop if the ref is unclear. Review SQL errors after each file; do not rerun a partially completed file until its effects have been inspected.
 
@@ -38,6 +39,7 @@ Before running each file, check the SQL editor's project indicator and compare i
 - Confirm blocked-member listing returns only the requesting member's own blocked accounts. Confirm report snapshots are immutable and admin media URLs only resolve for reported content.
 - As an admin, update a report status and confirm the before/after event appears in `admin_audit_logs`; as a regular user, confirm that table returns no rows and report status cannot be changed.
 - As an admin, filter and sort posts, preview their text and signed media, hide and restore a post, and confirm the event is written to `admin_audit_logs`. As a regular user, confirm hidden posts are not returned. Verify feed views increment at most once per viewer per UTC day.
+- In development only, verify challenge creation creates its owner membership, concurrent joins cannot exceed a participant cap, leaving preserves prior check-ins, duplicate same-day check-ins are denied, photo reads are limited to the participant and active challenge members, and completion awards one badge when the target is reached.
 - Deploy `manage-member` only to development. As an admin, list a member, suspend and restore the test account, and confirm both changes appear in `admin_audit_logs`. Confirm a regular account is denied, admin accounts cannot be suspended, and the test account cannot sign in while suspended.
 - As an admin, filter and sort posts, preview their text and signed media, hide and restore a post, and confirm the event is written to `admin_audit_logs`. As a regular user, confirm hidden posts are not returned. Verify feed views increment at most once per viewer per UTC day.
 - Deploy `delete-account` and `export-account` to the development project only after the checks above pass: `supabase functions deploy delete-account --project-ref <DEVELOPMENT_PROJECT_REF>` and `supabase functions deploy export-account --project-ref <DEVELOPMENT_PROJECT_REF>`. The service-role secret must remain in the Edge Function environment and must never be added to `.env.local` or browser code.
