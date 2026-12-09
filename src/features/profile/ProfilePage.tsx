@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { getSupabaseClient } from '../../lib/supabase/client';
 import { loadFeedPosts, type FeedPost } from '../feed/feedApi';
+import { buildMemberShareUrl } from '../../lib/navigation/deepLinks';
 
 type Client = NonNullable<ReturnType<typeof getSupabaseClient>>;
 type Profile = {
@@ -11,6 +12,7 @@ type Profile = {
   country_code: string | null;
   city: string | null;
   interests: string[];
+  visibility: 'public' | 'followers' | 'private';
 };
 type Props = {
   client: Client;
@@ -31,6 +33,7 @@ export function ProfilePage({ client, userId, onEditProfile, onGoHome, onOpenCom
   const [tab, setTab] = useState<ProfileTab>('posts');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [shareNotice, setShareNotice] = useState('');
 
   useEffect(() => {
     let current = true;
@@ -39,7 +42,7 @@ export function ProfilePage({ client, userId, onEditProfile, onGoHome, onOpenCom
       setError('');
       try {
         const [profileResult, postRows, savedRows, followerResult, followingResult, communityResult] = await Promise.all([
-          client.from('profiles').select('username,display_name,avatar_path,bio,country_code,city,interests').eq('id', userId).maybeSingle(),
+          client.from('profiles').select('username,display_name,avatar_path,bio,country_code,city,interests,visibility').eq('id', userId).maybeSingle(),
           loadFeedPosts(client, userId, { authorId: userId }),
           loadFeedPosts(client, userId, { savedOnly: true }),
           client.from('follows').select('follower_id', { count: 'exact', head: true }).eq('followed_id', userId).eq('status', 'active'),
@@ -72,15 +75,34 @@ export function ProfilePage({ client, userId, onEditProfile, onGoHome, onOpenCom
 
   const visiblePosts = tab === 'saved' ? savedPosts : tab === 'media' ? posts.filter((post) => post.imageUrl || post.videoUrl) : posts;
 
+  async function shareProfile() {
+    if (!profile || profile.visibility !== 'public') return;
+    const link = buildMemberShareUrl(userId);
+    setShareNotice(''); setError('');
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: `${profile.display_name || profile.username} on MOA`, text: 'Connect through what you love.', url: link });
+        setShareNotice('Profile shared.');
+      } else if (navigator.clipboard) {
+        await navigator.clipboard.writeText(link);
+        setShareNotice('Profile link copied.');
+      } else throw new Error('Sharing is unavailable in this browser.');
+    } catch (cause) {
+      if (cause instanceof Error && cause.name === 'AbortError') return;
+      setError(cause instanceof Error ? cause.message : 'Profile link could not be shared.');
+    }
+  }
+
   return (
     <div className="profile-page-screen">
       <main className="profile-page-main">
         <header className="profile-page-heading">
           <div><span className="home-feed-eyebrow">YOUR MOA</span><h1>Profile</h1></div>
-          <button className="profile-page-edit" type="button" onClick={onEditProfile}>Edit profile</button>
+          <div className="profile-page-heading-actions">{profile?.visibility === 'public' && <button className="profile-page-share" type="button" onClick={() => void shareProfile()}>Share profile</button>}<button className="profile-page-edit" type="button" onClick={onEditProfile}>Edit profile</button></div>
         </header>
 
         {error && <div className="home-feed-alert" role="alert"><span>{error}</span><button type="button" onClick={() => window.location.reload()}>Reload</button></div>}
+        {shareNotice && <div className="community-success" role="status">{shareNotice}<button type="button" aria-label="Dismiss share confirmation" onClick={() => setShareNotice('')}>×</button></div>}
         {loading ? <div className="home-feed-loading" role="status">Loading your profile…</div> : profile && <>
           <section className="profile-page-card" aria-label="Your profile summary">
             <div className="profile-page-cover" />
@@ -130,3 +152,4 @@ export function ProfilePage({ client, userId, onEditProfile, onGoHome, onOpenCom
     </div>
   );
 }
+
