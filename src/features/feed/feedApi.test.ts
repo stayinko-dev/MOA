@@ -1,5 +1,23 @@
 import { describe, expect, it, vi } from 'vitest';
-import { formatFeedPost, loadFeedPosts } from './feedApi';
+import { deleteFeedPost, formatFeedPost, loadFeedPosts } from './feedApi';
+
+function deletionClient(storageResult: { data: { name: string }[] | null; error: Error | null }) {
+  const mediaQuery: any = {
+    select: vi.fn(() => mediaQuery),
+    eq: vi.fn(() => mediaQuery),
+    then: (resolve: (value: unknown) => unknown) => Promise.resolve({ data: [{ storage_path: 'user-1/posts/photo.webp' }], error: null }).then(resolve),
+  };
+  const postQuery: any = {
+    delete: vi.fn(() => postQuery),
+    eq: vi.fn(() => postQuery),
+    select: vi.fn(() => postQuery),
+    maybeSingle: vi.fn(async () => ({ data: { id: 'post-1' }, error: null })),
+  };
+  return {
+    from: vi.fn((table: string) => table === 'post_media' ? mediaQuery : postQuery),
+    storage: { from: vi.fn(() => ({ remove: vi.fn(async () => storageResult) })) },
+  } as never;
+}
 
 describe('feed data mapping', () => {
   it('keeps the authenticated author id and maps database interactions and media', async () => {
@@ -37,5 +55,16 @@ describe('feed data mapping', () => {
     await expect(loadFeedPosts(client, 'user-1')).resolves.toEqual([]);
     expect(from).toHaveBeenCalledTimes(1);
     expect(from).toHaveBeenCalledWith('posts');
+  });
+
+  it('reports retained media when Storage omits a report-protected object', async () => {
+    const client = deletionClient({ data: [], error: null });
+    await expect(deleteFeedPost(client, 'post-1', 'user-1')).resolves.toEqual({ mediaCleanupPending: true });
+  });
+
+  it('allows ordinary unreported media cleanup to complete', async () => {
+    const path = 'user-1/posts/photo.webp';
+    const client = deletionClient({ data: [{ name: path }], error: null });
+    await expect(deleteFeedPost(client, 'post-1', 'user-1')).resolves.toEqual({ mediaCleanupPending: false });
   });
 });

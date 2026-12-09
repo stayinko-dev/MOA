@@ -305,8 +305,9 @@ export async function deleteFeedPost(client: Client, postId: string, userId: str
   if (!deleted) throw new Error('This post was not found or no longer belongs to your account.');
   const paths = (mediaRows ?? []).map((row) => row.storage_path);
   if (!paths.length) return { mediaCleanupPending: false };
-  const { error: cleanupError } = await client.storage.from('moa-media').remove(paths);
-  return { mediaCleanupPending: !!cleanupError };
+  const { data: removed, error: cleanupError } = await client.storage.from('moa-media').remove(paths);
+  const removedPaths = new Set((removed ?? []).map((file) => file.name));
+  return { mediaCleanupPending: !!cleanupError || paths.some((path) => !removedPaths.has(path)) };
 }
 
 export async function loadFeedProfile(client: Client, userId: string): Promise<ProfileRow | null> {

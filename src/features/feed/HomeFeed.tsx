@@ -86,7 +86,7 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
       const result = await deleteFeedPost(client, post.id, userId);
       setPosts((current) => current.filter((item) => item.id !== post.id));
       setConfirmDelete(null);
-      if (result.mediaCleanupPending) setError('Post deleted. Its media file needs a storage cleanup retry.');
+      if (result.mediaCleanupPending) setError('Post deleted. Some media was retained for moderation or could not be removed.');
     } catch (cause) { setError(errorMessage(cause)); }
     finally { setBusy(null); }
   }
@@ -293,4 +293,3 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
     </div>
   );
 }
-
