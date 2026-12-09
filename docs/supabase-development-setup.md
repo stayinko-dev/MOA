@@ -10,7 +10,7 @@ Use the MOA **development** project only. Production must not be linked while re
 - `supabase/functions/delete-account/index.ts` contains the server-side account deletion function. It refuses deletion until the report-retention migration is present, requires a sign-in within 15 minutes, and preserves media referenced by moderation evidence.
 - `supabase/functions/export-account/index.ts` returns the caller's account-owned records and signed media links that expire after 24 hours. It requires a sign-in within 15 minutes and excludes full report snapshots to avoid exposing other members' data.
 - The SQL files are not yet wired to the Supabase CLI migration tracker. Review and apply each file in the Supabase Dashboard SQL Editor, in filename order, after confirming the project ref is the development ref.
-- `.env.local` is intentionally not committed. Configure `VITE_SUPABASE_URL` and the public `VITE_SUPABASE_ANON_KEY` locally. Never put a service-role key in browser code or a public repository.
+- `.env.local` is intentionally not committed. Configure `VITE_SUPABASE_URL` and the public `VITE_SUPABASE_PUBLISHABLE_KEY` locally (the client also accepts the legacy `VITE_SUPABASE_ANON_KEY`). Never put a service-role key in browser code or a public repository. Anonymous access to account tables should remain denied; validate feature access after signing in with authenticated test users.
 
 ## Migration order
 
