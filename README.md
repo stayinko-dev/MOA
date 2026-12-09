@@ -41,3 +41,5 @@ React screens use the Supabase client for profile edits, posts, photo/video medi
 
 Keep all schema and permission changes in the development Supabase project until they are reviewed and validated. The existing policies are intended to restrict post writes to the owner and reads by visibility; verify them in the dashboard after the pending migrations are approved.
 
+See [the development Supabase setup guide](docs/supabase-development-setup.md) for the prepared migration order, environment-variable boundaries, and cross-account validation checklist. The older `supabase/schema.sql` file is retained as a reference and must not be applied.
+

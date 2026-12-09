@@ -1,4 +1,5 @@
--- MOA 2.0 initial schema. Review in a non-production Supabase project first.
+-- LEGACY prototype schema. Do not apply this file.
+-- The current schema is defined by the ordered files in supabase/migrations/.
 create extension if not exists pgcrypto;
 
 create table if not exists public.profiles (

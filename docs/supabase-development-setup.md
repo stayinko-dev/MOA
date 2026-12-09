@@ -1,0 +1,38 @@
+# Supabase development setup
+
+Use the MOA **development** project only. Production must not be linked while reviewing or applying these migrations.
+
+## Current state
+
+- No database migrations have been applied from this workspace.
+- `supabase/schema.sql` is an older prototype schema. Do not run it against either project.
+- The current schema starts with `supabase/migrations/20261208_moa_mvp_core.sql`.
+- The SQL files are not yet wired to the Supabase CLI migration tracker. Review and apply each file in the Supabase Dashboard SQL Editor, in filename order, after confirming the project ref is the development ref.
+- `.env.local` is intentionally not committed. Configure `VITE_SUPABASE_URL` and the public `VITE_SUPABASE_ANON_KEY` locally. Never put a service-role key in browser code or a public repository.
+
+## Migration order
+
+1. `20261208_moa_mvp_core.sql`
+2. `20261208_moa_mvp_storage.sql`
+3. `20261209_communities_authenticated_grants.sql`
+4. `20261209_community_invites.sql`
+5. `20261209_community_membership_policies.sql`
+6. `20261209_community_rooms_events.sql`
+7. `20261209_follow_relationships_authenticated.sql`
+8. `20261209_member_block_controls.sql`
+9. `20261209_moderation_reports.sql`
+10. `20261209_notifications.sql`
+11. `20261209_post_interactions_authenticated_grants.sql`
+12. `20261209_posts_authenticated_grants.sql`
+13. `20261209_profiles_authenticated_grants.sql`
+
+Before running each file, check the SQL editor's project indicator and compare its project ref with the development project. Stop if the ref is unclear. Review SQL errors after each file; do not rerun a partially completed file until its effects have been inspected.
+
+## After applying in development
+
+- Verify tables, RLS policies, and storage policies exist; confirm all user-owned table policies bind writes to `auth.uid()`.
+- Sign in as two ordinary users and one admin. Check private/follower/public profiles, posts, media, follows, blocks, comments, reports, admin snapshots, community membership, notifications, and RSVP capacity using both allowed and denied cases.
+- Confirm blocked-member listing returns only the requesting member's own blocked accounts. Confirm report snapshots are immutable and admin media URLs only resolve for reported content.
+- Record the migration filenames, SQL editor result, project ref, and test account roles in the release checklist. Never copy test data to production.
+
+The React report/block screens are present, but those two features are not live until these development database steps and cross-account checks pass.

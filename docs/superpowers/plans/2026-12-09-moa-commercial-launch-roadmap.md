@@ -71,14 +71,14 @@
 
 ## Immediate implementation order
 
-1. Review the pending posts/community/notification/report migrations and validate them against the development schema; production remains untouched.
-2. Add integrated development credentials and verify signup, profile, post/media, Explore, and community actions under RLS.
-3. Replace the remaining iframe screens with React flows, beginning with public member profiles, reporting, and the admin surface.
+1. Connect the development project, apply the ordered migrations from `docs/supabase-development-setup.md`, then validate policies and RPCs with separate user/admin accounts; production remains untouched.
+2. Add integrated development credentials and verify signup, profile, post/media, Explore, community, reporting, and blocking actions under RLS.
+3. Replace the remaining admin iframe tools with React screens and add persistent moderation audit history.
 4. Keep the PWA branch isolated from public deployment until backend validation and launch gates pass.
 
 ## Latest local verification
 
-- Full web test suite: 17 files, 70 tests passed.
-- Production build and GitHub Pages `/MOA/` base-path build both passed with TypeScript checks. The initial JS chunk is 492 KB; Vite reports one non-fatal warning because `feedApi` is also statically imported by lazy features.
+- Full web test suite: 18 files, 72 tests passed; profile block changes also passed their targeted tests.
+- Production build and GitHub Pages `/MOA/` base-path build both passed with TypeScript checks. The initial JS chunk is 493 KB; Vite reports one non-fatal warning because `feedApi` is also statically imported by lazy features.
 - Community-room, notification, report, and block migrations are prepared only; their PostgreSQL behavior has not been executed against the development database. No schema grants or migration were applied.
 
