@@ -699,6 +699,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .moderation-heading h1 { margin: 4px 0; font-size: clamp(28px, 4vw, 38px); letter-spacing: -.05em; }
 .moderation-heading p { margin: 0; color: var(--muted); font-size: 11px; }
 .moderation-heading > button, .moderation-actions button { min-height: 38px; border: 1px solid var(--line); border-radius: 999px; padding: 0 14px; color: var(--ink); background: white; cursor: pointer; font-size: 10px; font-weight: 750; }
+.moderation-sections { display: flex; gap: 8px; margin: 0 0 14px; border-bottom: 1px solid var(--line); }
+.moderation-sections button { border: 0; border-bottom: 2px solid transparent; padding: 9px 12px; background: transparent; color: var(--muted); cursor: pointer; font-size: 12px; font-weight: 750; }
+.moderation-sections button[aria-pressed="true"] { border-bottom-color: var(--ink); color: var(--ink); }
+.moderation-sort { display: flex; align-items: center; gap: 7px; margin-left: auto; color: var(--muted); font-size: 10px; }
+.moderation-sort select { min-height: 34px; border: 1px solid var(--line); border-radius: 10px; padding: 0 9px; background: white; color: var(--ink); font: inherit; }
 .moderation-filters { display: flex; gap: 15px; overflow-x: auto; margin-bottom: 13px; border-bottom: 1px solid var(--line); }
 .moderation-filters button { position: relative; min-height: 42px; border: 0; padding: 0 8px; color: var(--muted); background: transparent; cursor: pointer; font-size: 10px; font-weight: 750; white-space: nowrap; }
 .moderation-filters button.is-active { color: var(--leaf-dark); }
@@ -746,3 +751,4 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 @media (max-width: 520px) { .explore-screen { padding: 15px 13px calc(78px + env(safe-area-inset-bottom)); } .explore-heading p { max-width: 280px; line-height: 1.5; } .explore-person, .explore-community { gap: 9px; padding: 10px; } .explore-post { border-radius: 16px; padding: 12px; } .explore-community > button { max-width: 104px; white-space: normal; } }
 @media (max-width: 520px) { .room-screen { padding: 15px 13px calc(34px + env(safe-area-inset-bottom)); } .room-heading { align-items: flex-start; gap: 8px; } .room-heading .communities-back { flex: 0 0 auto; } .room-role { margin-top: 4px; } .room-event { flex-wrap: wrap; align-items: flex-start; } .room-event-copy { min-width: calc(100% - 65px); } .room-event > button { margin-left: 59px; } .community-member-actions { flex-wrap: wrap; justify-content: flex-end; } }
 @media (max-width: 520px) { .activities-screen { padding: 15px 13px calc(78px + env(safe-area-inset-bottom)); } .activities-heading { align-items: flex-start; } .activities-heading p { max-width: 260px; line-height: 1.5; } .cloud-session-bar .cloud-notification-button { width: 40px; min-width: 40px; height: 40px; } }
+
