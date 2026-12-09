@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { loadManagedPosts, loadModerationAudit, updateReportStatus } from './moderationApi';
+import { loadAdminOverview, loadManagedPosts, loadModerationAudit, updateReportStatus } from './moderationApi';
 
 describe('moderation audit API', () => {
   it('updates report status through the audited server function', async () => {
@@ -35,6 +35,15 @@ describe('admin post management API', () => {
     expect(rpc).toHaveBeenCalledWith('load_moa_admin_posts', { requested_filter: 'hidden', requested_sort: 'views', requested_limit: 100, requested_offset: 0 });
     expect(from).toHaveBeenCalledWith('moa-media');
     expect(createSignedUrl).toHaveBeenCalledWith('member-1/posts/photo.webp', 900);
+  });
+});
+
+describe('admin overview API', () => {
+  it('loads operational counts from the protected admin function', async () => {
+    const data = { members: 42, posts: 318, openReports: 3, hiddenPosts: 5, updatedAt: '2026-12-10T10:00:00Z' };
+    const invoke = vi.fn(async () => ({ data, error: null }));
+    await expect(loadAdminOverview({ functions: { invoke } } as never)).resolves.toEqual(data);
+    expect(invoke).toHaveBeenCalledWith('manage-member', { body: { operation: 'overview' } });
   });
 });
 
