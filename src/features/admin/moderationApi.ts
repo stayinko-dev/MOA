@@ -14,7 +14,8 @@ export type ModerationReport = {
   content_snapshot: Record<string, unknown>;
   media: ModerationMedia[];
 };
-export type ModerationAuditEntry = { id: string; actor_id: string | null; action: string; report_id: string | null; previous_status: ReportStatus; new_status: ReportStatus; created_at: string };
+export type ModerationAuditEntry = { id: string; actor_id: string | null; action: string; report_id: string | null; subject_type?: string | null; subject_id?: string | null; previous_status: ReportStatus | 'visible' | 'hidden'; new_status: ReportStatus | 'visible' | 'hidden'; created_at: string };
+export type ManagedPost = { id: string; user_id: string; body: string; visibility: string; moderation_status: 'visible' | 'hidden'; created_at: string; author: string; media: ModerationMedia[]; likes: number; comments: number; views: number };
 
 function findAssets(value: unknown, assets: { path: string; type: 'image' | 'video' }[] = []) {
   if (Array.isArray(value)) { value.forEach((item) => findAssets(item, assets)); return assets; }
@@ -52,8 +53,37 @@ export async function updateReportStatus(client: Client, reportId: string, statu
 
 export async function loadModerationAudit(client: Client): Promise<ModerationAuditEntry[]> {
   const { data, error } = await client.from('admin_audit_logs')
-    .select('id,actor_id,action,report_id,previous_status,new_status,created_at')
+    .select('id,actor_id,action,report_id,subject_type,subject_id,previous_status,new_status,created_at')
     .order('created_at', { ascending: false }).limit(100);
   if (error) throw error;
   return (data ?? []) as ModerationAuditEntry[];
 }
+
+export async function loadManagedPosts(client: Client, filter: 'all' | 'visible' | 'hidden', sort: 'recent' | 'likes' | 'views' | 'comments'): Promise<ManagedPost[]> {
+  const { data, error } = await client.rpc('load_moa_admin_posts', {
+    requested_filter: filter, requested_sort: sort, requested_limit: 100, requested_offset: 0,
+  });
+  if (error) throw error;
+  const rows = await Promise.all(((data ?? []) as unknown[]).map(async (raw) => {
+    const row = raw as unknown as Record<string, unknown>;
+    const assets = (row.media as Array<{ storage_path: string; media_type: 'image' | 'video' }> | null) ?? [];
+    const media = await Promise.all(assets.map(async (asset) => {
+      const { data: signed, error: signedError } = await client.storage.from('moa-media').createSignedUrl(asset.storage_path, 900);
+      if (signedError) throw signedError;
+      return { url: signed.signedUrl, media_type: asset.media_type, name: asset.storage_path.split('/').at(-1) || 'post-media' };
+    }));
+    return {
+      id: String(row.id), user_id: String(row.user_id), body: String(row.body ?? ''), visibility: String(row.visibility),
+      moderation_status: row.moderation_status as ManagedPost['moderation_status'], created_at: String(row.created_at),
+      author: String(row.author || String(row.user_id).slice(0, 8)), media,
+      likes: Number(row.likes ?? 0), comments: Number(row.comments ?? 0), views: Number(row.views ?? 0),
+    };
+  }));
+  return rows;
+}
+
+export async function updateManagedPost(client: Client, postId: string, status: ManagedPost['moderation_status']): Promise<void> {
+  const { error } = await client.rpc('admin_moderate_post', { requested_post: postId, requested_status: status });
+  if (error) throw error;
+}
+
