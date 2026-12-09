@@ -69,4 +69,22 @@ describe('CommunityRoom', () => {
     await waitFor(() => expect(setCommunityEventRsvp).toHaveBeenCalledWith(client, 'event-1'));
     expect(await screen.findByText('The event is full. You are on the waitlist.')).toBeInTheDocument();
   });
+
+  it('keeps the event form and draft visible with an inline error after a failed save', async () => {
+    const user = userEvent.setup();
+    vi.mocked(createCommunityEvent).mockRejectedValueOnce(Object.assign(new Error('permission denied'), { code: '42501' }));
+    render(<CommunityRoom {...props} />);
+    await screen.findByRole('heading', { name: 'Weekend Seoul Walks' });
+    await user.click(screen.getByRole('tab', { name: 'Events' }));
+    await user.click(screen.getByRole('button', { name: 'Create event' }));
+    const dialog = screen.getByRole('dialog');
+    await user.type(within(dialog).getByLabelText('Event title'), 'Coffee after the walk');
+    await user.clear(within(dialog).getByLabelText('Date and time'));
+    await user.type(within(dialog).getByLabelText('Date and time'), '2027-01-15T10:00');
+    await user.click(within(dialog).getByRole('button', { name: 'Create event' }));
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('missing a development database permission');
+    expect(within(dialog).getByLabelText('Event title')).toHaveValue('Coffee after the walk');
+    expect(within(dialog).getByLabelText('Date and time')).toHaveValue('2027-01-15T10:00');
+  });
 });

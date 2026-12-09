@@ -33,6 +33,7 @@ export function CommunityRoom({ client, communityId, userId, onBack }: Props) {
   const [eventLocation, setEventLocation] = useState('');
   const [eventCapacity, setEventCapacity] = useState('');
   const [eventDialogOpen, setEventDialogOpen] = useState(false);
+  const [eventError, setEventError] = useState('');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -62,7 +63,7 @@ export function CommunityRoom({ client, communityId, userId, onBack }: Props) {
 
   async function publishEvent(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setBusy(true); setError(''); setNotice('');
+    setBusy(true); setError(''); setEventError(''); setNotice('');
     try {
       await createCommunityEvent(client, communityId, userId, {
         title: eventTitle, startsAt: eventStartsAt, location: eventLocation,
@@ -71,8 +72,19 @@ export function CommunityRoom({ client, communityId, userId, onBack }: Props) {
       setEventDialogOpen(false); setEventTitle(''); setEventLocation(''); setEventCapacity(''); setEventStartsAt(localDateTimeInput());
       setNotice('Your event is now on the schedule.');
       await refresh();
-    } catch (cause) { setError(explain(cause)); }
+    } catch (cause) { setEventError(explain(cause)); }
     finally { setBusy(false); }
+  }
+
+  function openEventDialog() {
+    setEventError('');
+    setEventDialogOpen(true);
+  }
+
+  function closeEventDialog() {
+    if (busy) return;
+    setEventDialogOpen(false);
+    setEventError('');
   }
 
   async function toggleRsvp(event: RoomEvent) {
@@ -110,15 +122,15 @@ export function CommunityRoom({ client, communityId, userId, onBack }: Props) {
           </>}
 
           {tab === 'events' && <>
-            <div className="room-section-heading"><div><h2>Community events</h2><p>Plan a meetup with people who share this interest.</p></div>{manager && <button type="button" onClick={() => setEventDialogOpen(true)}>Create event</button>}</div>
-            {room.events.length ? <div className="room-event-list">{room.events.map((event) => <article className="room-event" key={event.id}><div className="room-event-date"><strong>{new Intl.DateTimeFormat('en-US', { day: '2-digit', timeZone: event.timezone }).format(new Date(event.starts_at))}</strong><span>{new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: event.timezone }).format(new Date(event.starts_at))}</span></div><div className="room-event-copy"><h3>{event.title}</h3><p>{formatDate(event.starts_at, event.timezone)} · {event.location || 'Location to be shared'}</p><small>{event.going}{event.capacity ? ` / ${event.capacity}` : ''} going{event.waitlisted ? ` · ${event.waitlisted} waitlisted` : ''}</small></div><button type="button" disabled={busy} aria-pressed={event.my_status === 'going' || event.my_status === 'waitlisted'} onClick={() => void toggleRsvp(event)}>{event.my_status === 'going' ? 'Going · Cancel' : event.my_status === 'waitlisted' ? 'Waitlisted · Cancel' : 'RSVP'}</button></article>)}</div> : <section className="communities-empty"><span aria-hidden="true">◷</span><h2>No events scheduled.</h2><p>Check back for the next gathering.</p>{manager && <button type="button" onClick={() => setEventDialogOpen(true)}>Create an event</button>}</section>}
+            <div className="room-section-heading"><div><h2>Community events</h2><p>Plan a meetup with people who share this interest.</p></div>{manager && <button type="button" onClick={openEventDialog}>Create event</button>}</div>
+            {room.events.length ? <div className="room-event-list">{room.events.map((event) => <article className="room-event" key={event.id}><div className="room-event-date"><strong>{new Intl.DateTimeFormat('en-US', { day: '2-digit', timeZone: event.timezone }).format(new Date(event.starts_at))}</strong><span>{new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: event.timezone }).format(new Date(event.starts_at))}</span></div><div className="room-event-copy"><h3>{event.title}</h3><p>{formatDate(event.starts_at, event.timezone)} · {event.location || 'Location to be shared'}</p><small>{event.going}{event.capacity ? ` / ${event.capacity}` : ''} going{event.waitlisted ? ` · ${event.waitlisted} waitlisted` : ''}</small></div><button type="button" disabled={busy} aria-pressed={event.my_status === 'going' || event.my_status === 'waitlisted'} onClick={() => void toggleRsvp(event)}>{event.my_status === 'going' ? 'Going · Cancel' : event.my_status === 'waitlisted' ? 'Waitlisted · Cancel' : 'RSVP'}</button></article>)}</div> : <section className="communities-empty"><span aria-hidden="true">◷</span><h2>No events scheduled.</h2><p>Check back for the next gathering.</p>{manager && <button type="button" onClick={openEventDialog}>Create an event</button>}</section>}
           </>}
 
           {tab === 'members' && <div className="room-member-list">{room.members.map((member) => <article className="room-member" key={member.user_id}><div className="profile-page-post-avatar">{member.name.slice(0, 1).toUpperCase()}</div><div><strong>{member.name}</strong><span>@{member.username}</span></div><small>{member.role}</small></article>)}</div>}
         </>}
       </main>
 
-      {eventDialogOpen && <div className="home-feed-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setEventDialogOpen(false); }}><section className="home-feed-composer" role="dialog" aria-modal="true" aria-labelledby="room-event-title"><header><div><span className="home-feed-eyebrow">GET TOGETHER</span><h2 id="room-event-title">Create an event</h2></div><button type="button" aria-label="Close event form" onClick={() => setEventDialogOpen(false)}>×</button></header><form onSubmit={(event) => void publishEvent(event)}><label>Event title<input required minLength={2} maxLength={100} value={eventTitle} onChange={(event) => setEventTitle(event.target.value)} placeholder="e.g. Saturday coffee and sketching" /></label><label>Date and time<input type="datetime-local" min={localDateTimeInput()} required value={eventStartsAt} onChange={(event) => setEventStartsAt(event.target.value)} /></label><label>Location<input maxLength={200} value={eventLocation} onChange={(event) => setEventLocation(event.target.value)} placeholder="Cafe, park, or online" /></label><label>Capacity (optional)<input type="number" min="1" max="10000" value={eventCapacity} onChange={(event) => setEventCapacity(event.target.value)} placeholder="No limit" /></label><footer><span>Shown in your local time zone.</span><button type="submit" disabled={busy}>{busy ? 'Creating…' : 'Create event'}</button></footer></form></section></div>}
+      {eventDialogOpen && <div className="home-feed-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) closeEventDialog(); }}><section className="home-feed-composer" role="dialog" aria-modal="true" aria-labelledby="room-event-title"><header><div><span className="home-feed-eyebrow">GET TOGETHER</span><h2 id="room-event-title">Create an event</h2></div><button type="button" aria-label="Close event form" onClick={closeEventDialog} disabled={busy}>×</button></header><form onSubmit={(event) => void publishEvent(event)} aria-busy={busy}><fieldset className="home-feed-composer-fields" disabled={busy}><label>Event title<input required minLength={2} maxLength={100} value={eventTitle} onChange={(event) => setEventTitle(event.target.value)} placeholder="e.g. Saturday coffee and sketching" /></label><label>Date and time<input type="datetime-local" min={localDateTimeInput()} required value={eventStartsAt} onChange={(event) => setEventStartsAt(event.target.value)} /></label><label>Location<input maxLength={200} value={eventLocation} onChange={(event) => setEventLocation(event.target.value)} placeholder="Cafe, park, or online" /></label><label>Capacity (optional)<input type="number" min="1" max="10000" value={eventCapacity} onChange={(event) => setEventCapacity(event.target.value)} placeholder="No limit" /></label></fieldset>{busy && <div className="home-feed-publish-status" role="status" aria-live="polite"><strong>Creating your event…</strong><progress aria-label="Event creation in progress" /><small>Keep this window open while the event is saved.</small></div>}{eventError && <p className="home-feed-composer-error" role="alert">{eventError}</p>}<footer><span>Shown in your local time zone.</span><button type="submit" disabled={busy}>{busy ? 'Creating…' : 'Create event'}</button></footer></form></section></div>}
       {reportTarget && <ReportDialog client={client} targetType="community_post" targetId={reportTarget} onClose={() => setReportTarget(null)} onSubmitted={() => { setReportTarget(null); setNotice('Thanks. Your report was sent for review.'); }} />}
     </div>
   );
