@@ -11,6 +11,7 @@ export type MemberProfile = {
   country_code: string | null;
   city: string | null;
   interests: string[];
+  visibility: 'public' | 'followers' | 'private';
 };
 export type MemberProfileData = { profile: MemberProfile; avatarUrl: string; followStatus: 'active' | 'pending' | null; posts: FeedPost[] };
 
@@ -33,8 +34,7 @@ export async function loadMemberProfile(client: Client, viewerId: string, member
     row.avatar_path ? client.storage.from('moa-media').createSignedUrl(row.avatar_path, 3600) : Promise.resolve({ data: null, error: null }),
   ]);
   if (avatarResult.error) throw avatarResult.error;
-  const { visibility: _visibility, ...profile } = row;
-  return { profile: profile as MemberProfile, avatarUrl: avatarResult.data?.signedUrl ?? '', followStatus, posts };
+  return { profile: row as MemberProfile, avatarUrl: avatarResult.data?.signedUrl ?? '', followStatus, posts };
 }
 
 export function setMemberFollow(client: Client, viewerId: string, memberId: string, enabled: boolean) {
@@ -51,3 +51,4 @@ export async function setMemberBlocked(client: Client, viewerId: string, memberI
   const { error } = await client.from('blocks').delete().eq('blocker_id', viewerId).eq('blocked_id', memberId);
   if (error) throw error;
 }
+
