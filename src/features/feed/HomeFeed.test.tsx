@@ -74,7 +74,7 @@ describe('HomeFeed interactions', () => {
 
     await waitFor(() => expect(createFeedPost).toHaveBeenCalledWith(client, 'user-1', {
       title: 'My new post', body: 'A simple dinner worth repeating.', topic: 'Cooking', file: null,
-    }));
+    }, expect.any(Function)));
     expect(await screen.findByRole('heading', { name: 'My new post' })).toBeInTheDocument();
   });
 

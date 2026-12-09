@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import type { getSupabaseClient } from '../../lib/supabase/client';
 import { ReportDialog } from '../moderation/ReportDialog';
 import type { ReportTargetType } from '../moderation/reportApi';
-import { addPostComment, createFeedPost, deleteFeedPost, loadFeedPage, loadFeedPosts, loadFeedProfile, setPostLike, setPostSaved, toggleFollow, type FeedCursor, type FeedPost } from './feedApi';
+import { addPostComment, createFeedPost, deleteFeedPost, loadFeedPage, loadFeedPosts, loadFeedProfile, setPostLike, setPostSaved, toggleFollow, type FeedCursor, type FeedPost, type FeedPostProgressStage } from './feedApi';
 import { getSafeDeepLinkParams } from '../../lib/navigation/deepLinks';
 
 type Client = NonNullable<ReturnType<typeof getSupabaseClient>>;
@@ -28,6 +28,8 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [composerOpen, setComposerOpen] = useState(false);
+  const [composerError, setComposerError] = useState('');
+  const [publishStage, setPublishStage] = useState<FeedPostProgressStage | null>(null);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [postTopic, setPostTopic] = useState('Language Exchange');
@@ -140,13 +142,26 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
   async function publish(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy('publish');
-    setError('');
+    setComposerError('');
     try {
-      const post = await createFeedPost(client, userId, { title, body, topic: postTopic, file });
+      const post = await createFeedPost(client, userId, { title, body, topic: postTopic, file }, setPublishStage);
       setPosts((current) => [post, ...current]);
       setTitle(''); setBody(''); setFile(null); setComposerOpen(false);
-    } catch (cause) { setError(errorMessage(cause)); }
-    finally { setBusy(null); }
+    } catch (cause) { setComposerError(errorMessage(cause)); }
+    finally { setBusy(null); setPublishStage(null); }
+  }
+
+  function openComposer() {
+    setComposerError('');
+    setPublishStage(null);
+    setComposerOpen(true);
+  }
+
+  function closeComposer() {
+    if (busy === 'publish') return;
+    setComposerOpen(false);
+    setComposerError('');
+    setPublishStage(null);
   }
 
   async function toggleLike(post: FeedPost) {
@@ -225,8 +240,8 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
 
         <section className="home-feed-composer-prompt" aria-label="Create a post">
           <div className="home-feed-avatar">{(profileName || 'M').slice(0, 1).toUpperCase()}</div>
-          <button type="button" onClick={() => setComposerOpen(true)}>Share something you love…</button>
-          <button type="button" aria-label="Attach a photo or video to a new post" onClick={() => setComposerOpen(true)}>▧</button>
+          <button type="button" onClick={openComposer}>Share something you love…</button>
+          <button type="button" aria-label="Attach a photo or video to a new post" onClick={openComposer}>▧</button>
         </section>
 
         {error && <div className="home-feed-alert" role="alert"><span>{error}</span><button type="button" onClick={() => void refresh()}>Reload feed</button></div>}
@@ -270,14 +285,18 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
         <button type="button" onClick={onOpenProfile}><span aria-hidden="true">◉</span><small>Profile</small></button>
       </nav>
 
-      {composerOpen && <div className="home-feed-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setComposerOpen(false); }}>
+      {composerOpen && <div className="home-feed-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) closeComposer(); }}>
         <section className="home-feed-composer" role="dialog" aria-modal="true" aria-labelledby="home-feed-composer-title">
-          <header><div><span className="home-feed-eyebrow">YOUR MOA ARCHIVE</span><h2 id="home-feed-composer-title">Write a post</h2></div><button type="button" onClick={() => setComposerOpen(false)} aria-label="Close post composer">×</button></header>
-          <form onSubmit={(event) => void publish(event)}>
+          <header><div><span className="home-feed-eyebrow">YOUR MOA ARCHIVE</span><h2 id="home-feed-composer-title">Write a post</h2></div><button type="button" onClick={closeComposer} disabled={busy === 'publish'} aria-label="Close post composer">×</button></header>
+          <form onSubmit={(event) => void publish(event)} aria-busy={busy === 'publish'}>
+            <fieldset className="home-feed-composer-fields" disabled={busy === 'publish'}>
             <label>Topic<select value={postTopic} onChange={(event) => setPostTopic(event.target.value)}>{topics.filter((item) => item !== 'All').map((item) => <option key={item}>{item}</option>)}</select></label>
             <label>Title<input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={100} required placeholder="What did you discover?" /></label>
             <label>Your post<textarea value={body} onChange={(event) => setBody(event.target.value)} maxLength={4800} required rows={5} placeholder="Share a story, recommendation, or moment…" /></label>
             <label className="home-feed-upload">Photo or video<input type="file" accept="image/jpeg,image/png,image/webp,image/heic,video/mp4,video/quicktime,video/webm" onChange={(event) => setFile(event.target.files?.[0] ?? null)} /><span>{file ? `${file.name} · ${(file.size / 1024 / 1024).toFixed(1)} MB` : 'Optional · images up to 10 MB, videos up to 50 MB'}</span></label>
+            </fieldset>
+            {busy === 'publish' && <div className="home-feed-publish-status" role="status" aria-live="polite"><strong>{!file ? 'Saving your post…' : publishStage === 'uploading' ? 'Uploading your photo or video…' : publishStage === 'publishing' ? 'Finishing your post…' : 'Preparing your post…'}</strong>{file && <progress aria-label={publishStage === 'uploading' ? 'Media upload in progress' : 'Post publishing progress'} />}<small>{file ? 'Media uploads can take a moment. Keep this window open.' : 'Your post will appear once it is saved.'}</small></div>}
+            {composerError && <p className="home-feed-composer-error" role="alert">{composerError}</p>}
             <footer><span>Posting as {profileName || 'MOA member'}</span><button type="submit" disabled={busy === 'publish' || !title.trim() || !body.trim()}>{busy === 'publish' ? 'Publishing…' : 'Publish post'}</button></footer>
           </form>
         </section>

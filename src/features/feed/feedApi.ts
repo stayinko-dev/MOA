@@ -31,13 +31,14 @@ export type FeedPost = {
 };
 
 export type FeedPostDraft = { title: string; body: string; topic: string; file?: File | null };
+export type FeedPostProgressStage = 'creating' | 'uploading' | 'publishing';
 export type FeedCursor = { createdAt: string; id: string };
 export type FeedPage = { posts: FeedPost[]; nextCursor: FeedCursor | null };
 
 const imageTypes = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/heic']);
 const videoTypes = new Set(['video/mp4', 'video/quicktime', 'video/webm']);
 
-export async function createFeedPost(client: Client, userId: string, draft: FeedPostDraft): Promise<FeedPost> {
+export async function createFeedPost(client: Client, userId: string, draft: FeedPostDraft, onProgress?: (stage: FeedPostProgressStage) => void): Promise<FeedPost> {
   const title = draft.title.trim();
   const body = draft.body.trim();
   const topic = draft.topic.trim();
@@ -52,6 +53,7 @@ export async function createFeedPost(client: Client, userId: string, draft: Feed
   let postId: string | null = null;
   let uploadedPath: string | null = null;
   try {
+    onProgress?.('creating');
     const { data: inserted, error: insertError } = await client.from('posts')
       .insert({ user_id: userId, body: `${title}\n${body}`, visibility: 'public' })
       .select('id,user_id,body,created_at')
@@ -64,11 +66,13 @@ export async function createFeedPost(client: Client, userId: string, draft: Feed
     if (file && mediaType) {
       const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
       uploadedPath = `${userId}/posts/${postId}/${crypto.randomUUID()}-${safeName}`;
+      onProgress?.('uploading');
       const { error: uploadError } = await client.storage.from('moa-media').upload(uploadedPath, file, { contentType: file.type, upsert: false });
       if (uploadError) throw uploadError;
+      onProgress?.('publishing');
       const { error: mediaError } = await client.from('post_media').insert({ post_id: postId, user_id: userId, storage_path: uploadedPath, media_type: mediaType, position: 0 });
       if (mediaError) throw mediaError;
-    }
+    } else onProgress?.('publishing');
 
     const [{ data: profile, error: profileError }, { data: mediaRows, error: mediaError }, { data: topicRows, error: topicsError }] = await Promise.all([
       client.from('profiles').select('id,username,display_name').eq('id', userId).maybeSingle(),

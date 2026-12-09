@@ -40,6 +40,7 @@
 - [x] Add shareable post, community-invite, and public-profile deep links; preserve allowed targets through auth redirects and fetch shared posts outside the current feed page.
 - [x] Keep authentication and navigation in React outside the retired prototype iframe; use deep links and shareable URLs.
 - [ ] Add loading, empty, permission-denied, retry, upload progress, and failure states to every network action.
+- [x] Show staged Home media-publish status, keep the draft and selected file on failure, and prevent closing the composer while publishing; use indeterminate progress instead of a fabricated percentage.
 - [x] Remove legacy demo/sample screens, seeded fake content, and demo credentials from the product.
 
 ### Phase 2 — Development backend and data correctness

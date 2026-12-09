@@ -28,6 +28,7 @@ Use the MOA **development** project only. Production must not be linked while re
 13. `20261209_profiles_authenticated_grants.sql`
 14. `20261210_admin_content_tools.sql`
 15. `20261211_challenges.sql`
+16. `20261212_reported_media_retention.sql`
 
 Before running each file, check the SQL editor's project indicator and compare its project ref with the development project. Stop if the ref is unclear. Review SQL errors after each file; do not rerun a partially completed file until its effects have been inspected.
 
@@ -36,6 +37,7 @@ Before running each file, check the SQL editor's project indicator and compare i
 - Verify tables, RLS policies, and storage policies exist; confirm all user-owned table policies bind writes to `auth.uid()`.
 - Sign in as two ordinary users and one admin. Check private/follower/public profiles, posts, media, follows, blocks, comments, reports, admin snapshots, community membership, notifications, and RSVP capacity using both allowed and denied cases.
 - Confirm blocked-member listing returns only the requesting member's own blocked accounts. Confirm report snapshots are immutable and admin media URLs only resolve for reported content.
+- Confirm report-referenced media remains available as moderation evidence after the source post/profile/community is deleted, and the owner cannot delete evidence media through another permissive storage policy.
 - As an admin, update a report status and confirm the before/after event appears in `admin_audit_logs`; as a regular user, confirm that table returns no rows and report status cannot be changed.
 - As an admin, filter and sort posts, preview their text and signed media, hide and restore a post, and confirm the event is written to `admin_audit_logs`. As a regular user, confirm hidden posts are not returned. Verify feed views increment at most once per viewer per UTC day.
 - In development only, verify challenge creation creates its owner membership, concurrent joins cannot exceed a participant cap, leaving preserves prior check-ins, duplicate same-day check-ins are denied, check-in text and photos remain private to their owner, and completion awards one badge when the target is reached.
