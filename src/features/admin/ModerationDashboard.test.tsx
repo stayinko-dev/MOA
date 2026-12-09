@@ -2,9 +2,9 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ModerationDashboard } from './ModerationDashboard';
-import { loadManagedPosts, loadModerationAudit, loadModerationReports, updateManagedPost, updateReportStatus, type ManagedPost, type ModerationReport } from './moderationApi';
+import { loadManagedMembers, loadManagedPosts, loadModerationAudit, loadModerationReports, updateManagedMember, updateManagedPost, updateReportStatus, type ManagedMember, type ManagedPost, type ModerationReport } from './moderationApi';
 
-vi.mock('./moderationApi', () => ({ loadManagedPosts: vi.fn(), loadModerationAudit: vi.fn(), loadModerationReports: vi.fn(), updateManagedPost: vi.fn(), updateReportStatus: vi.fn() }));
+vi.mock('./moderationApi', () => ({ loadManagedMembers: vi.fn(), loadManagedPosts: vi.fn(), loadModerationAudit: vi.fn(), loadModerationReports: vi.fn(), updateManagedMember: vi.fn(), updateManagedPost: vi.fn(), updateReportStatus: vi.fn() }));
 
 const reports: ModerationReport[] = [{
   id: 'report-1', reporter_id: 'reporter-1', target_type: 'post', target_id: 'post-1', reason: 'Spam', status: 'open', created_at: '2026-12-09T10:00:00Z',
@@ -12,6 +12,7 @@ const reports: ModerationReport[] = [{
   media: [{ url: 'https://signed.example/photo.webp', media_type: 'image', name: 'photo.webp' }],
 }];
 const posts: ManagedPost[] = [{ id: 'post-1', user_id: 'author-1', body: 'Weekend food guide', visibility: 'public', moderation_status: 'visible', created_at: '2026-12-09T10:00:00Z', author: 'mia', media: [{ url: 'https://signed.example/post.webp', media_type: 'image', name: 'post.webp' }], likes: 24, comments: 7, views: 150 }];
+const members: ManagedMember[] = [{ id: 'member-1', email: 'member@moa.test', username: 'moa_member', displayName: 'Moa Member', bio: 'I love hiking.', avatarPath: null, visibility: 'public', createdAt: '2026-12-01T10:00:00Z', lastSignInAt: '2026-12-09T10:00:00Z', status: 'active' }];
 
 describe('ModerationDashboard', () => {
   const client = {} as never;
@@ -19,9 +20,11 @@ describe('ModerationDashboard', () => {
     vi.clearAllMocks();
     vi.mocked(loadModerationReports).mockResolvedValue(reports);
     vi.mocked(loadManagedPosts).mockResolvedValue(posts);
+    vi.mocked(loadManagedMembers).mockResolvedValue({ members, page: 1, hasMore: false });
     vi.mocked(loadModerationAudit).mockResolvedValue([]);
     vi.mocked(updateReportStatus).mockResolvedValue();
     vi.mocked(updateManagedPost).mockResolvedValue();
+    vi.mocked(updateManagedMember).mockResolvedValue();
   });
 
   it('opens a report and shows its original text and media preview', async () => {
@@ -68,6 +71,16 @@ describe('ModerationDashboard', () => {
     await user.click(screen.getByRole('button', { name: '게시물 숨기기' }));
     await waitFor(() => expect(updateManagedPost).toHaveBeenCalledWith(client, 'post-1', 'hidden'));
     expect(await screen.findByText('회원에게 게시물을 숨겼습니다. 원본 데이터는 보존됩니다.')).toBeInTheDocument();
+  });
+
+  it('previews a member and suspends the account through the server function', async () => {
+    const user = userEvent.setup();
+    render(<ModerationDashboard client={client} />);
+    await user.click(screen.getByRole('button', { name: '회원 관리' }));
+    await user.click(await screen.findByRole('button', { name: /Moa Member.*@moa_member/i }));
+    expect(screen.getByRole('article', { name: '회원 상세' })).toHaveTextContent('member@moa.test');
+    await user.click(screen.getByRole('button', { name: '계정 정지' }));
+    await waitFor(() => expect(updateManagedMember).toHaveBeenCalledWith(client, 'member-1', 'suspended'));
   });
 });
 
