@@ -17,6 +17,7 @@ export type ModerationReport = {
 export type ModerationAuditEntry = { id: string; actor_id: string | null; action: string; report_id: string | null; subject_type?: string | null; subject_id?: string | null; previous_status: ReportStatus | 'visible' | 'hidden' | 'active' | 'suspended'; new_status: ReportStatus | 'visible' | 'hidden' | 'active' | 'suspended'; created_at: string };
 export type ManagedPost = { id: string; user_id: string; body: string; visibility: string; moderation_status: 'visible' | 'hidden'; created_at: string; author: string; media: ModerationMedia[]; likes: number; comments: number; views: number };
 export type ManagedMember = { id: string; email: string; username: string; displayName: string; bio: string; avatarPath: string | null; visibility: string; createdAt: string; lastSignInAt: string | null; status: 'active' | 'suspended' };
+export type AdminOverview = { members: number; posts: number; openReports: number; hiddenPosts: number; updatedAt: string };
 
 function findAssets(value: unknown, assets: { path: string; type: 'image' | 'video' }[] = []) {
   if (Array.isArray(value)) { value.forEach((item) => findAssets(item, assets)); return assets; }
@@ -97,5 +98,11 @@ export async function loadManagedMembers(client: Client, page = 1): Promise<{ me
 export async function updateManagedMember(client: Client, memberId: string, status: ManagedMember['status']): Promise<void> {
   const { error } = await client.functions.invoke('manage-member', { body: { operation: 'set_status', memberId, status } });
   if (error) throw error;
+}
+
+export async function loadAdminOverview(client: Client): Promise<AdminOverview> {
+  const { data, error } = await client.functions.invoke('manage-member', { body: { operation: 'overview' } });
+  if (error) throw error;
+  return data as AdminOverview;
 }
 
