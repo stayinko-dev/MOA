@@ -13,6 +13,7 @@
 - The deployed web entry is React/Vite. User feeds, communities, profiles, Activities, report moderation, and content moderation use React. The separate non-admin feature prototype still contains browser-local demo interactions.
 - Auth, profile editing, the account owner's archive, public member profiles, Home, Explore, community discovery, member-only community rooms, and the notification center use React. Community room posts/events and capacity-aware RSVP functions are implemented locally; their migrations are still unapplied in the development project.
 - The prototype contains browser-local interactions and sample data; those are not shared service data.
+- Challenges now have a React discovery/create/participate flow and a development migration for capacity-safe joins, private daily check-ins, streaks, and completion badges. The schema has not been applied or live-tested against Supabase.
 - GitHub Pages last succeeded on the existing `main` commit. Current local code was synced to draft PR [#12](https://github.com/stayinko-dev/MOA/pull/12); it has not been merged or deployed. The source workspace itself still lacks Git metadata.
 - Native Expo app is separate and is not the current web launch target.
 
@@ -81,7 +82,7 @@
 
 ## Latest local verification
 
-- Full web test suite: 20 files, 80 tests passed.
+- Full web test suite: 22 files, 90 tests passed.
 - Production build and GitHub Pages `/MOA/` base-path build both passed with TypeScript checks. The initial JS chunk is 498 KB; Vite reports one non-fatal warning because `feedApi` is also statically imported by lazy features.
 - Community-room, notification, report, and block migrations are prepared only; their PostgreSQL behavior has not been executed against the development database. No schema grants or migration were applied.
 
