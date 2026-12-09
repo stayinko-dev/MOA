@@ -35,5 +35,7 @@ jobs:
           deno-version: v2.x
       - name: Check account deletion Edge Function
         run: deno check --no-lock supabase/functions/delete-account/index.ts
+      - name: Test account deletion evidence retention
+        run: deno test --no-lock supabase/functions/_shared/accountDeletion.test.ts
       - name: Build production web app
         run: npm run build

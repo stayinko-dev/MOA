@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.119.2';
+import { collectReportedMediaPaths } from '../_shared/accountDeletion.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -6,23 +7,9 @@ const corsHeaders = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
   'Content-Type': 'application/json; charset=utf-8',
 };
-const evidenceFields = new Set(['storage_path', 'avatar_path', 'cover_path', 'cover_image_path', 'image_path', 'video_path']);
 
 function json(status: number, body: Record<string, unknown>) {
   return new Response(JSON.stringify(body), { status, headers: corsHeaders });
-}
-
-function userMediaPaths(value: unknown, userPrefix: string, output = new Set<string>()): Set<string> {
-  if (Array.isArray(value)) {
-    for (const entry of value) userMediaPaths(entry, userPrefix, output);
-    return output;
-  }
-  if (!value || typeof value !== 'object') return output;
-  for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
-    if (evidenceFields.has(key) && typeof entry === 'string' && entry.startsWith(`${userPrefix}/`)) output.add(entry);
-    else userMediaPaths(entry, userPrefix, output);
-  }
-  return output;
 }
 
 async function listUserObjects(admin: ReturnType<typeof createClient>, prefix: string, depth = 0): Promise<string[]> {
@@ -42,14 +29,14 @@ async function listUserObjects(admin: ReturnType<typeof createClient>, prefix: s
 }
 
 async function loadReportedEvidence(admin: ReturnType<typeof createClient>, userPrefix: string): Promise<Set<string>> {
-  const paths = new Set<string>();
+  const snapshots: unknown[] = [];
   for (let offset = 0; ; offset += 500) {
     const { data, error } = await admin.from('reports').select('content_snapshot').range(offset, offset + 499);
     if (error) throw error;
-    for (const report of data ?? []) userMediaPaths(report.content_snapshot, userPrefix, paths);
+    for (const report of data ?? []) snapshots.push(report.content_snapshot);
     if ((data?.length ?? 0) < 500) break;
   }
-  return paths;
+  return collectReportedMediaPaths(snapshots, userPrefix);
 }
 
 Deno.serve(async (request) => {
@@ -78,7 +65,9 @@ Deno.serve(async (request) => {
 
   try {
     const tokenPayload = accessToken.split('.')[1];
-    const claims = JSON.parse(atob(tokenPayload.replace(/-/g, '+').replace(/_/g, '/')));
+    const base64Payload = tokenPayload.replace(/-/g, '+').replace(/_/g, '/');
+    const paddedPayload = base64Payload.padEnd(Math.ceil(base64Payload.length / 4) * 4, '=');
+    const claims = JSON.parse(atob(paddedPayload));
     const authTime = Number(claims.auth_time);
     const age = Math.floor(Date.now() / 1000) - authTime;
     if (!Number.isFinite(authTime) || age < 0 || age > 15 * 60) return json(401, { error: 'recent_sign_in_required' });
