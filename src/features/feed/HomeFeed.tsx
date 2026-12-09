@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import type { getSupabaseClient } from '../../lib/supabase/client';
 import { ReportDialog } from '../moderation/ReportDialog';
 import type { ReportTargetType } from '../moderation/reportApi';
@@ -37,6 +37,7 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
   const [followStatuses, setFollowStatuses] = useState<Record<string, 'active' | 'pending' | null>>({});
   const [reportTarget, setReportTarget] = useState<{ type: ReportTargetType; id: string } | null>(null);
   const [reportNotice, setReportNotice] = useState('');
+  const viewedPosts = useRef(new Set<string>());
 
   async function refresh() {
     setLoading(true);
@@ -97,6 +98,32 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
     return posts.filter((post) => (topic === 'All' || post.category.toLocaleLowerCase() === topic.toLocaleLowerCase()) &&
       (!term || `${post.title} ${post.note} ${post.category} ${post.author.name} ${post.author.handle}`.toLocaleLowerCase().includes(term)));
   }, [posts, query, topic]);
+
+  useEffect(() => {
+    if (loading || !('IntersectionObserver' in window)) return;
+    const timers = new Map<string, number>();
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        const element = entry.target as HTMLElement;
+        const id = element.dataset.postId;
+        if (!id || viewedPosts.current.has(id)) continue;
+        if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
+          if (timers.has(id)) continue;
+          timers.set(id, window.setTimeout(() => {
+            viewedPosts.current.add(id);
+            timers.delete(id);
+            void client.rpc('record_moa_post_view', { requested_post: id });
+          }, 900));
+        } else {
+          const timer = timers.get(id);
+          if (timer !== undefined) window.clearTimeout(timer);
+          timers.delete(id);
+        }
+      }
+    }, { threshold: [0, 0.6] });
+    document.querySelectorAll<HTMLElement>('.home-feed-post[data-post-id]').forEach((element) => observer.observe(element));
+    return () => { observer.disconnect(); timers.forEach((timer) => window.clearTimeout(timer)); };
+  }, [client, loading, visiblePosts]);
 
   async function publish(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -196,7 +223,7 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
           <section className="home-feed-empty"><span aria-hidden="true">✳</span><h2>{posts.length ? 'No posts match this search.' : 'Your feed is ready for a first post.'}</h2><p>{posts.length ? 'Try another keyword or topic.' : 'Share an interest, a place, or a small discovery.'}</p>{!posts.length && <button type="button" onClick={() => setComposerOpen(true)}>Write your first post</button>}</section>
         ) : (
           <div className="home-feed-post-list">{visiblePosts.map((post) => (
-            <article className="home-feed-post" id={`post-${post.id}`} key={post.id}>
+            <article className="home-feed-post" id={`post-${post.id}`} data-post-id={post.id} key={post.id}>
               <header className="home-feed-post-header">
                 <div className="home-feed-avatar">{post.author.name.slice(0, 1).toUpperCase()}</div>
                 <div className="home-feed-author">{onOpenMemberProfile && !post.isMine ? <button type="button" onClick={() => onOpenMemberProfile(post.author.id)}>{post.author.name}</button> : <strong>{post.author.name}</strong>}<span>{post.author.handle} · {post.createdAt}</span></div>
@@ -253,3 +280,4 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
     </div>
   );
 }
+
