@@ -7,7 +7,7 @@ import { loadMemberProfile, setMemberBlocked, setMemberFollow, type MemberProfil
 vi.mock('./publicProfileApi', () => ({ loadMemberProfile: vi.fn(), setMemberBlocked: vi.fn(), setMemberFollow: vi.fn() }));
 
 const member: MemberProfileData = {
-  profile: { id: 'member-2', username: 'mina', display_name: 'Mina Park', avatar_path: null, bio: 'Weekend traveler and home cook.', city: 'Seoul', country_code: 'KR', interests: ['Travel', 'Cooking'] },
+  profile: { id: '2e1f4c33-b91a-4e3e-9e42-4ff17b169d24', username: 'mina', display_name: 'Mina Park', avatar_path: null, bio: 'Weekend traveler and home cook.', city: 'Seoul', country_code: 'KR', interests: ['Travel', 'Cooking'], visibility: 'public' },
   avatarUrl: '',
   followStatus: null,
   posts: [],
@@ -40,6 +40,26 @@ describe('PublicProfilePage', () => {
     expect(await screen.findByText('This profile is private or unavailable.')).toBeInTheDocument();
   });
 
+  it('copies a shareable link to the current public member profile', async () => {
+    const user = userEvent.setup();
+    const clipboard = { writeText: vi.fn().mockResolvedValue(undefined) };
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: clipboard });
+    render(<PublicProfilePage {...props} />);
+    await screen.findByRole('heading', { name: 'Mina Park' });
+    await user.click(screen.getByRole('button', { name: 'Share profile' }));
+    await waitFor(() => expect(clipboard.writeText).toHaveBeenCalledOnce());
+    const link = new URL(clipboard.writeText.mock.calls[0][0]);
+    expect(link.searchParams.get('member')).toBe(member.profile.id);
+    expect(await screen.findByRole('status')).toHaveTextContent('Profile link copied.');
+  });
+
+  it('does not offer a public link for followers-only profiles', async () => {
+    vi.mocked(loadMemberProfile).mockResolvedValue({ ...member, profile: { ...member.profile, visibility: 'followers' } });
+    render(<PublicProfilePage {...props} />);
+    await screen.findByRole('heading', { name: 'Mina Park' });
+    expect(screen.queryByRole('button', { name: 'Share profile' })).not.toBeInTheDocument();
+  });
+
   it('blocks and unblocks the member from their profile', async () => {
     const user = userEvent.setup();
     render(<PublicProfilePage {...props} />);
@@ -55,3 +75,4 @@ describe('PublicProfilePage', () => {
     expect(await screen.findByRole('button', { name: 'Block @mina' })).toBeInTheDocument();
   });
 });
+
