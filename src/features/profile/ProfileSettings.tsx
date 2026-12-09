@@ -1,5 +1,6 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { getSupabaseClient } from '../../lib/supabase/client';
+import { loadBlockedMembers, unblockMember, type BlockedMember } from './blockedMembersApi';
 
 type ProfileRow = {
   id: string;
@@ -33,6 +34,9 @@ export function ProfileSettings({ userId, email, onBack }: ProfileSettingsProps)
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [blockedMembers, setBlockedMembers] = useState<BlockedMember[]>([]);
+  const [blockedError, setBlockedError] = useState('');
+  const [blockedBusy, setBlockedBusy] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -43,6 +47,8 @@ export function ProfileSettings({ userId, email, onBack }: ProfileSettingsProps)
         .select('id, username, display_name, avatar_path, bio, country_code, city, language, interests, visibility')
         .eq('id', userId).maybeSingle();
       if (!active) return;
+      try { setBlockedMembers(await loadBlockedMembers(client)); }
+      catch (cause) { if (active) setBlockedError(cause instanceof Error ? cause.message : 'Blocked members could not be loaded.'); }
       if (loadError) setError(loadError.message);
       else if (!data) setError('Your profile record is missing. Please sign out and create your account again.');
       else {
@@ -84,6 +90,17 @@ export function ProfileSettings({ userId, email, onBack }: ProfileSettingsProps)
     if (file && file.size > 50 * 1024 * 1024) { setError('The image must be 50 MB or smaller.'); return; }
     setAvatarFile(file);
     if (file) setAvatarUrl(URL.createObjectURL(file));
+  }
+
+  async function removeBlock(memberId: string) {
+    const client = getSupabaseClient();
+    if (!client) { setBlockedError('Supabase is not configured.'); return; }
+    setBlockedBusy(memberId); setBlockedError('');
+    try {
+      await unblockMember(client, userId, memberId);
+      setBlockedMembers((current) => current.filter((member) => member.blocked_id !== memberId));
+    } catch (cause) { setBlockedError(cause instanceof Error ? cause.message : 'The member could not be unblocked.'); }
+    finally { setBlockedBusy(null); }
   }
 
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
@@ -180,6 +197,12 @@ export function ProfileSettings({ userId, email, onBack }: ProfileSettingsProps)
             </div>
 
             <fieldset className="profile-interests"><legend>Interests <small>Choose up to 10</small></legend><div>{interestOptions.map((interest) => <button type="button" key={interest} aria-pressed={interests.includes(interest)} className={interests.includes(interest) ? 'is-selected' : ''} onClick={() => toggleInterest(interest)}>{interest}</button>)}</div></fieldset>
+            <section className="profile-blocked-members" aria-labelledby="blocked-members-title">
+              <div><h2 id="blocked-members-title">Blocked members</h2><p>Blocked accounts cannot view your profile or posts, and their posts are hidden from you.</p></div>
+              {blockedError && <p className="profile-alert" role="alert">Blocked list unavailable: {blockedError}</p>}
+              {!blockedError && !blockedMembers.length && <p className="profile-blocked-empty">No blocked members.</p>}
+              {blockedMembers.map((member) => <div className="profile-blocked-row" key={member.blocked_id}><span><strong>{member.display_name || member.username}</strong><small>@{member.username}</small></span><button type="button" disabled={blockedBusy === member.blocked_id} onClick={() => void removeBlock(member.blocked_id)}>{blockedBusy === member.blocked_id ? 'Saving…' : 'Unblock'}</button></div>)}
+            </section>
             <footer className="profile-settings-footer"><span>Your profile changes are saved to your Supabase account.</span><button className="profile-save-button" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save profile'}</button></footer>
           </form>
         )}

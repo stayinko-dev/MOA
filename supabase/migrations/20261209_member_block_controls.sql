@@ -33,3 +33,22 @@ create policy "follow as self" on public.follows for insert with check (
     ((p.visibility <> 'private' and status = 'active') or (p.visibility = 'private' and status = 'pending'))
   )
 );
+
+-- Return only the caller's blocked accounts. This exposes names for the caller's
+-- own block list despite the normal profile policy hiding blocked profiles.
+create or replace function public.list_moa_blocked_members()
+returns table (blocked_id uuid, username text, display_name text)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select p.id, p.username, p.display_name
+    from public.blocks b
+    join public.profiles p on p.id = b.blocked_id
+   where b.blocker_id = auth.uid()
+   order by p.username;
+$$;
+
+revoke all on function public.list_moa_blocked_members() from public, anon;
+grant execute on function public.list_moa_blocked_members() to authenticated;

@@ -57,7 +57,7 @@
 ### Phase 3 — Trust, safety, and operations
 
 - [ ] Validate report snapshot access and admin original-media previews in the development database; ensure submitted evidence remains immutable under live RLS.
-- [x] Add profile block/unblock controls and prepare a development migration that removes follow edges in both directions and rejects new follows across a block; migration is unapplied.
+- [x] Add profile block/unblock controls, a profile-settings blocked-member list, and a development migration that removes follow edges in both directions, rejects new follows across a block, and exposes only the caller's blocked names; migration is unapplied.
 - [ ] Add abuse controls, rate limits, audit events, error reporting, backup verification, and incident/runbook ownership.
 - [ ] Define age/accessibility/privacy controls and legal review for the initial launch regions before enabling adult or paid features.
 
