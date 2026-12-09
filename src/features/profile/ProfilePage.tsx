@@ -18,11 +18,11 @@ type Props = {
   onEditProfile: () => void;
   onGoHome: () => void;
   onOpenCommunities: () => void;
-  onOpenLegacy: () => void;
+  onOpenExplore: () => void;
 };
 type ProfileTab = 'posts' | 'media' | 'saved';
 
-export function ProfilePage({ client, userId, onEditProfile, onGoHome, onOpenCommunities, onOpenLegacy }: Props) {
+export function ProfilePage({ client, userId, onEditProfile, onGoHome, onOpenCommunities, onOpenExplore }: Props) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [avatarUrl, setAvatarUrl] = useState('');
   const [posts, setPosts] = useState<FeedPost[]>([]);
@@ -124,7 +124,7 @@ export function ProfilePage({ client, userId, onEditProfile, onGoHome, onOpenCom
       <nav className="home-feed-bottom-nav" aria-label="Primary navigation">
         <button type="button" onClick={onGoHome}><span aria-hidden="true">⌂</span><small>Home</small></button>
         <button type="button" onClick={onOpenCommunities}><span aria-hidden="true">⌕</span><small>Communities</small></button>
-        <button type="button" onClick={onOpenLegacy}><span aria-hidden="true">◌</span><small>More</small></button>
+        <button type="button" onClick={onOpenExplore}><span aria-hidden="true">⌕</span><small>Explore</small></button>
         <button className="is-active" type="button" aria-current="page"><span aria-hidden="true">◉</span><small>Profile</small></button>
       </nav>
     </div>

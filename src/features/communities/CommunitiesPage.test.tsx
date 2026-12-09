@@ -17,7 +17,7 @@ const community: Community = {
 
 describe('CommunitiesPage', () => {
   const client = {} as never;
-  const props = { client, userId: 'user-1', onBack: vi.fn(), onOpenLegacy: vi.fn(), onOpenProfile: vi.fn() };
+  const props = { client, userId: 'user-1', onBack: vi.fn(), onOpenExplore: vi.fn(), onOpenProfile: vi.fn() };
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -79,14 +79,14 @@ describe('CommunitiesPage', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('opens profile and legacy tools from the fixed mobile navigation', async () => {
+  it('opens profile and Explore from the fixed mobile navigation', async () => {
     const user = userEvent.setup();
     render(<CommunitiesPage {...props} />);
     await screen.findByRole('heading', { name: 'Weekend Seoul Walks' });
     await user.click(screen.getByRole('button', { name: 'Profile' }));
-    await user.click(screen.getByRole('button', { name: 'More' }));
+    await user.click(screen.getByRole('button', { name: 'Explore' }));
     expect(props.onOpenProfile).toHaveBeenCalledOnce();
-    expect(props.onOpenLegacy).toHaveBeenCalledOnce();
+    expect(props.onOpenExplore).toHaveBeenCalledOnce();
   });
 
   it('creates and exposes a secure invitation link for a host', async () => {

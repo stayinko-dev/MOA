@@ -1,0 +1,123 @@
+import { useState, type FormEvent } from 'react';
+import type { getSupabaseClient } from '../../lib/supabase/client';
+import { joinCommunity, loadCommunities, type Community, type CommunityJoinPolicy } from '../communities/communitiesApi';
+import { loadFeedPosts, toggleFollow, type FeedPost } from '../feed/feedApi';
+
+type Client = NonNullable<ReturnType<typeof getSupabaseClient>>;
+type Person = { id: string; username: string; display_name: string; bio: string; city: string | null; country_code: string | null; interests: string[] };
+type Tab = 'people' | 'posts' | 'communities';
+type Props = { client: Client; userId: string; onGoHome: () => void; onOpenCommunities: () => void; onOpenProfile: () => void; onOpenLegacy: () => void };
+const topics = ['Language Exchange', 'Travel', 'Cooking', 'Restaurants', 'Beauty', 'Fitness', 'Help', 'Housing'];
+const filterTerm = (term: string) => term.trim().replace(/[\\%_]/g, '\\$&');
+
+export function ExplorePage({ client, userId, onGoHome, onOpenCommunities, onOpenProfile, onOpenLegacy }: Props) {
+  const [tab, setTab] = useState<Tab>('people');
+  const [draft, setDraft] = useState('');
+  const [query, setQuery] = useState('');
+  const [people, setPeople] = useState<Person[]>([]);
+  const [posts, setPosts] = useState<FeedPost[]>([]);
+  const [communities, setCommunities] = useState<Community[]>([]);
+  const [followState, setFollowState] = useState<Record<string, 'active' | 'pending' | null>>({});
+  const [membershipState, setMembershipState] = useState<Record<string, 'active' | 'pending' | null>>({});
+  const [loading, setLoading] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState('');
+  const [searched, setSearched] = useState(false);
+
+  async function search(term = draft, selectedTab = tab) {
+    const clean = term.trim();
+    setDraft(term);
+    setQuery(clean);
+    setTab(selectedTab);
+    setSearched(true);
+    setError('');
+    setLoading(true);
+    setPeople([]); setPosts([]); setCommunities([]);
+    if (!clean) { setLoading(false); return; }
+    const pattern = `%${filterTerm(clean)}%`;
+    try {
+      if (selectedTab === 'people') {
+        const [byName, byHandle] = await Promise.all([
+          client.from('profiles').select('id,username,display_name,bio,city,country_code,interests').ilike('display_name', pattern).limit(25),
+          client.from('profiles').select('id,username,display_name,bio,city,country_code,interests').ilike('username', pattern).limit(25),
+        ]);
+        if (byName.error || byHandle.error) throw byName.error ?? byHandle.error;
+        const matches = [...new Map([...(byName.data ?? []), ...(byHandle.data ?? [])].filter((row) => row.id !== userId).map((row) => [row.id, row as Person])).values()];
+        setPeople(matches);
+        if (matches.length) {
+          const { data: follows, error: followsError } = await client.from('follows').select('followed_id,status').eq('follower_id', userId).in('followed_id', matches.map((person) => person.id));
+          if (followsError) throw followsError;
+          setFollowState(Object.fromEntries((follows ?? []).map((row) => [row.followed_id, row.status as 'active' | 'pending'])));
+        }
+      } else if (selectedTab === 'posts') {
+        const [byText, byTopic] = await Promise.all([
+          client.from('posts').select('id').ilike('body', pattern).order('created_at', { ascending: false }).limit(40),
+          client.from('post_topics').select('post_id').ilike('topic', pattern).limit(40),
+        ]);
+        if (byText.error || byTopic.error) throw byText.error ?? byTopic.error;
+        const ids = [...new Set([...(byText.data ?? []).map((row) => row.id), ...(byTopic.data ?? []).map((row) => row.post_id)])];
+        setPosts(await loadFeedPosts(client, userId, { postIds: ids }));
+      } else {
+        setCommunities(await loadCommunities(client, userId, clean));
+      }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Search failed. Please try again.');
+    } finally { setLoading(false); }
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    await search(draft, tab);
+  }
+
+  async function follow(person: Person) {
+    setBusy(`follow:${person.id}`);
+    setError('');
+    try {
+      const status = await toggleFollow(client, userId, person.id, !followState[person.id]);
+      setFollowState((state) => ({ ...state, [person.id]: status }));
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Follow could not be updated.'); }
+    finally { setBusy(null); }
+  }
+
+  async function join(community: Community) {
+    setBusy(`join:${community.id}`);
+    setError('');
+    try {
+      const status = await joinCommunity(client, community.id, userId, community.join_policy as CommunityJoinPolicy);
+      setMembershipState((state) => ({ ...state, [community.id]: status }));
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Community membership could not be updated.'); }
+    finally { setBusy(null); }
+  }
+
+  const count = tab === 'people' ? people.length : tab === 'posts' ? posts.length : communities.length;
+
+  return (
+    <div className="explore-screen">
+      <main className="explore-main">
+        <header className="explore-heading"><div><span className="home-feed-eyebrow">FIND YOUR PEOPLE</span><h1>Explore</h1><p>Discover people, posts, and communities through shared interests.</p></div></header>
+        <form className="explore-search" onSubmit={(event) => void submit(event)}>
+          <label><span aria-hidden="true">⌕</span><input value={draft} onChange={(event) => setDraft(event.target.value)} placeholder={tab === 'people' ? 'Search people by name or username' : tab === 'posts' ? 'Search posts or topics' : 'Search communities or topics'} aria-label={`Search ${tab}`} /></label>
+          <button type="submit" aria-label="Submit search" disabled={loading}>{loading ? '…' : '↵'}</button>
+        </form>
+        <div className="explore-tabs" role="tablist" aria-label="Search category">
+          {(['people', 'posts', 'communities'] as const).map((item) => <button key={item} type="button" role="tab" aria-selected={tab === item} className={tab === item ? 'is-active' : ''} onClick={() => { setTab(item); if (draft.trim()) void search(draft, item); }}>{item === 'people' ? 'People' : item === 'posts' ? 'Posts' : 'Communities'}</button>)}
+        </div>
+
+        {tab === 'posts' && <div className="explore-topic-chips" aria-label="Popular topics">{topics.map((topicName) => <button key={topicName} type="button" onClick={() => void search(topicName, 'posts')}>{topicName}</button>)}</div>}
+        {error && <div className="home-feed-alert" role="alert"><span>{error}</span><button type="button" onClick={() => void search(query, tab)}>Retry</button></div>}
+        {loading ? <div className="home-feed-loading" role="status">Searching…</div> : !searched ? (
+          <section className="explore-empty"><span aria-hidden="true">✳</span><h2>Start with what you love.</h2><p>Search a person, topic, or community to find your next connection.</p><div>{topics.slice(0, 4).map((topicName) => <button key={topicName} type="button" onClick={() => void search(topicName, 'posts')}>{topicName}</button>)}</div></section>
+        ) : !query ? <section className="explore-empty"><h2>Type a word to search.</h2><p>Press Enter or tap the arrow to see matching {tab}.</p></section> : count === 0 ? <section className="explore-empty"><h2>No {tab} found for “{query}”.</h2><p>Try another word or choose a popular topic.</p></section> : (
+          <section className="explore-results" aria-live="polite"><p className="explore-result-count">{count} {tab} matching “{query}”</p>
+            {tab === 'people' && people.map((person) => <article className="explore-person" key={person.id}><div className="profile-page-post-avatar">{(person.display_name || person.username || 'M').slice(0, 1).toUpperCase()}</div><div className="explore-person-copy"><strong>{person.display_name || person.username}</strong><span>@{person.username}{person.city ? ` · ${person.city}` : ''}</span>{person.bio && <p>{person.bio}</p>}{person.interests?.length > 0 && <small>{person.interests.slice(0, 3).join(' · ')}</small>}</div><button type="button" disabled={busy === `follow:${person.id}`} aria-pressed={!!followState[person.id]} onClick={() => void follow(person)}>{followState[person.id] === 'active' ? 'Following' : followState[person.id] === 'pending' ? 'Requested' : 'Follow'}</button></article>)}
+            {tab === 'posts' && posts.map((post) => <article className="explore-post" key={post.id}><header><div className="profile-page-post-avatar">{post.author.name.slice(0, 1).toUpperCase()}</div><div><strong>{post.author.name}</strong><span>{post.author.handle} · {post.createdAt}</span></div><span className="home-feed-topic">{post.category}</span></header><h2>{post.title}</h2><p>{post.note}</p>{post.imageUrl && <img src={post.imageUrl} alt="Post attachment" loading="lazy" />}{post.videoUrl && <video src={post.videoUrl} controls playsInline preload="metadata" aria-label={`${post.title} video`} />}<small>♡ {post.likes}　◯ {post.comments.length}</small></article>)}
+            {tab === 'communities' && communities.map((community) => <article className="explore-community" key={community.id}><div><span className="home-feed-topic">{community.topic}</span><h2>{community.name}</h2><p>{community.description || 'A community around a shared interest.'}</p><small>Hosted by {community.creator_name}</small></div><button type="button" disabled={busy === `join:${community.id}` || community.join_policy === 'invite' || !!community.membership} onClick={() => void join(community)}>{membershipState[community.id] === 'active' || community.membership?.status === 'active' ? 'Joined' : membershipState[community.id] === 'pending' || community.membership?.status === 'pending' ? 'Requested' : community.join_policy === 'approval' ? 'Request to join' : community.join_policy === 'invite' ? 'Invite only' : 'Join'}</button></article>)}
+          </section>
+        )}
+      </main>
+      <nav className="home-feed-bottom-nav" aria-label="Primary navigation"><button type="button" onClick={onGoHome}><span aria-hidden="true">⌂</span><small>Home</small></button><button type="button" onClick={onOpenCommunities}><span aria-hidden="true">♧</span><small>Communities</small></button><button className="is-active" type="button" aria-current="page"><span aria-hidden="true">⌕</span><small>Explore</small></button><button type="button" onClick={onOpenProfile}><span aria-hidden="true">◉</span><small>Profile</small></button></nav>
+      <button className="explore-legacy-link" type="button" onClick={onOpenLegacy}>Open remaining tools</button>
+    </div>
+  );
+}

@@ -218,7 +218,8 @@ export async function formatFeedPost(
   };
 }
 
-export async function loadFeedPosts(client: Client, currentUserId: string, options: { authorId?: string; savedOnly?: boolean } = {}): Promise<FeedPost[]> {
+export async function loadFeedPosts(client: Client, currentUserId: string, options: { authorId?: string; savedOnly?: boolean; postIds?: string[] } = {}): Promise<FeedPost[]> {
+  if (options.postIds && !options.postIds.length) return [];
   let savedPostIds: string[] | null = null;
   if (options.savedOnly) {
     const { data: savedRows, error: savedLookupError } = await client.from('saved_posts').select('post_id').eq('user_id', currentUserId);
@@ -232,6 +233,7 @@ export async function loadFeedPosts(client: Client, currentUserId: string, optio
     .limit(50);
   if (options.authorId) postQuery = postQuery.eq('user_id', options.authorId);
   if (savedPostIds) postQuery = postQuery.in('id', savedPostIds);
+  if (options.postIds) postQuery = postQuery.in('id', options.postIds);
   const { data: rows, error } = await postQuery;
   if (error) throw error;
 

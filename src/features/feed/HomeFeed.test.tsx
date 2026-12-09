@@ -23,7 +23,7 @@ const samplePost: FeedPost = {
 
 describe('HomeFeed interactions', () => {
   const client = {} as never;
-  const props = { client, userId: 'user-1', displayName: 'Alex', onOpenCommunities: vi.fn(), onOpenProfile: vi.fn(), onOpenLegacy: vi.fn() };
+  const props = { client, userId: 'user-1', displayName: 'Alex', onOpenCommunities: vi.fn(), onOpenProfile: vi.fn(), onOpenExplore: vi.fn() };
 
   beforeEach(() => {
     vi.clearAllMocks();

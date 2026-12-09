@@ -22,7 +22,8 @@
 
 - [x] Mobile-first responsive React/Vite entry and GitHub Pages base path.
 - [x] Add installable PWA manifest, app icon, service worker registration, and offline app-shell fallback.
-- [ ] Reconnect the source checkout to the intended public GitHub repository and confirm Pages workflow builds the same commit.
+- [x] Sync the current React build to draft PR #12 in the intended public GitHub repository; keep `main` untouched.
+- [ ] Reconnect the source checkout to Git metadata and confirm the Pages workflow builds the reviewed commit.
 - [ ] Verify install flow and cold/offline start on current iOS Safari and Android Chrome.
 
 ### Phase 1 — Replace prototype shell with production React flows
@@ -30,7 +31,8 @@
 - [x] Move the signed-in Home feed and post composer into React; connect topic search, photo/video uploads, likes, comments, saves, follows, and profile-name matching to the feed service.
 - [x] Move community discovery, topic search, community creation, open/approval joins, and invite-link redemption flows into React feature modules.
 - [x] Move the signed-in account owner's profile, post/media archive, saved posts, follow counts, interests, and edit flow into React.
-- [ ] Move community rooms, member management/events, Explore, Activities, and profile into React feature modules.
+- [x] Move people, posts, and communities search into a React Explore screen with live follow and join actions.
+- [ ] Move community rooms, member management/events, Activities, and public member profiles into React feature modules.
 - [ ] Keep authentication and navigation outside any iframe; use deep links and shareable URLs.
 - [ ] Add loading, empty, permission-denied, retry, upload progress, and failure states to every network action.
 - [ ] Remove demo/sample data from signed-in production screens; keep demo mode clearly separated.
@@ -61,8 +63,8 @@
 
 ## Immediate implementation order
 
-1. Make the PWA app shell installable and safe to update offline.
-2. Replace the iframe auth shell with React navigation and the signed-in Home flow.
-3. Move post and media operations behind typed feature services, then add component-level loading/error/empty states.
-4. After each frontend milestone, review the matching dev database migration and verify it with separate test users; production remains untouched until acceptance.
+1. Review the feed/community migration set and validate it against the development schema; production remains untouched.
+2. Add integrated development credentials and verify signup, profile, post/media, Explore, and community actions under RLS.
+3. Replace the remaining user-facing iframe screens with React flows, beginning with Activities and community rooms.
+4. Keep the PWA branch isolated from public deployment until backend validation and launch gates pass.
 

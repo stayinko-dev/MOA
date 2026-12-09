@@ -3,7 +3,7 @@ import type { getSupabaseClient } from '../../lib/supabase/client';
 import { createCommunity, createCommunityInvite, joinCommunity, leaveCommunity, loadCommunities, redeemCommunityInvite, resolveCommunityRequest, type Community, type CommunityJoinPolicy } from './communitiesApi';
 
 type Client = NonNullable<ReturnType<typeof getSupabaseClient>>;
-type Props = { client: Client; userId: string; onBack: () => void; onOpenLegacy: () => void; onOpenProfile: () => void };
+type Props = { client: Client; userId: string; onBack: () => void; onOpenExplore: () => void; onOpenProfile: () => void };
 const topics = ['Language Exchange', 'Travel', 'Cooking', 'Food', 'Beauty', 'Fitness', 'Help', 'Housing'];
 
 function messageFor(error: unknown) {
@@ -19,7 +19,7 @@ function policyLabel(policy: CommunityJoinPolicy) {
   return 'Invite only';
 }
 
-export function CommunitiesPage({ client, userId, onBack, onOpenLegacy, onOpenProfile }: Props) {
+export function CommunitiesPage({ client, userId, onBack, onOpenExplore, onOpenProfile }: Props) {
   const [communities, setCommunities] = useState<Community[]>([]);
   const [topic, setTopic] = useState('All');
   const [queryDraft, setQueryDraft] = useState('');
@@ -198,7 +198,7 @@ export function CommunitiesPage({ client, userId, onBack, onOpenLegacy, onOpenPr
       <nav className="home-feed-bottom-nav" aria-label="Primary navigation">
         <button type="button" onClick={onBack}><span aria-hidden="true">⌂</span><small>Home</small></button>
         <button className="is-active" type="button" aria-current="page"><span aria-hidden="true">⌕</span><small>Communities</small></button>
-        <button type="button" onClick={onOpenLegacy}><span aria-hidden="true">◌</span><small>More</small></button>
+        <button type="button" onClick={onOpenExplore}><span aria-hidden="true">⌕</span><small>Explore</small></button>
         <button type="button" onClick={onOpenProfile}><span aria-hidden="true">◉</span><small>Profile</small></button>
       </nav>
 

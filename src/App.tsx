@@ -10,6 +10,7 @@ import { addPostComment, createFeedPost, loadFeedPosts, setPostLike, setPostSave
 import { HomeFeed } from './features/feed/HomeFeed';
 
 const CommunitiesPage = lazy(() => import('./features/communities/CommunitiesPage').then((module) => ({ default: module.CommunitiesPage })));
+const ExplorePage = lazy(() => import('./features/explore/ExplorePage').then((module) => ({ default: module.ExplorePage })));
 
 function AuthenticatedPreview() {
   const { session, logout } = useAuth();
@@ -19,6 +20,7 @@ function AuthenticatedPreview() {
   const [profileOpen, setProfileOpen] = useState(false);
   const [profileEditing, setProfileEditing] = useState(false);
   const [communitiesOpen, setCommunitiesOpen] = useState(false);
+  const [exploreOpen, setExploreOpen] = useState(false);
   const [legacyPreviewOpen, setLegacyPreviewOpen] = useState(false);
   const prototypeFrame = useRef<HTMLIFrameElement>(null);
   const isAdmin = session?.user.app_metadata?.role === 'admin';
@@ -26,6 +28,7 @@ function AuthenticatedPreview() {
   useEffect(() => {
     if (!new URLSearchParams(window.location.search).has('invite')) return;
     setLegacyPreviewOpen(false);
+    setExploreOpen(false);
     setCommunitiesOpen(true);
   }, []);
 
@@ -197,24 +200,32 @@ function AuthenticatedPreview() {
         onEditProfile={() => setProfileEditing(true)}
         onGoHome={() => setProfileOpen(false)}
         onOpenCommunities={() => { setProfileOpen(false); setCommunitiesOpen(true); }}
-        onOpenLegacy={() => { setProfileOpen(false); setLegacyPreviewOpen(true); }}
+        onOpenExplore={() => { setProfileOpen(false); setExploreOpen(true); }}
       />}
       {profileOpen && profileEditing && session && <ProfileSettings userId={session.user.id} email={session.user.email} onBack={() => setProfileEditing(false)} />}
-      {!profileOpen && !isAdmin && !legacyPreviewOpen && !communitiesOpen && session && <HomeFeed
+      {!profileOpen && !isAdmin && !legacyPreviewOpen && !communitiesOpen && !exploreOpen && session && <HomeFeed
         client={getSupabaseClient()!}
         userId={session.user.id}
         displayName={session.user.user_metadata?.display_name || session.user.user_metadata?.full_name || session.user.email?.split('@')[0] || 'MOA member'}
         onOpenCommunities={() => setCommunitiesOpen(true)}
         onOpenProfile={() => setProfileOpen(true)}
-        onOpenLegacy={() => setLegacyPreviewOpen(true)}
+        onOpenExplore={() => setExploreOpen(true)}
       />}
       {!profileOpen && !isAdmin && !legacyPreviewOpen && communitiesOpen && session && <Suspense fallback={<main className="home-feed-loading" role="status">Loading communities…</main>}><CommunitiesPage
           client={getSupabaseClient()!}
           userId={session.user.id}
           onBack={() => setCommunitiesOpen(false)}
-          onOpenLegacy={() => { setCommunitiesOpen(false); setLegacyPreviewOpen(true); }}
+          onOpenExplore={() => { setCommunitiesOpen(false); setExploreOpen(true); }}
           onOpenProfile={() => setProfileOpen(true)}
         /></Suspense>}
+      {!profileOpen && !isAdmin && !legacyPreviewOpen && !communitiesOpen && exploreOpen && session && <Suspense fallback={<main className="home-feed-loading" role="status">Loading Explore…</main>}><ExplorePage
+        client={getSupabaseClient()!}
+        userId={session.user.id}
+        onGoHome={() => setExploreOpen(false)}
+        onOpenCommunities={() => { setExploreOpen(false); setCommunitiesOpen(true); }}
+        onOpenProfile={() => { setExploreOpen(false); setProfileOpen(true); }}
+        onOpenLegacy={() => { setExploreOpen(false); setLegacyPreviewOpen(true); }}
+      /></Suspense>}
       {!profileOpen && (isAdmin || legacyPreviewOpen) && (!isAdmin || adminPreviewReady) && <iframe ref={prototypeFrame} onLoad={() => prototypeFrame.current?.contentWindow?.postMessage({ source: 'moa-host', type: 'host-ready' }, window.location.origin)} className="moa-prototype-frame" title={isAdmin ? 'MOA admin dashboard preview' : 'MOA existing features preview'} src={isAdmin ? `${import.meta.env.BASE_URL}admin-demo.html?source=supabase` : `${import.meta.env.BASE_URL}moa-prototype.html?v=13&tab=moim`} />}
     </div>
   );

@@ -118,7 +118,7 @@ export async function createCommunity(client: Client, userId: string, draft: Com
   }
 }
 
-export async function joinCommunity(client: Client, communityId: string, userId: string, joinPolicy: CommunityJoinPolicy): Promise<MembershipRow['status']> {
+export async function joinCommunity(client: Client, communityId: string, userId: string, joinPolicy: CommunityJoinPolicy): Promise<'active' | 'pending'> {
   if (joinPolicy === 'invite') throw new Error('This community is invite-only. Ask a host for an invitation.');
   const status: MembershipRow['status'] = joinPolicy === 'open' ? 'active' : 'pending';
   const { error } = await client.from('community_members').insert({ community_id: communityId, user_id: userId, role: 'member', status });
