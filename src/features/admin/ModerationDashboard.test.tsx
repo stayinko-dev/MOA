@@ -2,46 +2,49 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ModerationDashboard } from './ModerationDashboard';
-import { loadModerationAudit, loadModerationReports, updateReportStatus, type ModerationReport } from './moderationApi';
+import { loadManagedPosts, loadModerationAudit, loadModerationReports, updateManagedPost, updateReportStatus, type ManagedPost, type ModerationReport } from './moderationApi';
 
-vi.mock('./moderationApi', () => ({ loadModerationAudit: vi.fn(), loadModerationReports: vi.fn(), updateReportStatus: vi.fn() }));
+vi.mock('./moderationApi', () => ({ loadManagedPosts: vi.fn(), loadModerationAudit: vi.fn(), loadModerationReports: vi.fn(), updateManagedPost: vi.fn(), updateReportStatus: vi.fn() }));
 
 const reports: ModerationReport[] = [{
   id: 'report-1', reporter_id: 'reporter-1', target_type: 'post', target_id: 'post-1', reason: 'Spam', status: 'open', created_at: '2026-12-09T10:00:00Z',
   content_snapshot: { post: { body: 'Original post: fake passport service', user_id: 'author-1' }, media: [{ storage_path: 'author-1/posts/p1/photo.webp', media_type: 'image' }] },
   media: [{ url: 'https://signed.example/photo.webp', media_type: 'image', name: 'photo.webp' }],
 }];
+const posts: ManagedPost[] = [{ id: 'post-1', user_id: 'author-1', body: 'Weekend food guide', visibility: 'public', moderation_status: 'visible', created_at: '2026-12-09T10:00:00Z', author: 'mia', media: [{ url: 'https://signed.example/post.webp', media_type: 'image', name: 'post.webp' }], likes: 24, comments: 7, views: 150 }];
 
 describe('ModerationDashboard', () => {
   const client = {} as never;
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(loadModerationReports).mockResolvedValue(reports);
+    vi.mocked(loadManagedPosts).mockResolvedValue(posts);
     vi.mocked(loadModerationAudit).mockResolvedValue([]);
     vi.mocked(updateReportStatus).mockResolvedValue();
+    vi.mocked(updateManagedPost).mockResolvedValue();
   });
 
   it('opens a report and shows its original text and media preview', async () => {
     const user = userEvent.setup();
-    render(<ModerationDashboard client={client} onOpenLegacy={vi.fn()} />);
+    render(<ModerationDashboard client={client} />);
     await user.click(await screen.findByRole('button', { name: /Spam.*post/i }));
     expect(screen.getByText('Original post: fake passport service')).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'Reported original media' })).toHaveAttribute('src', 'https://signed.example/photo.webp');
+    expect(screen.getByRole('img', { name: '신고된 원본 이미지' })).toHaveAttribute('src', 'https://signed.example/photo.webp');
   });
 
   it('keeps the report record and changes only its review status', async () => {
     const user = userEvent.setup();
-    render(<ModerationDashboard client={client} onOpenLegacy={vi.fn()} />);
+    render(<ModerationDashboard client={client} />);
     await user.click(await screen.findByRole('button', { name: /Spam.*post/i }));
-    await user.click(screen.getByRole('button', { name: 'Resolve report' }));
+    await user.click(screen.getByRole('button', { name: '처리 완료' }));
     await waitFor(() => expect(updateReportStatus).toHaveBeenCalledWith(client, 'report-1', 'resolved'));
-    expect(await screen.findByRole('status')).toHaveTextContent(/original content is preserved/i);
+    expect(await screen.findByRole('status')).toHaveTextContent(/원본은 보존됩니다/);
   });
 
   it('retains reviewable reports when the reporter account has been deleted', async () => {
     vi.mocked(loadModerationReports).mockResolvedValue([{ ...reports[0], id: 'report-2', reporter_id: null }]);
-    render(<ModerationDashboard client={client} onOpenLegacy={vi.fn()} />);
-    expect(await screen.findAllByText(/Deleted member/)).toHaveLength(2);
+    render(<ModerationDashboard client={client} />);
+    expect(await screen.findAllByText(/탈퇴한 회원/)).toHaveLength(2);
     expect(screen.getByRole('button', { name: /Spam.*post/i })).toBeInTheDocument();
   });
 
@@ -49,9 +52,22 @@ describe('ModerationDashboard', () => {
     vi.mocked(loadModerationAudit).mockResolvedValue([{
       id: 'audit-1', actor_id: 'admin-1', action: 'report_status_updated', report_id: 'report-1', previous_status: 'open', new_status: 'resolved', created_at: '2026-12-09T10:05:00Z',
     }]);
-    render(<ModerationDashboard client={client} onOpenLegacy={vi.fn()} />);
-    const history = await screen.findByRole('region', { name: 'Admin audit log' });
-    expect(history).toHaveTextContent('Report status changed from open to resolved');
-    expect(history).toHaveTextContent('Admin admin-1');
+    render(<ModerationDashboard client={client} />);
+    const history = await screen.findByRole('region', { name: '관리자 작업 기록' });
+    expect(history).toHaveTextContent('신고 상태: open → resolved');
+    expect(history).toHaveTextContent('관리자 admin-1');
+  });
+
+  it('shows real post content and preview, then hides it through the audited moderation action', async () => {
+    const user = userEvent.setup();
+    render(<ModerationDashboard client={client} />);
+    await user.click(screen.getByRole('button', { name: '게시물 관리' }));
+    await user.click(await screen.findByRole('button', { name: /Weekend food guide.*@mia/i }));
+    expect(screen.getByRole('article', { name: '게시물 상세' })).toHaveTextContent('Weekend food guide');
+    expect(screen.getByRole('img', { name: '게시물 이미지 미리보기' })).toHaveAttribute('src', 'https://signed.example/post.webp');
+    await user.click(screen.getByRole('button', { name: '게시물 숨기기' }));
+    await waitFor(() => expect(updateManagedPost).toHaveBeenCalledWith(client, 'post-1', 'hidden'));
+    expect(await screen.findByText('회원에게 게시물을 숨겼습니다. 원본 데이터는 보존됩니다.')).toBeInTheDocument();
   });
 });
+
