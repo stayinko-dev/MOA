@@ -56,9 +56,8 @@
 
 ### Phase 3 — Trust, safety, and operations
 
-- [ ] Add user block controls and block-driven feed/profile/follow restrictions.
 - [ ] Validate report snapshot access and admin original-media previews in the development database; ensure submitted evidence remains immutable under live RLS.
-- [ ] Add user block controls and block-driven feed/profile/follow restrictions.
+- [x] Add profile block/unblock controls and prepare a development migration that removes follow edges in both directions and rejects new follows across a block; migration is unapplied.
 - [ ] Add abuse controls, rate limits, audit events, error reporting, backup verification, and incident/runbook ownership.
 - [ ] Define age/accessibility/privacy controls and legal review for the initial launch regions before enabling adult or paid features.
 
@@ -79,7 +78,7 @@
 
 ## Latest local verification
 
-- Full web test suite: 16 files, 66 tests passed.
+- Full web test suite: 17 files, 70 tests passed.
 - Production build and GitHub Pages `/MOA/` base-path build both passed with TypeScript checks. The initial JS chunk is 492 KB; Vite reports one non-fatal warning because `feedApi` is also statically imported by lazy features.
-- Community-room, notification, and report migrations are prepared only; their PostgreSQL behavior has not been executed against the development database. No schema grants or migration were applied.
+- Community-room, notification, report, and block migrations are prepared only; their PostgreSQL behavior has not been executed against the development database. No schema grants or migration were applied.
 

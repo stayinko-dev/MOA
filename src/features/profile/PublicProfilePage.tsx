@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { getSupabaseClient } from '../../lib/supabase/client';
 import { ReportDialog } from '../moderation/ReportDialog';
-import { loadMemberProfile, setMemberFollow, type MemberProfileData } from './publicProfileApi';
+import { loadMemberProfile, setMemberBlocked, setMemberFollow, type MemberProfileData } from './publicProfileApi';
 
 type Client = NonNullable<ReturnType<typeof getSupabaseClient>>;
 type Props = { client: Client; viewerId: string; memberId: string; onBack: () => void; onGoHome: () => void; onOpenCommunities: () => void; onOpenExplore: () => void; onOpenProfile: () => void };
@@ -10,6 +10,7 @@ export function PublicProfilePage({ client, viewerId, memberId, onBack, onGoHome
   const [data, setData] = useState<MemberProfileData | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [blocked, setBlocked] = useState(false);
   const [error, setError] = useState('');
   const [reportOpen, setReportOpen] = useState(false);
   const [reportNotice, setReportNotice] = useState('');
@@ -33,6 +34,16 @@ export function PublicProfilePage({ client, viewerId, memberId, onBack, onGoHome
     finally { setBusy(false); }
   }
 
+  async function toggleBlock() {
+    setBusy(true); setError('');
+    try {
+      await setMemberBlocked(client, viewerId, memberId, !blocked);
+      setBlocked(!blocked);
+      if (!blocked) setData((current) => current ? { ...current, followStatus: null } : current);
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Block setting could not be updated.'); }
+    finally { setBusy(false); }
+  }
+
   const profile = data?.profile;
   return (
     <div className="profile-page-screen public-profile-screen">
@@ -45,12 +56,16 @@ export function PublicProfilePage({ client, viewerId, memberId, onBack, onGoHome
             <div className="profile-page-identity">
               <div className="profile-page-avatar">{data.avatarUrl ? <img src={data.avatarUrl} alt={`${profile.display_name || profile.username}'s profile`} /> : (profile.display_name || profile.username).slice(0, 1).toUpperCase()}</div>
               <div className="profile-page-names"><h2>{profile.display_name || profile.username}</h2><span>@{profile.username}</span></div>
-              <button className="public-profile-follow" type="button" disabled={busy} aria-pressed={data.followStatus === 'active'} onClick={() => void toggle()}>{busy ? 'Saving…' : data.followStatus === 'active' ? 'Following' : data.followStatus === 'pending' ? 'Requested' : 'Follow'}</button>
+              {!blocked && <button className="public-profile-follow" type="button" disabled={busy} aria-pressed={data.followStatus === 'active'} onClick={() => void toggle()}>{busy ? 'Saving…' : data.followStatus === 'active' ? 'Following' : data.followStatus === 'pending' ? 'Requested' : 'Follow'}</button>}
             </div>
             {profile.bio && <p className="profile-page-bio">{profile.bio}</p>}
             {(profile.city || profile.country_code) && <p className="profile-page-location"><span aria-hidden="true">⌖</span> {[profile.city, profile.country_code].filter(Boolean).join(', ')}</p>}
             {profile.interests.length > 0 && <div className="profile-page-interests" aria-label="Interests">{profile.interests.map((interest) => <span key={interest}>{interest}</span>)}</div>}
-            <button className="public-profile-report" type="button" onClick={() => setReportOpen(true)}>Report profile</button>
+            <div className="public-profile-safety-actions">
+              {blocked && <p role="status">You blocked this member. Their posts and profile are hidden across MOA.</p>}
+              <button className="public-profile-block" type="button" disabled={busy} onClick={() => void toggleBlock()}>{blocked ? 'Unblock @' + profile.username : 'Block @' + profile.username}</button>
+              {!blocked && <button className="public-profile-report" type="button" onClick={() => setReportOpen(true)}>Report profile</button>}
+            </div>
           </section>
           {reportNotice && <div className="community-success" role="status">{reportNotice}<button type="button" aria-label="Dismiss report confirmation" onClick={() => setReportNotice('')}>×</button></div>}
           <section className="public-profile-posts" aria-label="Posts">

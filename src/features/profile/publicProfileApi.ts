@@ -40,3 +40,14 @@ export async function loadMemberProfile(client: Client, viewerId: string, member
 export function setMemberFollow(client: Client, viewerId: string, memberId: string, enabled: boolean) {
   return toggleFollow(client, viewerId, memberId, enabled);
 }
+
+export async function setMemberBlocked(client: Client, viewerId: string, memberId: string, enabled: boolean): Promise<void> {
+  if (viewerId === memberId) throw new Error('You cannot block your own account.');
+  if (enabled) {
+    const { error } = await client.from('blocks').insert({ blocker_id: viewerId, blocked_id: memberId });
+    if (error && error.code !== '23505') throw error;
+    return;
+  }
+  const { error } = await client.from('blocks').delete().eq('blocker_id', viewerId).eq('blocked_id', memberId);
+  if (error) throw error;
+}

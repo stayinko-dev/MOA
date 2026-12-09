@@ -654,6 +654,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .public-profile-empty { border: 1px solid var(--line); border-radius: 18px; padding: 22px; color: var(--muted); background: white; font-size: 11px; text-align: center; }
 .public-profile-report { display: block; min-height: 32px; margin: 8px 14px 14px auto; border: 1px solid var(--line); border-radius: 999px; padding: 0 12px; color: var(--muted); background: white; cursor: pointer; font-size: 9px; font-weight: 700; }
 .public-profile-report:hover { color: #a54139; }
+.public-profile-safety-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin: 8px 14px 14px; flex-wrap: wrap; }
+.public-profile-safety-actions p { flex: 1 1 100%; margin: 0; color: var(--muted); font-size: 11px; }
+.public-profile-block { min-height: 32px; border: 1px solid var(--line); border-radius: 999px; padding: 0 12px; color: #8c4b42; background: white; cursor: pointer; font-size: 9px; font-weight: 700; }
+.public-profile-block:disabled { cursor: wait; opacity: .6; }
 .report-dialog-note { margin: 0 0 14px; color: var(--muted); font-size: 10px; line-height: 1.5; }
 .report-dialog form { display: grid; gap: 13px; }
 .report-dialog form label { display: grid; gap: 6px; color: var(--ink); font-size: 10px; font-weight: 750; }
