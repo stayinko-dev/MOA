@@ -1,5 +1,6 @@
 import type { AuthResponse, Provider, SupabaseClient } from '@supabase/supabase-js';
 import { getSupabaseClient } from '../../lib/supabase/client';
+import { getSafeDeepLinkParams } from '../../lib/navigation/deepLinks';
 
 export type AuthClient = Pick<SupabaseClient, 'auth'>;
 export type AuthResult<T> = { data: T | null; error: Error | null };
@@ -16,9 +17,11 @@ function unavailable<T>(): AuthResult<T> {
 
 function appRedirectUrl(query?: string): string {
   const base = new URL(import.meta.env.BASE_URL || '/', window.location.origin);
-  const params = new URLSearchParams(query ?? '');
-  const invite = new URLSearchParams(window.location.search).get('invite');
-  if (invite && /^[a-f0-9]{64}$/.test(invite)) params.set('invite', invite);
+  const params = getSafeDeepLinkParams(window.location.search);
+  if (query) {
+    const requested = new URLSearchParams(query);
+    if (requested.get('auth') === 'recovery') params.set('auth', 'recovery');
+  }
   base.search = params.toString();
   return base.toString();
 }
@@ -84,6 +87,7 @@ export async function signOut(client?: AuthClient | null): Promise<AuthResult<Re
   const { error } = await authClient.auth.signOut();
   return { data: error ? null : {}, error };
 }
+
 
 
 
