@@ -7,6 +7,7 @@ import { Toast } from './components/ui/Toast';
 import { ProfileSettings } from './features/profile/ProfileSettings';
 import { ProfilePage } from './features/profile/ProfilePage';
 import { loadUnreadActivityCount } from './features/activities/activityApi';
+import { getSafeDeepLinkParams } from './lib/navigation/deepLinks';
 
 const CommunitiesPage = lazy(() => import('./features/communities/CommunitiesPage').then((module) => ({ default: module.CommunitiesPage })));
 const ExplorePage = lazy(() => import('./features/explore/ExplorePage').then((module) => ({ default: module.ExplorePage })));
@@ -43,7 +44,7 @@ function AuthenticatedPreview() {
   }, [session, isAdmin]);
 
   useEffect(() => {
-    if (!new URLSearchParams(window.location.search).has('invite')) return;
+    if (!getSafeDeepLinkParams(window.location.search).has('invite')) return;
     setLegacyPreviewOpen(false);
     setExploreOpen(false);
     setChallengesOpen(false);
@@ -51,6 +52,20 @@ function AuthenticatedPreview() {
     setRoomCommunityId(null);
     setCommunitiesOpen(true);
   }, []);
+
+  useEffect(() => {
+    if (!session || isAdmin) return;
+    const memberId = getSafeDeepLinkParams(window.location.search).get('member');
+    if (!memberId) return;
+    if (memberId === session.user.id) { setProfileOpen(true); return; }
+    setLegacyPreviewOpen(false);
+    setCommunitiesOpen(false);
+    setExploreOpen(false);
+    setChallengesOpen(false);
+    setActivitiesOpen(false);
+    setRoomCommunityId(null);
+    setViewedMemberId(memberId);
+  }, [session?.user.id, isAdmin]);
 
   useEffect(() => {
     if (!session || isAdmin || !legacyPreviewOpen) return;
