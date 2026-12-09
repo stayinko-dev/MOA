@@ -43,6 +43,21 @@ Deno.serve(async (request) => {
   if (actorError || !actor) return json(401, { error: 'authentication_required' });
   if (actor.app_metadata?.role !== 'admin') return json(403, { error: 'administrator_required' });
 
+  if (body.operation === 'overview') {
+    const [members, posts, openReports, hiddenPosts] = await Promise.all([
+      admin.from('profiles').select('id', { count: 'exact', head: true }),
+      admin.from('posts').select('id', { count: 'exact', head: true }),
+      admin.from('reports').select('id', { count: 'exact', head: true }).in('status', ['open', 'reviewing']),
+      admin.from('posts').select('id', { count: 'exact', head: true }).eq('moderation_status', 'hidden'),
+    ]);
+    const error = members.error ?? posts.error ?? openReports.error ?? hiddenPosts.error;
+    if (error) {
+      console.error('admin_overview_query_failed', { actorId: actor.id, code: error.code });
+      return json(502, { error: 'admin_overview_failed' });
+    }
+    return json(200, { members: members.count ?? 0, posts: posts.count ?? 0, openReports: openReports.count ?? 0, hiddenPosts: hiddenPosts.count ?? 0, updatedAt: new Date().toISOString() });
+  }
+
   if (body.operation === 'list') {
     const page = Number.isInteger(body.page) ? Math.max(1, Math.min(body.page!, 100_000)) : 1;
     const { data, error } = await admin.auth.admin.listUsers({ page, perPage });
