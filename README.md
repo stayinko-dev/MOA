@@ -2,13 +2,13 @@
 
 ## Responsive web app in development
 
-The active web app is the React/Vite project in `src/`. Signed-in users land on React Home, community discovery, member-only rooms/events, Explore, profiles, and Notifications. Admin accounts open the React report review center; older admin tools remain in `public/admin-demo.html` during migration. Run `npm install`, configure `.env.local` from `.env.example`, then start with `npm run dev`. The Expo project in [`native/`](native/README.md) is a separate native-app track. `outputs/index.html` is an older visual reference.
+The active web app is the React/Vite project in `src/`. Signed-in users land on React Home, community discovery, member-only rooms/events, Explore, profiles, and Notifications. Admin accounts open the React report review center. Run `npm install`, configure `.env.local` from `.env.example`, then start with `npm run dev`. The Expo project in [`native/`](native/README.md) is a separate later app track.
 
 Mobile-first social app concept centered on interest-based posts, meetups, and free challenges.
 
 ## Preview
 
-Run the web app locally with `npm run dev` or use the configured development preview. The preview requires a Supabase-authenticated account. Some sample cards and meetup interactions are still browser-local; do not assume every screen is backed by shared data.
+Run the web app locally with `npm run dev` or use the configured development preview. The preview requires a Supabase-authenticated account. Database features are not live until the development migrations and cross-account access checks have passed.
 
 ## Product scope
 
@@ -41,6 +41,6 @@ React screens use the Supabase client for profile edits, posts, photo/video medi
 
 Keep all schema and permission changes in the development Supabase project until they are reviewed and validated. The existing policies are intended to restrict post writes to the owner and reads by visibility; verify them in the dashboard after the pending migrations are approved.
 
-See [the development Supabase setup guide](docs/supabase-development-setup.md) for the prepared migration order, environment-variable boundaries, and cross-account validation checklist. The older `supabase/schema.sql` file is retained as a reference and must not be applied.
+See [the development Supabase setup guide](docs/supabase-development-setup.md) for the prepared migration order, environment-variable boundaries, and cross-account validation checklist.
 
 

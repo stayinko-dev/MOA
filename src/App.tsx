@@ -65,7 +65,6 @@ function AuthenticatedPreview() {
 
 
   async function handleLogout() {
-    try { window.sessionStorage.removeItem('moa-admin-demo-session'); } catch { /* Ignore unavailable browser storage. */ }
     const error = await logout();
     setLogoutError(error?.message ?? null);
   }

@@ -5,7 +5,6 @@ Use the MOA **development** project only. Production must not be linked while re
 ## Current state
 
 - No database migrations have been applied from this workspace.
-- `supabase/schema.sql` is an older prototype schema. Do not run it against either project.
 - The current schema starts with `supabase/migrations/20261208_moa_mvp_core.sql`.
 - `supabase/functions/delete-account/index.ts` contains the server-side account deletion function. It refuses deletion until the report-retention migration is present, requires a sign-in within 15 minutes, and preserves media referenced by moderation evidence.
 - `supabase/functions/export-account/index.ts` returns the caller's account-owned records and signed media links that expire after 24 hours. It requires a sign-in within 15 minutes and excludes full report snapshots to avoid exposing other members' data.

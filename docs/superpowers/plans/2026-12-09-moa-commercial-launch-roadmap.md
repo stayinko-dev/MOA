@@ -4,15 +4,15 @@
 
 **Current direction:** Responsive web/PWA is the launch product. The Expo `native/` app stays a separate later client until the web product and backend contracts are stable.
 
-**Architecture:** Replace the embedded prototype incrementally with React feature screens and typed data services. Supabase is the source of truth for account-owned content; browser-local sample state is limited to an explicitly labeled demo. Database changes stay in the development project until policies and flows are reviewed and verified.
+**Architecture:** React feature screens and typed data services are the active web client. Supabase is the source of truth for account-owned content. Database changes stay in the development project until policies and flows are reviewed and verified.
 
 **Release gates:** No public launch until auth, profile privacy, posts/media, moderation, backups, privacy/terms, production environment separation, and recovery/incident procedures have been reviewed. Do not represent a feature as live when it only works in local preview data.
 
 ## Current evidence
 
-- The deployed web entry is React/Vite. User feeds, communities, profiles, Activities, report moderation, and content moderation use React. The separate non-admin feature prototype still contains browser-local demo interactions.
+- The deployed web entry is React/Vite. User feeds, communities, profiles, Activities, report moderation, and content moderation use React. Legacy browser-local demo screens and seeded fake content have been removed.
 - Auth, profile editing, the account owner's archive, public member profiles, Home, Explore, community discovery, member-only community rooms, and the notification center use React. Community room posts/events and capacity-aware RSVP functions are implemented locally; their migrations are still unapplied in the development project.
-- The prototype contains browser-local interactions and sample data; those are not shared service data.
+- Feature screens require the development Supabase project and are not considered live until cross-account checks pass.
 - Challenges now have a React discovery/create/participate flow and a development migration for capacity-safe joins, private daily check-ins, streaks, and completion badges. The schema has not been applied or live-tested against Supabase.
 - Shareable post and public-profile links are now routed through sign-in/email/OAuth redirects; older shared posts are fetched directly, while inaccessible posts and non-public profiles respect visibility.
 - GitHub Pages last succeeded on the existing `main` commit. Current local code was synced to draft PR [#12](https://github.com/stayinko-dev/MOA/pull/12); its legacy signed-in prototype iframe was removed, and it has not been merged or deployed. The source workspace itself still lacks Git metadata.
@@ -40,7 +40,7 @@
 - [x] Add shareable post, community-invite, and public-profile deep links; preserve allowed targets through auth redirects and fetch shared posts outside the current feed page.
 - [x] Keep authentication and navigation in React outside the retired prototype iframe; use deep links and shareable URLs.
 - [ ] Add loading, empty, permission-denied, retry, upload progress, and failure states to every network action.
-- [ ] Remove demo/sample data from signed-in production screens; keep demo mode clearly separated.
+- [x] Remove legacy demo/sample screens, seeded fake content, and demo credentials from the product.
 
 ### Phase 2 — Development backend and data correctness
 
