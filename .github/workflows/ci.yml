@@ -37,7 +37,10 @@ jobs:
         run: deno check --no-lock supabase/functions/delete-account/index.ts
       - name: Check account export Edge Function
         run: deno check --no-lock supabase/functions/export-account/index.ts
+      - name: Check member management Edge Function
+        run: deno check --no-lock supabase/functions/manage-member/index.ts
       - name: Test account deletion evidence retention
         run: deno test --no-lock supabase/functions/_shared/accountDeletion.test.ts
       - name: Build production web app
         run: npm run build
+
