@@ -78,6 +78,42 @@ describe('HomeFeed interactions', () => {
     expect(await screen.findByRole('heading', { name: 'My new post' })).toBeInTheDocument();
   });
 
+  it('loads and opens a shared post even when it is outside the current feed page', async () => {
+    const targetId = '2e1f4c33-b91a-4e3e-9e42-4ff17b169d24';
+    const sharedPost = { ...samplePost, id: targetId, title: 'A shared post from last month' };
+    vi.mocked(loadFeedPosts).mockResolvedValue([sharedPost]);
+    const previousUrl = window.location.href;
+    const scroll = vi.fn();
+    const previousFrame = window.requestAnimationFrame;
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: scroll });
+    window.requestAnimationFrame = (callback) => { callback(0); return 0; };
+    window.history.replaceState({}, '', `/?post=${targetId}`);
+    try {
+      render(<HomeFeed {...props} />);
+      expect(await screen.findByRole('heading', { name: 'A shared post from last month' })).toBeInTheDocument();
+      await waitFor(() => expect(loadFeedPosts).toHaveBeenCalledWith(client, 'user-1', { postIds: [targetId] }));
+      expect(scroll).toHaveBeenCalled();
+    } finally {
+      const previous = new URL(previousUrl);
+      window.history.replaceState({}, '', previous.pathname + previous.search + previous.hash);
+      window.requestAnimationFrame = previousFrame;
+    }
+  });
+
+  it('explains when a shared post is private, hidden, or no longer available', async () => {
+    const targetId = '2e1f4c33-b91a-4e3e-9e42-4ff17b169d24';
+    vi.mocked(loadFeedPosts).mockResolvedValue([]);
+    const previousUrl = window.location.href;
+    window.history.replaceState({}, '', `/?post=${targetId}`);
+    try {
+      render(<HomeFeed {...props} />);
+      expect(await screen.findByText('This post is unavailable or is not shared with you.')).toBeInTheDocument();
+    } finally {
+      const previous = new URL(previousUrl);
+      window.history.replaceState({}, '', previous.pathname + previous.search + previous.hash);
+    }
+  });
+
   it('shows a database permission error instead of substituting sample content', async () => {
     vi.mocked(loadFeedPage).mockRejectedValueOnce({ code: '42501', message: 'permission denied' });
     render(<HomeFeed {...props} />);
@@ -86,3 +122,4 @@ describe('HomeFeed interactions', () => {
     expect(screen.getByRole('button', { name: 'Reload feed' })).toBeInTheDocument();
   });
 });
+
