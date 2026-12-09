@@ -47,7 +47,7 @@
 - [x] Add stable cursor-based server pagination to the Home feed.
 - [x] Make like, save, and follow inserts duplicate-safe without requiring broader UPDATE grants.
 - [x] Enforce client upload type and size limits for post media.
-- [ ] Complete reliable orphan-media cleanup and user data export/deletion. A server deletion function now requires recent authentication, preserves reported evidence media, anonymizes the reporter reference, and awaits development migration, deployment, and multi-account validation; data export is not implemented.
+- [ ] Validate reliable orphan-media cleanup and user data export/deletion. Server export/deletion functions now require recent authentication, export account-owned rows with expiring media links, preserve reported evidence media, and anonymize deleted reporters; development migrations, deployment, and multi-account validation remain.
 - [x] Add community event scheduling and capacity-aware RSVP/waitlist services against the existing schema; keep the migration unapplied pending development validation.
 - [x] Prepare recipient-only notifications with database triggers; keep the migration unapplied pending development validation.
 - [x] Add user report submission and a React admin review surface with reason/status filters, server-captured original snapshots, signed original media previews, status-only updates, and server-side duplicate/daily submission limits; its migration is prepared but unapplied.
@@ -78,7 +78,7 @@
 
 ## Latest local verification
 
-- Full web test suite: 19 files, 76 tests passed.
-- Production build and GitHub Pages `/MOA/` base-path build both passed with TypeScript checks. The initial JS chunk is 496 KB; Vite reports one non-fatal warning because `feedApi` is also statically imported by lazy features.
+- Full web test suite: 19 files, 77 tests passed.
+- Production build and GitHub Pages `/MOA/` base-path build both passed with TypeScript checks. The initial JS chunk is 498 KB; Vite reports one non-fatal warning because `feedApi` is also statically imported by lazy features.
 - Community-room, notification, report, and block migrations are prepared only; their PostgreSQL behavior has not been executed against the development database. No schema grants or migration were applied.
 

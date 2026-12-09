@@ -1,7 +1,7 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { getSupabaseClient } from '../../lib/supabase/client';
 import { loadBlockedMembers, unblockMember, type BlockedMember } from './blockedMembersApi';
-import { deleteAccount } from './accountApi';
+import { deleteAccount, exportAccountData } from './accountApi';
 
 type ProfileRow = {
   id: string;
@@ -43,6 +43,8 @@ export function ProfileSettings({ userId, email, onBack }: ProfileSettingsProps)
   const [deletePhrase, setDeletePhrase] = useState('');
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
+  const [exportBusy, setExportBusy] = useState(false);
+  const [exportMessage, setExportMessage] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -118,6 +120,23 @@ export function ProfileSettings({ userId, email, onBack }: ProfileSettingsProps)
     setDeleting(true); setDeleteError('');
     try { await deleteAccount(client); }
     catch (cause) { setDeleteError(cause instanceof Error ? cause.message : 'Your account could not be deleted.'); setDeleting(false); }
+  }
+
+  async function downloadAccountExport() {
+    const client = getSupabaseClient();
+    if (!client) { setExportMessage('Supabase is not configured.'); return; }
+    setExportBusy(true); setExportMessage('');
+    try {
+      const data = await exportAccountData(client);
+      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = `moa-account-data-${new Date().toISOString().slice(0, 10)}.json`;
+      anchor.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setExportMessage('Your account data download has started. Signed media links expire after 24 hours.');
+    } catch (cause) { setExportMessage(cause instanceof Error ? cause.message : 'Your account data could not be exported.'); }
+    finally { setExportBusy(false); }
   }
 
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
@@ -222,8 +241,8 @@ export function ProfileSettings({ userId, email, onBack }: ProfileSettingsProps)
               {blockedMembers.map((member) => <div className="profile-blocked-row" key={member.blocked_id}><span><strong>{member.display_name || member.username}</strong><small>@{member.username}</small></span><button type="button" disabled={blockedBusy === member.blocked_id} onClick={() => void removeBlock(member.blocked_id)}>{blockedBusy === member.blocked_id ? 'Saving…' : 'Unblock'}</button></div>)}
             </section>
             <section className="profile-danger-zone" aria-labelledby="delete-account-title">
-              <div><h2 id="delete-account-title">Delete account</h2><p>Delete your MOA account and associated content. Evidence already captured in safety reports may be retained for moderation.</p></div>
-              <button type="button" onClick={() => { setDeletePhrase(''); setDeleteError(''); setDeleteOpen(true); }}>Delete my account</button>
+              <div><h2 id="delete-account-title">Your account data</h2><p>Download a copy of your MOA data or permanently delete your account. Evidence already captured in safety reports may be retained for moderation.</p>{exportMessage && <p role="status">{exportMessage}</p>}</div>
+              <div className="profile-account-actions"><button type="button" disabled={exportBusy} onClick={() => void downloadAccountExport()}>{exportBusy ? 'Preparing…' : 'Download my data'}</button><button type="button" onClick={() => { setDeletePhrase(''); setDeleteError(''); setDeleteOpen(true); }}>Delete my account</button></div>
             </section>
             <footer className="profile-settings-footer"><span>Your profile changes are saved to your Supabase account.</span><button className="profile-save-button" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save profile'}</button></footer>
           </form>

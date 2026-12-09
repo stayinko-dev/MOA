@@ -8,6 +8,7 @@ Use the MOA **development** project only. Production must not be linked while re
 - `supabase/schema.sql` is an older prototype schema. Do not run it against either project.
 - The current schema starts with `supabase/migrations/20261208_moa_mvp_core.sql`.
 - `supabase/functions/delete-account/index.ts` contains the server-side account deletion function. It refuses deletion until the report-retention migration is present, requires a sign-in within 15 minutes, and preserves media referenced by moderation evidence.
+- `supabase/functions/export-account/index.ts` returns the caller's account-owned records and signed media links that expire after 24 hours. It requires a sign-in within 15 minutes and excludes full report snapshots to avoid exposing other members' data.
 - The SQL files are not yet wired to the Supabase CLI migration tracker. Review and apply each file in the Supabase Dashboard SQL Editor, in filename order, after confirming the project ref is the development ref.
 - `.env.local` is intentionally not committed. Configure `VITE_SUPABASE_URL` and the public `VITE_SUPABASE_ANON_KEY` locally. Never put a service-role key in browser code or a public repository.
 
@@ -34,7 +35,7 @@ Before running each file, check the SQL editor's project indicator and compare i
 - Verify tables, RLS policies, and storage policies exist; confirm all user-owned table policies bind writes to `auth.uid()`.
 - Sign in as two ordinary users and one admin. Check private/follower/public profiles, posts, media, follows, blocks, comments, reports, admin snapshots, community membership, notifications, and RSVP capacity using both allowed and denied cases.
 - Confirm blocked-member listing returns only the requesting member's own blocked accounts. Confirm report snapshots are immutable and admin media URLs only resolve for reported content.
-- Deploy `delete-account` to the development project only after the checks above pass: `supabase functions deploy delete-account --project-ref <DEVELOPMENT_PROJECT_REF>`. The service-role secret must remain in the Edge Function environment and must never be added to `.env.local` or browser code. The function does not support exporting account data yet.
+- Deploy `delete-account` and `export-account` to the development project only after the checks above pass: `supabase functions deploy delete-account --project-ref <DEVELOPMENT_PROJECT_REF>` and `supabase functions deploy export-account --project-ref <DEVELOPMENT_PROJECT_REF>`. The service-role secret must remain in the Edge Function environment and must never be added to `.env.local` or browser code.
 - Record the migration filenames, SQL editor result, project ref, and test account roles in the release checklist. Never copy test data to production.
 
 The React report/block screens are present, but those two features are not live until these development database steps and cross-account checks pass.

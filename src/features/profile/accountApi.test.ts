@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { deleteAccount } from './accountApi';
+import { deleteAccount, exportAccountData } from './accountApi';
 
 describe('account deletion', () => {
   it('invokes the server deletion function, then clears the local session', async () => {
@@ -24,6 +24,14 @@ describe('account deletion', () => {
     const context = new Response(JSON.stringify({ error: 'recent_sign_in_required' }), { status: 401 });
     const invoke = vi.fn(async () => ({ data: null, error: Object.assign(new Error('Edge Function returned a non-2xx status code'), { context }) }));
     const client = { functions: { invoke }, auth: { signOut: vi.fn() } } as never;
-    await expect(deleteAccount(client)).rejects.toThrow('Sign out and sign in again, then retry account deletion.');
+    await expect(deleteAccount(client)).rejects.toThrow('Sign out and sign in again, then retry.');
+  });
+
+  it('requests a server-built account export without exposing an admin key', async () => {
+    const data = { exported_at: '2026-12-09T12:00:00Z', user: { id: 'user-1', email: 'user@example.com', created_at: null }, account: { posts: [] }, media_downloads: [] };
+    const invoke = vi.fn(async () => ({ data, error: null }));
+    const client = { functions: { invoke } } as never;
+    await expect(exportAccountData(client)).resolves.toEqual(data);
+    expect(invoke).toHaveBeenCalledWith('export-account', undefined);
   });
 });
