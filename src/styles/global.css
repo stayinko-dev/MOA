@@ -411,6 +411,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .home-feed-composer footer span { overflow: hidden; color: var(--muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
 .home-feed-composer footer button { min-height: 44px; flex: 0 0 auto; border: 0; border-radius: 999px; padding: 0 17px; color: white; background: var(--ink); cursor: pointer; font-size: 11px; font-weight: 800; }
 .home-feed-composer footer button:disabled { cursor: wait; opacity: .55; }
+.home-feed-delete { min-height: 32px; border: 0; border-radius: 999px; padding: 0 9px; color: #8a4d45; background: #fbefec; cursor: pointer; font-size: 9px; font-weight: 750; }
+.home-feed-load-more { display: block; min-height: 42px; margin: 12px auto 18px; border: 1px solid var(--line); border-radius: 999px; padding: 0 16px; color: var(--ink); background: white; cursor: pointer; font-size: 10px; font-weight: 750; }
+.home-feed-load-more:disabled { cursor: wait; opacity: .6; }
+.home-feed-delete-dialog { width: min(100%, 420px); }
+.home-feed-delete-dialog > p { color: var(--muted); font-size: 12px; line-height: 1.6; }
+.home-feed-delete-dialog footer { justify-content: flex-end; }
+.home-feed-delete-dialog footer button:first-child { border: 1px solid var(--line); color: var(--ink); background: white; }
+.home-feed-delete-dialog footer button.is-danger { color: white; background: #a33e38; }
 .communities-screen { position: relative; flex: 1; min-height: 0; overflow: auto; padding: 26px 20px calc(82px + env(safe-area-inset-bottom)); background: #f7f7f2; }
 .communities-main { width: min(100%, 920px); margin: 0 auto; }
 .communities-heading { display: flex; align-items: center; gap: 14px; margin: 10px 0 22px; }

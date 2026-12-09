@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import type { getSupabaseClient } from '../../lib/supabase/client';
-import { addPostComment, createFeedPost, loadFeedPosts, loadFeedProfile, setPostLike, setPostSaved, toggleFollow, type FeedPost } from './feedApi';
+import { addPostComment, createFeedPost, deleteFeedPost, loadFeedPage, loadFeedProfile, setPostLike, setPostSaved, toggleFollow, type FeedCursor, type FeedPost } from './feedApi';
 
 type Client = NonNullable<ReturnType<typeof getSupabaseClient>>;
 type Props = { client: Client; userId: string; displayName: string; onOpenCommunities: () => void; onOpenProfile: () => void; onOpenExplore: () => void };
@@ -15,6 +15,10 @@ function errorMessage(error: unknown): string {
 
 export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpenProfile, onOpenExplore }: Props) {
   const [posts, setPosts] = useState<FeedPost[]>([]);
+  const [cursor, setCursor] = useState<FeedCursor | null>(null);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState<FeedPost | null>(null);
   const [profileName, setProfileName] = useState(displayName);
   const [topic, setTopic] = useState('All');
   const [query, setQuery] = useState('');
@@ -33,9 +37,41 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
   async function refresh() {
     setLoading(true);
     setError('');
-    try { setPosts(await loadFeedPosts(client, userId)); }
+    try {
+      const page = await loadFeedPage(client, userId);
+      setPosts(page.posts);
+      setCursor(page.nextCursor);
+      setHasMore(!!page.nextCursor);
+    }
     catch (cause) { setError(errorMessage(cause)); }
     finally { setLoading(false); }
+  }
+
+  async function loadMore() {
+    if (!cursor || loadingMore) return;
+    setLoadingMore(true);
+    setError('');
+    try {
+      const page = await loadFeedPage(client, userId, { cursor });
+      setPosts((current) => [...current, ...page.posts.filter((post) => !current.some((item) => item.id === post.id))]);
+      setCursor(page.nextCursor);
+      setHasMore(!!page.nextCursor);
+    } catch (cause) { setError(errorMessage(cause)); }
+    finally { setLoadingMore(false); }
+  }
+
+  async function removePost() {
+    if (!confirmDelete) return;
+    const post = confirmDelete;
+    setBusy(`delete:${post.id}`);
+    setError('');
+    try {
+      const result = await deleteFeedPost(client, post.id, userId);
+      setPosts((current) => current.filter((item) => item.id !== post.id));
+      setConfirmDelete(null);
+      if (result.mediaCleanupPending) setError('Post deleted. Its media file needs a storage cleanup retry.');
+    } catch (cause) { setError(errorMessage(cause)); }
+    finally { setBusy(null); }
   }
 
   useEffect(() => {
@@ -160,6 +196,7 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
                 <div className="home-feed-avatar">{post.author.name.slice(0, 1).toUpperCase()}</div>
                 <div className="home-feed-author"><strong>{post.author.name}</strong><span>{post.author.handle} · {post.createdAt}</span></div>
                 {!post.isMine && <button className="home-feed-follow" type="button" disabled={busy === `follow:${post.id}`} onClick={() => void follow(post)}>{followStatuses[post.author.id] === 'pending' ? 'Requested' : followStatuses[post.author.id] === 'active' ? 'Following' : 'Follow'}</button>}
+                {post.isMine && <button className="home-feed-delete" type="button" onClick={() => setConfirmDelete(post)}>Delete</button>}
               </header>
               <div className="home-feed-post-copy"><span className="home-feed-topic">{post.category}</span><h2>{post.title}</h2><p>{post.note}</p></div>
               {post.imageUrl && <img className="home-feed-media" src={post.imageUrl} alt="Post attachment" loading="lazy" />}
@@ -177,6 +214,7 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
             </article>
           ))}</div>
         )}
+        {hasMore && !loading && <button className="home-feed-load-more" type="button" disabled={loadingMore} onClick={() => void loadMore()}>{loadingMore ? 'Loading…' : 'Load more posts'}</button>}
       </main>
 
       <nav className="home-feed-bottom-nav" aria-label="Primary navigation">
@@ -196,6 +234,13 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
             <label className="home-feed-upload">Photo or video<input type="file" accept="image/jpeg,image/png,image/webp,image/heic,video/mp4,video/quicktime,video/webm" onChange={(event) => setFile(event.target.files?.[0] ?? null)} /><span>{file ? `${file.name} · ${(file.size / 1024 / 1024).toFixed(1)} MB` : 'Optional · images up to 10 MB, videos up to 50 MB'}</span></label>
             <footer><span>Posting as {profileName || 'MOA member'}</span><button type="submit" disabled={busy === 'publish' || !title.trim() || !body.trim()}>{busy === 'publish' ? 'Publishing…' : 'Publish post'}</button></footer>
           </form>
+        </section>
+      </div>}
+      {confirmDelete && <div className="home-feed-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setConfirmDelete(null); }}>
+        <section className="home-feed-composer home-feed-delete-dialog" role="dialog" aria-modal="true" aria-labelledby="delete-post-title">
+          <header><div><span className="home-feed-eyebrow">YOUR POST</span><h2 id="delete-post-title">Delete this post?</h2></div><button type="button" onClick={() => setConfirmDelete(null)} aria-label="Close delete confirmation">×</button></header>
+          <p>This removes the post and its comments from your MOA feed.</p>
+          <footer><button type="button" onClick={() => setConfirmDelete(null)}>Cancel</button><button className="is-danger" type="button" disabled={busy === `delete:${confirmDelete.id}`} onClick={() => void removePost()}>{busy === `delete:${confirmDelete.id}` ? 'Deleting…' : 'Delete post'}</button></footer>
         </section>
       </div>}
     </div>

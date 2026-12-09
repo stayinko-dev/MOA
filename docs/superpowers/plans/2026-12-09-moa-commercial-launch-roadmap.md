@@ -42,7 +42,10 @@
 - [ ] Review schema and RLS table-by-table before applying each migration in the development project.
 - [ ] Apply and verify the community grants and hashed invite-token RPCs only in `moa-development`.
 - [ ] Validate owner-only post/media writes, visibility reads, follow/private-profile rules, and likes/comments/saves using separate accounts.
-- [ ] Implement server-enforced pagination, duplicate-safe interactions, upload limits, deletion cleanup, and user data export/deletion.
+- [x] Add stable cursor-based server pagination to the Home feed.
+- [x] Make like, save, and follow inserts duplicate-safe without requiring broader UPDATE grants.
+- [x] Enforce client upload type and size limits for post media.
+- [ ] Add reliable orphan-media cleanup, and user data export/deletion.
 - [ ] Add meetup and challenge client services against the existing schema; validate membership and daily-check-in constraints.
 - [ ] Keep production project untouched until development acceptance is recorded.
 

@@ -31,6 +31,8 @@ export type FeedPost = {
 };
 
 export type FeedPostDraft = { title: string; body: string; topic: string; file?: File | null };
+export type FeedCursor = { createdAt: string; id: string };
+export type FeedPage = { posts: FeedPost[]; nextCursor: FeedCursor | null };
 
 const imageTypes = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/heic']);
 const videoTypes = new Set(['video/mp4', 'video/quicktime', 'video/webm']);
@@ -88,8 +90,8 @@ export async function createFeedPost(client: Client, userId: string, draft: Feed
 
 export async function setPostLike(client: Client, postId: string, userId: string, enabled: boolean): Promise<number> {
   if (enabled) {
-    const { error } = await client.from('likes').upsert({ post_id: postId, user_id: userId }, { onConflict: 'post_id,user_id' });
-    if (error) throw error;
+    const { error } = await client.from('likes').insert({ post_id: postId, user_id: userId });
+    if (error && error.code !== '23505') throw error;
   } else {
     const { error } = await client.from('likes').delete().eq('post_id', postId).eq('user_id', userId);
     if (error) throw error;
@@ -101,8 +103,8 @@ export async function setPostLike(client: Client, postId: string, userId: string
 
 export async function setPostSaved(client: Client, postId: string, userId: string, enabled: boolean): Promise<void> {
   if (enabled) {
-    const { error } = await client.from('saved_posts').upsert({ post_id: postId, user_id: userId }, { onConflict: 'post_id,user_id' });
-    if (error) throw error;
+    const { error } = await client.from('saved_posts').insert({ post_id: postId, user_id: userId });
+    if (error && error.code !== '23505') throw error;
     return;
   }
   const { error } = await client.from('saved_posts').delete().eq('post_id', postId).eq('user_id', userId);
@@ -144,8 +146,18 @@ export async function toggleFollow(client: Client, followerId: string, followedI
   if (current) return current;
   const activeInsert = await client.from('follows').insert({ follower_id: followerId, followed_id: followedId, status: 'active' });
   if (!activeInsert.error) return 'active';
+  if (activeInsert.error.code === '23505') {
+    const { data, error } = await client.from('follows').select('status').eq('follower_id', followerId).eq('followed_id', followedId).maybeSingle();
+    if (error) throw error;
+    if (data?.status === 'active' || data?.status === 'pending') return data.status;
+  }
   if (activeInsert.error.code !== '42501') throw activeInsert.error;
   const pendingInsert = await client.from('follows').insert({ follower_id: followerId, followed_id: followedId, status: 'pending' });
+  if (pendingInsert.error?.code === '23505') {
+    const { data, error } = await client.from('follows').select('status').eq('follower_id', followerId).eq('followed_id', followedId).maybeSingle();
+    if (error) throw error;
+    if (data?.status === 'active' || data?.status === 'pending') return data.status;
+  }
   if (pendingInsert.error) throw pendingInsert.error;
   return 'pending';
 }
@@ -230,6 +242,7 @@ export async function loadFeedPosts(client: Client, currentUserId: string, optio
   let postQuery = client.from('posts')
     .select('id,user_id,body,created_at')
     .order('created_at', { ascending: false })
+    .order('id', { ascending: false })
     .limit(50);
   if (options.authorId) postQuery = postQuery.eq('user_id', options.authorId);
   if (savedPostIds) postQuery = postQuery.in('id', savedPostIds);
@@ -268,6 +281,32 @@ export async function loadFeedPosts(client: Client, currentUserId: string, optio
     client, row, currentUserId, profileById.get(row.user_id), mediaRows, topicRows,
     likeRows, commentRows, savedRows, profileById,
   )));
+}
+
+export async function loadFeedPage(client: Client, currentUserId: string, options: { cursor?: FeedCursor | null; authorId?: string; pageSize?: number } = {}): Promise<FeedPage> {
+  const pageSize = Math.min(50, Math.max(1, Math.floor(options.pageSize ?? 20)));
+  let query = client.from('posts').select('id,created_at').order('created_at', { ascending: false }).order('id', { ascending: false });
+  if (options.authorId) query = query.eq('user_id', options.authorId);
+  if (options.cursor) query = query.or(`created_at.lt.${options.cursor.createdAt},and(created_at.eq.${options.cursor.createdAt},id.lt.${options.cursor.id})`);
+  const { data, error } = await query.limit(pageSize + 1);
+  if (error) throw error;
+  const rows = data ?? [];
+  const pageRows = rows.slice(0, pageSize);
+  const posts = pageRows.length ? await loadFeedPosts(client, currentUserId, { postIds: pageRows.map((row) => row.id) }) : [];
+  const last = rows.length > pageSize ? pageRows[pageRows.length - 1] : null;
+  return { posts, nextCursor: last ? { createdAt: last.created_at, id: last.id } : null };
+}
+
+export async function deleteFeedPost(client: Client, postId: string, userId: string): Promise<{ mediaCleanupPending: boolean }> {
+  const { data: mediaRows, error: mediaError } = await client.from('post_media').select('storage_path').eq('post_id', postId).eq('user_id', userId);
+  if (mediaError) throw mediaError;
+  const { data: deleted, error: deleteError } = await client.from('posts').delete().eq('id', postId).eq('user_id', userId).select('id').maybeSingle();
+  if (deleteError) throw deleteError;
+  if (!deleted) throw new Error('This post was not found or no longer belongs to your account.');
+  const paths = (mediaRows ?? []).map((row) => row.storage_path);
+  if (!paths.length) return { mediaCleanupPending: false };
+  const { error: cleanupError } = await client.storage.from('moa-media').remove(paths);
+  return { mediaCleanupPending: !!cleanupError };
 }
 
 export async function loadFeedProfile(client: Client, userId: string): Promise<ProfileRow | null> {
