@@ -15,7 +15,7 @@
 - The prototype contains browser-local interactions and sample data; those are not shared service data.
 - Challenges now have a React discovery/create/participate flow and a development migration for capacity-safe joins, private daily check-ins, streaks, and completion badges. The schema has not been applied or live-tested against Supabase.
 - Shareable post and public-profile links are now routed through sign-in/email/OAuth redirects; older shared posts are fetched directly, while inaccessible posts and non-public profiles respect visibility.
-- GitHub Pages last succeeded on the existing `main` commit. Current local code was synced to draft PR [#12](https://github.com/stayinko-dev/MOA/pull/12); it has not been merged or deployed. The source workspace itself still lacks Git metadata.
+- GitHub Pages last succeeded on the existing `main` commit. Current local code was synced to draft PR [#12](https://github.com/stayinko-dev/MOA/pull/12); its legacy signed-in prototype iframe was removed, and it has not been merged or deployed. The source workspace itself still lacks Git metadata.
 - Native Expo app is separate and is not the current web launch target.
 
 ## Phases and acceptance criteria
@@ -38,7 +38,7 @@
 - [x] Move Activities and notifications into React feature modules; add a bell badge, unread/all filters, exact unread count, read state, and target routing for posts and communities.
 - [x] Add public member profiles with privacy-aware loading, visible posts, follow/request state, and routes from Explore, feed authors, and follow notifications.
 - [x] Add shareable post, community-invite, and public-profile deep links; preserve allowed targets through auth redirects and fetch shared posts outside the current feed page.
-- [ ] Keep authentication and navigation outside any iframe; use deep links and shareable URLs.
+- [x] Keep authentication and navigation in React outside the retired prototype iframe; use deep links and shareable URLs.
 - [ ] Add loading, empty, permission-denied, retry, upload progress, and failure states to every network action.
 - [ ] Remove demo/sample data from signed-in production screens; keep demo mode clearly separated.
 
@@ -85,7 +85,9 @@
 ## Latest local verification
 
 - Full web test suite: 24 files, 100 tests passed.
-- Production build and GitHub Pages `/MOA/` base-path build both passed with TypeScript checks. The initial JS chunk is about 499 KB; Vite reports one non-fatal warning because `feedApi` is also statically imported by lazy features.
+- Removed the unused signed-in iframe bridge and its Explore link; the initial JS bundle is about 492 KB and the previous Vite dynamic-import warning is gone.
+- GitHub Actions run #54 for the current PR head passed.
+- Production build and GitHub Pages `/MOA/` base-path build both passed with TypeScript checks.
 - Community-room, notification, report, and block migrations are prepared only; their PostgreSQL behavior has not been executed against the development database. No schema grants or migration were applied.
 
 
