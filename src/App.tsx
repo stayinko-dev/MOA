@@ -10,6 +10,7 @@ import { loadUnreadActivityCount } from './features/activities/activityApi';
 
 const CommunitiesPage = lazy(() => import('./features/communities/CommunitiesPage').then((module) => ({ default: module.CommunitiesPage })));
 const ExplorePage = lazy(() => import('./features/explore/ExplorePage').then((module) => ({ default: module.ExplorePage })));
+const ChallengesPage = lazy(() => import('./features/challenges/ChallengesPage').then((module) => ({ default: module.ChallengesPage })));
 const CommunityRoom = lazy(() => import('./features/communities/CommunityRoom').then((module) => ({ default: module.CommunityRoom })));
 const ActivitiesPage = lazy(() => import('./features/activities/ActivitiesPage').then((module) => ({ default: module.ActivitiesPage })));
 const PublicProfilePage = lazy(() => import('./features/profile/PublicProfilePage').then((module) => ({ default: module.PublicProfilePage })));
@@ -24,6 +25,7 @@ function AuthenticatedPreview() {
   const [profileEditing, setProfileEditing] = useState(false);
   const [communitiesOpen, setCommunitiesOpen] = useState(false);
   const [exploreOpen, setExploreOpen] = useState(false);
+  const [challengesOpen, setChallengesOpen] = useState(false);
   const [roomCommunityId, setRoomCommunityId] = useState<string | null>(null);
   const [activitiesOpen, setActivitiesOpen] = useState(false);
   const [viewedMemberId, setViewedMemberId] = useState<string | null>(null);
@@ -44,6 +46,7 @@ function AuthenticatedPreview() {
     if (!new URLSearchParams(window.location.search).has('invite')) return;
     setLegacyPreviewOpen(false);
     setExploreOpen(false);
+    setChallengesOpen(false);
     setActivitiesOpen(false);
     setRoomCommunityId(null);
     setCommunitiesOpen(true);
@@ -203,9 +206,9 @@ function AuthenticatedPreview() {
         <div><strong>{session?.user.email}</strong><span>{isAdmin ? (locale === 'en' ? 'Supabase admin account' : 'Supabase 관리자 계정') : (locale === 'en' ? 'Supabase account' : 'Supabase 계정')}</span></div>
         <p>{isAdmin ? '관리자 도구는 개발 데이터베이스를 사용합니다.' : (locale === 'en' ? 'Posts, media, and communities save to your development account; older preview interactions may stay in this browser.' : '게시물·미디어·커뮤니티는 개발 계정에 저장되며, 기존 미리보기의 일부 동작은 브라우저에만 저장될 수 있습니다.')}</p>
         {legacyPreviewOpen && !isAdmin && !profileOpen && <button className="cloud-home-button" type="button" onClick={() => setLegacyPreviewOpen(false)}>New Home</button>}
-        {!isAdmin && <button className="cloud-notification-button" type="button" aria-label={`Notifications${unreadCount ? `, ${unreadCount} unread` : ''}`} onClick={() => { setActivitiesOpen(true); setProfileOpen(false); setCommunitiesOpen(false); setExploreOpen(false); setRoomCommunityId(null); setLegacyPreviewOpen(false); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>{unreadCount > 0 && <span>{unreadCount > 99 ? '99+' : unreadCount}</span>}</button>}
+        {!isAdmin && <button className="cloud-notification-button" type="button" aria-label={`Notifications${unreadCount ? `, ${unreadCount} unread` : ''}`} onClick={() => { setActivitiesOpen(true); setProfileOpen(false); setCommunitiesOpen(false); setExploreOpen(false); setChallengesOpen(false); setRoomCommunityId(null); setLegacyPreviewOpen(false); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>{unreadCount > 0 && <span>{unreadCount > 99 ? '99+' : unreadCount}</span>}</button>}
         {!isAdmin && <button className="cloud-profile-button" type="button" onClick={() => {
-          setActivitiesOpen(false);
+          setActivitiesOpen(false); setChallengesOpen(false);
           if (profileEditing) setProfileEditing(false);
           else if (profileOpen) setProfileEditing(true);
           else setProfileOpen(true);
@@ -240,14 +243,24 @@ function AuthenticatedPreview() {
           onOpenRoom={(communityId) => { setCommunitiesOpen(false); setRoomCommunityId(communityId); }}
         /></Suspense>}
       {!viewedMemberId && !activitiesOpen && !profileOpen && !isAdmin && !legacyPreviewOpen && roomCommunityId && session && <Suspense fallback={<main className="home-feed-loading" role="status">Loading community room…</main>}><CommunityRoom client={getSupabaseClient()!} communityId={roomCommunityId} userId={session.user.id} onBack={() => { setRoomCommunityId(null); setCommunitiesOpen(true); }} /></Suspense>}
-      {!viewedMemberId && !activitiesOpen && !profileOpen && !isAdmin && !legacyPreviewOpen && !communitiesOpen && exploreOpen && session && <Suspense fallback={<main className="home-feed-loading" role="status">Loading Explore…</main>}><ExplorePage
+      {!viewedMemberId && !activitiesOpen && !profileOpen && !isAdmin && !legacyPreviewOpen && !communitiesOpen && !challengesOpen && exploreOpen && session && <Suspense fallback={<main className="home-feed-loading" role="status">Loading Explore…</main>}><ExplorePage
         client={getSupabaseClient()!}
         userId={session.user.id}
         onGoHome={() => setExploreOpen(false)}
         onOpenCommunities={() => { setExploreOpen(false); setCommunitiesOpen(true); }}
         onOpenProfile={() => { setExploreOpen(false); setProfileOpen(true); }}
         onOpenLegacy={() => { setExploreOpen(false); setLegacyPreviewOpen(true); }}
+        onOpenChallenges={() => { setExploreOpen(false); setChallengesOpen(true); }}
         onOpenMemberProfile={setViewedMemberId}
+      /></Suspense>}
+      {!viewedMemberId && !activitiesOpen && !profileOpen && !isAdmin && !legacyPreviewOpen && !communitiesOpen && challengesOpen && session && <Suspense fallback={<main className="home-feed-loading" role="status">Loading challenges…</main>}><ChallengesPage
+        client={getSupabaseClient()!}
+        userId={session.user.id}
+        onBack={() => { setChallengesOpen(false); setExploreOpen(true); }}
+        onGoHome={() => { setChallengesOpen(false); setExploreOpen(false); }}
+        onOpenCommunities={() => { setChallengesOpen(false); setCommunitiesOpen(true); }}
+        onOpenExplore={() => { setChallengesOpen(false); setExploreOpen(true); }}
+        onOpenProfile={() => { setChallengesOpen(false); setProfileOpen(true); }}
       /></Suspense>}
       {viewedMemberId && session && !isAdmin && <Suspense fallback={<main className="home-feed-loading" role="status">Loading profile…</main>}><PublicProfilePage client={getSupabaseClient()!} viewerId={session.user.id} memberId={viewedMemberId} onBack={() => setViewedMemberId(null)} onGoHome={() => { setViewedMemberId(null); setActivitiesOpen(false); setCommunitiesOpen(false); setExploreOpen(false); }} onOpenCommunities={() => { setViewedMemberId(null); setActivitiesOpen(false); setCommunitiesOpen(true); }} onOpenExplore={() => { setViewedMemberId(null); setActivitiesOpen(false); setExploreOpen(true); }} onOpenProfile={() => { setViewedMemberId(null); setActivitiesOpen(false); setProfileOpen(true); }} /></Suspense>}
       {!viewedMemberId && activitiesOpen && !isAdmin && session && <Suspense fallback={<main className="home-feed-loading" role="status">Loading notifications…</main>}><ActivitiesPage client={getSupabaseClient()!} userId={session.user.id} onGoHome={() => setActivitiesOpen(false)} onOpenCommunities={() => { setActivitiesOpen(false); setCommunitiesOpen(true); }} onOpenExplore={() => { setActivitiesOpen(false); setExploreOpen(true); }} onOpenProfile={() => { setActivitiesOpen(false); setProfileOpen(true); }} onOpenMemberProfile={setViewedMemberId} onUnreadChange={setUnreadCount} /></Suspense>}
