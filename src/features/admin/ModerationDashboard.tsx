@@ -1,19 +1,19 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { getSupabaseClient } from '../../lib/supabase/client';
-import { loadModerationAudit, loadModerationReports, updateReportStatus, type ModerationAuditEntry, type ModerationReport, type ReportStatus } from './moderationApi';
+import { loadManagedPosts, loadModerationAudit, loadModerationReports, updateManagedPost, updateReportStatus, type ManagedPost, type ModerationAuditEntry, type ModerationReport, type ReportStatus } from './moderationApi';
 
 type Client = NonNullable<ReturnType<typeof getSupabaseClient>>;
-type Props = { client: Client; onOpenLegacy: () => void };
+type Props = { client: Client };
 const filters: Array<ReportStatus | 'all'> = ['open', 'reviewing', 'resolved', 'dismissed', 'all'];
-const label = (value: ReportStatus | 'all') => value === 'all' ? 'All' : value[0].toUpperCase() + value.slice(1);
+const label = (value: ReportStatus | 'all') => ({ all: '전체', open: '대기', reviewing: '검토 중', resolved: '처리 완료', dismissed: '기각' })[value];
 
 function originalText(report: ModerationReport): string {
   const snapshot = report.content_snapshot;
   const source = (snapshot.post || snapshot.comment || snapshot.community_post || snapshot.community_event || snapshot.profile || snapshot.community) as Record<string, unknown> | undefined;
-  if (!source) return 'Original content is unavailable in this report snapshot.';
+  if (!source) return '신고 접수 시 저장된 원본 내용을 찾을 수 없습니다.';
   const fields = ['body', 'description', 'title', 'display_name', 'username', 'name'];
   const content = fields.map((key) => source[key]).find((value) => typeof value === 'string' && value.trim());
-  return typeof content === 'string' ? content : 'This report contains media or profile metadata without text.';
+  return typeof content === 'string' ? content : '텍스트 없이 미디어 또는 프로필 정보만 포함된 신고입니다.';
 }
 
 function authorId(report: ModerationReport): string {
@@ -23,7 +23,8 @@ function authorId(report: ModerationReport): string {
   return typeof author === 'string' ? author : 'Unavailable';
 }
 
-export function ModerationDashboard({ client, onOpenLegacy }: Props) {
+export function ModerationDashboard({ client }: Props) {
+  const [section, setSection] = useState<'reports' | 'content'>('reports');
   const [filter, setFilter] = useState<ReportStatus | 'all'>('open');
   const [reports, setReports] = useState<ModerationReport[]>([]);
   const [audit, setAudit] = useState<ModerationAuditEntry[]>([]);
@@ -33,7 +34,13 @@ export function ModerationDashboard({ client, onOpenLegacy }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [contentFilter, setContentFilter] = useState<'all' | 'visible' | 'hidden'>('all');
+  const [contentSort, setContentSort] = useState<'recent' | 'likes' | 'views' | 'comments'>('recent');
+  const [content, setContent] = useState<ManagedPost[]>([]);
+  const [selectedPostId, setSelectedPostId] = useState<string | null>(null);
+  const [contentLoading, setContentLoading] = useState(false);
   const selected = useMemo(() => reports.find((item) => item.id === selectedId) ?? null, [reports, selectedId]);
+  const selectedPost = useMemo(() => content.find((item) => item.id === selectedPostId) ?? null, [content, selectedPostId]);
 
   async function refresh(nextFilter = filter) {
     setLoading(true); setError(''); setNotice('');
@@ -45,11 +52,36 @@ export function ModerationDashboard({ client, onOpenLegacy }: Props) {
       setSelectedId((current) => result.some((item) => item.id === current) ? current : result[0]?.id ?? null);
     } catch (cause) {
       const value = cause as { code?: string; message?: string };
-      setError(value.code === '42501' ? 'Admin database access is not enabled for this development account.' : value.code === '42P01' || value.code === 'PGRST205' ? 'The reports migration has not been applied to the development database yet.' : value.message || 'Reports could not be loaded.');
+      setError(value.code === '42501' ? '이 개발 계정에 관리자 데이터베이스 권한이 없습니다.' : value.code === '42P01' || value.code === 'PGRST205' ? '개발 데이터베이스에 신고 기능 마이그레이션을 적용해야 합니다.' : value.message || '신고를 불러오지 못했습니다.');
     } finally { setLoading(false); }
   }
 
   useEffect(() => { void refresh(); }, [client, filter]);
+
+  useEffect(() => {
+    if (section !== 'content') return;
+    let active = true;
+    setContentLoading(true); setError('');
+    void loadManagedPosts(client, contentFilter, contentSort).then((rows) => {
+      if (!active) return;
+      setContent(rows); setSelectedPostId((current) => rows.some((row) => row.id === current) ? current : rows[0]?.id ?? null);
+    }).catch((cause) => {
+      if (active) { const value = cause as { code?: string; message?: string }; setError(value.code === '42703' || value.code === 'PGRST204' || value.code === 'PGRST202' ? '개발 데이터베이스에 게시물 관리 마이그레이션을 적용해야 합니다.' : value.message || '게시물을 불러오지 못했습니다.'); }
+    }).finally(() => { if (active) setContentLoading(false); });
+    return () => { active = false; };
+  }, [client, section, contentFilter, contentSort]);
+
+  async function togglePost(post: ManagedPost) {
+    const next = post.moderation_status === 'visible' ? 'hidden' : 'visible';
+    setBusy(true); setError('');
+    try {
+      await updateManagedPost(client, post.id, next);
+      setContent((rows) => rows.map((row) => row.id === post.id ? { ...row, moderation_status: next } : row));
+      setNotice(next === 'hidden' ? '회원에게 게시물을 숨겼습니다. 원본 데이터는 보존됩니다.' : '게시물을 다시 공개했습니다.');
+      setAudit(await loadModerationAudit(client));
+    } catch (cause) { setError(cause instanceof Error ? cause.message : '게시물 공개 상태를 변경하지 못했습니다.'); }
+    finally { setBusy(false); }
+  }
 
   async function changeStatus(status: ReportStatus) {
     if (!selected) return;
@@ -57,36 +89,47 @@ export function ModerationDashboard({ client, onOpenLegacy }: Props) {
     try {
       await updateReportStatus(client, selected.id, status);
       setReports((current) => current.map((item) => item.id === selected.id ? { ...item, status } : item));
-      setNotice('Review status updated. Original content is preserved.');
+      setNotice('신고 상태를 변경했습니다. 접수 당시 원본은 보존됩니다.');
       try { setAudit(await loadModerationAudit(client)); setAuditError(''); }
-      catch { setAuditError('The report was updated, but the activity log could not be refreshed.'); }
+      catch { setAuditError('신고는 처리했지만 작업 기록을 새로 불러오지 못했습니다.'); }
       if (filter !== 'all' && status !== filter) setSelectedId(null);
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'The report status could not be changed.'); }
+    } catch (cause) { setError(cause instanceof Error ? cause.message : '신고 상태를 변경하지 못했습니다.'); }
     finally { setBusy(false); }
   }
 
   return (
     <div className="moderation-screen">
       <main className="moderation-main">
-        <header className="moderation-heading"><div><span className="home-feed-eyebrow">MOA ADMIN</span><h1>Moderation</h1><p>Review reported content and preserve the original evidence.</p></div><button type="button" onClick={onOpenLegacy}>Legacy admin tools</button></header>
-        <div className="moderation-filters" role="tablist" aria-label="Report status filter">{filters.map((value) => <button key={value} type="button" role="tab" aria-selected={filter === value} className={filter === value ? 'is-active' : ''} onClick={() => setFilter(value)}>{label(value)}</button>)}</div>
-        {error && <div className="home-feed-alert" role="alert"><span>{error}</span><button type="button" onClick={() => void refresh()}>Retry</button></div>}
-        {notice && <div className="community-success" role="status">{notice}<button type="button" aria-label="Dismiss confirmation" onClick={() => setNotice('')}>×</button></div>}
-        {loading ? <div className="home-feed-loading" role="status">Loading reports…</div> : <div className="moderation-layout">
-          <section className="moderation-list" aria-label="Reports">
-            {reports.length ? reports.map((report) => <button key={report.id} type="button" className={`moderation-report-row${selectedId === report.id ? ' is-active' : ''}`} aria-pressed={selectedId === report.id} onClick={() => setSelectedId(report.id)}><span className={`moderation-status is-${report.status}`}>{label(report.status)}</span><strong>{report.reason.split('\n')[0]}</strong><span>{report.target_type.replace('_', ' ')} · {report.reporter_id ? `@${report.reporter_id.slice(0, 8)}` : 'Deleted member'}</span><small>{new Date(report.created_at).toLocaleString('en-US')}</small></button>) : <div className="moderation-empty"><h2>No {filter === 'all' ? '' : `${filter} `}reports</h2><p>New reports will appear here for review.</p></div>}
+        <header className="moderation-heading"><div><span className="home-feed-eyebrow">MOA 관리자</span><h1>관리 대시보드</h1><p>신고와 게시물을 확인하고 처리 내역을 기록합니다.</p></div></header>
+        <nav className="moderation-sections" aria-label="관리 메뉴"><button type="button" aria-pressed={section === 'reports'} onClick={() => setSection('reports')}>신고 관리</button><button type="button" aria-pressed={section === 'content'} onClick={() => setSection('content')}>게시물 관리</button></nav>
+        {notice && <div className="community-success" role="status">{notice}<button type="button" aria-label="알림 닫기" onClick={() => setNotice('')}>×</button></div>}
+        {section === 'reports' && <>
+        <div className="moderation-filters" role="tablist" aria-label="신고 상태 필터">{filters.map((value) => <button key={value} type="button" role="tab" aria-selected={filter === value} className={filter === value ? 'is-active' : ''} onClick={() => setFilter(value)}>{label(value)}</button>)}</div>
+        {error && <div className="home-feed-alert" role="alert"><span>{error}</span><button type="button" onClick={() => void refresh()}>다시 시도</button></div>}
+        {loading ? <div className="home-feed-loading" role="status">신고를 불러오는 중…</div> : <div className="moderation-layout">
+          <section className="moderation-list" aria-label="신고 목록">
+            {reports.length ? reports.map((report) => <button key={report.id} type="button" className={`moderation-report-row${selectedId === report.id ? ' is-active' : ''}`} aria-pressed={selectedId === report.id} onClick={() => setSelectedId(report.id)}><span className={`moderation-status is-${report.status}`}>{label(report.status)}</span><strong>{report.reason.split('\n')[0]}</strong><span>{report.target_type.replace('_', ' ')} · {report.reporter_id ? `@${report.reporter_id.slice(0, 8)}` : '탈퇴한 회원'}</span><small>{new Date(report.created_at).toLocaleString('ko-KR')}</small></button>) : <div className="moderation-empty"><h2>{filter === 'all' ? '신고 내역이 없습니다' : `${label(filter)} 신고가 없습니다`}</h2><p>새 신고가 접수되면 여기에 표시됩니다.</p></div>}
           </section>
-          {selected && <article className="moderation-detail" aria-label="Report details">
-            <header><div><span className={`moderation-status is-${selected.status}`}>{label(selected.status)}</span><h2>{selected.target_type.replace('_', ' ')} report</h2><p>Reported {new Date(selected.created_at).toLocaleString('en-US')}</p></div><span className="moderation-reporter">Reporter {selected.reporter_id ? `@${selected.reporter_id.slice(0, 8)}` : 'Deleted member'}</span></header>
-            <dl><div><dt>Reason</dt><dd>{selected.reason}</dd></div><div><dt>Content author</dt><dd>{authorId(selected)}</dd></div><div><dt>Target ID</dt><dd>{selected.target_id}</dd></div></dl>
-            <section className="moderation-original"><h3>Original submitted content</h3><pre>{originalText(selected)}</pre>{selected.media.map((item) => item.media_type === 'image' ? <img key={item.url} src={item.url} alt="Reported original media" /> : <video key={item.url} src={item.url} controls playsInline preload="metadata" aria-label="Reported original video" />)}<p>Original content is preserved in the report record, even if the author changes or removes the live content.</p></section>
-            <footer className="moderation-actions">{selected.status !== 'reviewing' && <button type="button" disabled={busy} onClick={() => void changeStatus('reviewing')}>Mark reviewing</button>}{selected.status !== 'resolved' && <button type="button" disabled={busy} onClick={() => void changeStatus('resolved')}>Resolve report</button>}{selected.status !== 'dismissed' && <button className="is-danger" type="button" disabled={busy} onClick={() => void changeStatus('dismissed')}>Dismiss report</button>}</footer>
+          {selected && <article className="moderation-detail" aria-label="신고 상세">
+            <header><div><span className={`moderation-status is-${selected.status}`}>{label(selected.status)}</span><h2>{selected.target_type.replace('_', ' ')} 신고</h2><p>{new Date(selected.created_at).toLocaleString('ko-KR')} 접수</p></div><span className="moderation-reporter">신고자 {selected.reporter_id ? `@${selected.reporter_id.slice(0, 8)}` : '탈퇴한 회원'}</span></header>
+            <dl><div><dt>신고 사유</dt><dd>{selected.reason}</dd></div><div><dt>작성자 ID</dt><dd>{authorId(selected)}</dd></div><div><dt>대상 ID</dt><dd>{selected.target_id}</dd></div></dl>
+            <section className="moderation-original"><h3>신고 접수 당시 원본</h3><pre>{originalText(selected)}</pre>{selected.media.map((item) => item.media_type === 'image' ? <img key={item.url} src={item.url} alt="신고된 원본 이미지" /> : <video key={item.url} src={item.url} controls playsInline preload="metadata" aria-label="신고된 원본 동영상" />)}<p>작성자가 게시물을 수정하거나 삭제해도 접수 당시 원본은 신고 기록에 보존됩니다.</p></section>
+            <footer className="moderation-actions">{selected.status !== 'reviewing' && <button type="button" disabled={busy} onClick={() => void changeStatus('reviewing')}>검토 시작</button>}{selected.status !== 'resolved' && <button type="button" disabled={busy} onClick={() => void changeStatus('resolved')}>처리 완료</button>}{selected.status !== 'dismissed' && <button className="is-danger" type="button" disabled={busy} onClick={() => void changeStatus('dismissed')}>신고 기각</button>}</footer>
           </article>}
         </div>}
-        {!loading && <section className="moderation-audit" aria-label="Admin audit log"><h2>Recent admin activity</h2>{auditError && <p role="alert">{auditError}</p>}{audit.length ? <ul>{audit.map((entry) => <li key={entry.id}><span className={`moderation-status is-${entry.new_status}`}>{label(entry.new_status)}</span><span>Report status changed from {entry.previous_status} to {entry.new_status}</span><small>{entry.actor_id ? `Admin ${entry.actor_id.slice(0, 8)}` : 'Former admin'} · {new Date(entry.created_at).toLocaleString('en-US')}</small></li>)}</ul> : <p>No moderation actions recorded yet.</p>}</section>}
+        </>}
+        {section === 'content' && <>
+          <div className="moderation-filters" aria-label="게시물 필터">{(['all', 'visible', 'hidden'] as const).map((value) => <button key={value} type="button" aria-pressed={contentFilter === value} className={contentFilter === value ? 'is-active' : ''} onClick={() => setContentFilter(value)}>{{ all: '전체', visible: '공개 중', hidden: '숨김' }[value]}</button>)}<label className="moderation-sort">정렬 <select aria-label="게시물 정렬" value={contentSort} onChange={(event) => setContentSort(event.target.value as typeof contentSort)}><option value="recent">최신순</option><option value="likes">좋아요순</option><option value="views">조회순</option><option value="comments">댓글순</option></select></label></div>
+          {error && <div className="home-feed-alert" role="alert"><span>{error}</span><button type="button" onClick={() => setSection('content')}>다시 시도</button></div>}
+          {contentLoading ? <div className="home-feed-loading" role="status">게시물을 불러오는 중…</div> : <div className="moderation-layout"><section className="moderation-list" aria-label="게시물 목록">{content.length ? content.map((post) => <button key={post.id} type="button" className={`moderation-report-row${selectedPostId === post.id ? ' is-active' : ''}`} aria-pressed={selectedPostId === post.id} onClick={() => setSelectedPostId(post.id)}><span className={`moderation-status is-${post.moderation_status === 'visible' ? 'resolved' : 'dismissed'}`}>{post.moderation_status === 'visible' ? '공개 중' : '숨김'}</span><strong>{post.body || '미디어 게시물'}</strong><span>@{post.author} · {post.visibility}</span><small>좋아요 {post.likes} · 조회 {post.views} · 댓글 {post.comments}</small></button>) : <div className="moderation-empty"><h2>게시물이 없습니다</h2><p>선택한 조건에 해당하는 게시물이 없습니다.</p></div>}</section>
+            {selectedPost && <article className="moderation-detail" aria-label="게시물 상세"><header><div><span className={`moderation-status is-${selectedPost.moderation_status === 'visible' ? 'resolved' : 'dismissed'}`}>{selectedPost.moderation_status === 'visible' ? '공개 중' : '숨김'}</span><h2>@{selectedPost.author}</h2><p>{new Date(selectedPost.created_at).toLocaleString('ko-KR')} · {selectedPost.visibility}</p></div></header><section className="moderation-original"><h3>게시물 내용</h3><pre>{selectedPost.body || '텍스트 내용 없음'}</pre>{selectedPost.media.map((item) => item.media_type === 'image' ? <img key={item.url} src={item.url} alt="게시물 이미지 미리보기" /> : <video key={item.url} src={item.url} controls playsInline preload="metadata" aria-label="게시물 동영상 미리보기" />)}<p>좋아요 {selectedPost.likes} · 조회 {selectedPost.views} · 댓글 {selectedPost.comments}</p></section><footer className="moderation-actions"><button type="button" disabled={busy} onClick={() => void togglePost(selectedPost)}>{selectedPost.moderation_status === 'visible' ? '게시물 숨기기' : '게시물 복구'}</button></footer></article>}
+          </div>}
+        </>}
+        <section className="moderation-audit" aria-label="관리자 작업 기록"><h2>최근 관리자 작업</h2>{auditError && <p role="alert">{auditError}</p>}{audit.length ? <ul>{audit.map((entry) => <li key={entry.id}><span className={`moderation-status is-${['open', 'reviewing', 'resolved', 'dismissed'].includes(entry.new_status) ? entry.new_status : entry.new_status === 'visible' ? 'resolved' : 'dismissed'}`}>{entry.new_status}</span><span>{entry.action === 'post_visibility_updated' ? `게시물 공개 상태: ${entry.previous_status} → ${entry.new_status}` : `신고 상태: ${entry.previous_status} → ${entry.new_status}`}</span><small>{entry.actor_id ? `관리자 ${entry.actor_id.slice(0, 8)}` : '탈퇴한 관리자'} · {new Date(entry.created_at).toLocaleString('ko-KR')}</small></li>)}</ul> : <p>기록된 관리자 작업이 없습니다.</p>}</section>
       </main>
     </div>
   );
 }
 
 export default ModerationDashboard;
+
