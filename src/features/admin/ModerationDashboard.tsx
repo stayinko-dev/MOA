@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { getSupabaseClient } from '../../lib/supabase/client';
-import { loadManagedMembers, loadManagedPosts, loadModerationAudit, loadModerationReports, updateManagedMember, updateManagedPost, updateReportStatus, type ManagedMember, type ManagedPost, type ModerationAuditEntry, type ModerationReport, type ReportStatus } from './moderationApi';
+import { loadAdminOverview, loadManagedMembers, loadManagedPosts, loadModerationAudit, loadModerationReports, updateManagedMember, updateManagedPost, updateReportStatus, type AdminOverview, type ManagedMember, type ManagedPost, type ModerationAuditEntry, type ModerationReport, type ReportStatus } from './moderationApi';
 
 type Client = NonNullable<ReturnType<typeof getSupabaseClient>>;
 type Props = { client: Client };
@@ -24,7 +24,7 @@ function authorId(report: ModerationReport): string {
 }
 
 export function ModerationDashboard({ client }: Props) {
-  const [section, setSection] = useState<'reports' | 'content' | 'members'>('reports');
+  const [section, setSection] = useState<'overview' | 'reports' | 'content' | 'members'>('reports');
   const [filter, setFilter] = useState<ReportStatus | 'all'>('open');
   const [reports, setReports] = useState<ModerationReport[]>([]);
   const [audit, setAudit] = useState<ModerationAuditEntry[]>([]);
@@ -45,6 +45,9 @@ export function ModerationDashboard({ client }: Props) {
   const [membersHaveMore, setMembersHaveMore] = useState(false);
   const [memberFilter, setMemberFilter] = useState<'all' | 'active' | 'suspended'>('all');
   const [membersLoading, setMembersLoading] = useState(false);
+  const [overview, setOverview] = useState<AdminOverview | null>(null);
+  const [overviewLoading, setOverviewLoading] = useState(false);
+  const [overviewError, setOverviewError] = useState('');
   const selected = useMemo(() => reports.find((item) => item.id === selectedId) ?? null, [reports, selectedId]);
   const selectedPost = useMemo(() => content.find((item) => item.id === selectedPostId) ?? null, [content, selectedPostId]);
   const selectedMember = useMemo(() => members.find((item) => item.id === selectedMemberId) ?? null, [members, selectedMemberId]);
@@ -92,6 +95,16 @@ export function ModerationDashboard({ client }: Props) {
     return () => { active = false; };
   }, [client, section, memberPage]);
 
+  useEffect(() => {
+    if (section !== 'overview') return;
+    let active = true;
+    setOverviewLoading(true); setOverviewError('');
+    void loadAdminOverview(client).then((data) => { if (active) setOverview(data); })
+      .catch((cause) => { if (active) setOverviewError(cause instanceof Error ? cause.message : '운영 현황을 불러오지 못했습니다.'); })
+      .finally(() => { if (active) setOverviewLoading(false); });
+    return () => { active = false; };
+  }, [client, section]);
+
   async function togglePost(post: ManagedPost) {
     const next = post.moderation_status === 'visible' ? 'hidden' : 'visible';
     setBusy(true); setError('');
@@ -134,8 +147,9 @@ export function ModerationDashboard({ client }: Props) {
     <div className="moderation-screen">
       <main className="moderation-main">
         <header className="moderation-heading"><div><span className="home-feed-eyebrow">MOA 관리자</span><h1>관리 대시보드</h1><p>신고와 게시물을 확인하고 처리 내역을 기록합니다.</p></div></header>
-        <nav className="moderation-sections" aria-label="관리 메뉴"><button type="button" aria-pressed={section === 'reports'} onClick={() => setSection('reports')}>신고 관리</button><button type="button" aria-pressed={section === 'content'} onClick={() => setSection('content')}>게시물 관리</button><button type="button" aria-pressed={section === 'members'} onClick={() => setSection('members')}>회원 관리</button></nav>
+        <nav className="moderation-sections" aria-label="관리 메뉴"><button type="button" aria-pressed={section === 'overview'} onClick={() => setSection('overview')}>운영 현황</button><button type="button" aria-pressed={section === 'reports'} onClick={() => setSection('reports')}>신고 관리</button><button type="button" aria-pressed={section === 'content'} onClick={() => setSection('content')}>게시물 관리</button><button type="button" aria-pressed={section === 'members'} onClick={() => setSection('members')}>회원 관리</button></nav>
         {notice && <div className="community-success" role="status">{notice}<button type="button" aria-label="알림 닫기" onClick={() => setNotice('')}>×</button></div>}
+        {section === 'overview' && <section className="admin-overview" aria-label="운영 현황"><header><h2>서비스 현황</h2><p>개발 데이터베이스 기준 · 요약 수치</p></header>{overviewError && <div className="home-feed-alert" role="alert"><span>{overviewError}</span><button type="button" onClick={() => setSection('overview')}>다시 시도</button></div>}{overviewLoading ? <div className="home-feed-loading" role="status">현황을 불러오는 중…</div> : overview && <div className="admin-overview-grid"><button type="button" onClick={() => setSection('members')}><span>가입 회원</span><strong>{overview.members.toLocaleString('ko-KR')}</strong><small>회원 목록 보기 →</small></button><button type="button" onClick={() => setSection('content')}><span>게시물</span><strong>{overview.posts.toLocaleString('ko-KR')}</strong><small>게시물 관리 →</small></button><button type="button" onClick={() => { setFilter('open'); setSection('reports'); }}><span>미처리 신고</span><strong>{overview.openReports.toLocaleString('ko-KR')}</strong><small>신고 확인 →</small></button><button type="button" onClick={() => { setContentFilter('hidden'); setSection('content'); }}><span>숨김 게시물</span><strong>{overview.hiddenPosts.toLocaleString('ko-KR')}</strong><small>숨김 목록 보기 →</small></button></div>}</section>}
         {section === 'reports' && <>
         <div className="moderation-filters" role="tablist" aria-label="신고 상태 필터">{filters.map((value) => <button key={value} type="button" role="tab" aria-selected={filter === value} className={filter === value ? 'is-active' : ''} onClick={() => setFilter(value)}>{label(value)}</button>)}</div>
         {error && <div className="home-feed-alert" role="alert"><span>{error}</span><button type="button" onClick={() => void refresh()}>다시 시도</button></div>}
