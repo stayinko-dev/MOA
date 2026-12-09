@@ -95,3 +95,17 @@ using (
   and (storage.foldername(name))[1] = auth.uid()::text
   and not public.moa_is_own_reported_media(name)
 );
+
+-- A restrictive policy keeps another permissive DELETE policy from creating
+-- a bypass on the evidence bucket. It does not change delete rules for buckets
+-- outside MOA media.
+drop policy if exists "moa reported media retention guard" on storage.objects;
+create policy "moa reported media retention guard" on storage.objects
+as restrictive for delete to authenticated
+using (
+  bucket_id <> 'moa-media'
+  or (
+    (storage.foldername(name))[1] = auth.uid()::text
+    and not public.moa_is_own_reported_media(name)
+  )
+);
