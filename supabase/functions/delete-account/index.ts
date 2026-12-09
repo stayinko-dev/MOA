@@ -1,5 +1,7 @@
-import { createClient } from 'npm:@supabase/supabase-js@2.119.2';
+import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.119.2';
 import { collectReportedMediaPaths } from '../_shared/accountDeletion.ts';
+
+type AdminClient = SupabaseClient<any, 'public', any>;
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -12,7 +14,7 @@ function json(status: number, body: Record<string, unknown>) {
   return new Response(JSON.stringify(body), { status, headers: corsHeaders });
 }
 
-async function listUserObjects(admin: ReturnType<typeof createClient>, prefix: string, depth = 0): Promise<string[]> {
+async function listUserObjects(admin: AdminClient, prefix: string, depth = 0): Promise<string[]> {
   if (depth > 20) throw new Error('Storage folder nesting is too deep.');
   const paths: string[] = [];
   for (let offset = 0; ; offset += 100) {
@@ -28,7 +30,7 @@ async function listUserObjects(admin: ReturnType<typeof createClient>, prefix: s
   return paths;
 }
 
-async function loadReportedEvidence(admin: ReturnType<typeof createClient>, userPrefix: string): Promise<Set<string>> {
+async function loadReportedEvidence(admin: AdminClient, userPrefix: string): Promise<Set<string>> {
   const snapshots: unknown[] = [];
   for (let offset = 0; ; offset += 500) {
     const { data, error } = await admin.from('reports').select('content_snapshot').range(offset, offset + 499);
@@ -57,7 +59,7 @@ Deno.serve(async (request) => {
   catch { return json(400, { error: 'invalid_request' }); }
   if (body.confirmation !== 'DELETE') return json(400, { error: 'confirmation_required' });
 
-  const admin = createClient(url, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const admin: AdminClient = createClient<any>(url, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: userResult, error: userError } = await admin.auth.getUser(accessToken);
   const user = userResult.user;
   if (userError || !user) return json(401, { error: 'authentication_required' });
