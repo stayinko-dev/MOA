@@ -1,0 +1,62 @@
+import { useEffect, useState } from 'react';
+import type { getSupabaseClient } from '../../lib/supabase/client';
+import { loadMemberProfile, setMemberFollow, type MemberProfileData } from './publicProfileApi';
+
+type Client = NonNullable<ReturnType<typeof getSupabaseClient>>;
+type Props = { client: Client; viewerId: string; memberId: string; onBack: () => void; onGoHome: () => void; onOpenCommunities: () => void; onOpenExplore: () => void; onOpenProfile: () => void };
+
+export function PublicProfilePage({ client, viewerId, memberId, onBack, onGoHome, onOpenCommunities, onOpenExplore, onOpenProfile }: Props) {
+  const [data, setData] = useState<MemberProfileData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function refresh() {
+    setLoading(true); setError('');
+    try { setData(await loadMemberProfile(client, viewerId, memberId)); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : 'This profile could not be loaded.'); }
+    finally { setLoading(false); }
+  }
+
+  useEffect(() => { void refresh(); }, [client, viewerId, memberId]);
+
+  async function toggle() {
+    if (!data) return;
+    setBusy(true); setError('');
+    try {
+      const followStatus = await setMemberFollow(client, viewerId, memberId, !data.followStatus);
+      setData({ ...data, followStatus });
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Follow could not be updated.'); }
+    finally { setBusy(false); }
+  }
+
+  const profile = data?.profile;
+  return (
+    <div className="profile-page-screen public-profile-screen">
+      <main className="profile-page-main">
+        <header className="public-profile-heading"><button className="communities-back" type="button" onClick={onBack} aria-label="Back">←</button><div><span className="home-feed-eyebrow">MOA MEMBER</span><h1>Profile</h1></div></header>
+        {error && <div className="home-feed-alert" role="alert"><span>{error}</span><button type="button" onClick={() => void refresh()}>Retry</button></div>}
+        {loading ? <div className="home-feed-loading" role="status">Loading profile…</div> : !profile ? <section className="profile-page-empty"><span aria-hidden="true">◉</span><h2>This profile is private or unavailable.</h2><p>Only profiles shared with you can be opened.</p><button type="button" onClick={onBack}>Go back</button></section> : <>
+          <section className="profile-page-card" aria-label={`${profile.display_name || profile.username}'s profile`}>
+            <div className="profile-page-cover" />
+            <div className="profile-page-identity">
+              <div className="profile-page-avatar">{data.avatarUrl ? <img src={data.avatarUrl} alt={`${profile.display_name || profile.username}'s profile`} /> : (profile.display_name || profile.username).slice(0, 1).toUpperCase()}</div>
+              <div className="profile-page-names"><h2>{profile.display_name || profile.username}</h2><span>@{profile.username}</span></div>
+              <button className="public-profile-follow" type="button" disabled={busy} aria-pressed={data.followStatus === 'active'} onClick={() => void toggle()}>{busy ? 'Saving…' : data.followStatus === 'active' ? 'Following' : data.followStatus === 'pending' ? 'Requested' : 'Follow'}</button>
+            </div>
+            {profile.bio && <p className="profile-page-bio">{profile.bio}</p>}
+            {(profile.city || profile.country_code) && <p className="profile-page-location"><span aria-hidden="true">⌖</span> {[profile.city, profile.country_code].filter(Boolean).join(', ')}</p>}
+            {profile.interests.length > 0 && <div className="profile-page-interests" aria-label="Interests">{profile.interests.map((interest) => <span key={interest}>{interest}</span>)}</div>}
+          </section>
+          <section className="public-profile-posts" aria-label="Posts">
+            <h2>Posts</h2>
+            {data.posts.length ? data.posts.map((post) => <article className="profile-page-post" key={post.id} id={`post-${post.id}`}><div className="profile-page-post-avatar">{(profile.display_name || profile.username).slice(0, 1).toUpperCase()}</div><div className="profile-page-post-content"><header><strong>{profile.display_name || profile.username}</strong><span>@{profile.username} · {post.createdAt}</span></header><span className="home-feed-topic">{post.category}</span><h3>{post.title}</h3><p>{post.note}</p>{post.imageUrl && <img src={post.imageUrl} alt="Post attachment" loading="lazy" />}{post.videoUrl && <video src={post.videoUrl} controls playsInline preload="metadata" aria-label={`${post.title} video`} />}<small>♡ {post.likes}　◯ {post.comments.length}</small></div></article>) : <p className="public-profile-empty">No public posts yet.</p>}
+          </section>
+        </>}
+      </main>
+      <nav className="home-feed-bottom-nav" aria-label="Primary navigation"><button type="button" onClick={onGoHome}><span aria-hidden="true">⌂</span><small>Home</small></button><button type="button" onClick={onOpenCommunities}><span aria-hidden="true">♧</span><small>Communities</small></button><button type="button" onClick={onOpenExplore}><span aria-hidden="true">⌕</span><small>Explore</small></button><button type="button" onClick={onOpenProfile}><span aria-hidden="true">◉</span><small>Profile</small></button></nav>
+    </div>
+  );
+}
+
+export default PublicProfilePage;

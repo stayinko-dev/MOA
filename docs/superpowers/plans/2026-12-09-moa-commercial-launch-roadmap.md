@@ -11,7 +11,7 @@
 ## Current evidence
 
 - The deployed web entry is React/Vite, but the authenticated app body still loads `public/moa-prototype.html` for the legacy/admin surfaces.
-- Auth, profile editing, the account owner's profile archive, Home, Explore, community discovery, member-only community rooms, and the notification center use React. Community room posts/events and capacity-aware RSVP functions are implemented locally; their migrations are still unapplied in the development project.
+- Auth, profile editing, the account owner's archive, public member profiles, Home, Explore, community discovery, member-only community rooms, and the notification center use React. Community room posts/events and capacity-aware RSVP functions are implemented locally; their migrations are still unapplied in the development project.
 - The prototype contains browser-local interactions and sample data; those are not shared service data.
 - GitHub Pages last succeeded on the existing `main` commit. Current local code was synced to draft PR [#12](https://github.com/stayinko-dev/MOA/pull/12); it has not been merged or deployed. The source workspace itself still lacks Git metadata.
 - Native Expo app is separate and is not the current web launch target.
@@ -34,7 +34,7 @@
 - [x] Move people, posts, and communities search into a React Explore screen with live follow and join actions.
 - [x] Move member-only community discussion, member roster, events, and RSVPs into React.
 - [x] Move Activities and notifications into React feature modules; add a bell badge, unread/all filters, exact unread count, read state, and target routing for posts and communities.
-- [ ] Add public member profiles and route profile notifications to the selected member.
+- [x] Add public member profiles with privacy-aware loading, visible posts, follow/request state, and routes from Explore, feed authors, and follow notifications.
 - [ ] Keep authentication and navigation outside any iframe; use deep links and shareable URLs.
 - [ ] Add loading, empty, permission-denied, retry, upload progress, and failure states to every network action.
 - [ ] Remove demo/sample data from signed-in production screens; keep demo mode clearly separated.
@@ -77,7 +77,7 @@
 
 ## Latest local verification
 
-- Full web test suite: 12 files, 58 tests passed.
-- Production build and GitHub Pages `/MOA/` base-path build both passed with TypeScript checks. The initial JS chunk is 490 KB; Vite reports one non-fatal warning because `feedApi` is also statically imported by lazy features.
+- Full web test suite: 13 files, 61 tests passed.
+- Production build and GitHub Pages `/MOA/` base-path build both passed with TypeScript checks. The initial JS chunk is 491 KB; Vite reports one non-fatal warning because `feedApi` is also statically imported by lazy features.
 - Community-room and notification migrations are prepared only; their PostgreSQL behavior has not been executed against the development database. No schema grants or migration were applied.
 

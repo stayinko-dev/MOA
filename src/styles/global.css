@@ -362,6 +362,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .home-feed-post-header { display: flex; align-items: center; gap: 10px; padding: 15px 16px 7px; }
 .home-feed-author { display: grid; min-width: 0; flex: 1; gap: 3px; }
 .home-feed-author strong { overflow: hidden; color: var(--ink); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.home-feed-author > button { width: fit-content; max-width: 100%; overflow: hidden; border: 0; padding: 0; color: var(--ink); background: transparent; cursor: pointer; font: inherit; font-size: 12px; font-weight: 800; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+.home-feed-author > button:hover, .explore-person-link:hover { text-decoration: underline; }
 .home-feed-author span { overflow: hidden; color: var(--muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
 .home-feed-follow { min-height: 36px; border: 1px solid var(--line); border-radius: 999px; padding: 0 12px; color: var(--ink); background: white; cursor: pointer; font-size: 10px; font-weight: 750; }
 .home-feed-follow:disabled, .home-feed-actions button:disabled { cursor: wait; opacity: .58; }
@@ -547,6 +549,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .explore-person, .explore-community { display: flex; align-items: center; gap: 12px; border: 1px solid var(--line); border-radius: 18px; padding: 13px; background: white; }
 .explore-person-copy { display: grid; min-width: 0; flex: 1; gap: 3px; }
 .explore-person-copy strong { font-size: 12px; }
+.explore-person-link { width: fit-content; max-width: 100%; overflow: hidden; border: 0; padding: 0; color: var(--ink); background: transparent; cursor: pointer; font: inherit; font-size: 12px; font-weight: 800; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
 .explore-person-copy > span, .explore-person-copy small, .explore-community small { color: var(--muted); font-size: 9px; }
 .explore-person-copy p { display: -webkit-box; overflow: hidden; margin: 3px 0 0; color: var(--ink); font-size: 10px; line-height: 1.45; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .explore-person > button, .explore-community > button { min-height: 34px; flex: 0 0 auto; border: 1px solid var(--leaf-dark); border-radius: 999px; padding: 0 12px; color: white; background: var(--leaf-dark); cursor: pointer; font-size: 9px; font-weight: 800; }
@@ -635,6 +638,17 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .activities-empty > span { color: var(--leaf-dark); font-size: 28px; }
 .activities-empty h2 { margin: 10px 0 5px; font-size: 15px; }
 .activities-empty p { color: var(--muted); font-size: 11px; }
+.public-profile-screen { padding-bottom: calc(42px + env(safe-area-inset-bottom)); }
+.public-profile-heading { display: flex; align-items: center; gap: 11px; margin-bottom: 14px; }
+.public-profile-heading h1 { margin: 3px 0 0; font-size: 26px; letter-spacing: -.04em; }
+.public-profile-follow { min-width: 82px; min-height: 36px; border: 1px solid var(--leaf-dark); border-radius: 999px; padding: 0 12px; color: white; background: var(--leaf-dark); cursor: pointer; font-size: 10px; font-weight: 800; }
+.public-profile-follow[aria-pressed="true"] { border-color: var(--line); color: var(--ink); background: white; }
+.public-profile-follow:disabled { cursor: wait; opacity: .6; }
+.public-profile-posts { margin-top: 18px; }
+.public-profile-posts > h2 { margin: 0 0 10px; font-size: 15px; }
+.public-profile-posts .profile-page-post { margin-bottom: 9px; }
+.public-profile-posts .profile-page-post-content h3 { margin: 6px 0; font-size: 13px; }
+.public-profile-empty { border: 1px solid var(--line); border-radius: 18px; padding: 22px; color: var(--muted); background: white; font-size: 11px; text-align: center; }
 @media (min-width: 860px) { .home-feed-screen { padding: 32px 30px 50px; } .home-feed-bottom-nav { display: none; } }
 @media (max-width: 700px) { .communities-grid { grid-template-columns: 1fr; } .communities-screen { padding-top: 16px; } }
 @media (max-width: 520px) { .cloud-home-button { min-width: 48px; min-height: 40px; padding-inline: 8px; font-size: 9px; } .home-feed-screen { padding: 16px 13px calc(76px + env(safe-area-inset-bottom)); } .home-feed-heading { padding-top: 8px; } .home-feed-heading h1 { font-size: 42px; } .home-feed-heading p { max-width: 240px; font-size: 11px; } .home-feed-post { border-radius: 19px; } .home-feed-post-header { padding: 12px 12px 5px; } .home-feed-post-copy { padding-inline: 13px; } .home-feed-actions { gap: 11px; padding-inline: 10px; } .home-feed-composer { border-radius: 20px; padding: 16px; } .communities-heading { align-items: flex-start; flex-wrap: wrap; gap: 10px; } .communities-heading > div { flex-basis: calc(100% - 58px); } .communities-heading p { font-size: 10px; } .communities-create-button { margin-left: 53px; } .community-card-content { padding: 13px; } }

@@ -12,6 +12,7 @@ const CommunitiesPage = lazy(() => import('./features/communities/CommunitiesPag
 const ExplorePage = lazy(() => import('./features/explore/ExplorePage').then((module) => ({ default: module.ExplorePage })));
 const CommunityRoom = lazy(() => import('./features/communities/CommunityRoom').then((module) => ({ default: module.CommunityRoom })));
 const ActivitiesPage = lazy(() => import('./features/activities/ActivitiesPage').then((module) => ({ default: module.ActivitiesPage })));
+const PublicProfilePage = lazy(() => import('./features/profile/PublicProfilePage').then((module) => ({ default: module.PublicProfilePage })));
 const HomeFeed = lazy(() => import('./features/feed/HomeFeed').then((module) => ({ default: module.HomeFeed })));
 
 function AuthenticatedPreview() {
@@ -25,6 +26,7 @@ function AuthenticatedPreview() {
   const [exploreOpen, setExploreOpen] = useState(false);
   const [roomCommunityId, setRoomCommunityId] = useState<string | null>(null);
   const [activitiesOpen, setActivitiesOpen] = useState(false);
+  const [viewedMemberId, setViewedMemberId] = useState<string | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
   const [legacyPreviewOpen, setLegacyPreviewOpen] = useState(false);
   const prototypeFrame = useRef<HTMLIFrameElement>(null);
@@ -219,7 +221,7 @@ function AuthenticatedPreview() {
         <button type="button" onClick={() => void handleLogout()}>{copy.header.logout}</button>
       </header>
       {logoutError && <Toast>{logoutError}</Toast>}
-      {!activitiesOpen && profileOpen && !profileEditing && session && <ProfilePage
+      {!viewedMemberId && !activitiesOpen && profileOpen && !profileEditing && session && <ProfilePage
         client={getSupabaseClient()!}
         userId={session.user.id}
         onEditProfile={() => setProfileEditing(true)}
@@ -227,16 +229,17 @@ function AuthenticatedPreview() {
         onOpenCommunities={() => { setRoomCommunityId(null); setProfileOpen(false); setCommunitiesOpen(true); }}
         onOpenExplore={() => { setRoomCommunityId(null); setProfileOpen(false); setExploreOpen(true); }}
       />}
-      {!activitiesOpen && profileOpen && profileEditing && session && <ProfileSettings userId={session.user.id} email={session.user.email} onBack={() => setProfileEditing(false)} />}
-      {!activitiesOpen && !profileOpen && !isAdmin && !legacyPreviewOpen && !communitiesOpen && !exploreOpen && session && <Suspense fallback={<main className="home-feed-loading" role="status">Loading your feed…</main>}><HomeFeed
+      {!viewedMemberId && !activitiesOpen && profileOpen && profileEditing && session && <ProfileSettings userId={session.user.id} email={session.user.email} onBack={() => setProfileEditing(false)} />}
+      {!viewedMemberId && !activitiesOpen && !profileOpen && !isAdmin && !legacyPreviewOpen && !communitiesOpen && !exploreOpen && session && <Suspense fallback={<main className="home-feed-loading" role="status">Loading your feed…</main>}><HomeFeed
         client={getSupabaseClient()!}
         userId={session.user.id}
         displayName={session.user.user_metadata?.display_name || session.user.user_metadata?.full_name || session.user.email?.split('@')[0] || 'MOA member'}
         onOpenCommunities={() => setCommunitiesOpen(true)}
         onOpenProfile={() => setProfileOpen(true)}
         onOpenExplore={() => setExploreOpen(true)}
+        onOpenMemberProfile={setViewedMemberId}
       /></Suspense>}
-      {!activitiesOpen && !profileOpen && !isAdmin && !legacyPreviewOpen && !roomCommunityId && communitiesOpen && session && <Suspense fallback={<main className="home-feed-loading" role="status">Loading communities…</main>}><CommunitiesPage
+      {!viewedMemberId && !activitiesOpen && !profileOpen && !isAdmin && !legacyPreviewOpen && !roomCommunityId && communitiesOpen && session && <Suspense fallback={<main className="home-feed-loading" role="status">Loading communities…</main>}><CommunitiesPage
           client={getSupabaseClient()!}
           userId={session.user.id}
           onBack={() => setCommunitiesOpen(false)}
@@ -244,16 +247,18 @@ function AuthenticatedPreview() {
           onOpenProfile={() => setProfileOpen(true)}
           onOpenRoom={(communityId) => { setCommunitiesOpen(false); setRoomCommunityId(communityId); }}
         /></Suspense>}
-      {!activitiesOpen && !profileOpen && !isAdmin && !legacyPreviewOpen && roomCommunityId && session && <Suspense fallback={<main className="home-feed-loading" role="status">Loading community room…</main>}><CommunityRoom client={getSupabaseClient()!} communityId={roomCommunityId} userId={session.user.id} onBack={() => { setRoomCommunityId(null); setCommunitiesOpen(true); }} /></Suspense>}
-      {!activitiesOpen && !profileOpen && !isAdmin && !legacyPreviewOpen && !communitiesOpen && exploreOpen && session && <Suspense fallback={<main className="home-feed-loading" role="status">Loading Explore…</main>}><ExplorePage
+      {!viewedMemberId && !activitiesOpen && !profileOpen && !isAdmin && !legacyPreviewOpen && roomCommunityId && session && <Suspense fallback={<main className="home-feed-loading" role="status">Loading community room…</main>}><CommunityRoom client={getSupabaseClient()!} communityId={roomCommunityId} userId={session.user.id} onBack={() => { setRoomCommunityId(null); setCommunitiesOpen(true); }} /></Suspense>}
+      {!viewedMemberId && !activitiesOpen && !profileOpen && !isAdmin && !legacyPreviewOpen && !communitiesOpen && exploreOpen && session && <Suspense fallback={<main className="home-feed-loading" role="status">Loading Explore…</main>}><ExplorePage
         client={getSupabaseClient()!}
         userId={session.user.id}
         onGoHome={() => setExploreOpen(false)}
         onOpenCommunities={() => { setExploreOpen(false); setCommunitiesOpen(true); }}
         onOpenProfile={() => { setExploreOpen(false); setProfileOpen(true); }}
         onOpenLegacy={() => { setExploreOpen(false); setLegacyPreviewOpen(true); }}
+        onOpenMemberProfile={setViewedMemberId}
       /></Suspense>}
-      {activitiesOpen && !isAdmin && session && <Suspense fallback={<main className="home-feed-loading" role="status">Loading notifications…</main>}><ActivitiesPage client={getSupabaseClient()!} userId={session.user.id} onGoHome={() => setActivitiesOpen(false)} onOpenCommunities={() => { setActivitiesOpen(false); setCommunitiesOpen(true); }} onOpenExplore={() => { setActivitiesOpen(false); setExploreOpen(true); }} onOpenProfile={() => { setActivitiesOpen(false); setProfileOpen(true); }} onUnreadChange={setUnreadCount} /></Suspense>}
+      {viewedMemberId && session && !isAdmin && <Suspense fallback={<main className="home-feed-loading" role="status">Loading profile…</main>}><PublicProfilePage client={getSupabaseClient()!} viewerId={session.user.id} memberId={viewedMemberId} onBack={() => setViewedMemberId(null)} onGoHome={() => { setViewedMemberId(null); setActivitiesOpen(false); setCommunitiesOpen(false); setExploreOpen(false); }} onOpenCommunities={() => { setViewedMemberId(null); setActivitiesOpen(false); setCommunitiesOpen(true); }} onOpenExplore={() => { setViewedMemberId(null); setActivitiesOpen(false); setExploreOpen(true); }} onOpenProfile={() => { setViewedMemberId(null); setActivitiesOpen(false); setProfileOpen(true); }} /></Suspense>}
+      {!viewedMemberId && activitiesOpen && !isAdmin && session && <Suspense fallback={<main className="home-feed-loading" role="status">Loading notifications…</main>}><ActivitiesPage client={getSupabaseClient()!} userId={session.user.id} onGoHome={() => setActivitiesOpen(false)} onOpenCommunities={() => { setActivitiesOpen(false); setCommunitiesOpen(true); }} onOpenExplore={() => { setActivitiesOpen(false); setExploreOpen(true); }} onOpenProfile={() => { setActivitiesOpen(false); setProfileOpen(true); }} onOpenMemberProfile={setViewedMemberId} onUnreadChange={setUnreadCount} /></Suspense>}
       {!activitiesOpen && !profileOpen && (isAdmin || legacyPreviewOpen) && (!isAdmin || adminPreviewReady) && <iframe ref={prototypeFrame} onLoad={() => prototypeFrame.current?.contentWindow?.postMessage({ source: 'moa-host', type: 'host-ready' }, window.location.origin)} className="moa-prototype-frame" title={isAdmin ? 'MOA admin dashboard preview' : 'MOA existing features preview'} src={isAdmin ? `${import.meta.env.BASE_URL}admin-demo.html?source=supabase` : `${import.meta.env.BASE_URL}moa-prototype.html?v=13&tab=moim`} />}
     </div>
   );

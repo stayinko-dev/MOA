@@ -3,7 +3,7 @@ import type { getSupabaseClient } from '../../lib/supabase/client';
 import { loadActivities, loadUnreadActivityCount, markActivityRead, markAllActivitiesRead, type ActivityItem } from './activityApi';
 
 type Client = NonNullable<ReturnType<typeof getSupabaseClient>>;
-type Props = { client: Client; userId: string; onGoHome: () => void; onOpenCommunities: () => void; onOpenExplore: () => void; onOpenProfile: () => void; onUnreadChange: (count: number) => void };
+type Props = { client: Client; userId: string; onGoHome: () => void; onOpenCommunities: () => void; onOpenExplore: () => void; onOpenProfile: () => void; onOpenMemberProfile: (memberId: string) => void; onUnreadChange: (count: number) => void };
 type Filter = 'all' | 'unread';
 
 function description(item: ActivityItem) {
@@ -16,7 +16,7 @@ function description(item: ActivityItem) {
   return messages[item.notification_type];
 }
 
-export function ActivitiesPage({ client, userId, onGoHome, onOpenCommunities, onOpenExplore, onOpenProfile, onUnreadChange }: Props) {
+export function ActivitiesPage({ client, userId, onGoHome, onOpenCommunities, onOpenExplore, onOpenProfile, onOpenMemberProfile, onUnreadChange }: Props) {
   const [items, setItems] = useState<ActivityItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [filter, setFilter] = useState<Filter>('all');
@@ -57,7 +57,7 @@ export function ActivitiesPage({ client, userId, onGoHome, onOpenCommunities, on
       window.history.replaceState({}, '', url.toString());
       onGoHome();
     } else if (item.target_type === 'community' || item.target_type === 'event') onOpenCommunities();
-    else onOpenExplore();
+    else onOpenMemberProfile(item.target_id);
   }
 
   async function markAllRead() {

@@ -3,7 +3,7 @@ import type { getSupabaseClient } from '../../lib/supabase/client';
 import { addPostComment, createFeedPost, deleteFeedPost, loadFeedPage, loadFeedProfile, setPostLike, setPostSaved, toggleFollow, type FeedCursor, type FeedPost } from './feedApi';
 
 type Client = NonNullable<ReturnType<typeof getSupabaseClient>>;
-type Props = { client: Client; userId: string; displayName: string; onOpenCommunities: () => void; onOpenProfile: () => void; onOpenExplore: () => void };
+type Props = { client: Client; userId: string; displayName: string; onOpenCommunities: () => void; onOpenProfile: () => void; onOpenExplore: () => void; onOpenMemberProfile?: (memberId: string) => void };
 const topics = ['All', 'Language Exchange', 'Travel', 'Cooking', 'Food', 'Beauty', 'Fitness', 'Help', 'Housing'];
 
 function errorMessage(error: unknown): string {
@@ -13,7 +13,7 @@ function errorMessage(error: unknown): string {
   return cause?.message || 'Something went wrong. Please try again.';
 }
 
-export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpenProfile, onOpenExplore }: Props) {
+export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpenProfile, onOpenExplore, onOpenMemberProfile }: Props) {
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [cursor, setCursor] = useState<FeedCursor | null>(null);
   const [hasMore, setHasMore] = useState(false);
@@ -194,7 +194,7 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
             <article className="home-feed-post" id={`post-${post.id}`} key={post.id}>
               <header className="home-feed-post-header">
                 <div className="home-feed-avatar">{post.author.name.slice(0, 1).toUpperCase()}</div>
-                <div className="home-feed-author"><strong>{post.author.name}</strong><span>{post.author.handle} · {post.createdAt}</span></div>
+                <div className="home-feed-author">{onOpenMemberProfile && !post.isMine ? <button type="button" onClick={() => onOpenMemberProfile(post.author.id)}>{post.author.name}</button> : <strong>{post.author.name}</strong>}<span>{post.author.handle} · {post.createdAt}</span></div>
                 {!post.isMine && <button className="home-feed-follow" type="button" disabled={busy === `follow:${post.id}`} onClick={() => void follow(post)}>{followStatuses[post.author.id] === 'pending' ? 'Requested' : followStatuses[post.author.id] === 'active' ? 'Following' : 'Follow'}</button>}
                 {post.isMine && <button className="home-feed-delete" type="button" onClick={() => setConfirmDelete(post)}>Delete</button>}
               </header>

@@ -13,7 +13,7 @@ const activities: ActivityItem[] = [
 
 describe('ActivitiesPage', () => {
   const client = {} as never;
-  const props = { client, userId: 'user-1', onGoHome: vi.fn(), onOpenCommunities: vi.fn(), onOpenExplore: vi.fn(), onOpenProfile: vi.fn(), onUnreadChange: vi.fn() };
+  const props = { client, userId: 'user-1', onGoHome: vi.fn(), onOpenCommunities: vi.fn(), onOpenExplore: vi.fn(), onOpenProfile: vi.fn(), onOpenMemberProfile: vi.fn(), onUnreadChange: vi.fn() };
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -41,5 +41,13 @@ describe('ActivitiesPage', () => {
     await user.click(screen.getByRole('button', { name: 'Mark all read' }));
     await waitFor(() => expect(markAllActivitiesRead).toHaveBeenCalledWith(client, 'user-1'));
     expect(props.onUnreadChange).toHaveBeenLastCalledWith(0);
+  });
+
+  it('opens the member profile named by a follow notification', async () => {
+    vi.mocked(loadActivities).mockResolvedValue([{ ...activities[1], notification_type: 'follow', target_type: 'profile', target_id: 'member-3', read_at: null }]);
+    const user = userEvent.setup();
+    render(<ActivitiesPage {...props} />);
+    await user.click(await screen.findByRole('button', { name: 'Alex started following you.' }));
+    await waitFor(() => expect(props.onOpenMemberProfile).toHaveBeenCalledWith('member-3'));
   });
 });
