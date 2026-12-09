@@ -50,7 +50,7 @@
 - [ ] Add reliable orphan-media cleanup, and user data export/deletion.
 - [x] Add community event scheduling and capacity-aware RSVP/waitlist services against the existing schema; keep the migration unapplied pending development validation.
 - [x] Prepare recipient-only notifications with database triggers; keep the migration unapplied pending development validation.
-- [x] Add user report submission and a React admin review surface with reason/status filters, server-captured original snapshots, signed original media previews, and status-only updates; its migration is prepared but unapplied.
+- [x] Add user report submission and a React admin review surface with reason/status filters, server-captured original snapshots, signed original media previews, status-only updates, and server-side duplicate/daily submission limits; its migration is prepared but unapplied.
 - [ ] Add meetup and challenge client services and validate membership and daily-check-in constraints.
 - [ ] Keep production project untouched until development acceptance is recorded.
 

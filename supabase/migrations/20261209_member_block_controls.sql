@@ -1,6 +1,8 @@
 -- Prepared for the development project. Review and apply to development only.
 -- Existing profiles/posts SELECT policies already hide both sides of a block.
 -- Clean up both follow directions atomically when a member is blocked.
+grant insert, delete on table public.blocks to authenticated;
+
 create or replace function public.moa_remove_follows_on_block()
 returns trigger
 language plpgsql

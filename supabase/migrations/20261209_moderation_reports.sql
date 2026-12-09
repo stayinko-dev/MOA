@@ -56,6 +56,19 @@ begin
     raise exception 'Add a reason with 2 to 1,000 characters.' using errcode = '22023';
   end if;
 
+  -- Serialize a reporter's submissions to make the per-day ceiling race-safe.
+  perform pg_advisory_xact_lock(hashtextextended(reporter::text, 0));
+  if exists (
+    select 1 from public.reports r
+     where r.reporter_id = reporter and r.target_type = requested_type
+       and r.target_id = requested_id and r.created_at >= now() - interval '24 hours'
+  ) then
+    raise exception 'You already reported this item in the past 24 hours.' using errcode = 'P0001';
+  end if;
+  if (select count(*) from public.reports r where r.reporter_id = reporter and r.created_at >= now() - interval '24 hours') >= 10 then
+    raise exception 'You have reached the limit of 10 reports per 24 hours.' using errcode = 'P0001';
+  end if;
+
   case requested_type
     when 'post' then
       select p.user_id, jsonb_build_object(
