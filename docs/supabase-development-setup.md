@@ -27,6 +27,7 @@ Use the MOA **development** project only. Production must not be linked while re
 11. `20261209_post_interactions_authenticated_grants.sql`
 12. `20261209_posts_authenticated_grants.sql`
 13. `20261209_profiles_authenticated_grants.sql`
+14. `20261210_admin_content_tools.sql`
 
 Before running each file, check the SQL editor's project indicator and compare its project ref with the development project. Stop if the ref is unclear. Review SQL errors after each file; do not rerun a partially completed file until its effects have been inspected.
 
@@ -36,7 +37,10 @@ Before running each file, check the SQL editor's project indicator and compare i
 - Sign in as two ordinary users and one admin. Check private/follower/public profiles, posts, media, follows, blocks, comments, reports, admin snapshots, community membership, notifications, and RSVP capacity using both allowed and denied cases.
 - Confirm blocked-member listing returns only the requesting member's own blocked accounts. Confirm report snapshots are immutable and admin media URLs only resolve for reported content.
 - As an admin, update a report status and confirm the before/after event appears in `admin_audit_logs`; as a regular user, confirm that table returns no rows and report status cannot be changed.
+- As an admin, filter and sort posts, preview their text and signed media, hide and restore a post, and confirm the event is written to `admin_audit_logs`. As a regular user, confirm hidden posts are not returned. Verify feed views increment at most once per viewer per UTC day.
+- As an admin, filter and sort posts, preview their text and signed media, hide and restore a post, and confirm the event is written to `admin_audit_logs`. As a regular user, confirm hidden posts are not returned. Verify feed views increment at most once per viewer per UTC day.
 - Deploy `delete-account` and `export-account` to the development project only after the checks above pass: `supabase functions deploy delete-account --project-ref <DEVELOPMENT_PROJECT_REF>` and `supabase functions deploy export-account --project-ref <DEVELOPMENT_PROJECT_REF>`. The service-role secret must remain in the Edge Function environment and must never be added to `.env.local` or browser code.
 - Record the migration filenames, SQL editor result, project ref, and test account roles in the release checklist. Never copy test data to production.
 
 The React report/block screens are present, but those two features are not live until these development database steps and cross-account checks pass.
+
