@@ -13,6 +13,7 @@ const ExplorePage = lazy(() => import('./features/explore/ExplorePage').then((mo
 const CommunityRoom = lazy(() => import('./features/communities/CommunityRoom').then((module) => ({ default: module.CommunityRoom })));
 const ActivitiesPage = lazy(() => import('./features/activities/ActivitiesPage').then((module) => ({ default: module.ActivitiesPage })));
 const PublicProfilePage = lazy(() => import('./features/profile/PublicProfilePage').then((module) => ({ default: module.PublicProfilePage })));
+const ModerationDashboard = lazy(() => import('./features/admin/ModerationDashboard').then((module) => ({ default: module.ModerationDashboard })));
 const HomeFeed = lazy(() => import('./features/feed/HomeFeed').then((module) => ({ default: module.HomeFeed })));
 
 function AuthenticatedPreview() {
@@ -20,6 +21,7 @@ function AuthenticatedPreview() {
   const { copy, locale } = useLocale();
   const [logoutError, setLogoutError] = useState<string | null>(null);
   const [adminPreviewReady, setAdminPreviewReady] = useState(false);
+  const [adminLegacyOpen, setAdminLegacyOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [profileEditing, setProfileEditing] = useState(false);
   const [communitiesOpen, setCommunitiesOpen] = useState(false);
@@ -218,6 +220,7 @@ function AuthenticatedPreview() {
           else if (profileOpen) setProfileEditing(true);
           else setProfileOpen(true);
         }}>{profileEditing ? 'Back to profile' : profileOpen ? 'Edit profile' : 'Profile'}</button>
+        {isAdmin && adminLegacyOpen && <button type="button" onClick={() => setAdminLegacyOpen(false)}>Reports</button>}
         <button type="button" onClick={() => void handleLogout()}>{copy.header.logout}</button>
       </header>
       {logoutError && <Toast>{logoutError}</Toast>}
@@ -259,7 +262,8 @@ function AuthenticatedPreview() {
       /></Suspense>}
       {viewedMemberId && session && !isAdmin && <Suspense fallback={<main className="home-feed-loading" role="status">Loading profile…</main>}><PublicProfilePage client={getSupabaseClient()!} viewerId={session.user.id} memberId={viewedMemberId} onBack={() => setViewedMemberId(null)} onGoHome={() => { setViewedMemberId(null); setActivitiesOpen(false); setCommunitiesOpen(false); setExploreOpen(false); }} onOpenCommunities={() => { setViewedMemberId(null); setActivitiesOpen(false); setCommunitiesOpen(true); }} onOpenExplore={() => { setViewedMemberId(null); setActivitiesOpen(false); setExploreOpen(true); }} onOpenProfile={() => { setViewedMemberId(null); setActivitiesOpen(false); setProfileOpen(true); }} /></Suspense>}
       {!viewedMemberId && activitiesOpen && !isAdmin && session && <Suspense fallback={<main className="home-feed-loading" role="status">Loading notifications…</main>}><ActivitiesPage client={getSupabaseClient()!} userId={session.user.id} onGoHome={() => setActivitiesOpen(false)} onOpenCommunities={() => { setActivitiesOpen(false); setCommunitiesOpen(true); }} onOpenExplore={() => { setActivitiesOpen(false); setExploreOpen(true); }} onOpenProfile={() => { setActivitiesOpen(false); setProfileOpen(true); }} onOpenMemberProfile={setViewedMemberId} onUnreadChange={setUnreadCount} /></Suspense>}
-      {!activitiesOpen && !profileOpen && (isAdmin || legacyPreviewOpen) && (!isAdmin || adminPreviewReady) && <iframe ref={prototypeFrame} onLoad={() => prototypeFrame.current?.contentWindow?.postMessage({ source: 'moa-host', type: 'host-ready' }, window.location.origin)} className="moa-prototype-frame" title={isAdmin ? 'MOA admin dashboard preview' : 'MOA existing features preview'} src={isAdmin ? `${import.meta.env.BASE_URL}admin-demo.html?source=supabase` : `${import.meta.env.BASE_URL}moa-prototype.html?v=13&tab=moim`} />}
+      {isAdmin && !adminLegacyOpen && adminPreviewReady && <Suspense fallback={<main className="home-feed-loading" role="status">Loading moderation tools…</main>}><ModerationDashboard client={getSupabaseClient()!} onOpenLegacy={() => setAdminLegacyOpen(true)} /></Suspense>}
+      {!activitiesOpen && !profileOpen && ((isAdmin && adminLegacyOpen) || (!isAdmin && legacyPreviewOpen)) && (!isAdmin || adminPreviewReady) && <iframe ref={prototypeFrame} onLoad={() => prototypeFrame.current?.contentWindow?.postMessage({ source: 'moa-host', type: 'host-ready' }, window.location.origin)} className="moa-prototype-frame" title={isAdmin ? 'MOA legacy admin dashboard preview' : 'MOA existing features preview'} src={isAdmin ? `${import.meta.env.BASE_URL}admin-demo.html?source=supabase` : `${import.meta.env.BASE_URL}moa-prototype.html?v=13&tab=moim`} />}
     </div>
   );
 }

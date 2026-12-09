@@ -10,7 +10,7 @@
 
 ## Current evidence
 
-- The deployed web entry is React/Vite, but the authenticated app body still loads `public/moa-prototype.html` for the legacy/admin surfaces.
+- The deployed web entry is React/Vite. User feeds, communities, profiles, and Activities use React. Admin reports use React; older admin tools are still loaded from `public/admin-demo.html` on demand, and some demo-only interactions remain in the prototype.
 - Auth, profile editing, the account owner's archive, public member profiles, Home, Explore, community discovery, member-only community rooms, and the notification center use React. Community room posts/events and capacity-aware RSVP functions are implemented locally; their migrations are still unapplied in the development project.
 - The prototype contains browser-local interactions and sample data; those are not shared service data.
 - GitHub Pages last succeeded on the existing `main` commit. Current local code was synced to draft PR [#12](https://github.com/stayinko-dev/MOA/pull/12); it has not been merged or deployed. The source workspace itself still lacks Git metadata.
@@ -50,13 +50,15 @@
 - [ ] Add reliable orphan-media cleanup, and user data export/deletion.
 - [x] Add community event scheduling and capacity-aware RSVP/waitlist services against the existing schema; keep the migration unapplied pending development validation.
 - [x] Prepare recipient-only notifications with database triggers; keep the migration unapplied pending development validation.
+- [x] Add user report submission and a React admin review surface with reason/status filters, server-captured original snapshots, signed original media previews, and status-only updates; its migration is prepared but unapplied.
 - [ ] Add meetup and challenge client services and validate membership and daily-check-in constraints.
 - [ ] Keep production project untouched until development acceptance is recorded.
 
 ### Phase 3 — Trust, safety, and operations
 
-- [ ] Add report and block flows with administrator-only review and immutable moderation history.
-- [ ] Ensure all report previews preserve the submitted original evidence and restrict access to authorized reviewers.
+- [ ] Add user block controls and block-driven feed/profile/follow restrictions.
+- [ ] Validate report snapshot access and admin original-media previews in the development database; ensure submitted evidence remains immutable under live RLS.
+- [ ] Add user block controls and block-driven feed/profile/follow restrictions.
 - [ ] Add abuse controls, rate limits, audit events, error reporting, backup verification, and incident/runbook ownership.
 - [ ] Define age/accessibility/privacy controls and legal review for the initial launch regions before enabling adult or paid features.
 
@@ -70,14 +72,14 @@
 
 ## Immediate implementation order
 
-1. Review the feed/community migration set and validate it against the development schema; production remains untouched.
+1. Review the pending posts/community/notification/report migrations and validate them against the development schema; production remains untouched.
 2. Add integrated development credentials and verify signup, profile, post/media, Explore, and community actions under RLS.
 3. Replace the remaining iframe screens with React flows, beginning with public member profiles, reporting, and the admin surface.
 4. Keep the PWA branch isolated from public deployment until backend validation and launch gates pass.
 
 ## Latest local verification
 
-- Full web test suite: 13 files, 61 tests passed.
-- Production build and GitHub Pages `/MOA/` base-path build both passed with TypeScript checks. The initial JS chunk is 491 KB; Vite reports one non-fatal warning because `feedApi` is also statically imported by lazy features.
-- Community-room and notification migrations are prepared only; their PostgreSQL behavior has not been executed against the development database. No schema grants or migration were applied.
+- Full web test suite: 16 files, 66 tests passed.
+- Production build and GitHub Pages `/MOA/` base-path build both passed with TypeScript checks. The initial JS chunk is 492 KB; Vite reports one non-fatal warning because `feedApi` is also statically imported by lazy features.
+- Community-room, notification, and report migrations are prepared only; their PostgreSQL behavior has not been executed against the development database. No schema grants or migration were applied.
 

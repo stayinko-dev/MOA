@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import type { getSupabaseClient } from '../../lib/supabase/client';
+import { ReportDialog } from '../moderation/ReportDialog';
 import { cancelCommunityEventRsvp, createCommunityEvent, createCommunityPost, loadCommunityRoom, setCommunityEventRsvp, type CommunityRoomData, type RoomEvent } from './communityRoomApi';
 
 type Client = NonNullable<ReturnType<typeof getSupabaseClient>>;
@@ -36,6 +37,7 @@ export function CommunityRoom({ client, communityId, userId, onBack }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [reportTarget, setReportTarget] = useState<string | null>(null);
 
   async function refresh() {
     setLoading(true);
@@ -104,7 +106,7 @@ export function CommunityRoom({ client, communityId, userId, onBack }: Props) {
 
           {tab === 'discussion' && <>
             <form className="room-post-composer" onSubmit={(event) => void publishPost(event)}><label htmlFor="room-post">Share with this community</label><textarea id="room-post" value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={5000} rows={3} placeholder="Ask a question, share a tip, or start a conversation…" /><footer><span>{draft.length}/5000</span><button type="submit" disabled={busy || !draft.trim()}>{busy ? 'Posting…' : 'Post'}</button></footer></form>
-            {room.posts.length ? <div className="room-post-list">{room.posts.map((post) => <article className="room-post" key={post.id}><header><div className="profile-page-post-avatar">{post.author.slice(0, 1).toUpperCase()}</div><div><strong>{post.author}</strong><span>@{post.username} · {new Date(post.created_at).toLocaleString('en-US')}</span></div></header><p>{post.body}</p></article>)}</div> : <section className="communities-empty"><span aria-hidden="true">◎</span><h2>Start the conversation.</h2><p>Be the first to share a question or useful tip with this community.</p></section>}
+            {room.posts.length ? <div className="room-post-list">{room.posts.map((post) => <article className="room-post" key={post.id}><header><div className="profile-page-post-avatar">{post.author.slice(0, 1).toUpperCase()}</div><div><strong>{post.author}</strong><span>@{post.username} · {new Date(post.created_at).toLocaleString('en-US')}</span></div>{post.user_id !== userId && <button className="home-feed-report" type="button" onClick={() => setReportTarget(post.id)}>Report</button>}</header><p>{post.body}</p></article>)}</div> : <section className="communities-empty"><span aria-hidden="true">◎</span><h2>Start the conversation.</h2><p>Be the first to share a question or useful tip with this community.</p></section>}
           </>}
 
           {tab === 'events' && <>
@@ -117,6 +119,7 @@ export function CommunityRoom({ client, communityId, userId, onBack }: Props) {
       </main>
 
       {eventDialogOpen && <div className="home-feed-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setEventDialogOpen(false); }}><section className="home-feed-composer" role="dialog" aria-modal="true" aria-labelledby="room-event-title"><header><div><span className="home-feed-eyebrow">GET TOGETHER</span><h2 id="room-event-title">Create an event</h2></div><button type="button" aria-label="Close event form" onClick={() => setEventDialogOpen(false)}>×</button></header><form onSubmit={(event) => void publishEvent(event)}><label>Event title<input required minLength={2} maxLength={100} value={eventTitle} onChange={(event) => setEventTitle(event.target.value)} placeholder="e.g. Saturday coffee and sketching" /></label><label>Date and time<input type="datetime-local" min={localDateTimeInput()} required value={eventStartsAt} onChange={(event) => setEventStartsAt(event.target.value)} /></label><label>Location<input maxLength={200} value={eventLocation} onChange={(event) => setEventLocation(event.target.value)} placeholder="Cafe, park, or online" /></label><label>Capacity (optional)<input type="number" min="1" max="10000" value={eventCapacity} onChange={(event) => setEventCapacity(event.target.value)} placeholder="No limit" /></label><footer><span>Shown in your local time zone.</span><button type="submit" disabled={busy}>{busy ? 'Creating…' : 'Create event'}</button></footer></form></section></div>}
+      {reportTarget && <ReportDialog client={client} targetType="community_post" targetId={reportTarget} onClose={() => setReportTarget(null)} onSubmitted={() => { setReportTarget(null); setNotice('Thanks. Your report was sent for review.'); }} />}
     </div>
   );
 }

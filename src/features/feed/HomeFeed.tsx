@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import type { getSupabaseClient } from '../../lib/supabase/client';
+import { ReportDialog } from '../moderation/ReportDialog';
+import type { ReportTargetType } from '../moderation/reportApi';
 import { addPostComment, createFeedPost, deleteFeedPost, loadFeedPage, loadFeedProfile, setPostLike, setPostSaved, toggleFollow, type FeedCursor, type FeedPost } from './feedApi';
 
 type Client = NonNullable<ReturnType<typeof getSupabaseClient>>;
@@ -33,6 +35,8 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
   const [openComments, setOpenComments] = useState<string | null>(null);
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [followStatuses, setFollowStatuses] = useState<Record<string, 'active' | 'pending' | null>>({});
+  const [reportTarget, setReportTarget] = useState<{ type: ReportTargetType; id: string } | null>(null);
+  const [reportNotice, setReportNotice] = useState('');
 
   async function refresh() {
     setLoading(true);
@@ -187,6 +191,7 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
         </section>
 
         {error && <div className="home-feed-alert" role="alert"><span>{error}</span><button type="button" onClick={() => void refresh()}>Reload feed</button></div>}
+        {reportNotice && <div className="community-success" role="status">{reportNotice}<button type="button" aria-label="Dismiss report confirmation" onClick={() => setReportNotice('')}>×</button></div>}
         {loading ? <div className="home-feed-loading" role="status">Loading your feed…</div> : visiblePosts.length === 0 ? (
           <section className="home-feed-empty"><span aria-hidden="true">✳</span><h2>{posts.length ? 'No posts match this search.' : 'Your feed is ready for a first post.'}</h2><p>{posts.length ? 'Try another keyword or topic.' : 'Share an interest, a place, or a small discovery.'}</p>{!posts.length && <button type="button" onClick={() => setComposerOpen(true)}>Write your first post</button>}</section>
         ) : (
@@ -196,6 +201,7 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
                 <div className="home-feed-avatar">{post.author.name.slice(0, 1).toUpperCase()}</div>
                 <div className="home-feed-author">{onOpenMemberProfile && !post.isMine ? <button type="button" onClick={() => onOpenMemberProfile(post.author.id)}>{post.author.name}</button> : <strong>{post.author.name}</strong>}<span>{post.author.handle} · {post.createdAt}</span></div>
                 {!post.isMine && <button className="home-feed-follow" type="button" disabled={busy === `follow:${post.id}`} onClick={() => void follow(post)}>{followStatuses[post.author.id] === 'pending' ? 'Requested' : followStatuses[post.author.id] === 'active' ? 'Following' : 'Follow'}</button>}
+                {!post.isMine && <button className="home-feed-report" type="button" onClick={() => setReportTarget({ type: 'post', id: post.id })}>Report</button>}
                 {post.isMine && <button className="home-feed-delete" type="button" onClick={() => setConfirmDelete(post)}>Delete</button>}
               </header>
               <div className="home-feed-post-copy"><span className="home-feed-topic">{post.category}</span><h2>{post.title}</h2><p>{post.note}</p></div>
@@ -208,7 +214,7 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
                 <button className="home-feed-save" type="button" aria-pressed={post.isSaved} disabled={busy === `save:${post.id}`} onClick={() => void toggleSave(post)} aria-label={post.isSaved ? 'Remove saved post' : 'Save post'}>{post.isSaved ? 'Saved' : 'Save'}</button>
               </div>
               {openComments === post.id && <section className="home-feed-comments" aria-label={`Comments on ${post.title}`}>
-                {post.comments.map((comment) => <p key={comment.id}><strong>{comment.author}</strong> {comment.text} <span>{comment.time}</span></p>)}
+                {post.comments.map((comment) => <p key={comment.id}><strong>{comment.author}</strong> {comment.text} <span>{comment.time}</span>{comment.authorId !== userId && <button type="button" className="home-feed-report-comment" onClick={() => setReportTarget({ type: 'comment', id: comment.id })}>Report</button>}</p>)}
                 <form onSubmit={(event) => void submitComment(event, post)}><label className="sr-only" htmlFor={`comment-${post.id}`}>Write a comment</label><input id={`comment-${post.id}`} value={commentDrafts[post.id] ?? ''} maxLength={2000} onChange={(event) => setCommentDrafts((current) => ({ ...current, [post.id]: event.target.value }))} placeholder="Write a comment…" /><button type="submit" disabled={!commentDrafts[post.id]?.trim() || busy === `comment:${post.id}`}>Reply</button></form>
               </section>}
             </article>
@@ -236,6 +242,7 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
           </form>
         </section>
       </div>}
+      {reportTarget && <ReportDialog client={client} targetType={reportTarget.type} targetId={reportTarget.id} onClose={() => setReportTarget(null)} onSubmitted={() => { setReportTarget(null); setReportNotice('Thanks. Your report was sent for review.'); }} />}
       {confirmDelete && <div className="home-feed-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setConfirmDelete(null); }}>
         <section className="home-feed-composer home-feed-delete-dialog" role="dialog" aria-modal="true" aria-labelledby="delete-post-title">
           <header><div><span className="home-feed-eyebrow">YOUR POST</span><h2 id="delete-post-title">Delete this post?</h2></div><button type="button" onClick={() => setConfirmDelete(null)} aria-label="Close delete confirmation">×</button></header>

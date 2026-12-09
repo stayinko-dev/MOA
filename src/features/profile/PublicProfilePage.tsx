@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { getSupabaseClient } from '../../lib/supabase/client';
+import { ReportDialog } from '../moderation/ReportDialog';
 import { loadMemberProfile, setMemberFollow, type MemberProfileData } from './publicProfileApi';
 
 type Client = NonNullable<ReturnType<typeof getSupabaseClient>>;
@@ -10,6 +11,8 @@ export function PublicProfilePage({ client, viewerId, memberId, onBack, onGoHome
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportNotice, setReportNotice] = useState('');
 
   async function refresh() {
     setLoading(true); setError('');
@@ -47,7 +50,9 @@ export function PublicProfilePage({ client, viewerId, memberId, onBack, onGoHome
             {profile.bio && <p className="profile-page-bio">{profile.bio}</p>}
             {(profile.city || profile.country_code) && <p className="profile-page-location"><span aria-hidden="true">⌖</span> {[profile.city, profile.country_code].filter(Boolean).join(', ')}</p>}
             {profile.interests.length > 0 && <div className="profile-page-interests" aria-label="Interests">{profile.interests.map((interest) => <span key={interest}>{interest}</span>)}</div>}
+            <button className="public-profile-report" type="button" onClick={() => setReportOpen(true)}>Report profile</button>
           </section>
+          {reportNotice && <div className="community-success" role="status">{reportNotice}<button type="button" aria-label="Dismiss report confirmation" onClick={() => setReportNotice('')}>×</button></div>}
           <section className="public-profile-posts" aria-label="Posts">
             <h2>Posts</h2>
             {data.posts.length ? data.posts.map((post) => <article className="profile-page-post" key={post.id} id={`post-${post.id}`}><div className="profile-page-post-avatar">{(profile.display_name || profile.username).slice(0, 1).toUpperCase()}</div><div className="profile-page-post-content"><header><strong>{profile.display_name || profile.username}</strong><span>@{profile.username} · {post.createdAt}</span></header><span className="home-feed-topic">{post.category}</span><h3>{post.title}</h3><p>{post.note}</p>{post.imageUrl && <img src={post.imageUrl} alt="Post attachment" loading="lazy" />}{post.videoUrl && <video src={post.videoUrl} controls playsInline preload="metadata" aria-label={`${post.title} video`} />}<small>♡ {post.likes}　◯ {post.comments.length}</small></div></article>) : <p className="public-profile-empty">No public posts yet.</p>}
@@ -55,6 +60,7 @@ export function PublicProfilePage({ client, viewerId, memberId, onBack, onGoHome
         </>}
       </main>
       <nav className="home-feed-bottom-nav" aria-label="Primary navigation"><button type="button" onClick={onGoHome}><span aria-hidden="true">⌂</span><small>Home</small></button><button type="button" onClick={onOpenCommunities}><span aria-hidden="true">♧</span><small>Communities</small></button><button type="button" onClick={onOpenExplore}><span aria-hidden="true">⌕</span><small>Explore</small></button><button type="button" onClick={onOpenProfile}><span aria-hidden="true">◉</span><small>Profile</small></button></nav>
+      {reportOpen && profile && <ReportDialog client={client} targetType="profile" targetId={profile.id} onClose={() => setReportOpen(false)} onSubmitted={() => { setReportOpen(false); setReportNotice('Thanks. Your report was sent for review.'); }} />}
     </div>
   );
 }
