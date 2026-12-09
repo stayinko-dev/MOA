@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import type { getSupabaseClient } from '../../lib/supabase/client';
 import { ReportDialog } from '../moderation/ReportDialog';
 import type { ReportTargetType } from '../moderation/reportApi';
-import { addPostComment, createFeedPost, deleteFeedPost, loadFeedPage, loadFeedProfile, setPostLike, setPostSaved, toggleFollow, type FeedCursor, type FeedPost } from './feedApi';
+import { addPostComment, createFeedPost, deleteFeedPost, loadFeedPage, loadFeedPosts, loadFeedProfile, setPostLike, setPostSaved, toggleFollow, type FeedCursor, type FeedPost } from './feedApi';
+import { getSafeDeepLinkParams } from '../../lib/navigation/deepLinks';
 
 type Client = NonNullable<ReturnType<typeof getSupabaseClient>>;
 type Props = { client: Client; userId: string; displayName: string; onOpenCommunities: () => void; onOpenProfile: () => void; onOpenExplore: () => void; onOpenMemberProfile?: (memberId: string) => void };
@@ -37,14 +38,25 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
   const [followStatuses, setFollowStatuses] = useState<Record<string, 'active' | 'pending' | null>>({});
   const [reportTarget, setReportTarget] = useState<{ type: ReportTargetType; id: string } | null>(null);
   const [reportNotice, setReportNotice] = useState('');
+  const [shareTargetUnavailable, setShareTargetUnavailable] = useState(false);
   const viewedPosts = useRef(new Set<string>());
 
   async function refresh() {
     setLoading(true);
     setError('');
+    setShareTargetUnavailable(false);
     try {
       const page = await loadFeedPage(client, userId);
-      setPosts(page.posts);
+      let nextPosts = page.posts;
+      const sharedPostId = getSafeDeepLinkParams(window.location.search).get('post');
+      if (sharedPostId && !page.posts.some((post) => post.id === sharedPostId)) {
+        try {
+          const sharedPosts = await loadFeedPosts(client, userId, { postIds: [sharedPostId] });
+          if (sharedPosts.length) nextPosts = [...sharedPosts, ...page.posts];
+          else setShareTargetUnavailable(true);
+        } catch { setShareTargetUnavailable(true); }
+      }
+      setPosts(nextPosts);
       setCursor(page.nextCursor);
       setHasMore(!!page.nextCursor);
     }
@@ -88,9 +100,9 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
 
   useEffect(() => {
     if (loading) return;
-    const postId = new URLSearchParams(window.location.search).get('post');
+    const postId = getSafeDeepLinkParams(window.location.search).get('post');
     if (!postId) return;
-    window.requestAnimationFrame(() => document.getElementById(`post-${postId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+    window.requestAnimationFrame(() => document.getElementById(`post-${postId}`)?.scrollIntoView?.({ behavior: 'smooth', block: 'center' }));
   }, [loading, posts]);
 
   const visiblePosts = useMemo(() => {
@@ -218,6 +230,7 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
         </section>
 
         {error && <div className="home-feed-alert" role="alert"><span>{error}</span><button type="button" onClick={() => void refresh()}>Reload feed</button></div>}
+        {shareTargetUnavailable && <div className="home-feed-alert" role="status"><span>This post is unavailable or is not shared with you.</span><button type="button" onClick={onOpenExplore}>Explore posts</button></div>}
         {reportNotice && <div className="community-success" role="status">{reportNotice}<button type="button" aria-label="Dismiss report confirmation" onClick={() => setReportNotice('')}>×</button></div>}
         {loading ? <div className="home-feed-loading" role="status">Loading your feed…</div> : visiblePosts.length === 0 ? (
           <section className="home-feed-empty"><span aria-hidden="true">✳</span><h2>{posts.length ? 'No posts match this search.' : 'Your feed is ready for a first post.'}</h2><p>{posts.length ? 'Try another keyword or topic.' : 'Share an interest, a place, or a small discovery.'}</p>{!posts.length && <button type="button" onClick={() => setComposerOpen(true)}>Write your first post</button>}</section>
