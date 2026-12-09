@@ -46,6 +46,9 @@ describe('PublicProfilePage', () => {
     await screen.findByRole('heading', { name: 'Mina Park' });
     await user.click(screen.getByRole('button', { name: 'Block @mina' }));
     await waitFor(() => expect(setMemberBlocked).toHaveBeenCalledWith(client, 'viewer-1', 'member-2', true));
+    expect(await screen.findByRole('heading', { name: 'Member blocked' })).toBeInTheDocument();
+    expect(screen.queryByText('Weekend traveler and home cook.')).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Posts' })).not.toBeInTheDocument();
     expect(await screen.findByRole('button', { name: 'Unblock @mina' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Unblock @mina' }));
     await waitFor(() => expect(setMemberBlocked).toHaveBeenLastCalledWith(client, 'viewer-1', 'member-2', false));
