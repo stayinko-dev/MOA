@@ -54,7 +54,7 @@
 - [x] Record admin report status changes atomically with before/after values and display recent audit history; the migration is prepared but unapplied.
 - [x] Replace the admin iframe with a Korean React console for report review and content management; add visibility filters, likes/views/comments sorting, original media previews, audited hide/restore, and per-member daily view tracking. Migration is prepared but unapplied.
 - [x] Add paginated admin member review and an admin-only Edge Function for account suspension/restoration with audit logging; deploy and validate only after development access is connected.
-- [ ] Add meetup and challenge client services and validate membership and daily-check-in constraints.
+- [x] Prepare challenge create/join/leave/check-in client APIs and a responsive challenge screen; the development migration is ready, but live membership and daily-check-in constraints still need Supabase validation.
 - [ ] Keep production project untouched until development acceptance is recorded.
 
 ### Phase 3 — Trust, safety, and operations
