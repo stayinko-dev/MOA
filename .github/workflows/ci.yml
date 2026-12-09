@@ -29,5 +29,11 @@ jobs:
         run: npm ci
       - name: Run web tests
         run: npm test -- --run
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Check account deletion Edge Function
+        run: deno check --no-lock supabase/functions/delete-account/index.ts
       - name: Build production web app
         run: npm run build

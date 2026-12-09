@@ -1,6 +1,7 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { getSupabaseClient } from '../../lib/supabase/client';
 import { loadBlockedMembers, unblockMember, type BlockedMember } from './blockedMembersApi';
+import { deleteAccount } from './accountApi';
 
 type ProfileRow = {
   id: string;
@@ -38,6 +39,10 @@ export function ProfileSettings({ userId, email, onBack }: ProfileSettingsProps)
   const [blockedError, setBlockedError] = useState('');
   const [blockedLoading, setBlockedLoading] = useState(true);
   const [blockedBusy, setBlockedBusy] = useState<string | null>(null);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deletePhrase, setDeletePhrase] = useState('');
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -103,6 +108,15 @@ export function ProfileSettings({ userId, email, onBack }: ProfileSettingsProps)
       setBlockedMembers((current) => current.filter((member) => member.blocked_id !== memberId));
     } catch (cause) { setBlockedError(cause instanceof Error ? cause.message : 'The member could not be unblocked.'); }
     finally { setBlockedBusy(null); }
+  }
+
+  async function confirmDeleteAccount() {
+    if (deletePhrase !== 'DELETE') { setDeleteError('Type DELETE exactly to confirm.'); return; }
+    const client = getSupabaseClient();
+    if (!client) { setDeleteError('Supabase is not configured.'); return; }
+    setDeleting(true); setDeleteError('');
+    try { await deleteAccount(client); }
+    catch (cause) { setDeleteError(cause instanceof Error ? cause.message : 'Your account could not be deleted.'); setDeleting(false); }
   }
 
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
@@ -206,10 +220,24 @@ export function ProfileSettings({ userId, email, onBack }: ProfileSettingsProps)
               {!blockedLoading && !blockedError && !blockedMembers.length && <p className="profile-blocked-empty">No blocked members.</p>}
               {blockedMembers.map((member) => <div className="profile-blocked-row" key={member.blocked_id}><span><strong>{member.display_name || member.username}</strong><small>@{member.username}</small></span><button type="button" disabled={blockedBusy === member.blocked_id} onClick={() => void removeBlock(member.blocked_id)}>{blockedBusy === member.blocked_id ? 'Saving…' : 'Unblock'}</button></div>)}
             </section>
+            <section className="profile-danger-zone" aria-labelledby="delete-account-title">
+              <div><h2 id="delete-account-title">Delete account</h2><p>Delete your MOA account and associated content. Evidence already captured in safety reports may be retained for moderation.</p></div>
+              <button type="button" onClick={() => { setDeletePhrase(''); setDeleteError(''); setDeleteOpen(true); }}>Delete my account</button>
+            </section>
             <footer className="profile-settings-footer"><span>Your profile changes are saved to your Supabase account.</span><button className="profile-save-button" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save profile'}</button></footer>
           </form>
         )}
       </div>
+      {deleteOpen && <div className="home-feed-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !deleting) setDeleteOpen(false); }}>
+        <section className="home-feed-composer account-delete-dialog" role="dialog" aria-modal="true" aria-labelledby="account-delete-dialog-title">
+          <header><div><span className="home-feed-eyebrow">PERMANENT ACCOUNT ACTION</span><h2 id="account-delete-dialog-title">Delete your MOA account?</h2></div><button type="button" aria-label="Close delete account dialog" disabled={deleting} onClick={() => setDeleteOpen(false)}>×</button></header>
+          <p>This permanently removes your profile, posts, memberships, and account data. Media saved as evidence in moderation reports is retained for safety review.</p>
+          <label>Type DELETE to confirm<input autoComplete="off" value={deletePhrase} onChange={(event) => setDeletePhrase(event.target.value)} /></label>
+          <p className="account-delete-reauth-note">For security, sign in again if your current session is older than 15 minutes.</p>
+          {deleteError && <p className="profile-alert" role="alert">{deleteError}</p>}
+          <footer><button type="button" disabled={deleting} onClick={() => setDeleteOpen(false)}>Cancel</button><button type="button" disabled={deleting || deletePhrase !== 'DELETE'} onClick={() => void confirmDeleteAccount()}>{deleting ? 'Deleting…' : 'Permanently delete'}</button></footer>
+        </section>
+      </div>}
     </main>
   );
 }

@@ -36,4 +36,11 @@ describe('ModerationDashboard', () => {
     await waitFor(() => expect(updateReportStatus).toHaveBeenCalledWith(client, 'report-1', 'resolved'));
     expect(await screen.findByRole('status')).toHaveTextContent(/original content is preserved/i);
   });
+
+  it('retains reviewable reports when the reporter account has been deleted', async () => {
+    vi.mocked(loadModerationReports).mockResolvedValue([{ ...reports[0], id: 'report-2', reporter_id: null }]);
+    render(<ModerationDashboard client={client} onOpenLegacy={vi.fn()} />);
+    expect(await screen.findAllByText(/Deleted member/)).toHaveLength(2);
+    expect(screen.getByRole('button', { name: /Spam.*post/i })).toBeInTheDocument();
+  });
 });

@@ -8,6 +8,34 @@ revoke all on table public.reports from public, anon, authenticated;
 grant select on table public.reports to authenticated;
 grant update (status) on table public.reports to authenticated;
 
+-- Account deletion anonymizes the reporter reference but keeps the original
+-- report reason, content snapshot, review status, and evidence paths intact.
+alter table public.reports alter column reporter_id drop not null;
+alter table public.reports drop constraint if exists reports_reporter_id_fkey;
+alter table public.reports add constraint reports_reporter_id_fkey
+  foreign key (reporter_id) references public.profiles(id) on delete set null;
+
+create or replace function public.moa_account_deletion_ready()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from information_schema.columns c
+     where c.table_schema = 'public' and c.table_name = 'reports'
+       and c.column_name = 'reporter_id' and c.is_nullable = 'YES'
+  ) and exists (
+    select 1 from pg_constraint c
+     where c.conrelid = 'public.reports'::regclass
+       and c.conname = 'reports_reporter_id_fkey'
+       and c.contype = 'f' and c.confdeltype = 'n'
+  );
+$$;
+revoke all on function public.moa_account_deletion_ready() from public, anon, authenticated;
+grant execute on function public.moa_account_deletion_ready() to service_role;
+
 drop policy if exists "reporter read own" on public.reports;
 create policy "reporter read own" on public.reports for select
   using (auth.uid() = reporter_id);

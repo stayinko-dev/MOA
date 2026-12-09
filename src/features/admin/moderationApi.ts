@@ -5,7 +5,7 @@ export type ReportStatus = 'open' | 'reviewing' | 'resolved' | 'dismissed';
 export type ModerationMedia = { url: string; media_type: 'image' | 'video'; name: string };
 export type ModerationReport = {
   id: string;
-  reporter_id: string;
+  reporter_id: string | null;
   target_type: string;
   target_id: string;
   reason: string;
