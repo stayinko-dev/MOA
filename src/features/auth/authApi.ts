@@ -16,7 +16,10 @@ function unavailable<T>(): AuthResult<T> {
 
 function appRedirectUrl(query?: string): string {
   const base = new URL(import.meta.env.BASE_URL || '/', window.location.origin);
-  if (query) base.search = query;
+  const params = new URLSearchParams(query ?? '');
+  const invite = new URLSearchParams(window.location.search).get('invite');
+  if (invite && /^[a-f0-9]{64}$/.test(invite)) params.set('invite', invite);
+  base.search = params.toString();
   return base.toString();
 }
 

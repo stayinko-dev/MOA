@@ -38,4 +38,3 @@ drop policy if exists "moa media delete own folder" on storage.objects;
 create policy "moa media delete own folder" on storage.objects
 for delete to authenticated
 using (bucket_id = 'moa-media' and (storage.foldername(name))[1] = auth.uid()::text);
-

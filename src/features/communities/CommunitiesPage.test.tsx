@@ -1,0 +1,134 @@
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { CommunitiesPage } from './CommunitiesPage';
+import { createCommunity, createCommunityInvite, joinCommunity, leaveCommunity, loadCommunities, redeemCommunityInvite, resolveCommunityRequest, type Community } from './communitiesApi';
+
+vi.mock('./communitiesApi', () => ({
+  createCommunity: vi.fn(), createCommunityInvite: vi.fn(), joinCommunity: vi.fn(), leaveCommunity: vi.fn(), loadCommunities: vi.fn(), redeemCommunityInvite: vi.fn(), resolveCommunityRequest: vi.fn(),
+}));
+
+const community: Community = {
+  id: 'community-1', created_by: 'host-1', name: 'Weekend Seoul Walks', description: 'Easy walks and cafe stops around Seoul.',
+  topic: 'Travel', cover_path: null, cover_url: '', visibility: 'public', join_policy: 'approval', created_at: '2026-12-01T00:00:00.000Z',
+  creator_name: 'Mina Park', membership: null,
+  pending_requests: [],
+};
+
+describe('CommunitiesPage', () => {
+  const client = {} as never;
+  const props = { client, userId: 'user-1', onBack: vi.fn(), onOpenLegacy: vi.fn(), onOpenProfile: vi.fn() };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(loadCommunities).mockImplementation(async (_client, _userId, term = '', selectedTopic = 'All') =>
+      (!term || `${community.name} ${community.description} ${community.topic}`.toLowerCase().includes(term.toLowerCase())) &&
+      (selectedTopic === 'All' || selectedTopic === community.topic) ? [community] : []);
+    vi.mocked(joinCommunity).mockResolvedValue('pending');
+    vi.mocked(leaveCommunity).mockResolvedValue();
+    vi.mocked(createCommunity).mockResolvedValue('community-2');
+    vi.mocked(createCommunityInvite).mockResolvedValue('a'.repeat(64));
+    vi.mocked(redeemCommunityInvite).mockResolvedValue('community-1');
+    vi.mocked(resolveCommunityRequest).mockResolvedValue();
+  });
+
+  it('loads public communities and sends an approval request when requested', async () => {
+    const user = userEvent.setup();
+    render(<CommunitiesPage {...props} />);
+
+    expect(await screen.findByRole('heading', { name: 'Weekend Seoul Walks' })).toBeInTheDocument();
+    expect(screen.getByText('Host approval')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Request to join' }));
+
+    await waitFor(() => expect(joinCommunity).toHaveBeenCalledWith(client, 'community-1', 'user-1', 'approval'));
+    expect(await screen.findByText('Request sent')).toBeInTheDocument();
+  });
+
+  it('searches communities on Enter and filters by topic', async () => {
+    const user = userEvent.setup();
+    render(<CommunitiesPage {...props} />);
+    await screen.findByRole('heading', { name: 'Weekend Seoul Walks' });
+
+    const search = screen.getByRole('textbox', { name: 'Search communities or topics' });
+    await user.type(search, 'language');
+    await user.keyboard('{Enter}');
+    expect(screen.queryByRole('heading', { name: 'Weekend Seoul Walks' })).not.toBeInTheDocument();
+    await user.clear(search);
+    await user.keyboard('{Enter}');
+    await user.click(screen.getByRole('button', { name: 'Help' }));
+    expect(screen.queryByRole('heading', { name: 'Weekend Seoul Walks' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'No communities match your search.' })).toBeInTheDocument();
+  });
+
+  it('creates a topic-based community and refreshes the list', async () => {
+    const user = userEvent.setup();
+    render(<CommunitiesPage {...props} />);
+    await screen.findByRole('heading', { name: 'Weekend Seoul Walks' });
+    await user.click(screen.getByRole('button', { name: 'Create a community' }));
+
+    const dialog = screen.getByRole('dialog');
+    await user.type(within(dialog).getByLabelText('Community name'), 'Beginner cooks');
+    await user.selectOptions(within(dialog).getByLabelText('Topic'), 'Cooking');
+    await user.type(within(dialog).getByLabelText('Description'), 'Share weeknight recipes.');
+    await user.click(within(dialog).getByRole('button', { name: 'Create community' }));
+
+    await waitFor(() => expect(createCommunity).toHaveBeenCalledWith(client, 'user-1', {
+      name: 'Beginner cooks', description: 'Share weeknight recipes.', topic: 'Cooking', visibility: 'public', join_policy: 'open', cover: null,
+    }));
+    await waitFor(() => expect(loadCommunities).toHaveBeenCalledTimes(2));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('opens profile and legacy tools from the fixed mobile navigation', async () => {
+    const user = userEvent.setup();
+    render(<CommunitiesPage {...props} />);
+    await screen.findByRole('heading', { name: 'Weekend Seoul Walks' });
+    await user.click(screen.getByRole('button', { name: 'Profile' }));
+    await user.click(screen.getByRole('button', { name: 'More' }));
+    expect(props.onOpenProfile).toHaveBeenCalledOnce();
+    expect(props.onOpenLegacy).toHaveBeenCalledOnce();
+  });
+
+  it('creates and exposes a secure invitation link for a host', async () => {
+    const user = userEvent.setup();
+    const hosted = { ...community, membership: { community_id: community.id, role: 'host' as const, status: 'active' as const } };
+    vi.mocked(loadCommunities).mockResolvedValue([hosted]);
+    render(<CommunitiesPage {...props} />);
+    await screen.findByRole('heading', { name: 'Weekend Seoul Walks' });
+    await user.click(screen.getByRole('button', { name: 'Invite members' }));
+
+    const inviteField = await screen.findByLabelText('Community invitation link') as HTMLInputElement;
+    expect(inviteField.value).toContain('invite=');
+    expect(createCommunityInvite).toHaveBeenCalledWith(client, 'community-1');
+  });
+
+  it('redeems an invite link after the user signs in', async () => {
+    const previousUrl = window.location.href;
+    const token = 'b'.repeat(64);
+    window.history.replaceState({}, '', `/?invite=${token}`);
+    try {
+      render(<CommunitiesPage {...props} />);
+      expect(await screen.findByText(/Invitation accepted/)).toBeInTheDocument();
+      expect(redeemCommunityInvite).toHaveBeenCalledWith(client, token);
+      expect(window.location.search).not.toContain('invite=');
+    } finally {
+      const url = new URL(previousUrl);
+      window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+    }
+  });
+
+  it('allows community hosts to approve or decline pending members', async () => {
+    const user = userEvent.setup();
+    const hosted = {
+      ...community,
+      membership: { community_id: community.id, role: 'host' as const, status: 'active' as const },
+      pending_requests: [{ user_id: 'requester-1', name: 'Jamie Lee', username: 'jamie' }],
+    };
+    vi.mocked(loadCommunities).mockResolvedValue([hosted]);
+    render(<CommunitiesPage {...props} />);
+    await screen.findByText('Jamie Lee');
+    await user.click(screen.getByRole('button', { name: 'Approve' }));
+    await waitFor(() => expect(resolveCommunityRequest).toHaveBeenCalledWith(client, 'community-1', 'requester-1', 'active'));
+    expect(screen.queryByText('Jamie Lee')).not.toBeInTheDocument();
+  });
+});

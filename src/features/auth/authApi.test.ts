@@ -56,11 +56,25 @@ describe('email and OAuth authentication', () => {
     expect(client.auth.signInWithOAuth).toHaveBeenCalledWith(expect.objectContaining({ provider }));
   });
 
+  it('preserves a valid community invite through the OAuth round trip', async () => {
+    const client = authClient();
+    const previousUrl = window.location.href;
+    const token = 'a'.repeat(64);
+    window.history.replaceState({}, '', `/?invite=${token}`);
+    try {
+      await signInWithProvider('google', client);
+      const options = vi.mocked(client.auth.signInWithOAuth).mock.calls[0][0].options;
+      expect(options?.redirectTo).toContain(`invite=${token}`);
+    } finally {
+      window.history.replaceState({}, '', new URL(previousUrl).pathname + new URL(previousUrl).search + new URL(previousUrl).hash);
+    }
+  });
+
   it('sends a password reset link to the requested email', async () => {
     const client = authClient();
     const result = await sendPasswordReset('mina@example.com', client);
     expect(result.error).toBeNull();
-    expect(client.auth.resetPasswordForEmail).toHaveBeenCalledWith('mina@example.com', expect.objectContaining({ redirectTo: expect.stringContaining('/auth/reset') }));
+    expect(client.auth.resetPasswordForEmail).toHaveBeenCalledWith('mina@example.com', expect.objectContaining({ redirectTo: expect.stringContaining('?auth=recovery') }));
   });
 
   it('updates the password after recovery verification', async () => {

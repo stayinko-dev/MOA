@@ -1,0 +1,265 @@
+import type { getSupabaseClient } from '../../lib/supabase/client';
+
+type Client = NonNullable<ReturnType<typeof getSupabaseClient>>;
+type PostRow = { id: string; user_id: string; body: string; created_at: string };
+type ProfileRow = { id: string; username: string | null; display_name: string | null };
+type MediaRow = { post_id: string; storage_path: string; media_type: 'image' | 'video'; position: number };
+type TopicRow = { post_id: string; topic: string };
+type LikeRow = { post_id: string; user_id: string };
+type CommentRow = { id: string; post_id: string; user_id: string; body: string; created_at: string };
+type SavedRow = { post_id: string };
+
+export type FeedPost = {
+  id: string;
+  author: { id: string; name: string; handle: string; avatarBg: string; tags: string[] };
+  category: string;
+  title: string;
+  note: string;
+  imageUrl: string;
+  videoUrl: string;
+  mediaUrl: string;
+  fallbackGradient: string;
+  linkText: string;
+  linkUrl: string;
+  createdAt: string;
+  likes: number;
+  isLiked: boolean;
+  isSaved: boolean;
+  isMine: boolean;
+  comments: { id: string; authorId: string; author: string; text: string; time: string }[];
+  _supabase: true;
+};
+
+export type FeedPostDraft = { title: string; body: string; topic: string; file?: File | null };
+
+const imageTypes = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/heic']);
+const videoTypes = new Set(['video/mp4', 'video/quicktime', 'video/webm']);
+
+export async function createFeedPost(client: Client, userId: string, draft: FeedPostDraft): Promise<FeedPost> {
+  const title = draft.title.trim();
+  const body = draft.body.trim();
+  const topic = draft.topic.trim();
+  if (!title || title.length > 100) throw new Error('Add a title with up to 100 characters.');
+  if (!body || body.length > 4800) throw new Error('Add post text with up to 4,800 characters.');
+  if (!topic || topic.length > 60) throw new Error('Choose a valid topic.');
+  const file = draft.file ?? null;
+  const mediaType = file ? (imageTypes.has(file.type) ? 'image' : videoTypes.has(file.type) ? 'video' : null) : null;
+  if (file && !mediaType) throw new Error('Choose a JPEG, PNG, WebP, HEIC, MP4, MOV, or WebM file.');
+  if (file && file.size > (mediaType === 'video' ? 50 : 10) * 1024 * 1024) throw new Error(`This ${mediaType} is larger than the ${mediaType === 'video' ? '50 MB' : '10 MB'} limit.`);
+
+  let postId: string | null = null;
+  let uploadedPath: string | null = null;
+  try {
+    const { data: inserted, error: insertError } = await client.from('posts')
+      .insert({ user_id: userId, body: `${title}\n${body}`, visibility: 'public' })
+      .select('id,user_id,body,created_at')
+      .single();
+    if (insertError) throw insertError;
+    postId = inserted.id;
+    const { error: topicError } = await client.from('post_topics').insert({ post_id: postId, topic });
+    if (topicError) throw topicError;
+
+    if (file && mediaType) {
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      uploadedPath = `${userId}/posts/${postId}/${crypto.randomUUID()}-${safeName}`;
+      const { error: uploadError } = await client.storage.from('moa-media').upload(uploadedPath, file, { contentType: file.type, upsert: false });
+      if (uploadError) throw uploadError;
+      const { error: mediaError } = await client.from('post_media').insert({ post_id: postId, user_id: userId, storage_path: uploadedPath, media_type: mediaType, position: 0 });
+      if (mediaError) throw mediaError;
+    }
+
+    const [{ data: profile, error: profileError }, { data: mediaRows, error: mediaError }, { data: topicRows, error: topicsError }] = await Promise.all([
+      client.from('profiles').select('id,username,display_name').eq('id', userId).maybeSingle(),
+      client.from('post_media').select('post_id,storage_path,media_type,position').eq('post_id', postId),
+      client.from('post_topics').select('post_id,topic').eq('post_id', postId),
+    ]);
+    if (profileError || mediaError || topicsError) throw profileError ?? mediaError ?? topicsError;
+    const profileRow = profile as ProfileRow | null;
+    return await formatFeedPost(
+      client, inserted, userId, profileRow ?? undefined, (mediaRows ?? []) as MediaRow[],
+      (topicRows ?? []) as TopicRow[], [], [], [], new Map(profileRow ? [[profileRow.id, profileRow]] : []),
+    );
+  } catch (error) {
+    if (uploadedPath) await client.storage.from('moa-media').remove([uploadedPath]);
+    if (postId) await client.from('posts').delete().eq('id', postId).eq('user_id', userId);
+    throw error;
+  }
+}
+
+export async function setPostLike(client: Client, postId: string, userId: string, enabled: boolean): Promise<number> {
+  if (enabled) {
+    const { error } = await client.from('likes').upsert({ post_id: postId, user_id: userId }, { onConflict: 'post_id,user_id' });
+    if (error) throw error;
+  } else {
+    const { error } = await client.from('likes').delete().eq('post_id', postId).eq('user_id', userId);
+    if (error) throw error;
+  }
+  const { count, error } = await client.from('likes').select('post_id', { count: 'exact', head: true }).eq('post_id', postId);
+  if (error) throw error;
+  return count ?? 0;
+}
+
+export async function setPostSaved(client: Client, postId: string, userId: string, enabled: boolean): Promise<void> {
+  if (enabled) {
+    const { error } = await client.from('saved_posts').upsert({ post_id: postId, user_id: userId }, { onConflict: 'post_id,user_id' });
+    if (error) throw error;
+    return;
+  }
+  const { error } = await client.from('saved_posts').delete().eq('post_id', postId).eq('user_id', userId);
+  if (error) throw error;
+}
+
+export async function addPostComment(client: Client, postId: string, userId: string, body: string) {
+  const text = body.trim();
+  if (!text || text.length > 2000) throw new Error('Write a comment with up to 2,000 characters.');
+  const { data: comment, error } = await client.from('comments').insert({ post_id: postId, user_id: userId, body: text }).select('id,post_id,user_id,body,created_at').single();
+  if (error) throw error;
+  const { data: profile, error: profileError } = await client.from('profiles').select('id,username,display_name').eq('id', userId).maybeSingle();
+  if (profileError) throw profileError;
+  const profileRow = profile as ProfileRow | null;
+  return {
+    id: comment.id,
+    authorId: comment.user_id,
+    author: profileRow?.display_name || profileRow?.username || 'MOA member',
+    text: comment.body,
+    time: relativeTime(comment.created_at),
+  };
+}
+
+export async function toggleFollow(client: Client, followerId: string, followedId: string, enabled: boolean): Promise<'active' | 'pending' | null> {
+  if (followerId === followedId) throw new Error('You cannot follow your own account.');
+  const { data: existing, error: lookupError } = await client.from('follows')
+    .select('status')
+    .eq('follower_id', followerId)
+    .eq('followed_id', followedId)
+    .maybeSingle();
+  if (lookupError) throw lookupError;
+  const current = existing?.status === 'active' || existing?.status === 'pending' ? existing.status as 'active' | 'pending' : null;
+  if (!enabled) {
+    if (!current) return null;
+    const { error } = await client.from('follows').delete().eq('follower_id', followerId).eq('followed_id', followedId);
+    if (error) throw error;
+    return null;
+  }
+  if (current) return current;
+  const activeInsert = await client.from('follows').insert({ follower_id: followerId, followed_id: followedId, status: 'active' });
+  if (!activeInsert.error) return 'active';
+  if (activeInsert.error.code !== '42501') throw activeInsert.error;
+  const pendingInsert = await client.from('follows').insert({ follower_id: followerId, followed_id: followedId, status: 'pending' });
+  if (pendingInsert.error) throw pendingInsert.error;
+  return 'pending';
+}
+
+function relativeTime(value: string): string {
+  const elapsedSeconds = Math.max(0, (Date.now() - new Date(value).getTime()) / 1000);
+  const units: [Intl.RelativeTimeFormatUnit, number][] = [
+    ['year', 60 * 60 * 24 * 365], ['month', 60 * 60 * 24 * 30],
+    ['week', 60 * 60 * 24 * 7], ['day', 60 * 60 * 24],
+    ['hour', 60 * 60], ['minute', 60], ['second', 1],
+  ];
+  const formatter = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
+  for (const [unit, seconds] of units) {
+    if (elapsedSeconds >= seconds || unit === 'second') return formatter.format(-Math.floor(elapsedSeconds / seconds), unit);
+  }
+  return 'Just now';
+}
+
+export async function formatFeedPost(
+  client: Client,
+  row: PostRow,
+  currentUserId: string,
+  profile: ProfileRow | undefined,
+  mediaRows: MediaRow[],
+  topicRows: TopicRow[],
+  likeRows: LikeRow[],
+  commentRows: CommentRow[],
+  savedRows: SavedRow[],
+  profileById: Map<string, ProfileRow>,
+): Promise<FeedPost> {
+  const media = await Promise.all(mediaRows
+    .filter((item) => item.post_id === row.id)
+    .sort((a, b) => a.position - b.position)
+    .map(async (item) => {
+      const { data } = await client.storage.from('moa-media').createSignedUrl(item.storage_path, 3600);
+      return { ...item, url: data?.signedUrl ?? '' };
+    }));
+  const bodyParts = (row.body ?? '').split('\n');
+  return {
+    id: row.id,
+    author: {
+      id: row.user_id,
+      name: profile?.display_name || profile?.username || 'MOA member',
+      handle: `@${profile?.username || 'member'}`,
+      avatarBg: 'bg-rose-100 text-rose-800',
+      tags: [],
+    },
+    category: topicRows.find((item) => item.post_id === row.id)?.topic ?? 'All',
+    title: bodyParts[0]?.slice(0, 100) || (media[0]?.media_type === 'video' ? 'MOA Short' : 'MOA post'),
+    note: bodyParts.slice(1).join('\n') || row.body,
+    imageUrl: media.find((item) => item.media_type === 'image')?.url ?? '',
+    videoUrl: media.find((item) => item.media_type === 'video')?.url ?? '',
+    mediaUrl: media[0]?.url ?? '',
+    fallbackGradient: 'from-stone-700 to-neutral-800',
+    linkText: '',
+    linkUrl: '#',
+    createdAt: relativeTime(row.created_at),
+    likes: likeRows.filter((item) => item.post_id === row.id).length,
+    isLiked: likeRows.some((item) => item.post_id === row.id && item.user_id === currentUserId),
+    isSaved: savedRows.some((item) => item.post_id === row.id),
+    isMine: row.user_id === currentUserId,
+    comments: commentRows.filter((item) => item.post_id === row.id).map((item) => ({
+      id: item.id,
+      authorId: item.user_id,
+      author: profileById.get(item.user_id)?.display_name || profileById.get(item.user_id)?.username || 'MOA member',
+      text: item.body,
+      time: relativeTime(item.created_at),
+    })),
+    _supabase: true,
+  };
+}
+
+export async function loadFeedPosts(client: Client, currentUserId: string): Promise<FeedPost[]> {
+  const { data: rows, error } = await client.from('posts')
+    .select('id,user_id,body,created_at')
+    .order('created_at', { ascending: false })
+    .limit(50);
+  if (error) throw error;
+
+  const postRows = (rows ?? []) as PostRow[];
+  const postIds = postRows.map((row) => row.id);
+  if (!postIds.length) return [];
+
+  const [{ data: media, error: mediaError }, { data: topics, error: topicError }, { data: likes, error: likesError }, { data: comments, error: commentsError }, { data: saved, error: savedError }] = await Promise.all([
+    client.from('post_media').select('post_id,storage_path,media_type,position').in('post_id', postIds),
+    client.from('post_topics').select('post_id,topic').in('post_id', postIds),
+    client.from('likes').select('post_id,user_id').in('post_id', postIds),
+    client.from('comments').select('id,post_id,user_id,body,created_at').in('post_id', postIds).order('created_at', { ascending: true }),
+    client.from('saved_posts').select('post_id').eq('user_id', currentUserId).in('post_id', postIds),
+  ]);
+  const queryError = mediaError ?? topicError ?? likesError ?? commentsError ?? savedError;
+  if (queryError) throw queryError;
+
+  const mediaRows = (media ?? []) as MediaRow[];
+  const topicRows = (topics ?? []) as TopicRow[];
+  const likeRows = (likes ?? []) as LikeRow[];
+  const commentRows = (comments ?? []) as CommentRow[];
+  const savedRows = (saved ?? []) as SavedRow[];
+  const userIds = [...new Set([...postRows.map((row) => row.user_id), ...commentRows.map((item) => item.user_id)])];
+  const { data: profiles, error: profileError } = await client.from('profiles')
+    .select('id,username,display_name')
+    .in('id', userIds);
+  if (profileError) throw profileError;
+  const profileRows = (profiles ?? []) as ProfileRow[];
+  const profileById = new Map(profileRows.map((profile) => [profile.id, profile]));
+
+  return Promise.all(postRows.map((row) => formatFeedPost(
+    client, row, currentUserId, profileById.get(row.user_id), mediaRows, topicRows,
+    likeRows, commentRows, savedRows, profileById,
+  )));
+}
+
+export async function loadFeedProfile(client: Client, userId: string): Promise<ProfileRow | null> {
+  const { data, error } = await client.from('profiles').select('id,username,display_name').eq('id', userId).maybeSingle();
+  if (error) throw error;
+  return (data as ProfileRow | null) ?? null;
+}

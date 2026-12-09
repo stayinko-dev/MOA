@@ -1,0 +1,86 @@
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { HomeFeed } from './HomeFeed';
+import { addPostComment, createFeedPost, loadFeedPosts, loadFeedProfile, setPostLike, setPostSaved, toggleFollow, type FeedPost } from './feedApi';
+
+vi.mock('./feedApi', () => ({
+  addPostComment: vi.fn(),
+  createFeedPost: vi.fn(),
+  loadFeedPosts: vi.fn(),
+  loadFeedProfile: vi.fn(),
+  setPostLike: vi.fn(),
+  setPostSaved: vi.fn(),
+  toggleFollow: vi.fn(),
+}));
+
+const samplePost: FeedPost = {
+  id: 'post-1',
+  author: { id: 'author-1', name: 'Mina Park', handle: '@mina', avatarBg: '', tags: ['Travel'] },
+  category: 'Travel', title: 'A quiet walk by the river', note: 'The evening light was beautiful.', imageUrl: '', videoUrl: '', mediaUrl: '',
+  fallbackGradient: '', linkText: '', linkUrl: '#', createdAt: '2 hours ago', likes: 4, isLiked: false, isSaved: false, isMine: false, comments: [], _supabase: true,
+};
+
+describe('HomeFeed interactions', () => {
+  const client = {} as never;
+  const props = { client, userId: 'user-1', displayName: 'Alex', onOpenCommunities: vi.fn(), onOpenProfile: vi.fn(), onOpenLegacy: vi.fn() };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(loadFeedPosts).mockResolvedValue([samplePost]);
+    vi.mocked(loadFeedProfile).mockResolvedValue({ id: 'user-1', username: 'alex', display_name: 'Alex' });
+    vi.mocked(setPostLike).mockResolvedValue(5);
+    vi.mocked(setPostSaved).mockResolvedValue();
+    vi.mocked(toggleFollow).mockResolvedValue('active');
+    vi.mocked(addPostComment).mockResolvedValue({ id: 'comment-1', authorId: 'user-1', author: 'Alex', text: 'Thanks for sharing!', time: 'now' });
+    vi.mocked(createFeedPost).mockResolvedValue({ ...samplePost, id: 'post-2', author: { ...samplePost.author, id: 'user-1', name: 'Alex' }, title: 'My new post', category: 'Cooking', isMine: true });
+  });
+
+  it('loads real posts and wires like, save, follow, and comment actions to the data service', async () => {
+    const user = userEvent.setup();
+    render(<HomeFeed {...props} />);
+
+    expect(await screen.findByRole('heading', { name: 'A quiet walk by the river' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Like post by Mina Park' }));
+    await waitFor(() => expect(setPostLike).toHaveBeenCalledWith(client, 'post-1', 'user-1', true));
+    await user.click(screen.getByRole('button', { name: 'Save post' }));
+    await waitFor(() => expect(setPostSaved).toHaveBeenCalledWith(client, 'post-1', 'user-1', true));
+    await user.click(screen.getByRole('button', { name: 'Follow' }));
+    await waitFor(() => expect(toggleFollow).toHaveBeenCalledWith(client, 'user-1', 'author-1', true));
+    await user.click(screen.getByRole('button', { name: 'View comments' }));
+    await user.type(screen.getByRole('textbox', { name: 'Write a comment' }), 'Thanks for sharing!');
+    await user.click(screen.getByRole('button', { name: 'Reply' }));
+    await waitFor(() => expect(addPostComment).toHaveBeenCalledWith(client, 'post-1', 'user-1', 'Thanks for sharing!'));
+    expect(await screen.findByText('Thanks for sharing!', { exact: false })).toBeInTheDocument();
+  });
+
+  it('filters by topic and publishes a post with the selected topic', async () => {
+    const user = userEvent.setup();
+    render(<HomeFeed {...props} />);
+    await screen.findByRole('heading', { name: 'A quiet walk by the river' });
+
+    await user.click(screen.getByRole('button', { name: 'Food' }));
+    expect(screen.queryByRole('heading', { name: 'A quiet walk by the river' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'All' }));
+    await user.click(screen.getByRole('button', { name: /Share something you love/ }));
+
+    const dialog = screen.getByRole('dialog');
+    await user.selectOptions(within(dialog).getByLabelText('Topic'), 'Cooking');
+    await user.type(within(dialog).getByLabelText('Title'), 'My new post');
+    await user.type(within(dialog).getByLabelText('Your post'), 'A simple dinner worth repeating.');
+    await user.click(within(dialog).getByRole('button', { name: 'Publish post' }));
+
+    await waitFor(() => expect(createFeedPost).toHaveBeenCalledWith(client, 'user-1', {
+      title: 'My new post', body: 'A simple dinner worth repeating.', topic: 'Cooking', file: null,
+    }));
+    expect(await screen.findByRole('heading', { name: 'My new post' })).toBeInTheDocument();
+  });
+
+  it('shows a database permission error instead of substituting sample content', async () => {
+    vi.mocked(loadFeedPosts).mockRejectedValueOnce({ code: '42501', message: 'permission denied' });
+    render(<HomeFeed {...props} />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('missing the access permission');
+    expect(screen.queryByRole('heading', { name: 'A quiet walk by the river' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Reload feed' })).toBeInTheDocument();
+  });
+});

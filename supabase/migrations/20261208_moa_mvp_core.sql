@@ -343,4 +343,3 @@ create policy "reporter read own" on public.reports for select using (auth.uid()
 drop policy if exists "admin read reports" on public.reports;
 create policy "admin read reports" on public.reports for select using ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
 
-

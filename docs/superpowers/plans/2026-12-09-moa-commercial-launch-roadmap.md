@@ -1,0 +1,67 @@
+# MOA Commercial Web Launch Roadmap
+
+**Goal:** Turn the existing MOA project into a reliable, secure, mobile-first web app/PWA that can be offered to real users.
+
+**Current direction:** Responsive web/PWA is the launch product. The Expo `native/` app stays a separate later client until the web product and backend contracts are stable.
+
+**Architecture:** Replace the embedded prototype incrementally with React feature screens and typed data services. Supabase is the source of truth for account-owned content; browser-local sample state is limited to an explicitly labeled demo. Database changes stay in the development project until policies and flows are reviewed and verified.
+
+**Release gates:** No public launch until auth, profile privacy, posts/media, moderation, backups, privacy/terms, production environment separation, and recovery/incident procedures have been reviewed. Do not represent a feature as live when it only works in local preview data.
+
+## Current evidence
+
+- The deployed web entry is React/Vite, but the authenticated app body still loads `public/moa-prototype.html` in an iframe.
+- Auth and profile editing use Supabase. Post, media, follow, comment, like, and save handlers exist, but corresponding migrations are still unapplied in the development project.
+- The prototype contains browser-local interactions and sample data; those are not shared service data.
+- GitHub Pages workflow configuration exists, but this checkout has no usable Git metadata, so a deployment or repository sync cannot be verified from this workspace.
+- Native Expo app is separate and is not the current web launch target.
+
+## Phases and acceptance criteria
+
+### Phase 0 — Build and deploy foundation
+
+- [x] Mobile-first responsive React/Vite entry and GitHub Pages base path.
+- [x] Add installable PWA manifest, app icon, service worker registration, and offline app-shell fallback.
+- [ ] Reconnect the source checkout to the intended public GitHub repository and confirm Pages workflow builds the same commit.
+- [ ] Verify install flow and cold/offline start on current iOS Safari and Android Chrome.
+
+### Phase 1 — Replace prototype shell with production React flows
+
+- [x] Move the signed-in Home feed and post composer into React; connect topic search, photo/video uploads, likes, comments, saves, follows, and profile-name matching to the feed service.
+- [x] Move community discovery, topic search, community creation, open/approval joins, and invite-link redemption flows into React feature modules.
+- [ ] Move community rooms, member management/events, Explore, Activities, and profile into React feature modules.
+- [ ] Keep authentication and navigation outside any iframe; use deep links and shareable URLs.
+- [ ] Add loading, empty, permission-denied, retry, upload progress, and failure states to every network action.
+- [ ] Remove demo/sample data from signed-in production screens; keep demo mode clearly separated.
+
+### Phase 2 — Development backend and data correctness
+
+- [ ] Review schema and RLS table-by-table before applying each migration in the development project.
+- [ ] Apply and verify the community grants and hashed invite-token RPCs only in `moa-development`.
+- [ ] Validate owner-only post/media writes, visibility reads, follow/private-profile rules, and likes/comments/saves using separate accounts.
+- [ ] Implement server-enforced pagination, duplicate-safe interactions, upload limits, deletion cleanup, and user data export/deletion.
+- [ ] Add meetup and challenge client services against the existing schema; validate membership and daily-check-in constraints.
+- [ ] Keep production project untouched until development acceptance is recorded.
+
+### Phase 3 — Trust, safety, and operations
+
+- [ ] Add report and block flows with administrator-only review and immutable moderation history.
+- [ ] Ensure all report previews preserve the submitted original evidence and restrict access to authorized reviewers.
+- [ ] Add abuse controls, rate limits, audit events, error reporting, backup verification, and incident/runbook ownership.
+- [ ] Define age/accessibility/privacy controls and legal review for the initial launch regions before enabling adult or paid features.
+
+### Phase 4 — Launch readiness
+
+- [ ] Complete English-first copy and localization QA, WCAG-oriented keyboard/screen-reader checks, and mobile device/browser checks.
+- [ ] Measure Core Web Vitals, compress uploaded images, establish media retention limits, and review video delivery cost.
+- [ ] Set production Supabase, OAuth providers, domain, email deliverability, monitoring, backup restore, and support contact separately from development.
+- [ ] Review policies, terms, privacy notice, community rules, refunds (if applicable), analytics consent, and account deletion with qualified counsel for launch regions.
+- [ ] Run a staged invite-only beta, resolve launch blockers, then publish the public launch build.
+
+## Immediate implementation order
+
+1. Make the PWA app shell installable and safe to update offline.
+2. Replace the iframe auth shell with React navigation and the signed-in Home flow.
+3. Move post and media operations behind typed feature services, then add component-level loading/error/empty states.
+4. After each frontend milestone, review the matching dev database migration and verify it with separate test users; production remains untouched until acceptance.
+
