@@ -54,7 +54,7 @@ describe('ModerationDashboard', () => {
     }]);
     render(<ModerationDashboard client={client} />);
     const history = await screen.findByRole('region', { name: '관리자 작업 기록' });
-    expect(history).toHaveTextContent('신고 상태: open → resolved');
+    expect(history).toHaveTextContent('신고 상태: 대기 → 처리 완료');
     expect(history).toHaveTextContent('관리자 admin-1');
   });
 
