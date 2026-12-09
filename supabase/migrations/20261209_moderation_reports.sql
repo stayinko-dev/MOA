@@ -6,7 +6,6 @@ alter table public.reports add constraint reports_target_type_check
 
 revoke all on table public.reports from public, anon, authenticated;
 grant select on table public.reports to authenticated;
-grant update (status) on table public.reports to authenticated;
 
 -- Account deletion anonymizes the reporter reference but keeps the original
 -- report reason, content snapshot, review status, and evidence paths intact.
@@ -46,6 +45,52 @@ drop policy if exists "admin update report status" on public.reports;
 create policy "admin update report status" on public.reports for update
   using ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin')
   with check ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+
+create table if not exists public.admin_audit_logs (
+  id uuid primary key default gen_random_uuid(),
+  actor_id uuid references public.profiles(id) on delete set null,
+  action text not null check (action = 'report_status_updated'),
+  report_id uuid references public.reports(id) on delete set null,
+  previous_status text not null check (previous_status in ('open', 'reviewing', 'resolved', 'dismissed')),
+  new_status text not null check (new_status in ('open', 'reviewing', 'resolved', 'dismissed')),
+  created_at timestamptz not null default now()
+);
+alter table public.admin_audit_logs enable row level security;
+revoke all on table public.admin_audit_logs from public, anon, authenticated;
+grant select on table public.admin_audit_logs to authenticated;
+drop policy if exists "admin read audit logs" on public.admin_audit_logs;
+create policy "admin read audit logs" on public.admin_audit_logs for select
+  using ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+create index if not exists admin_audit_logs_created_idx on public.admin_audit_logs (created_at desc);
+
+drop policy if exists "admin update report status" on public.reports;
+
+create or replace function public.update_moa_report_status(requested_report uuid, requested_status text)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  actor uuid := auth.uid();
+  previous text;
+begin
+  if actor is null or (auth.jwt() -> 'app_metadata' ->> 'role') <> 'admin' then
+    raise exception 'Administrator access is required.' using errcode = '42501';
+  end if;
+  if requested_report is null or requested_status not in ('open', 'reviewing', 'resolved', 'dismissed') then
+    raise exception 'This moderation update is invalid.' using errcode = '22023';
+  end if;
+  select r.status into previous from public.reports r where r.id = requested_report for update;
+  if not found then raise exception 'Report not found.' using errcode = 'P0002'; end if;
+  if previous = requested_status then return; end if;
+  update public.reports set status = requested_status where id = requested_report;
+  insert into public.admin_audit_logs (actor_id, action, report_id, previous_status, new_status)
+    values (actor, 'report_status_updated', requested_report, previous, requested_status);
+end;
+$$;
+revoke all on function public.update_moa_report_status(uuid, text) from public, anon;
+grant execute on function public.update_moa_report_status(uuid, text) to authenticated;
 
 drop policy if exists "admin read reported original media" on storage.objects;
 create policy "admin read reported original media" on storage.objects

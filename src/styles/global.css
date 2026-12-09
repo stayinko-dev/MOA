@@ -726,6 +726,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .moderation-original h3 { margin: 0 0 9px; font-size: 11px; }
 .moderation-original pre { overflow-wrap: anywhere; margin: 0 0 10px; font: inherit; font-size: 11px; line-height: 1.6; white-space: pre-wrap; }
 .moderation-original img, .moderation-original video { display: block; width: 100%; max-height: 440px; margin: 8px 0; border-radius: 12px; object-fit: contain; background: #ecebe6; }
+.moderation-audit { margin-top: 18px; border: 1px solid var(--line); border-radius: 16px; padding: 16px; background: white; }
+.moderation-audit h2 { margin: 0 0 10px; color: var(--ink); font-size: 14px; }
+.moderation-audit > p { color: var(--muted); font-size: 11px; }
+.moderation-audit ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.moderation-audit li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 5px 9px; border-top: 1px solid var(--line); padding: 9px 0; color: var(--ink); font-size: 11px; }
+.moderation-audit li small { grid-column: 2; color: var(--muted); font-size: 9px; }
 .moderation-original > p { margin: 10px 0 0; color: var(--muted); font-size: 9px; line-height: 1.5; }
 .moderation-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 13px; }
 .moderation-actions button.is-danger { border-color: #ead0cc; color: #a54139; }

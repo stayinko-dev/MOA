@@ -35,6 +35,7 @@ Before running each file, check the SQL editor's project indicator and compare i
 - Verify tables, RLS policies, and storage policies exist; confirm all user-owned table policies bind writes to `auth.uid()`.
 - Sign in as two ordinary users and one admin. Check private/follower/public profiles, posts, media, follows, blocks, comments, reports, admin snapshots, community membership, notifications, and RSVP capacity using both allowed and denied cases.
 - Confirm blocked-member listing returns only the requesting member's own blocked accounts. Confirm report snapshots are immutable and admin media URLs only resolve for reported content.
+- As an admin, update a report status and confirm the before/after event appears in `admin_audit_logs`; as a regular user, confirm that table returns no rows and report status cannot be changed.
 - Deploy `delete-account` and `export-account` to the development project only after the checks above pass: `supabase functions deploy delete-account --project-ref <DEVELOPMENT_PROJECT_REF>` and `supabase functions deploy export-account --project-ref <DEVELOPMENT_PROJECT_REF>`. The service-role secret must remain in the Edge Function environment and must never be added to `.env.local` or browser code.
 - Record the migration filenames, SQL editor result, project ref, and test account roles in the release checklist. Never copy test data to production.
 

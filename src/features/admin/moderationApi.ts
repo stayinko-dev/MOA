@@ -14,6 +14,7 @@ export type ModerationReport = {
   content_snapshot: Record<string, unknown>;
   media: ModerationMedia[];
 };
+export type ModerationAuditEntry = { id: string; actor_id: string | null; action: string; report_id: string | null; previous_status: ReportStatus; new_status: ReportStatus; created_at: string };
 
 function findAssets(value: unknown, assets: { path: string; type: 'image' | 'video' }[] = []) {
   if (Array.isArray(value)) { value.forEach((item) => findAssets(item, assets)); return assets; }
@@ -45,7 +46,14 @@ export async function loadModerationReports(client: Client, status: ReportStatus
 }
 
 export async function updateReportStatus(client: Client, reportId: string, status: ReportStatus): Promise<void> {
-  const { data, error } = await client.from('reports').update({ status }).eq('id', reportId).select('id').maybeSingle();
+  const { error } = await client.rpc('update_moa_report_status', { requested_report: reportId, requested_status: status });
   if (error) throw error;
-  if (!data) throw new Error('You do not have permission to update this report, or it no longer exists.');
+}
+
+export async function loadModerationAudit(client: Client): Promise<ModerationAuditEntry[]> {
+  const { data, error } = await client.from('admin_audit_logs')
+    .select('id,actor_id,action,report_id,previous_status,new_status,created_at')
+    .order('created_at', { ascending: false }).limit(100);
+  if (error) throw error;
+  return (data ?? []) as ModerationAuditEntry[];
 }

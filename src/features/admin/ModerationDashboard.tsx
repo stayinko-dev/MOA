@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { getSupabaseClient } from '../../lib/supabase/client';
-import { loadModerationReports, updateReportStatus, type ModerationReport, type ReportStatus } from './moderationApi';
+import { loadModerationAudit, loadModerationReports, updateReportStatus, type ModerationAuditEntry, type ModerationReport, type ReportStatus } from './moderationApi';
 
 type Client = NonNullable<ReturnType<typeof getSupabaseClient>>;
 type Props = { client: Client; onOpenLegacy: () => void };
@@ -26,6 +26,8 @@ function authorId(report: ModerationReport): string {
 export function ModerationDashboard({ client, onOpenLegacy }: Props) {
   const [filter, setFilter] = useState<ReportStatus | 'all'>('open');
   const [reports, setReports] = useState<ModerationReport[]>([]);
+  const [audit, setAudit] = useState<ModerationAuditEntry[]>([]);
+  const [auditError, setAuditError] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -36,8 +38,10 @@ export function ModerationDashboard({ client, onOpenLegacy }: Props) {
   async function refresh(nextFilter = filter) {
     setLoading(true); setError(''); setNotice('');
     try {
-      const result = await loadModerationReports(client, nextFilter);
+      const [result, auditEntries] = await Promise.all([loadModerationReports(client, nextFilter), loadModerationAudit(client)]);
       setReports(result);
+      setAudit(auditEntries);
+      setAuditError('');
       setSelectedId((current) => result.some((item) => item.id === current) ? current : result[0]?.id ?? null);
     } catch (cause) {
       const value = cause as { code?: string; message?: string };
@@ -54,6 +58,8 @@ export function ModerationDashboard({ client, onOpenLegacy }: Props) {
       await updateReportStatus(client, selected.id, status);
       setReports((current) => current.map((item) => item.id === selected.id ? { ...item, status } : item));
       setNotice('Review status updated. Original content is preserved.');
+      try { setAudit(await loadModerationAudit(client)); setAuditError(''); }
+      catch { setAuditError('The report was updated, but the activity log could not be refreshed.'); }
       if (filter !== 'all' && status !== filter) setSelectedId(null);
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'The report status could not be changed.'); }
     finally { setBusy(false); }
@@ -77,6 +83,7 @@ export function ModerationDashboard({ client, onOpenLegacy }: Props) {
             <footer className="moderation-actions">{selected.status !== 'reviewing' && <button type="button" disabled={busy} onClick={() => void changeStatus('reviewing')}>Mark reviewing</button>}{selected.status !== 'resolved' && <button type="button" disabled={busy} onClick={() => void changeStatus('resolved')}>Resolve report</button>}{selected.status !== 'dismissed' && <button className="is-danger" type="button" disabled={busy} onClick={() => void changeStatus('dismissed')}>Dismiss report</button>}</footer>
           </article>}
         </div>}
+        {!loading && <section className="moderation-audit" aria-label="Admin audit log"><h2>Recent admin activity</h2>{auditError && <p role="alert">{auditError}</p>}{audit.length ? <ul>{audit.map((entry) => <li key={entry.id}><span className={`moderation-status is-${entry.new_status}`}>{label(entry.new_status)}</span><span>Report status changed from {entry.previous_status} to {entry.new_status}</span><small>{entry.actor_id ? `Admin ${entry.actor_id.slice(0, 8)}` : 'Former admin'} · {new Date(entry.created_at).toLocaleString('en-US')}</small></li>)}</ul> : <p>No moderation actions recorded yet.</p>}</section>}
       </main>
     </div>
   );

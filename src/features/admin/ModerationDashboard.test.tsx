@@ -2,9 +2,9 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ModerationDashboard } from './ModerationDashboard';
-import { loadModerationReports, updateReportStatus, type ModerationReport } from './moderationApi';
+import { loadModerationAudit, loadModerationReports, updateReportStatus, type ModerationReport } from './moderationApi';
 
-vi.mock('./moderationApi', () => ({ loadModerationReports: vi.fn(), updateReportStatus: vi.fn() }));
+vi.mock('./moderationApi', () => ({ loadModerationAudit: vi.fn(), loadModerationReports: vi.fn(), updateReportStatus: vi.fn() }));
 
 const reports: ModerationReport[] = [{
   id: 'report-1', reporter_id: 'reporter-1', target_type: 'post', target_id: 'post-1', reason: 'Spam', status: 'open', created_at: '2026-12-09T10:00:00Z',
@@ -17,6 +17,7 @@ describe('ModerationDashboard', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(loadModerationReports).mockResolvedValue(reports);
+    vi.mocked(loadModerationAudit).mockResolvedValue([]);
     vi.mocked(updateReportStatus).mockResolvedValue();
   });
 
@@ -42,5 +43,15 @@ describe('ModerationDashboard', () => {
     render(<ModerationDashboard client={client} onOpenLegacy={vi.fn()} />);
     expect(await screen.findAllByText(/Deleted member/)).toHaveLength(2);
     expect(screen.getByRole('button', { name: /Spam.*post/i })).toBeInTheDocument();
+  });
+
+  it('shows the persistent administrator review history', async () => {
+    vi.mocked(loadModerationAudit).mockResolvedValue([{
+      id: 'audit-1', actor_id: 'admin-1', action: 'report_status_updated', report_id: 'report-1', previous_status: 'open', new_status: 'resolved', created_at: '2026-12-09T10:05:00Z',
+    }]);
+    render(<ModerationDashboard client={client} onOpenLegacy={vi.fn()} />);
+    const history = await screen.findByRole('region', { name: 'Admin audit log' });
+    expect(history).toHaveTextContent('Report status changed from open to resolved');
+    expect(history).toHaveTextContent('Admin admin-1');
   });
 });

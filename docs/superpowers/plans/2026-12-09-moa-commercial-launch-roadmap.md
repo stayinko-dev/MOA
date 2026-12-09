@@ -51,12 +51,13 @@
 - [x] Add community event scheduling and capacity-aware RSVP/waitlist services against the existing schema; keep the migration unapplied pending development validation.
 - [x] Prepare recipient-only notifications with database triggers; keep the migration unapplied pending development validation.
 - [x] Add user report submission and a React admin review surface with reason/status filters, server-captured original snapshots, signed original media previews, status-only updates, and server-side duplicate/daily submission limits; its migration is prepared but unapplied.
+- [x] Record admin report status changes atomically with before/after values and display recent audit history; the migration is prepared but unapplied.
 - [ ] Add meetup and challenge client services and validate membership and daily-check-in constraints.
 - [ ] Keep production project untouched until development acceptance is recorded.
 
 ### Phase 3 — Trust, safety, and operations
 
-- [ ] Validate report snapshot access, retained evidence after account deletion, and admin original-media previews in the development database; ensure submitted evidence remains immutable under live RLS.
+- [ ] Validate report snapshot access, retained evidence after account deletion, admin audit visibility, and original-media previews in the development database; ensure submitted evidence remains immutable under live RLS.
 - [x] Add profile block/unblock controls, a profile-settings blocked-member list, and a development migration that removes follow edges in both directions, rejects new follows across a block, and exposes only the caller's blocked names; migration is unapplied.
 - [ ] Add abuse controls, rate limits, audit events, error reporting, backup verification, and incident/runbook ownership.
 - [ ] Define age/accessibility/privacy controls and legal review for the initial launch regions before enabling adult or paid features.
@@ -78,7 +79,7 @@
 
 ## Latest local verification
 
-- Full web test suite: 19 files, 77 tests passed.
+- Full web test suite: 20 files, 80 tests passed.
 - Production build and GitHub Pages `/MOA/` base-path build both passed with TypeScript checks. The initial JS chunk is 498 KB; Vite reports one non-fatal warning because `feedApi` is also statically imported by lazy features.
 - Community-room, notification, report, and block migrations are prepared only; their PostgreSQL behavior has not been executed against the development database. No schema grants or migration were applied.
 
