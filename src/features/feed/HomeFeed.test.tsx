@@ -2,11 +2,12 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { HomeFeed } from './HomeFeed';
-import { addPostComment, createFeedPost, loadFeedPosts, loadFeedProfile, setPostLike, setPostSaved, toggleFollow, type FeedPost } from './feedApi';
+import { addPostComment, createFeedPost, loadFeedPage, loadFeedPosts, loadFeedProfile, setPostLike, setPostSaved, toggleFollow, type FeedPost } from './feedApi';
 
 vi.mock('./feedApi', () => ({
   addPostComment: vi.fn(),
   createFeedPost: vi.fn(),
+  loadFeedPage: vi.fn(),
   loadFeedPosts: vi.fn(),
   loadFeedProfile: vi.fn(),
   setPostLike: vi.fn(),
@@ -27,6 +28,7 @@ describe('HomeFeed interactions', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(loadFeedPage).mockResolvedValue({ posts: [samplePost], nextCursor: null });
     vi.mocked(loadFeedPosts).mockResolvedValue([samplePost]);
     vi.mocked(loadFeedProfile).mockResolvedValue({ id: 'user-1', username: 'alex', display_name: 'Alex' });
     vi.mocked(setPostLike).mockResolvedValue(5);
@@ -77,7 +79,7 @@ describe('HomeFeed interactions', () => {
   });
 
   it('shows a database permission error instead of substituting sample content', async () => {
-    vi.mocked(loadFeedPosts).mockRejectedValueOnce({ code: '42501', message: 'permission denied' });
+    vi.mocked(loadFeedPage).mockRejectedValueOnce({ code: '42501', message: 'permission denied' });
     render(<HomeFeed {...props} />);
     expect(await screen.findByRole('alert')).toHaveTextContent('missing the access permission');
     expect(screen.queryByRole('heading', { name: 'A quiet walk by the river' })).not.toBeInTheDocument();

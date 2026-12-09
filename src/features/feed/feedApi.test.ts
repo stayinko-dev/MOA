@@ -28,9 +28,9 @@ describe('feed data mapping', () => {
   });
 
   it('returns an empty feed without issuing follow-up queries', async () => {
-    const limit = vi.fn(async () => ({ data: [], error: null }));
-    const order = vi.fn(() => ({ limit }));
-    const select = vi.fn(() => ({ order }));
+    const query = { limit: vi.fn(async () => ({ data: [], error: null })), order: vi.fn() };
+    query.order.mockReturnValue(query);
+    const select = vi.fn(() => query);
     const from = vi.fn(() => ({ select }));
     const client = { from } as never;
 

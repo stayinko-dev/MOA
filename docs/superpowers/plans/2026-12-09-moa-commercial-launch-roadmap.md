@@ -72,13 +72,11 @@
 
 1. Review the feed/community migration set and validate it against the development schema; production remains untouched.
 2. Add integrated development credentials and verify signup, profile, post/media, Explore, and community actions under RLS.
-3. Replace the remaining user-facing iframe screens with React flows, beginning with Activities and community rooms.
+3. Replace the remaining iframe screens with React flows, beginning with public member profiles, reporting, and the admin surface.
 4. Keep the PWA branch isolated from public deployment until backend validation and launch gates pass.
 
 ## Latest local verification
 
-- Full web test suite: 11 files, 56 tests passed.
-- Production build and GitHub Pages base-path build passed with TypeScript checks.
 - Full web test suite: 12 files, 58 tests passed.
 - Production build and GitHub Pages `/MOA/` base-path build both passed with TypeScript checks. The initial JS chunk is 490 KB; Vite reports one non-fatal warning because `feedApi` is also statically imported by lazy features.
 - Community-room and notification migrations are prepared only; their PostgreSQL behavior has not been executed against the development database. No schema grants or migration were applied.
