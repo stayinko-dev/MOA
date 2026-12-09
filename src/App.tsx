@@ -11,6 +11,7 @@ import { HomeFeed } from './features/feed/HomeFeed';
 
 const CommunitiesPage = lazy(() => import('./features/communities/CommunitiesPage').then((module) => ({ default: module.CommunitiesPage })));
 const ExplorePage = lazy(() => import('./features/explore/ExplorePage').then((module) => ({ default: module.ExplorePage })));
+const CommunityRoom = lazy(() => import('./features/communities/CommunityRoom').then((module) => ({ default: module.CommunityRoom })));
 
 function AuthenticatedPreview() {
   const { session, logout } = useAuth();
@@ -21,6 +22,7 @@ function AuthenticatedPreview() {
   const [profileEditing, setProfileEditing] = useState(false);
   const [communitiesOpen, setCommunitiesOpen] = useState(false);
   const [exploreOpen, setExploreOpen] = useState(false);
+  const [roomCommunityId, setRoomCommunityId] = useState<string | null>(null);
   const [legacyPreviewOpen, setLegacyPreviewOpen] = useState(false);
   const prototypeFrame = useRef<HTMLIFrameElement>(null);
   const isAdmin = session?.user.app_metadata?.role === 'admin';
@@ -29,6 +31,7 @@ function AuthenticatedPreview() {
     if (!new URLSearchParams(window.location.search).has('invite')) return;
     setLegacyPreviewOpen(false);
     setExploreOpen(false);
+    setRoomCommunityId(null);
     setCommunitiesOpen(true);
   }, []);
 
@@ -198,9 +201,9 @@ function AuthenticatedPreview() {
         client={getSupabaseClient()!}
         userId={session.user.id}
         onEditProfile={() => setProfileEditing(true)}
-        onGoHome={() => setProfileOpen(false)}
-        onOpenCommunities={() => { setProfileOpen(false); setCommunitiesOpen(true); }}
-        onOpenExplore={() => { setProfileOpen(false); setExploreOpen(true); }}
+        onGoHome={() => { setRoomCommunityId(null); setProfileOpen(false); }}
+        onOpenCommunities={() => { setRoomCommunityId(null); setProfileOpen(false); setCommunitiesOpen(true); }}
+        onOpenExplore={() => { setRoomCommunityId(null); setProfileOpen(false); setExploreOpen(true); }}
       />}
       {profileOpen && profileEditing && session && <ProfileSettings userId={session.user.id} email={session.user.email} onBack={() => setProfileEditing(false)} />}
       {!profileOpen && !isAdmin && !legacyPreviewOpen && !communitiesOpen && !exploreOpen && session && <HomeFeed
@@ -211,13 +214,15 @@ function AuthenticatedPreview() {
         onOpenProfile={() => setProfileOpen(true)}
         onOpenExplore={() => setExploreOpen(true)}
       />}
-      {!profileOpen && !isAdmin && !legacyPreviewOpen && communitiesOpen && session && <Suspense fallback={<main className="home-feed-loading" role="status">Loading communities…</main>}><CommunitiesPage
+      {!profileOpen && !isAdmin && !legacyPreviewOpen && !roomCommunityId && communitiesOpen && session && <Suspense fallback={<main className="home-feed-loading" role="status">Loading communities…</main>}><CommunitiesPage
           client={getSupabaseClient()!}
           userId={session.user.id}
           onBack={() => setCommunitiesOpen(false)}
           onOpenExplore={() => { setCommunitiesOpen(false); setExploreOpen(true); }}
           onOpenProfile={() => setProfileOpen(true)}
+          onOpenRoom={(communityId) => { setCommunitiesOpen(false); setRoomCommunityId(communityId); }}
         /></Suspense>}
+      {!profileOpen && !isAdmin && !legacyPreviewOpen && roomCommunityId && session && <Suspense fallback={<main className="home-feed-loading" role="status">Loading community room…</main>}><CommunityRoom client={getSupabaseClient()!} communityId={roomCommunityId} userId={session.user.id} onBack={() => { setRoomCommunityId(null); setCommunitiesOpen(true); }} /></Suspense>}
       {!profileOpen && !isAdmin && !legacyPreviewOpen && !communitiesOpen && exploreOpen && session && <Suspense fallback={<main className="home-feed-loading" role="status">Loading Explore…</main>}><ExplorePage
         client={getSupabaseClient()!}
         userId={session.user.id}

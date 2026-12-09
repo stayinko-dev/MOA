@@ -1,0 +1,122 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import type { getSupabaseClient } from '../../lib/supabase/client';
+import { cancelCommunityEventRsvp, createCommunityEvent, createCommunityPost, loadCommunityRoom, setCommunityEventRsvp, type CommunityRoomData, type RoomEvent } from './communityRoomApi';
+
+type Client = NonNullable<ReturnType<typeof getSupabaseClient>>;
+type Props = { client: Client; communityId: string; userId: string; onBack: () => void };
+type RoomTab = 'discussion' | 'events' | 'members';
+
+function formatDate(value: string, timezone: string) {
+  try { return new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: timezone }).format(new Date(value)); }
+  catch { return new Date(value).toLocaleString('en-US'); }
+}
+
+function localDateTimeInput() {
+  const date = new Date(Date.now() - new Date().getTimezoneOffset() * 60_000);
+  return date.toISOString().slice(0, 16);
+}
+
+function explain(error: unknown) {
+  const value = error as { code?: string; message?: string };
+  if (value?.code === '42501') return 'This room action is missing a development database permission. Review and apply the community room migration in the development project first.';
+  if (value?.code === 'PGRST202') return 'The RSVP function is not installed in the development project yet.';
+  return value?.message || 'The room could not be updated. Please try again.';
+}
+
+export function CommunityRoom({ client, communityId, userId, onBack }: Props) {
+  const [room, setRoom] = useState<CommunityRoomData | null>(null);
+  const [tab, setTab] = useState<RoomTab>('discussion');
+  const [draft, setDraft] = useState('');
+  const [eventTitle, setEventTitle] = useState('');
+  const [eventStartsAt, setEventStartsAt] = useState(localDateTimeInput());
+  const [eventLocation, setEventLocation] = useState('');
+  const [eventCapacity, setEventCapacity] = useState('');
+  const [eventDialogOpen, setEventDialogOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  async function refresh() {
+    setLoading(true);
+    setError('');
+    try { setRoom(await loadCommunityRoom(client, communityId, userId)); }
+    catch (cause) { setError(explain(cause)); }
+    finally { setLoading(false); }
+  }
+
+  useEffect(() => { void refresh(); }, [client, communityId, userId]);
+
+  async function publishPost(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true); setError(''); setNotice('');
+    try {
+      await createCommunityPost(client, communityId, userId, draft);
+      setDraft(''); setNotice('Your post was added to the room.');
+      await refresh();
+    } catch (cause) { setError(explain(cause)); }
+    finally { setBusy(false); }
+  }
+
+  async function publishEvent(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true); setError(''); setNotice('');
+    try {
+      await createCommunityEvent(client, communityId, userId, {
+        title: eventTitle, startsAt: eventStartsAt, location: eventLocation,
+        capacity: eventCapacity.trim() ? Number(eventCapacity) : null,
+      });
+      setEventDialogOpen(false); setEventTitle(''); setEventLocation(''); setEventCapacity(''); setEventStartsAt(localDateTimeInput());
+      setNotice('Your event is now on the schedule.');
+      await refresh();
+    } catch (cause) { setError(explain(cause)); }
+    finally { setBusy(false); }
+  }
+
+  async function toggleRsvp(event: RoomEvent) {
+    setBusy(true); setError(''); setNotice('');
+    try {
+      if (event.my_status === 'going' || event.my_status === 'waitlisted') {
+        await cancelCommunityEventRsvp(client, event.id);
+        setNotice('Your RSVP was cancelled.');
+      } else {
+        const status = await setCommunityEventRsvp(client, event.id);
+        setNotice(status === 'going' ? 'You are going.' : 'The event is full. You are on the waitlist.');
+      }
+      await refresh();
+    } catch (cause) { setError(explain(cause)); }
+    finally { setBusy(false); }
+  }
+
+  const manager = room?.role === 'host' || room?.role === 'moderator';
+
+  return (
+    <div className="room-screen">
+      <main className="room-main">
+        <header className="room-heading"><button className="communities-back" type="button" onClick={onBack} aria-label="Back to communities">←</button><div><span className="home-feed-eyebrow">{room?.community.topic || 'MOA COMMUNITY'}</span><h1>{room?.community.name || 'Community room'}</h1><p>{room?.community.description}</p></div><span className="room-role">{room?.role || 'Member'}</span></header>
+        {error && <div className="home-feed-alert" role="alert"><span>{error}</span><button type="button" onClick={() => void refresh()}>Retry</button></div>}
+        {notice && <div className="community-success" role="status">{notice}<button type="button" aria-label="Dismiss message" onClick={() => setNotice('')}>×</button></div>}
+        {loading ? <div className="home-feed-loading" role="status">Loading the community room…</div> : room && <>
+          <div className="room-summary"><span>{room.members.length} active members</span><span>{room.posts.length} recent posts</span><span>{room.events.length} events</span></div>
+          <div className="room-tabs" role="tablist" aria-label="Community room sections">
+            {(['discussion', 'events', 'members'] as const).map((item) => <button key={item} type="button" role="tab" aria-selected={tab === item} className={tab === item ? 'is-active' : ''} onClick={() => setTab(item)}>{item === 'discussion' ? 'Discussion' : item === 'events' ? 'Events' : 'Members'}</button>)}
+          </div>
+
+          {tab === 'discussion' && <>
+            <form className="room-post-composer" onSubmit={(event) => void publishPost(event)}><label htmlFor="room-post">Share with this community</label><textarea id="room-post" value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={5000} rows={3} placeholder="Ask a question, share a tip, or start a conversation…" /><footer><span>{draft.length}/5000</span><button type="submit" disabled={busy || !draft.trim()}>{busy ? 'Posting…' : 'Post'}</button></footer></form>
+            {room.posts.length ? <div className="room-post-list">{room.posts.map((post) => <article className="room-post" key={post.id}><header><div className="profile-page-post-avatar">{post.author.slice(0, 1).toUpperCase()}</div><div><strong>{post.author}</strong><span>@{post.username} · {new Date(post.created_at).toLocaleString('en-US')}</span></div></header><p>{post.body}</p></article>)}</div> : <section className="communities-empty"><span aria-hidden="true">◎</span><h2>Start the conversation.</h2><p>Be the first to share a question or useful tip with this community.</p></section>}
+          </>}
+
+          {tab === 'events' && <>
+            <div className="room-section-heading"><div><h2>Community events</h2><p>Plan a meetup with people who share this interest.</p></div>{manager && <button type="button" onClick={() => setEventDialogOpen(true)}>Create event</button>}</div>
+            {room.events.length ? <div className="room-event-list">{room.events.map((event) => <article className="room-event" key={event.id}><div className="room-event-date"><strong>{new Intl.DateTimeFormat('en-US', { day: '2-digit', timeZone: event.timezone }).format(new Date(event.starts_at))}</strong><span>{new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: event.timezone }).format(new Date(event.starts_at))}</span></div><div className="room-event-copy"><h3>{event.title}</h3><p>{formatDate(event.starts_at, event.timezone)} · {event.location || 'Location to be shared'}</p><small>{event.going}{event.capacity ? ` / ${event.capacity}` : ''} going{event.waitlisted ? ` · ${event.waitlisted} waitlisted` : ''}</small></div><button type="button" disabled={busy} aria-pressed={event.my_status === 'going' || event.my_status === 'waitlisted'} onClick={() => void toggleRsvp(event)}>{event.my_status === 'going' ? 'Going · Cancel' : event.my_status === 'waitlisted' ? 'Waitlisted · Cancel' : 'RSVP'}</button></article>)}</div> : <section className="communities-empty"><span aria-hidden="true">◷</span><h2>No events scheduled.</h2><p>Check back for the next gathering.</p>{manager && <button type="button" onClick={() => setEventDialogOpen(true)}>Create an event</button>}</section>}
+          </>}
+
+          {tab === 'members' && <div className="room-member-list">{room.members.map((member) => <article className="room-member" key={member.user_id}><div className="profile-page-post-avatar">{member.name.slice(0, 1).toUpperCase()}</div><div><strong>{member.name}</strong><span>@{member.username}</span></div><small>{member.role}</small></article>)}</div>}
+        </>}
+      </main>
+
+      {eventDialogOpen && <div className="home-feed-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setEventDialogOpen(false); }}><section className="home-feed-composer" role="dialog" aria-modal="true" aria-labelledby="room-event-title"><header><div><span className="home-feed-eyebrow">GET TOGETHER</span><h2 id="room-event-title">Create an event</h2></div><button type="button" aria-label="Close event form" onClick={() => setEventDialogOpen(false)}>×</button></header><form onSubmit={(event) => void publishEvent(event)}><label>Event title<input required minLength={2} maxLength={100} value={eventTitle} onChange={(event) => setEventTitle(event.target.value)} placeholder="e.g. Saturday coffee and sketching" /></label><label>Date and time<input type="datetime-local" min={localDateTimeInput()} required value={eventStartsAt} onChange={(event) => setEventStartsAt(event.target.value)} /></label><label>Location<input maxLength={200} value={eventLocation} onChange={(event) => setEventLocation(event.target.value)} placeholder="Cafe, park, or online" /></label><label>Capacity (optional)<input type="number" min="1" max="10000" value={eventCapacity} onChange={(event) => setEventCapacity(event.target.value)} placeholder="No limit" /></label><footer><span>Shown in your local time zone.</span><button type="submit" disabled={busy}>{busy ? 'Creating…' : 'Create event'}</button></footer></form></section></div>}
+    </div>
+  );
+}

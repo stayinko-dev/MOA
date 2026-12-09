@@ -11,7 +11,7 @@
 ## Current evidence
 
 - The deployed web entry is React/Vite, but the authenticated app body still loads `public/moa-prototype.html` for the legacy/admin surfaces.
-- Auth, profile editing, the account owner's profile archive, Home, and community discovery use React. Post, media, follow, comment, like, save, and community handlers exist, but corresponding migrations are still unapplied in the development project.
+- Auth, profile editing, the account owner's profile archive, Home, Explore, community discovery, and member-only community rooms use React. Community room posts/events and capacity-aware RSVP functions are implemented locally; their migration is still unapplied in the development project.
 - The prototype contains browser-local interactions and sample data; those are not shared service data.
 - GitHub Pages last succeeded on the existing `main` commit. Current local code was synced to draft PR [#12](https://github.com/stayinko-dev/MOA/pull/12); it has not been merged or deployed. The source workspace itself still lacks Git metadata.
 - Native Expo app is separate and is not the current web launch target.
@@ -32,7 +32,8 @@
 - [x] Move community discovery, topic search, community creation, open/approval joins, and invite-link redemption flows into React feature modules.
 - [x] Move the signed-in account owner's profile, post/media archive, saved posts, follow counts, interests, and edit flow into React.
 - [x] Move people, posts, and communities search into a React Explore screen with live follow and join actions.
-- [ ] Move community rooms, member management/events, Activities, and public member profiles into React feature modules.
+- [x] Move member-only community discussion, member roster, events, and RSVPs into React.
+- [ ] Move Activities and public member profiles into React feature modules.
 - [ ] Keep authentication and navigation outside any iframe; use deep links and shareable URLs.
 - [ ] Add loading, empty, permission-denied, retry, upload progress, and failure states to every network action.
 - [ ] Remove demo/sample data from signed-in production screens; keep demo mode clearly separated.
@@ -46,7 +47,8 @@
 - [x] Make like, save, and follow inserts duplicate-safe without requiring broader UPDATE grants.
 - [x] Enforce client upload type and size limits for post media.
 - [ ] Add reliable orphan-media cleanup, and user data export/deletion.
-- [ ] Add meetup and challenge client services against the existing schema; validate membership and daily-check-in constraints.
+- [x] Add community event scheduling and capacity-aware RSVP/waitlist services against the existing schema; keep the migration unapplied pending development validation.
+- [ ] Add meetup and challenge client services and validate membership and daily-check-in constraints.
 - [ ] Keep production project untouched until development acceptance is recorded.
 
 ### Phase 3 — Trust, safety, and operations
@@ -70,4 +72,10 @@
 2. Add integrated development credentials and verify signup, profile, post/media, Explore, and community actions under RLS.
 3. Replace the remaining user-facing iframe screens with React flows, beginning with Activities and community rooms.
 4. Keep the PWA branch isolated from public deployment until backend validation and launch gates pass.
+
+## Latest local verification
+
+- Full web test suite: 11 files, 56 tests passed.
+- Production build and GitHub Pages base-path build passed with TypeScript checks.
+- The community-room migration is prepared only; its PostgreSQL behavior has not been executed against the development database.
 

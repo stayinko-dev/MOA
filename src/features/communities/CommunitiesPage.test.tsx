@@ -17,7 +17,7 @@ const community: Community = {
 
 describe('CommunitiesPage', () => {
   const client = {} as never;
-  const props = { client, userId: 'user-1', onBack: vi.fn(), onOpenExplore: vi.fn(), onOpenProfile: vi.fn() };
+  const props = { client, userId: 'user-1', onBack: vi.fn(), onOpenExplore: vi.fn(), onOpenProfile: vi.fn(), onOpenRoom: vi.fn() };
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -89,13 +89,23 @@ describe('CommunitiesPage', () => {
     expect(props.onOpenExplore).toHaveBeenCalledOnce();
   });
 
+  it('opens a room only for an active community member', async () => {
+    const user = userEvent.setup();
+    const hosted = { ...community, membership: { community_id: community.id, role: 'host' as const, status: 'active' as const } };
+    vi.mocked(loadCommunities).mockResolvedValue([hosted]);
+    render(<CommunitiesPage {...props} />);
+    await screen.findByRole('heading', { name: 'Weekend Seoul Walks' });
+    await user.click(screen.getByRole('button', { name: 'Open room' }));
+    expect(props.onOpenRoom).toHaveBeenCalledWith('community-1');
+  });
+
   it('creates and exposes a secure invitation link for a host', async () => {
     const user = userEvent.setup();
     const hosted = { ...community, membership: { community_id: community.id, role: 'host' as const, status: 'active' as const } };
     vi.mocked(loadCommunities).mockResolvedValue([hosted]);
     render(<CommunitiesPage {...props} />);
     await screen.findByRole('heading', { name: 'Weekend Seoul Walks' });
-    await user.click(screen.getByRole('button', { name: 'Invite members' }));
+    await user.click(screen.getByRole('button', { name: 'Invite' }));
 
     const inviteField = await screen.findByLabelText('Community invitation link') as HTMLInputElement;
     expect(inviteField.value).toContain('invite=');

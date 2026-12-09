@@ -3,7 +3,7 @@ import type { getSupabaseClient } from '../../lib/supabase/client';
 import { createCommunity, createCommunityInvite, joinCommunity, leaveCommunity, loadCommunities, redeemCommunityInvite, resolveCommunityRequest, type Community, type CommunityJoinPolicy } from './communitiesApi';
 
 type Client = NonNullable<ReturnType<typeof getSupabaseClient>>;
-type Props = { client: Client; userId: string; onBack: () => void; onOpenExplore: () => void; onOpenProfile: () => void };
+type Props = { client: Client; userId: string; onBack: () => void; onOpenExplore: () => void; onOpenProfile: () => void; onOpenRoom: (communityId: string) => void };
 const topics = ['Language Exchange', 'Travel', 'Cooking', 'Food', 'Beauty', 'Fitness', 'Help', 'Housing'];
 
 function messageFor(error: unknown) {
@@ -19,7 +19,7 @@ function policyLabel(policy: CommunityJoinPolicy) {
   return 'Invite only';
 }
 
-export function CommunitiesPage({ client, userId, onBack, onOpenExplore, onOpenProfile }: Props) {
+export function CommunitiesPage({ client, userId, onBack, onOpenExplore, onOpenProfile, onOpenRoom }: Props) {
   const [communities, setCommunities] = useState<Community[]>([]);
   const [topic, setTopic] = useState('All');
   const [queryDraft, setQueryDraft] = useState('');
@@ -186,7 +186,7 @@ export function CommunitiesPage({ client, userId, onBack, onOpenExplore, onOpenP
               <h2>{community.name}</h2>
               <p>{community.description || 'A community for sharing ideas, experiences, and recommendations.'}</p>
               <div className="community-card-footer"><span>By {community.creator_name}</span>
-                {host ? <button className="community-join-button" type="button" disabled={busyId === `invite:${community.id}`} onClick={() => void invite(community)}>{busyId === `invite:${community.id}` ? 'Creating link…' : 'Invite members'}</button> : status === 'active' ? <button className="community-joined-button" type="button" disabled={busyId === community.id} onClick={() => void leave(community)}>Joined · Leave</button> : status === 'pending' ? <span className="community-membership-status">Request sent</span> : community.join_policy === 'invite' ? <span className="community-membership-status">Invite only</span> : <button className="community-join-button" type="button" disabled={busyId === community.id} onClick={() => void join(community)}>{busyId === community.id ? 'Joining…' : community.join_policy === 'approval' ? 'Request to join' : 'Join'}</button>}
+                {status === 'active' ? <div className="community-member-actions"><button className="community-room-button" type="button" onClick={() => onOpenRoom(community.id)}>Open room</button>{host ? <button className="community-joined-button" type="button" disabled={busyId === `invite:${community.id}`} onClick={() => void invite(community)}>{busyId === `invite:${community.id}` ? 'Creating link…' : 'Invite'}</button> : <button className="community-joined-button" type="button" disabled={busyId === community.id} onClick={() => void leave(community)}>Leave</button>}</div> : status === 'pending' ? <span className="community-membership-status">Request sent</span> : community.join_policy === 'invite' ? <span className="community-membership-status">Invite only</span> : <button className="community-join-button" type="button" disabled={busyId === community.id} onClick={() => void join(community)}>{busyId === community.id ? 'Joining…' : community.join_policy === 'approval' ? 'Request to join' : 'Join'}</button>}
               </div>
               {host && inviteLinks[community.id] && <div className="community-invite-row"><input aria-label="Community invitation link" readOnly value={inviteLinks[community.id]} /><button type="button" onClick={() => void copyInvite(community.id)}>Copy</button></div>}
               {isManager && community.pending_requests.length > 0 && <section className="community-requests" aria-label={`Join requests for ${community.name}`}><h3>Join requests <span>{community.pending_requests.length}</span></h3>{community.pending_requests.map((request) => <div className="community-request-row" key={request.user_id}><div><strong>{request.name}</strong><span>@{request.username}</span></div><button type="button" disabled={busyId === `request:${community.id}:${request.user_id}`} onClick={() => void resolveRequest(community, request.user_id, 'active')}>Approve</button><button className="community-request-decline" type="button" disabled={busyId === `request:${community.id}:${request.user_id}`} onClick={() => void resolveRequest(community, request.user_id, 'rejected')}>Decline</button></div>)}</section>}
