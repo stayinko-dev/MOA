@@ -53,6 +53,7 @@
 - [x] Add user report submission and a React admin review surface with reason/status filters, server-captured original snapshots, signed original media previews, status-only updates, and server-side duplicate/daily submission limits; its migration is prepared but unapplied.
 - [x] Record admin report status changes atomically with before/after values and display recent audit history; the migration is prepared but unapplied.
 - [x] Replace the admin iframe with a Korean React console for report review and content management; add visibility filters, likes/views/comments sorting, original media previews, audited hide/restore, and per-member daily view tracking. Migration is prepared but unapplied.
+- [x] Add paginated admin member review and an admin-only Edge Function for account suspension/restoration with audit logging; deploy and validate only after development access is connected.
 - [ ] Add meetup and challenge client services and validate membership and daily-check-in constraints.
 - [ ] Keep production project untouched until development acceptance is recorded.
 
@@ -75,7 +76,7 @@
 
 1. Connect the development project, apply the ordered migrations from `docs/supabase-development-setup.md`, then validate policies and RPCs with separate user/admin accounts; production remains untouched.
 2. Add integrated development credentials and verify signup, profile, post/media, Explore, community, reporting, and blocking actions under RLS.
-3. Apply the reviewed admin content migration to development and verify sorting, hidden-post visibility, view recording, and audit controls with admin and member accounts.
+3. Apply the reviewed admin content migration to development and verify sorting, hidden-post visibility, view recording, member suspension, and audit controls with admin and member accounts.
 4. Keep the PWA branch isolated from public deployment until backend validation and launch gates pass.
 
 ## Latest local verification
