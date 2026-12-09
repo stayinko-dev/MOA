@@ -5,7 +5,7 @@ import { loadManagedPosts, loadModerationAudit, loadModerationReports, updateMan
 type Client = NonNullable<ReturnType<typeof getSupabaseClient>>;
 type Props = { client: Client };
 const filters: Array<ReportStatus | 'all'> = ['open', 'reviewing', 'resolved', 'dismissed', 'all'];
-const label = (value: ReportStatus | 'all') => ({ all: '전체', open: '대기', reviewing: '검토 중', resolved: '처리 완료', dismissed: '기각' })[value];
+const label = (value: ReportStatus | 'all' | 'visible' | 'hidden') => ({ all: '전체', open: '대기', reviewing: '검토 중', resolved: '처리 완료', dismissed: '기각', visible: '공개 중', hidden: '숨김' })[value];
 
 function originalText(report: ModerationReport): string {
   const snapshot = report.content_snapshot;
@@ -125,7 +125,7 @@ export function ModerationDashboard({ client }: Props) {
             {selectedPost && <article className="moderation-detail" aria-label="게시물 상세"><header><div><span className={`moderation-status is-${selectedPost.moderation_status === 'visible' ? 'resolved' : 'dismissed'}`}>{selectedPost.moderation_status === 'visible' ? '공개 중' : '숨김'}</span><h2>@{selectedPost.author}</h2><p>{new Date(selectedPost.created_at).toLocaleString('ko-KR')} · {selectedPost.visibility}</p></div></header><section className="moderation-original"><h3>게시물 내용</h3><pre>{selectedPost.body || '텍스트 내용 없음'}</pre>{selectedPost.media.map((item) => item.media_type === 'image' ? <img key={item.url} src={item.url} alt="게시물 이미지 미리보기" /> : <video key={item.url} src={item.url} controls playsInline preload="metadata" aria-label="게시물 동영상 미리보기" />)}<p>좋아요 {selectedPost.likes} · 조회 {selectedPost.views} · 댓글 {selectedPost.comments}</p></section><footer className="moderation-actions"><button type="button" disabled={busy} onClick={() => void togglePost(selectedPost)}>{selectedPost.moderation_status === 'visible' ? '게시물 숨기기' : '게시물 복구'}</button></footer></article>}
           </div>}
         </>}
-        <section className="moderation-audit" aria-label="관리자 작업 기록"><h2>최근 관리자 작업</h2>{auditError && <p role="alert">{auditError}</p>}{audit.length ? <ul>{audit.map((entry) => <li key={entry.id}><span className={`moderation-status is-${['open', 'reviewing', 'resolved', 'dismissed'].includes(entry.new_status) ? entry.new_status : entry.new_status === 'visible' ? 'resolved' : 'dismissed'}`}>{entry.new_status}</span><span>{entry.action === 'post_visibility_updated' ? `게시물 공개 상태: ${entry.previous_status} → ${entry.new_status}` : `신고 상태: ${entry.previous_status} → ${entry.new_status}`}</span><small>{entry.actor_id ? `관리자 ${entry.actor_id.slice(0, 8)}` : '탈퇴한 관리자'} · {new Date(entry.created_at).toLocaleString('ko-KR')}</small></li>)}</ul> : <p>기록된 관리자 작업이 없습니다.</p>}</section>
+        <section className="moderation-audit" aria-label="관리자 작업 기록"><h2>최근 관리자 작업</h2>{auditError && <p role="alert">{auditError}</p>}{audit.length ? <ul>{audit.map((entry) => <li key={entry.id}><span className={`moderation-status is-${['open', 'reviewing', 'resolved', 'dismissed'].includes(entry.new_status) ? entry.new_status : entry.new_status === 'visible' ? 'resolved' : 'dismissed'}`}>{label(entry.new_status)}</span><span>{entry.action === 'post_visibility_updated' ? `게시물 공개 상태: ${label(entry.previous_status)} → ${label(entry.new_status)}` : `신고 상태: ${label(entry.previous_status)} → ${label(entry.new_status)}`}</span><small>{entry.actor_id ? `관리자 ${entry.actor_id.slice(0, 8)}` : '탈퇴한 관리자'} · {new Date(entry.created_at).toLocaleString('ko-KR')}</small></li>)}</ul> : <p>기록된 관리자 작업이 없습니다.</p>}</section>
       </main>
     </div>
   );
