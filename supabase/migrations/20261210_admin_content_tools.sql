@@ -25,6 +25,18 @@ alter table public.admin_audit_logs add constraint admin_audit_logs_new_status_c
 alter table public.admin_audit_logs add column if not exists subject_type text check (subject_type in ('report', 'post'));
 alter table public.admin_audit_logs add column if not exists subject_id uuid;
 update public.admin_audit_logs set subject_type = 'report', subject_id = report_id where subject_type is null;
+alter table public.admin_audit_logs drop constraint if exists admin_audit_logs_action_check;
+alter table public.admin_audit_logs add constraint admin_audit_logs_action_check
+  check (action in ('report_status_updated', 'post_visibility_updated', 'member_status_updated'));
+alter table public.admin_audit_logs drop constraint if exists admin_audit_logs_previous_status_check;
+alter table public.admin_audit_logs add constraint admin_audit_logs_previous_status_check
+  check (previous_status in ('open', 'reviewing', 'resolved', 'dismissed', 'visible', 'hidden', 'active', 'suspended'));
+alter table public.admin_audit_logs drop constraint if exists admin_audit_logs_new_status_check;
+alter table public.admin_audit_logs add constraint admin_audit_logs_new_status_check
+  check (new_status in ('open', 'reviewing', 'resolved', 'dismissed', 'visible', 'hidden', 'active', 'suspended'));
+alter table public.admin_audit_logs drop constraint if exists admin_audit_logs_subject_type_check;
+alter table public.admin_audit_logs add constraint admin_audit_logs_subject_type_check
+  check (subject_type in ('report', 'post', 'member'));
 
 create or replace function public.update_moa_report_status(requested_report uuid, requested_status text)
 returns void language plpgsql security definer set search_path = public as $$
