@@ -87,6 +87,14 @@ drop policy if exists "admin read post view totals" on public.post_views;
 create policy "admin read post view totals" on public.post_views for select
   using ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
 
+drop policy if exists "admin read post media" on storage.objects;
+create policy "admin read post media" on storage.objects for select to authenticated
+  using (
+    bucket_id = 'moa-media'
+    and (auth.jwt() -> 'app_metadata' ->> 'role') = 'admin'
+    and exists (select 1 from public.post_media pm where pm.storage_path = name)
+  );
+
 create or replace function public.load_moa_admin_posts(requested_filter text default 'all', requested_sort text default 'recent', requested_limit integer default 100, requested_offset integer default 0)
 returns table (
   id uuid, user_id uuid, body text, visibility text, moderation_status text, created_at timestamptz,
