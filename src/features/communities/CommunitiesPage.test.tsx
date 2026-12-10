@@ -174,5 +174,41 @@ describe('CommunitiesPage', () => {
     await waitFor(() => expect(resolveCommunityRequest).toHaveBeenCalledWith(client, 'community-1', 'requester-1', 'active'));
     expect(screen.queryByText('Jamie Lee')).not.toBeInTheDocument();
   });
+
+  it('retries invite-link copying instead of repeating an earlier membership request', async () => {
+    const user = userEvent.setup();
+    const previousClipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+    const previousShare = Object.getOwnPropertyDescriptor(navigator, 'share');
+    const writeText = vi.fn().mockRejectedValueOnce(new Error('clipboard unavailable')).mockResolvedValueOnce(undefined);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    Object.defineProperty(navigator, 'share', { configurable: true, value: vi.fn().mockResolvedValue(undefined) });
+    const hosted = {
+      ...community,
+      membership: { community_id: community.id, role: 'host' as const, status: 'active' as const },
+      pending_requests: [{ user_id: 'requester-1', name: 'Jamie Lee', username: 'jamie' }],
+    };
+    vi.mocked(loadCommunities).mockResolvedValue([hosted]);
+    vi.mocked(resolveCommunityRequest).mockRejectedValueOnce(new Error('membership request failed'));
+    try {
+      render(<CommunitiesPage {...props} />);
+      await user.click(await screen.findByRole('button', { name: 'Approve' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent('membership request failed');
+      await user.click(screen.getByRole('button', { name: 'Invite' }));
+      await screen.findByLabelText('Community invitation link');
+      await user.click(screen.getByRole('button', { name: 'Copy' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent('clipboard unavailable');
+
+      await user.click(screen.getByRole('button', { name: 'Retry action' }));
+      await waitFor(() => expect(writeText).toHaveBeenCalledTimes(2));
+      expect(resolveCommunityRequest).toHaveBeenCalledTimes(1);
+      expect(await screen.findByText('Invitation link copied.')).toBeInTheDocument();
+    } finally {
+      if (previousClipboard) Object.defineProperty(navigator, 'clipboard', previousClipboard);
+      else Reflect.deleteProperty(navigator, 'clipboard');
+      if (previousShare) Object.defineProperty(navigator, 'share', previousShare);
+      else Reflect.deleteProperty(navigator, 'share');
+    }
+  });
 });
+
 
