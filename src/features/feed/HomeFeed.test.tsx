@@ -137,6 +137,27 @@ describe('HomeFeed interactions', () => {
     expect(setPostLike).toHaveBeenNthCalledWith(2, client, 'post-1', 'user-1', true);
     expect(await screen.findByRole('button', { name: 'Unlike post by Mina Park' })).toHaveAttribute('aria-pressed', 'true');
   });
+
+  it('clears an old retry action after sharing another post successfully', async () => {
+    const user = userEvent.setup();
+    const previousShare = Object.getOwnPropertyDescriptor(navigator, 'share');
+    const share = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'share', { configurable: true, value: share });
+    vi.mocked(setPostLike).mockRejectedValueOnce(Object.assign(new Error('permission denied'), { code: '42501' }));
+    try {
+      render(<HomeFeed {...props} />);
+      await user.click(await screen.findByRole('button', { name: 'Like post by Mina Park' }));
+      expect(await screen.findByRole('button', { name: 'Retry action' })).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Share post' }));
+      await waitFor(() => expect(share).toHaveBeenCalledOnce());
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    } finally {
+      if (previousShare) Object.defineProperty(navigator, 'share', previousShare);
+      else Reflect.deleteProperty(navigator, 'share');
+    }
+  });
 });
+
 
 
