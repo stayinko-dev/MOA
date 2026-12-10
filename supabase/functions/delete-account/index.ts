@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.119.2';
-import { collectReportedMediaPaths } from '../_shared/accountDeletion.ts';
+import { loadOwnedReportedMediaPaths } from '../_shared/accountDeletion.ts';
 
 type AdminClient = SupabaseClient<any, 'public', any>;
 
@@ -30,15 +30,12 @@ async function listUserObjects(admin: AdminClient, prefix: string, depth = 0): P
   return paths;
 }
 
-async function loadReportedEvidence(admin: AdminClient, userPrefix: string): Promise<Set<string>> {
-  const snapshots: unknown[] = [];
-  for (let offset = 0; ; offset += 500) {
-    const { data, error } = await admin.from('reports').select('content_snapshot').range(offset, offset + 499);
-    if (error) throw error;
-    for (const report of data ?? []) snapshots.push(report.content_snapshot);
-    if ((data?.length ?? 0) < 500) break;
-  }
-  return collectReportedMediaPaths(snapshots, userPrefix);
+async function loadReportedEvidence(admin: AdminClient, userId: string): Promise<Set<string>> {
+  return loadOwnedReportedMediaPaths(userId, (offset, limit, ownerId) => admin
+    .from('moa_reported_media_evidence')
+    .select('storage_path')
+    .eq('owner_id', ownerId)
+    .range(offset, offset + limit - 1));
 }
 
 Deno.serve(async (request) => {

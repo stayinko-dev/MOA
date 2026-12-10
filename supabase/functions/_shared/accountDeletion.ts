@@ -17,3 +17,21 @@ export function collectReportedMediaPaths(snapshots: unknown[], userId: string):
   for (const snapshot of snapshots) collectFromValue(snapshot, userId, paths);
   return paths;
 }
+
+export type ReportedMediaEvidencePage = {
+  data: { storage_path: string }[] | null;
+  error: unknown | null;
+};
+
+export async function loadOwnedReportedMediaPaths(
+  ownerId: string,
+  fetchPage: (offset: number, limit: number, ownerId: string) => PromiseLike<ReportedMediaEvidencePage>,
+): Promise<Set<string>> {
+  const paths = new Set<string>();
+  for (let offset = 0; ; offset += 500) {
+    const { data, error } = await fetchPage(offset, 500, ownerId);
+    if (error) throw error;
+    for (const row of data ?? []) paths.add(row.storage_path);
+    if ((data?.length ?? 0) < 500) return paths;
+  }
+}
