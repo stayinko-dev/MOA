@@ -86,7 +86,8 @@
 
 ## Latest local verification
 
-- Full web test suite: 20 files, 91 tests passed.
+- Shared browser-side image compression now covers both feed uploads and community covers; JPEG, PNG, and WebP covers are resized to at most 1920 px and uploaded as smaller WebP when encoding succeeds, with original-file fallback. Regression test checks the uploaded file and storage path.
+- Full web test suite after this change: 23 files, 96 tests passed; TypeScript and production Vite build pass.
 - `npm run build` passes, including TypeScript checking and the production Vite build. The full GitHub Actions workflow is required for every reviewed feature-branch head before merge.
 - Home feed exposes an in-place retry after failed likes, saves, follows, and pagination. Successful sharing clears any stale retry error. Non-idempotent post and comment submissions are not automatically replayed, avoiding duplicate records when a network response is ambiguous.
 - Admin overview, post, and member list retry buttons now repeat their failed data request without changing the selected section.
