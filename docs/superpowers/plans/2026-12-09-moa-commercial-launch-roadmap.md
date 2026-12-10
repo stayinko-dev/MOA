@@ -86,16 +86,18 @@
 
 ## Latest local verification
 
-- Full web test suite: 20 files, 90 tests passed.
+- Full web test suite: 20 files, 91 tests passed.
 - `npm run build` passes, including TypeScript checking and the production Vite build. The full GitHub Actions workflow is required for every reviewed feature-branch head before merge.
 - Home feed exposes an in-place retry after failed likes, saves, follows, and pagination. Successful sharing clears any stale retry error. Non-idempotent post and comment submissions are not automatically replayed, avoiding duplicate records when a network response is ambiguous.
 - Admin overview, post, and member list retry buttons now repeat their failed data request without changing the selected section.
 - Korean welcome copy no longer references challenge features; its regression test is included in the full suite.
 - Community membership and RSVP actions expose exact retries backed by duplicate-safe database operations; invite-link copy failures retry the clipboard action without replaying another community mutation. Non-idempotent community and event creation still require deliberate user resubmission.
+- A comment is reported as saved once its insert succeeds; a follow-up profile lookup failure now uses the safe “MOA member” label instead of inviting a duplicate comment retry.
 - Removed the unused signed-in iframe bridge and its Explore link; the initial JS bundle is about 492 KB and the previous Vite dynamic-import warning is gone.
 - Explore, Activities, and Profile now translate common development permission/schema/network failures into user-facing recovery guidance with in-place retries; the wider all-actions error-state audit remains open.
 - Production build and GitHub Pages `/MOA/` base-path build both passed with TypeScript checks.
 - Community-room, notification, report, and block migrations are prepared only; their PostgreSQL behavior has not been executed against the development database. No schema grants or migration were applied.
+
 
 
 
