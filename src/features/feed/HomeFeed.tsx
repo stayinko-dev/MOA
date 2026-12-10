@@ -295,7 +295,7 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
             <label>Your post<textarea value={body} onChange={(event) => setBody(event.target.value)} maxLength={4800} required rows={5} placeholder="Share a story, recommendation, or moment…" /></label>
             <label className="home-feed-upload">Photo or video<input type="file" accept="image/jpeg,image/png,image/webp,image/heic,video/mp4,video/quicktime,video/webm" onChange={(event) => setFile(event.target.files?.[0] ?? null)} /><span>{file ? `${file.name} · ${(file.size / 1024 / 1024).toFixed(1)} MB` : 'Optional · images up to 10 MB, videos up to 50 MB'}</span></label>
             </fieldset>
-            {busy === 'publish' && <div className="home-feed-publish-status" role="status" aria-live="polite"><strong>{!file ? 'Saving your post…' : publishStage === 'uploading' ? 'Uploading your photo or video…' : publishStage === 'publishing' ? 'Finishing your post…' : 'Preparing your post…'}</strong>{file && <progress aria-label={publishStage === 'uploading' ? 'Media upload in progress' : 'Post publishing progress'} />}<small>{file ? 'Media uploads can take a moment. Keep this window open.' : 'Your post will appear once it is saved.'}</small></div>}
+            {busy === 'publish' && <div className="home-feed-publish-status" role="status" aria-live="polite"><strong>{!file ? 'Saving your post…' : publishStage === 'optimizing' ? 'Optimizing your photo…' : publishStage === 'uploading' ? 'Uploading your photo or video…' : publishStage === 'publishing' ? 'Finishing your post…' : 'Preparing your post…'}</strong>{file && <progress aria-label={publishStage === 'optimizing' ? 'Image optimization in progress' : publishStage === 'uploading' ? 'Media upload in progress' : 'Post publishing progress'} />}<small>{publishStage === 'optimizing' ? 'Preparing a smaller photo before upload.' : file ? 'Media uploads can take a moment. Keep this window open.' : 'Your post will appear once it is saved.'}</small></div>}
             {composerError && <p className="home-feed-composer-error" role="alert">{composerError}</p>}
             <footer><span>Posting as {profileName || 'MOA member'}</span><button type="submit" disabled={busy === 'publish' || !title.trim() || !body.trim()}>{busy === 'publish' ? 'Publishing…' : 'Publish post'}</button></footer>
           </form>
@@ -312,3 +312,4 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
     </div>
   );
 }
+
