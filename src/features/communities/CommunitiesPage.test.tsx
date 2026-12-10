@@ -44,6 +44,22 @@ describe('CommunitiesPage', () => {
     expect(await screen.findByText('Request sent')).toBeInTheDocument();
   });
 
+  it('retries a failed community join without duplicating membership', async () => {
+    const user = userEvent.setup();
+    vi.mocked(joinCommunity)
+      .mockRejectedValueOnce(Object.assign(new Error('network unavailable'), { code: 'FETCH_ERROR' }))
+      .mockResolvedValueOnce('pending');
+    render(<CommunitiesPage {...props} />);
+
+    await user.click(await screen.findByRole('button', { name: 'Request to join' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('network unavailable');
+    await user.click(screen.getByRole('button', { name: 'Retry action' }));
+
+    await waitFor(() => expect(joinCommunity).toHaveBeenCalledTimes(2));
+    expect(joinCommunity).toHaveBeenNthCalledWith(2, client, 'community-1', 'user-1', 'approval');
+    expect(await screen.findByText('Request sent')).toBeInTheDocument();
+  });
+
   it('searches communities on Enter and filters by topic', async () => {
     const user = userEvent.setup();
     render(<CommunitiesPage {...props} />);
@@ -159,3 +175,4 @@ describe('CommunitiesPage', () => {
     expect(screen.queryByText('Jamie Lee')).not.toBeInTheDocument();
   });
 });
+
