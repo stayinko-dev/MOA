@@ -121,5 +121,22 @@ describe('HomeFeed interactions', () => {
     expect(screen.queryByRole('heading', { name: 'A quiet walk by the river' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reload feed' })).toBeInTheDocument();
   });
+
+  it('retries a failed like with the same desired state', async () => {
+    const user = userEvent.setup();
+    vi.mocked(setPostLike)
+      .mockRejectedValueOnce({ code: '42501', message: 'permission denied' })
+      .mockResolvedValueOnce(5);
+    render(<HomeFeed {...props} />);
+
+    await user.click(await screen.findByRole('button', { name: 'Like post by Mina Park' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('missing the access permission');
+    await user.click(screen.getByRole('button', { name: 'Retry action' }));
+
+    await waitFor(() => expect(setPostLike).toHaveBeenCalledTimes(2));
+    expect(setPostLike).toHaveBeenNthCalledWith(2, client, 'post-1', 'user-1', true);
+    expect(await screen.findByRole('button', { name: 'Unlike post by Mina Park' })).toHaveAttribute('aria-pressed', 'true');
+  });
 });
+
 
