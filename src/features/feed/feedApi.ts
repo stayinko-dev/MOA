@@ -1,3 +1,4 @@
+import { compressPostImage } from './imageCompression';
 import type { getSupabaseClient } from '../../lib/supabase/client';
 
 type Client = NonNullable<ReturnType<typeof getSupabaseClient>>;
@@ -31,7 +32,7 @@ export type FeedPost = {
 };
 
 export type FeedPostDraft = { title: string; body: string; topic: string; file?: File | null };
-export type FeedPostProgressStage = 'creating' | 'uploading' | 'publishing';
+export type FeedPostProgressStage = 'optimizing' | 'creating' | 'uploading' | 'publishing';
 export type FeedCursor = { createdAt: string; id: string };
 export type FeedPage = { posts: FeedPost[]; nextCursor: FeedCursor | null };
 
@@ -45,10 +46,14 @@ export async function createFeedPost(client: Client, userId: string, draft: Feed
   if (!title || title.length > 100) throw new Error('Add a title with up to 100 characters.');
   if (!body || body.length > 4800) throw new Error('Add post text with up to 4,800 characters.');
   if (!topic || topic.length > 60) throw new Error('Choose a valid topic.');
-  const file = draft.file ?? null;
+  let file = draft.file ?? null;
   const mediaType = file ? (imageTypes.has(file.type) ? 'image' : videoTypes.has(file.type) ? 'video' : null) : null;
   if (file && !mediaType) throw new Error('Choose a JPEG, PNG, WebP, HEIC, MP4, MOV, or WebM file.');
   if (file && file.size > (mediaType === 'video' ? 50 : 10) * 1024 * 1024) throw new Error(`This ${mediaType} is larger than the ${mediaType === 'video' ? '50 MB' : '10 MB'} limit.`);
+  if (file && mediaType === 'image' && file.type !== 'image/heic') {
+    onProgress?.('optimizing');
+    file = await compressPostImage(file);
+  }
 
   let postId: string | null = null;
   let uploadedPath: string | null = null;
@@ -319,3 +324,4 @@ export async function loadFeedProfile(client: Client, userId: string): Promise<P
   if (error) throw error;
   return (data as ProfileRow | null) ?? null;
 }
+
