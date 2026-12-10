@@ -8,6 +8,9 @@ do $$ begin
   if not exists (select 1 from pg_roles where rolname = 'anon') then
     create role anon nologin;
   end if;
+  if not exists (select 1 from pg_roles where rolname = 'service_role') then
+    create role service_role nologin;
+  end if;
 end $$;
 
 create or replace function auth.uid()
@@ -25,8 +28,13 @@ grant usage on schema auth, storage to authenticated;
 grant execute on function auth.uid() to authenticated;
 grant execute on function storage.foldername(text) to authenticated;
 
+create table public.profiles (
+  id uuid primary key default gen_random_uuid()
+);
+
 create table public.reports (
   id uuid primary key default gen_random_uuid(),
+  reporter_id uuid references public.profiles(id) on delete set null,
   content_snapshot jsonb not null
 );
 

@@ -74,10 +74,18 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261212_reported_media_retention.sql
+      - name: Apply account deletion evidence index migration
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261213_reported_media_owner_index.sql
       - name: Verify report retention and owner delete behavior
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/reported_media_retention_assertions.sql
+      - name: Verify account deletion readiness and evidence index
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/account_deletion_readiness_assertions.sql
 
   verify:
     runs-on: ubuntu-latest
