@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
-import { createFeedPost, deleteFeedPost, formatFeedPost, loadFeedPosts } from './feedApi';
+import { addPostComment, createFeedPost, deleteFeedPost, formatFeedPost, loadFeedPosts } from './feedApi';
 
 function deletionClient(storageResult: { data: { name: string }[] | null; error: Error | null }) {
   const mediaQuery: any = {
@@ -22,6 +22,18 @@ function deletionClient(storageResult: { data: { name: string }[] | null; error:
 }
 
 describe('feed data mapping', () => {
+  it('keeps a saved comment successful when the optional author lookup fails', async () => {
+    const comment = { id: 'comment-1', post_id: 'post-1', user_id: 'user-1', body: 'Nice trip', created_at: new Date().toISOString() };
+    const commentQuery = { insert: vi.fn(() => ({ select: vi.fn(() => ({ single: vi.fn(async () => ({ data: comment, error: null })) })) })) };
+    const profileQuery = { select: vi.fn(() => ({ eq: vi.fn(() => ({ maybeSingle: vi.fn(async () => ({ data: null, error: new Error('temporary read failure') })) })) })) };
+    const client = { from: vi.fn((table: string) => table === 'comments' ? commentQuery : profileQuery) } as never;
+
+    await expect(addPostComment(client, 'post-1', 'user-1', 'Nice trip')).resolves.toMatchObject({
+      id: 'comment-1', authorId: 'user-1', author: 'MOA member', text: 'Nice trip',
+    });
+    expect(commentQuery.insert).toHaveBeenCalledOnce();
+  });
+
   it('keeps the authenticated author id and maps database interactions and media', async () => {
     const client = {
       storage: { from: vi.fn(() => ({ createSignedUrl: vi.fn(async (path: string) => ({ data: { signedUrl: `signed:${path}` }, error: null })) })) },
@@ -162,6 +174,7 @@ describe('post image compression', () => {
     expect(uploaded[0]).toBe(image);
   });
 });
+
 
 
 
