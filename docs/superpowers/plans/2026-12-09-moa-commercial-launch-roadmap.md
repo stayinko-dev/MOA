@@ -40,7 +40,7 @@
 - [x] Add public member profiles with privacy-aware loading, visible posts, follow/request state, and routes from Explore, feed authors, and follow notifications.
 - [x] Add shareable post, community-invite, and public-profile deep links; preserve allowed targets through auth redirects and fetch shared posts outside the current feed page.
 - [x] Keep authentication and navigation in React outside the retired prototype iframe; use deep links and shareable URLs.
-- [ ] Complete loading, empty, permission-denied, retry, upload progress, and failure states for every network action. Feed likes, saves, follows, pagination, Explore, Activities, Profile, and admin-list retries are implemented; community and remaining mutation flows still need a complete audit.
+- [ ] Complete loading, empty, permission-denied, retry, upload progress, and failure states for every network action. Feed likes, saves, follows, pagination, Explore, Activities, Profile, admin-list retries, and safe community join/leave/approval/RSVP retries are implemented; community creation, event creation, and remaining mutation flows still need a complete audit.
 - [x] Show staged Home media-publish status, keep the draft and selected file on failure, and prevent closing the composer while publishing; use indeterminate progress instead of a fabricated percentage.
 - [x] Remove legacy demo/sample screens, seeded fake content, and demo credentials from the product.
 
@@ -86,15 +86,17 @@
 
 ## Latest local verification
 
-- Full web test suite: 20 files, 86 tests passed.
+- Full web test suite: 20 files, 88 tests passed.
 - `npm run build` passes, including TypeScript checking and the production Vite build. The full GitHub Actions workflow is required for every reviewed feature-branch head before merge.
 - Home feed exposes an in-place retry after failed likes, saves, follows, and pagination. Non-idempotent post and comment submissions are not automatically replayed, avoiding duplicate records when a network response is ambiguous.
 - Admin overview, post, and member list retry buttons now repeat their failed data request without changing the selected section.
-- Korean welcome copy no longer references challenge features; its regression test is included in the 86-test suite.
+- Korean welcome copy no longer references challenge features; its regression test is included in the full suite.
+- Community membership and RSVP actions expose exact retries backed by duplicate-safe database operations; non-idempotent community and event creation still require deliberate user resubmission.
 - Removed the unused signed-in iframe bridge and its Explore link; the initial JS bundle is about 492 KB and the previous Vite dynamic-import warning is gone.
 - Explore, Activities, and Profile now translate common development permission/schema/network failures into user-facing recovery guidance with in-place retries; the wider all-actions error-state audit remains open.
 - Production build and GitHub Pages `/MOA/` base-path build both passed with TypeScript checks.
 - Community-room, notification, report, and block migrations are prepared only; their PostgreSQL behavior has not been executed against the development database. No schema grants or migration were applied.
+
 
 
 
