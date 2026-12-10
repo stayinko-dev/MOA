@@ -24,6 +24,13 @@ type Props = {
 };
 type ProfileTab = 'posts' | 'media' | 'saved';
 
+function profileErrorMessage(error: unknown): string {
+  const cause = error as { code?: string; message?: string; name?: string };
+  if (cause?.code === '42501') return 'Profile access is not enabled in the development database yet. Apply the reviewed MOA database migrations, then try again.';
+  if (cause?.code === '42P01' || cause?.code === 'PGRST205') return 'Profile data is not installed in this Supabase project yet. Apply the reviewed migrations first.';
+  if (cause?.name === 'TypeError' && /fetch|network/i.test(cause.message ?? '')) return 'Could not reach MOA. Check your internet connection and try again.';
+  return cause?.message || 'Your profile could not be loaded.';
+}
 export function ProfilePage({ client, userId, onEditProfile, onGoHome, onOpenCommunities, onOpenExplore }: Props) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [avatarUrl, setAvatarUrl] = useState('');
@@ -33,6 +40,7 @@ export function ProfilePage({ client, userId, onEditProfile, onGoHome, onOpenCom
   const [tab, setTab] = useState<ProfileTab>('posts');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [retryCount, setRetryCount] = useState(0);
   const [shareNotice, setShareNotice] = useState('');
 
   useEffect(() => {
@@ -64,14 +72,14 @@ export function ProfilePage({ client, userId, onEditProfile, onGoHome, onOpenCom
           if (current && !avatarError) setAvatarUrl(data.signedUrl);
         }
       } catch (cause) {
-        if (current) setError(cause instanceof Error ? cause.message : 'Your profile could not be loaded.');
+        if (current) setError(profileErrorMessage(cause));
       } finally {
         if (current) setLoading(false);
       }
     }
     void load();
     return () => { current = false; };
-  }, [client, userId]);
+  }, [client, userId, retryCount]);
 
   const visiblePosts = tab === 'saved' ? savedPosts : tab === 'media' ? posts.filter((post) => post.imageUrl || post.videoUrl) : posts;
 
@@ -101,7 +109,7 @@ export function ProfilePage({ client, userId, onEditProfile, onGoHome, onOpenCom
           <div className="profile-page-heading-actions">{profile?.visibility === 'public' && <button className="profile-page-share" type="button" onClick={() => void shareProfile()}>Share profile</button>}<button className="profile-page-edit" type="button" onClick={onEditProfile}>Edit profile</button></div>
         </header>
 
-        {error && <div className="home-feed-alert" role="alert"><span>{error}</span><button type="button" onClick={() => window.location.reload()}>Reload</button></div>}
+        {error && <div className="home-feed-alert" role="alert"><span>{error}</span><button type="button" onClick={() => setRetryCount((count) => count + 1)}>Retry</button></div>}
         {shareNotice && <div className="community-success" role="status">{shareNotice}<button type="button" aria-label="Dismiss share confirmation" onClick={() => setShareNotice('')}>×</button></div>}
         {loading ? <div className="home-feed-loading" role="status">Loading your profile…</div> : profile && <>
           <section className="profile-page-card" aria-label="Your profile summary">
@@ -152,4 +160,5 @@ export function ProfilePage({ client, userId, onEditProfile, onGoHome, onOpenCom
     </div>
   );
 }
+
 
