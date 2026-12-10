@@ -38,6 +38,7 @@ export function ProfileSettings({ userId, email, onBack }: ProfileSettingsProps)
   const [blockedMembers, setBlockedMembers] = useState<BlockedMember[]>([]);
   const [blockedError, setBlockedError] = useState('');
   const [blockedLoading, setBlockedLoading] = useState(true);
+  const [blockedRetryCount, setBlockedRetryCount] = useState(0);
   const [blockedBusy, setBlockedBusy] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deletePhrase, setDeletePhrase] = useState('');
@@ -55,10 +56,6 @@ export function ProfileSettings({ userId, email, onBack }: ProfileSettingsProps)
         .select('id, username, display_name, avatar_path, bio, country_code, city, language, interests, visibility')
         .eq('id', userId).maybeSingle();
       if (!active) return;
-      void loadBlockedMembers(client)
-        .then((members) => { if (active) setBlockedMembers(members); })
-        .catch((cause) => { if (active) setBlockedError(cause instanceof Error ? cause.message : 'Blocked members could not be loaded.'); })
-        .finally(() => { if (active) setBlockedLoading(false); });
       if (loadError) setError(loadError.message);
       else if (!data) setError('Your profile record is missing. Please sign out and create your account again.');
       else {
@@ -82,6 +79,23 @@ export function ProfileSettings({ userId, email, onBack }: ProfileSettingsProps)
     void loadProfile();
     return () => { active = false; };
   }, [email, userId]);
+
+  useEffect(() => {
+    let active = true;
+    const client = getSupabaseClient();
+    setBlockedLoading(true);
+    setBlockedError('');
+    if (!client) {
+      setBlockedError('Supabase is not configured.');
+      setBlockedLoading(false);
+      return () => { active = false; };
+    }
+    void loadBlockedMembers(client)
+      .then((members) => { if (active) setBlockedMembers(members); })
+      .catch((cause) => { if (active) setBlockedError(cause instanceof Error ? cause.message : 'Blocked members could not be loaded.'); })
+      .finally(() => { if (active) setBlockedLoading(false); });
+    return () => { active = false; };
+  }, [userId, blockedRetryCount]);
 
   function toggleInterest(interest: string) {
     setInterests((current) => current.includes(interest)
@@ -235,7 +249,7 @@ export function ProfileSettings({ userId, email, onBack }: ProfileSettingsProps)
             <fieldset className="profile-interests"><legend>Interests <small>Choose up to 10</small></legend><div>{interestOptions.map((interest) => <button type="button" key={interest} aria-pressed={interests.includes(interest)} className={interests.includes(interest) ? 'is-selected' : ''} onClick={() => toggleInterest(interest)}>{interest}</button>)}</div></fieldset>
             <section className="profile-blocked-members" aria-labelledby="blocked-members-title">
               <div><h2 id="blocked-members-title">Blocked members</h2><p>Blocked accounts cannot view your profile or posts, and their posts are hidden from you.</p></div>
-              {blockedError && <p className="profile-alert" role="alert">Blocked list unavailable: {blockedError}</p>}
+              {blockedError && <div className="profile-alert" role="alert"><span>Blocked list unavailable: {blockedError}</span><button type="button" onClick={() => setBlockedRetryCount((count) => count + 1)}>Retry blocked members</button></div>}
               {blockedLoading && <p role="status">Loading blocked members…</p>}
               {!blockedLoading && !blockedError && !blockedMembers.length && <p className="profile-blocked-empty">No blocked members.</p>}
               {blockedMembers.map((member) => <div className="profile-blocked-row" key={member.blocked_id}><span><strong>{member.display_name || member.username}</strong><small>@{member.username}</small></span><button type="button" disabled={blockedBusy === member.blocked_id} onClick={() => void removeBlock(member.blocked_id)}>{blockedBusy === member.blocked_id ? 'Saving…' : 'Unblock'}</button></div>)}
