@@ -1,5 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
-import { deleteFeedPost, formatFeedPost, loadFeedPosts } from './feedApi';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+import { createFeedPost, deleteFeedPost, formatFeedPost, loadFeedPosts } from './feedApi';
 
 function deletionClient(storageResult: { data: { name: string }[] | null; error: Error | null }) {
   const mediaQuery: any = {
@@ -68,3 +70,99 @@ describe('feed data mapping', () => {
     await expect(deleteFeedPost(client, 'post-1', 'user-1')).resolves.toEqual({ mediaCleanupPending: false });
   });
 });
+
+function postUploadClient(onUpload: (file: File) => void) {
+  const now = '2026-12-10T10:00:00.000Z';
+  const post = { id: 'post-1', user_id: 'user-1', body: 'A title\nA note', created_at: now };
+  const mediaRows: { post_id: string; storage_path: string; media_type: 'image' | 'video'; position: number }[] = [];
+  const client = {
+    from: vi.fn((table: string) => {
+      if (table === 'posts') return { insert: () => ({ select: () => ({ single: async () => ({ data: post, error: null }) }) }) };
+      if (table === 'post_topics') return {
+        insert: async () => ({ error: null }),
+        select: () => ({ eq: async () => ({ data: [{ post_id: 'post-1', topic: 'Travel' }], error: null }) }),
+      };
+      if (table === 'post_media') return {
+        insert: async (row: (typeof mediaRows)[number]) => { mediaRows.push(row); return { error: null }; },
+        select: () => ({ eq: async () => ({ data: mediaRows, error: null }) }),
+      };
+      if (table === 'profiles') return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: 'user-1', username: 'moa_member', display_name: 'MOA Member' }, error: null }) }) }) };
+      throw new Error('Unexpected table ' + table);
+    }),
+    storage: {
+      from: () => ({
+        upload: async (_path: string, file: File) => { onUpload(file); return { error: null }; },
+        createSignedUrl: async (path: string) => ({ data: { signedUrl: 'signed:' + path }, error: null }),
+        remove: async () => ({ data: [], error: null }),
+      }),
+    },
+  };
+  return client as never;
+}
+
+function installImageEncoder(options: { width?: number; height?: number; output?: Blob | null } = {}) {
+  const bitmap = { width: options.width ?? 4000, height: options.height ?? 2000, close: vi.fn() };
+  const decode = vi.fn(async () => bitmap);
+  vi.stubGlobal('createImageBitmap', decode);
+  const canvas = document.createElement('canvas');
+  const drawImage = vi.fn();
+  vi.spyOn(canvas, 'getContext').mockReturnValue({ drawImage } as never);
+  Object.defineProperty(canvas, 'toBlob', {
+    configurable: true,
+    value: (callback: BlobCallback) => callback(options.output === undefined ? new Blob([new Uint8Array(2048)], { type: 'image/webp' }) : options.output),
+  });
+  const createElement = document.createElement.bind(document);
+  vi.spyOn(document, 'createElement').mockImplementation(((tagName: string, options?: ElementCreationOptions) => tagName === 'canvas' ? canvas : createElement(tagName, options)) as typeof document.createElement);
+  return { bitmap, canvas, decode, drawImage };
+}
+
+describe('post image compression', () => {
+  it('uploads resized images as smaller WebP files and releases the decoded bitmap', async () => {
+    const image = new File([new Uint8Array(800_000)], 'cover.png', { type: 'image/png', lastModified: 123 });
+    const state = installImageEncoder();
+    const uploaded: File[] = [];
+    const stages: string[] = [];
+
+    await createFeedPost(postUploadClient((file) => { uploaded.push(file); }), 'user-1', { title: 'A title', body: 'A note', topic: 'Travel', file: image }, (stage) => stages.push(stage));
+
+    expect(uploaded[0]).toBeInstanceOf(File);
+    expect(uploaded[0].name).toBe('cover.webp');
+    expect(uploaded[0].type).toBe('image/webp');
+    expect(uploaded[0].size).toBe(2048);
+    expect(state.canvas.width).toBe(1920);
+    expect(state.canvas.height).toBe(960);
+    expect(state.drawImage).toHaveBeenCalledWith(state.bitmap, 0, 0, 1920, 960);
+    expect(state.bitmap.close).toHaveBeenCalledOnce();
+    expect(stages).toContain('optimizing');
+  });
+
+  it('keeps HEIC and video files in their original format', async () => {
+    const heic = new File([new Uint8Array(100)], 'photo.heic', { type: 'image/heic' });
+    const video = new File([new Uint8Array(100)], 'clip.mp4', { type: 'video/mp4' });
+    const decode = vi.fn(async () => { throw new Error('should not decode'); });
+    vi.stubGlobal('createImageBitmap', decode);
+    const uploaded: File[] = [];
+    const client = postUploadClient((file) => uploaded.push(file));
+
+    await createFeedPost(client, 'user-1', { title: 'HEIC', body: 'Photo', topic: 'Travel', file: heic });
+    await createFeedPost(client, 'user-1', { title: 'Video', body: 'Clip', topic: 'Travel', file: video });
+
+    expect(uploaded[0]).toBe(heic);
+    expect(uploaded[1]).toBe(video);
+    expect(decode).not.toHaveBeenCalled();
+  });
+
+  it('falls back to the original image when the browser cannot encode WebP', async () => {
+    const image = new File([new Uint8Array(800_000)], 'cover.jpg', { type: 'image/jpeg' });
+    installImageEncoder({ output: null });
+    const uploaded: File[] = [];
+
+    await createFeedPost(postUploadClient((file) => { uploaded.push(file); }), 'user-1', { title: 'A title', body: 'A note', topic: 'Travel', file: image });
+
+    expect(uploaded[0]).toBe(image);
+  });
+});
+
+
+
+
