@@ -93,5 +93,45 @@ describe('ModerationDashboard', () => {
     await user.click(screen.getByRole('button', { name: /게시물.*318/ }));
     expect(await screen.findByRole('region', { name: '게시물 목록' })).toBeInTheDocument();
   });
-});
+
+  it('translates an overview permission error and retries the request', async () => {
+    const user = userEvent.setup();
+    vi.mocked(loadAdminOverview)
+      .mockRejectedValueOnce(Object.assign(new Error('permission denied for table posts'), { code: '42501' }))
+      .mockResolvedValueOnce(overview);
+    render(<ModerationDashboard client={client} />);
+
+    await user.click(screen.getByRole('button', { name: '운영 현황' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/개발 데이터베이스.*권한/i);
+    expect(alert).not.toHaveTextContent('permission denied');
+
+    await user.click(screen.getByRole('button', { name: '다시 시도' }));
+    expect(await screen.findByRole('button', { name: /가입 회원.*42/ })).toBeInTheDocument();
+    expect(loadAdminOverview).toHaveBeenCalledTimes(2);
+  });
+
+  it('retries failed content and member lists when the selected tab does not change', async () => {
+    const user = userEvent.setup();
+    vi.mocked(loadManagedPosts)
+      .mockRejectedValueOnce(Object.assign(new Error('Could not find table'), { code: 'PGRST205' }))
+      .mockResolvedValueOnce(posts);
+    vi.mocked(loadManagedMembers)
+      .mockRejectedValueOnce(Object.assign(new Error('Could not find table'), { code: 'PGRST205' }))
+      .mockResolvedValueOnce({ members, page: 1, hasMore: false });
+    render(<ModerationDashboard client={client} />);
+
+    await user.click(screen.getByRole('button', { name: '게시물 관리' }));
+    await screen.findByRole('alert');
+    await user.click(screen.getByRole('button', { name: '다시 시도' }));
+    expect(await screen.findByRole('button', { name: /Weekend food guide.*@mia/i })).toBeInTheDocument();
+    expect(loadManagedPosts).toHaveBeenCalledTimes(2);
+
+    await user.click(screen.getByRole('button', { name: '회원 관리' }));
+    await screen.findByRole('alert');
+    await user.click(screen.getByRole('button', { name: '다시 시도' }));
+    expect(await screen.findByRole('button', { name: /Moa Member.*@moa_member/i })).toBeInTheDocument();
+    expect(loadManagedMembers).toHaveBeenCalledTimes(2);
+  });});
+
 
