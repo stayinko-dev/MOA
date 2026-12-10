@@ -26,6 +26,7 @@ export function CommunitiesPage({ client, userId, onBack, onOpenExplore, onOpenP
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [retryAction, setRetryAction] = useState<(() => void) | null>(null);
   const [composerOpen, setComposerOpen] = useState(false);
   const [createError, setCreateError] = useState('');
   const [name, setName] = useState('');
@@ -40,7 +41,7 @@ export function CommunitiesPage({ client, userId, onBack, onOpenExplore, onOpenP
   const inviteProcessed = useRef(false);
 
   async function refresh(search = query, selectedTopic = topic) {
-    setLoading(true); setError('');
+    setLoading(true); setError(''); setRetryAction(null);
     try { setCommunities(await loadCommunities(client, userId, search, selectedTopic)); }
     catch (cause) { setError(messageFor(cause)); }
     finally { setLoading(false); }
@@ -101,24 +102,24 @@ export function CommunitiesPage({ client, userId, onBack, onOpenExplore, onOpenP
   }
 
   async function join(community: Community) {
-    setBusyId(community.id); setError('');
+    setBusyId(community.id); setError(''); setRetryAction(null);
     try {
       const status = await joinCommunity(client, community.id, userId, community.join_policy);
       setCommunities((current) => current.map((item) => item.id === community.id
         ? { ...item, membership: { community_id: item.id, role: 'member', status } }
         : item));
-    } catch (cause) { setError(messageFor(cause)); }
+    } catch (cause) { setError(messageFor(cause)); setRetryAction(() => () => { void join(community); }); }
     finally { setBusyId(null); }
   }
 
   async function leave(community: Community) {
     const membership = community.membership;
     if (!membership) return;
-    setBusyId(community.id); setError('');
+    setBusyId(community.id); setError(''); setRetryAction(null);
     try {
       await leaveCommunity(client, community.id, userId, membership.role);
       setCommunities((current) => current.map((item) => item.id === community.id ? { ...item, membership: null } : item));
-    } catch (cause) { setError(messageFor(cause)); }
+    } catch (cause) { setError(messageFor(cause)); setRetryAction(() => () => { void leave(community); }); }
     finally { setBusyId(null); }
   }
 
@@ -147,13 +148,13 @@ export function CommunitiesPage({ client, userId, onBack, onOpenExplore, onOpenP
   }
 
   async function resolveRequest(community: Community, requesterId: string, status: 'active' | 'rejected') {
-    setBusyId(`request:${community.id}:${requesterId}`); setError('');
+    setBusyId(`request:${community.id}:${requesterId}`); setError(''); setRetryAction(null);
     try {
       await resolveCommunityRequest(client, community.id, requesterId, status);
       setCommunities((current) => current.map((item) => item.id === community.id
         ? { ...item, pending_requests: item.pending_requests.filter((request) => request.user_id !== requesterId) }
         : item));
-    } catch (cause) { setError(messageFor(cause)); }
+    } catch (cause) { setError(messageFor(cause)); setRetryAction(() => () => { void resolveRequest(community, requesterId, status); }); }
     finally { setBusyId(null); }
   }
 
@@ -183,7 +184,7 @@ export function CommunitiesPage({ client, userId, onBack, onOpenExplore, onOpenP
         </div>
 
         {inviteNotice && <div className="community-success" role="status">{inviteNotice}<button type="button" onClick={() => setInviteNotice('')} aria-label="Dismiss message">×</button></div>}
-        {error && <div className="home-feed-alert" role="alert"><span>{error}</span><button type="button" onClick={() => void refresh()}>Reload communities</button></div>}
+        {error && <div className="home-feed-alert" role="alert"><span>{error}</span><button type="button" onClick={() => retryAction ? retryAction() : void refresh()}>{retryAction ? 'Retry action' : 'Reload communities'}</button></div>}
         {loading ? <div className="home-feed-loading" role="status">Loading communities…</div> : filtered.length === 0 ? (
           <section className="communities-empty"><span aria-hidden="true">◎</span><h2>{hasCommunityFilter ? 'No communities match your search.' : 'Start the first community.'}</h2><p>{hasCommunityFilter ? 'Try another keyword or topic.' : 'Create a small space where people can share, ask, and meet.'}</p><button type="button" onClick={openCreateComposer}>Create a community</button></section>
         ) : <div className="communities-grid">{filtered.map((community) => {
@@ -235,3 +236,4 @@ export function CommunitiesPage({ client, userId, onBack, onOpenExplore, onOpenP
     </div>
   );
 }
+
