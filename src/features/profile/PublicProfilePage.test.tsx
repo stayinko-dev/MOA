@@ -34,6 +34,35 @@ describe('PublicProfilePage', () => {
     expect(await screen.findByRole('button', { name: 'Following' })).toBeInTheDocument();
   });
 
+  it('retries the failed follow action without reloading the profile', async () => {
+    const user = userEvent.setup();
+    vi.mocked(setMemberFollow).mockRejectedValueOnce(new Error('Temporary network error'));
+    render(<PublicProfilePage {...props} />);
+    await screen.findByRole('heading', { name: 'Mina Park' });
+
+    await user.click(screen.getByRole('button', { name: 'Follow' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Temporary network error');
+    await user.click(screen.getByRole('button', { name: 'Retry follow' }));
+
+    await waitFor(() => expect(setMemberFollow).toHaveBeenCalledTimes(2));
+    expect(await screen.findByRole('button', { name: 'Following' })).toBeInTheDocument();
+    expect(loadMemberProfile).toHaveBeenCalledOnce();
+  });
+
+  it('retries a failed block action and applies the blocked state', async () => {
+    const user = userEvent.setup();
+    vi.mocked(setMemberBlocked).mockRejectedValueOnce(new Error('Temporary network error'));
+    render(<PublicProfilePage {...props} />);
+    await screen.findByRole('heading', { name: 'Mina Park' });
+
+    await user.click(screen.getByRole('button', { name: 'Block @mina' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Temporary network error');
+    await user.click(screen.getByRole('button', { name: 'Retry block' }));
+
+    await waitFor(() => expect(setMemberBlocked).toHaveBeenCalledTimes(2));
+    expect(await screen.findByRole('heading', { name: 'Member blocked' })).toBeInTheDocument();
+  });
+
   it('explains when privacy settings prevent profile access', async () => {
     vi.mocked(loadMemberProfile).mockResolvedValue(null);
     render(<PublicProfilePage {...props} />);

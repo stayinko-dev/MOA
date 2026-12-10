@@ -36,6 +36,7 @@ export function ExplorePage({ client, userId, onGoHome, onOpenCommunities, onOpe
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
+  const [retryAction, setRetryAction] = useState<{ label: string; run: () => void } | null>(null);
   const [searched, setSearched] = useState(false);
 
   async function refreshCreators() {
@@ -59,6 +60,7 @@ export function ExplorePage({ client, userId, onGoHome, onOpenCommunities, onOpe
     setTab(selectedTab);
     setSearched(true);
     setError('');
+    setRetryAction(null);
     setLoading(true);
     setPeople([]); setPosts([]); setCommunities([]);
     if (!clean) { setLoading(false); return; }
@@ -101,20 +103,28 @@ export function ExplorePage({ client, userId, onGoHome, onOpenCommunities, onOpe
   async function follow(person: { id: string }) {
     setBusy(`follow:${person.id}`);
     setError('');
+    setRetryAction(null);
     try {
       const status = await toggleFollow(client, userId, person.id, !followState[person.id]);
       setFollowState((state) => ({ ...state, [person.id]: status }));
-    } catch (cause) { setError(errorMessage(cause, 'people', 'Follow could not be updated.')); }
+    } catch (cause) {
+      setError(errorMessage(cause, 'people', 'Follow could not be updated.'));
+      setRetryAction({ label: 'Retry follow', run: () => { void follow(person); } });
+    }
     finally { setBusy(null); }
   }
 
   async function join(community: Community) {
     setBusy(`join:${community.id}`);
     setError('');
+    setRetryAction(null);
     try {
       const status = await joinCommunity(client, community.id, userId, community.join_policy as CommunityJoinPolicy);
       setMembershipState((state) => ({ ...state, [community.id]: status }));
-    } catch (cause) { setError(errorMessage(cause, 'communities', 'Community membership could not be updated.')); }
+    } catch (cause) {
+      setError(errorMessage(cause, 'communities', 'Community membership could not be updated.'));
+      setRetryAction({ label: 'Retry join', run: () => { void join(community); } });
+    }
     finally { setBusy(null); }
   }
 
@@ -133,7 +143,7 @@ export function ExplorePage({ client, userId, onGoHome, onOpenCommunities, onOpe
         </div>
 
         {tab === 'posts' && <div className="explore-topic-chips" aria-label="Popular topics">{topics.map((topicName) => <button key={topicName} type="button" onClick={() => void search(topicName, 'posts')}>{topicName}</button>)}</div>}
-        {error && <div className="home-feed-alert" role="alert"><span>{error}</span><button type="button" onClick={() => void search(query, tab)}>Retry</button></div>}
+        {error && <div className="home-feed-alert" role="alert"><span>{error}</span><button type="button" onClick={() => retryAction ? retryAction.run() : void search(query, tab)}>{retryAction?.label ?? 'Retry search'}</button></div>}
         {loading ? <div className="home-feed-loading" role="status">Searching…</div> : !searched ? (
           <>
             {tab === 'people' && <section className="creator-discovery" aria-label="Creator discovery">

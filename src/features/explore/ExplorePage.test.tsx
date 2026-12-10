@@ -56,6 +56,45 @@ describe('ExplorePage', () => {
     expect(onOpenMemberProfile).toHaveBeenCalledWith('creator-1');
   });
 
+  it('retries the failed creator follow instead of rerunning the last search', async () => {
+    const user = userEvent.setup();
+    vi.mocked(loadCreatorDiscovery).mockResolvedValue([{ id: 'creator-1', username: 'mina', display_name: 'Mina Park', bio: '', interests: [], avatar_url: '', recent_post_count: 2, follow_status: null }]);
+    vi.mocked(toggleFollow).mockRejectedValueOnce(new Error('Temporary network error'));
+    render(<ExplorePage {...props} />);
+
+    const card = await screen.findByRole('article', { name: /Mina Park/ });
+    await user.click(within(card).getByRole('button', { name: 'Follow' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Temporary network error');
+    await user.click(screen.getByRole('button', { name: 'Retry follow' }));
+
+    await waitFor(() => expect(toggleFollow).toHaveBeenCalledTimes(2));
+    expect(await within(card).findByRole('button', { name: 'Following' })).toBeInTheDocument();
+    expect(loadCommunities).not.toHaveBeenCalled();
+  });
+
+  it('retries the failed community join and reflects membership when it succeeds', async () => {
+    const user = userEvent.setup();
+    vi.mocked(loadCommunities).mockResolvedValue([{
+      id: 'community-1', created_by: 'host-1', name: 'Seoul Food Walks', description: 'Explore local spots.', topic: 'Food',
+      cover_path: null, visibility: 'public', join_policy: 'open', created_at: '2026-12-10T00:00:00Z', cover_url: '',
+      creator_name: 'Mina', membership: null, pending_requests: [],
+    }]);
+    vi.mocked(joinCommunity).mockRejectedValueOnce(new Error('Temporary network error'));
+    render(<ExplorePage {...props} />);
+
+    await user.click(screen.getByRole('tab', { name: 'Communities' }));
+    await user.type(screen.getByRole('textbox', { name: 'Search communities' }), 'Seoul');
+    await user.keyboard('{Enter}');
+    const heading = await screen.findByRole('heading', { name: 'Seoul Food Walks' });
+    const card = heading.closest('article')!;
+    await user.click(within(card).getByRole('button', { name: 'Join' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Temporary network error');
+    await user.click(screen.getByRole('button', { name: 'Retry join' }));
+
+    await waitFor(() => expect(joinCommunity).toHaveBeenCalledTimes(2));
+    expect(await within(card).findByRole('button', { name: 'Joined' })).toBeInTheDocument();
+  });
+
   it('explains development database permission failures and retries the search', async () => {
     const user = userEvent.setup();
     vi.mocked(loadCommunities)
@@ -70,7 +109,7 @@ describe('ExplorePage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/community access is not enabled in the development database/i);
     expect(screen.getByRole('alert')).not.toHaveTextContent('permission denied for table communities');
 
-    await user.click(screen.getByRole('button', { name: 'Retry' }));
+    await user.click(screen.getByRole('button', { name: 'Retry search' }));
     await waitFor(() => expect(loadCommunities).toHaveBeenCalledTimes(2));
   });
 

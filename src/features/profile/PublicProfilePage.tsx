@@ -13,12 +13,13 @@ export function PublicProfilePage({ client, viewerId, memberId, onBack, onGoHome
   const [busy, setBusy] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const [error, setError] = useState('');
+  const [retryAction, setRetryAction] = useState<{ label: string; run: () => void } | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
   const [reportNotice, setReportNotice] = useState('');
   const [shareNotice, setShareNotice] = useState('');
 
   async function refresh() {
-    setLoading(true); setError('');
+    setLoading(true); setError(''); setRetryAction(null);
     try { setData(await loadMemberProfile(client, viewerId, memberId)); }
     catch (cause) { setError(cause instanceof Error ? cause.message : 'This profile could not be loaded.'); }
     finally { setLoading(false); }
@@ -28,28 +29,34 @@ export function PublicProfilePage({ client, viewerId, memberId, onBack, onGoHome
 
   async function toggle() {
     if (!data) return;
-    setBusy(true); setError('');
+    setBusy(true); setError(''); setRetryAction(null);
     try {
       const followStatus = await setMemberFollow(client, viewerId, memberId, !data.followStatus);
       setData({ ...data, followStatus });
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Follow could not be updated.'); }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Follow could not be updated.');
+      setRetryAction({ label: 'Retry follow', run: () => { void toggle(); } });
+    }
     finally { setBusy(false); }
   }
 
   async function toggleBlock() {
-    setBusy(true); setError('');
+    setBusy(true); setError(''); setRetryAction(null);
     try {
       await setMemberBlocked(client, viewerId, memberId, !blocked);
       setBlocked(!blocked);
       if (!blocked) setData((current) => current ? { ...current, followStatus: null } : current);
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Block setting could not be updated.'); }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Block setting could not be updated.');
+      setRetryAction({ label: blocked ? 'Retry unblock' : 'Retry block', run: () => { void toggleBlock(); } });
+    }
     finally { setBusy(false); }
   }
 
   async function shareProfile() {
     if (!profile) return;
     const link = buildMemberShareUrl(profile.id);
-    setShareNotice(''); setError('');
+    setShareNotice(''); setError(''); setRetryAction(null);
     try {
       if (navigator.share) {
         await navigator.share({ title: `${profile.display_name || profile.username} on MOA`, text: 'Connect through what you love.', url: link });
@@ -58,9 +65,11 @@ export function PublicProfilePage({ client, viewerId, memberId, onBack, onGoHome
         await navigator.clipboard.writeText(link);
         setShareNotice('Profile link copied.');
       } else throw new Error('Sharing is unavailable in this browser.');
+      setRetryAction(null);
     } catch (cause) {
       if (cause instanceof Error && cause.name === 'AbortError') return;
       setError(cause instanceof Error ? cause.message : 'Profile link could not be shared.');
+      setRetryAction({ label: 'Retry share', run: () => { void shareProfile(); } });
     }
   }
 
@@ -69,7 +78,7 @@ export function PublicProfilePage({ client, viewerId, memberId, onBack, onGoHome
     <div className="profile-page-screen public-profile-screen">
       <main className="profile-page-main">
         <header className="public-profile-heading"><button className="communities-back" type="button" onClick={onBack} aria-label="Back">←</button><div><span className="home-feed-eyebrow">MOA MEMBER</span><h1>Profile</h1></div></header>
-        {error && <div className="home-feed-alert" role="alert"><span>{error}</span><button type="button" onClick={() => void refresh()}>Retry</button></div>}
+        {error && <div className="home-feed-alert" role="alert"><span>{error}</span><button type="button" onClick={() => retryAction ? retryAction.run() : void refresh()}>{retryAction?.label ?? 'Retry'}</button></div>}
         {loading ? <div className="home-feed-loading" role="status">Loading profile…</div> : !profile ? <section className="profile-page-empty"><span aria-hidden="true">◉</span><h2>This profile is private or unavailable.</h2><p>Only profiles shared with you can be opened.</p><button type="button" onClick={onBack}>Go back</button></section> : <>
           {blocked ? <section className="profile-page-empty public-profile-blocked-state" role="status"><span aria-hidden="true">◉</span><h2>Member blocked</h2><p>Their profile and posts are hidden from you.</p><button className="public-profile-block" type="button" disabled={busy} onClick={() => void toggleBlock()}>{busy ? 'Saving…' : 'Unblock @' + profile.username}</button></section> : <>
             <section className="profile-page-card" aria-label={`${profile.display_name || profile.username}'s profile`}>
