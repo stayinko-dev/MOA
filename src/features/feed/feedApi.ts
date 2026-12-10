@@ -126,12 +126,13 @@ export async function addPostComment(client: Client, postId: string, userId: str
   const { data: comment, error } = await client.from('comments').insert({ post_id: postId, user_id: userId, body: text }).select('id,post_id,user_id,body,created_at').single();
   if (error) throw error;
   const { data: profile, error: profileError } = await client.from('profiles').select('id,username,display_name').eq('id', userId).maybeSingle();
-  if (profileError) throw profileError;
   const profileRow = profile as ProfileRow | null;
   return {
     id: comment.id,
     authorId: comment.user_id,
-    author: profileRow?.display_name || profileRow?.username || 'MOA member',
+    // The comment is already persisted. A secondary profile read must not turn a
+    // successful write into a retryable failure that can create a duplicate.
+    author: !profileError && (profileRow?.display_name || profileRow?.username) || 'MOA member',
     text: comment.body,
     time: relativeTime(comment.created_at),
   };
@@ -324,4 +325,5 @@ export async function loadFeedProfile(client: Client, userId: string): Promise<P
   if (error) throw error;
   return (data as ProfileRow | null) ?? null;
 }
+
 
