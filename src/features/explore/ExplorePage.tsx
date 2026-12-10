@@ -117,7 +117,6 @@ export function ExplorePage({ client, userId, onGoHome, onOpenCommunities, onOpe
         )}
       </main>
       <nav className="home-feed-bottom-nav" aria-label="Primary navigation"><button type="button" onClick={onGoHome}><span aria-hidden="true">⌂</span><small>Home</small></button><button type="button" onClick={onOpenCommunities}><span aria-hidden="true">♧</span><small>Communities</small></button><button className="is-active" type="button" aria-current="page"><span aria-hidden="true">⌕</span><small>Explore</small></button><button type="button" onClick={onOpenProfile}><span aria-hidden="true">◉</span><small>Profile</small></button></nav>
-
     </div>
   );
 }

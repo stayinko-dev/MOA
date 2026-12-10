@@ -14,6 +14,69 @@ export type ActivityItem = {
   read_at: string | null;
 };
 
+export type JoinedCommunityActivity = {
+  id: string;
+  name: string;
+  topic: string;
+  role: 'host' | 'moderator' | 'member';
+};
+
+export type UpcomingEventActivity = {
+  id: string;
+  community_id: string;
+  community_name: string;
+  title: string;
+  starts_at: string;
+  timezone: string;
+  location: string | null;
+  rsvp_status: 'going' | 'waitlisted';
+};
+
+export async function loadJoinedCommunities(client: Client, userId: string): Promise<JoinedCommunityActivity[]> {
+  const { data: memberships, error: membershipError } = await client.from('community_members')
+    .select('community_id,role').eq('user_id', userId).eq('status', 'active')
+    .order('created_at', { ascending: false }).limit(100);
+  if (membershipError) throw membershipError;
+  const rows = memberships ?? [];
+  if (!rows.length) return [];
+
+  const { data: communities, error } = await client.from('communities')
+    .select('id,name,topic').in('id', rows.map((row) => row.community_id));
+  if (error) throw error;
+  const communityById = new Map((communities ?? []).map((community) => [community.id, community]));
+  return rows.flatMap((membership) => {
+    const community = communityById.get(membership.community_id);
+    return community ? [{ ...community, role: membership.role as JoinedCommunityActivity['role'] }] : [];
+  });
+}
+
+export async function loadUpcomingEvents(client: Client, userId: string): Promise<UpcomingEventActivity[]> {
+  const { data: rsvps, error: rsvpError } = await client.from('event_rsvps')
+    .select('event_id,status').eq('user_id', userId).in('status', ['going', 'waitlisted']).limit(100);
+  if (rsvpError) throw rsvpError;
+  const rsvpRows = rsvps ?? [];
+  if (!rsvpRows.length) return [];
+
+  const { data: events, error: eventError } = await client.from('community_events')
+    .select('id,community_id,title,starts_at,timezone,location')
+    .in('id', rsvpRows.map((rsvp) => rsvp.event_id)).gte('starts_at', new Date().toISOString())
+    .order('starts_at', { ascending: true }).limit(100);
+  if (eventError) throw eventError;
+  const eventRows = events ?? [];
+  if (!eventRows.length) return [];
+
+  const { data: communities, error: communityError } = await client.from('communities')
+    .select('id,name').in('id', [...new Set(eventRows.map((event) => event.community_id))]);
+  if (communityError) throw communityError;
+  const communityById = new Map((communities ?? []).map((community) => [community.id, community.name]));
+  const statusByEventId = new Map(rsvpRows.map((rsvp) => [rsvp.event_id, rsvp.status as UpcomingEventActivity['rsvp_status']]));
+  return eventRows.flatMap((event) => {
+    const communityName = communityById.get(event.community_id);
+    const rsvpStatus = statusByEventId.get(event.id);
+    return communityName && rsvpStatus ? [{ ...event, community_name: communityName, rsvp_status: rsvpStatus }] : [];
+  });
+}
+
 export async function loadActivities(client: Client, userId: string): Promise<ActivityItem[]> {
   const { data: rows, error } = await client.from('notifications')
     .select('id,actor_id,notification_type,target_type,target_id,created_at,read_at')

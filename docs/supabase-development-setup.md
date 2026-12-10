@@ -1,6 +1,6 @@
 # Supabase development setup
 
-Use the MOA **development** project only. Production must not be linked while reviewing or applying these migrations. Challenges are excluded from product scope; do not apply any challenge schema.
+Use the MOA **development** project only. Production must not be linked while reviewing or applying these migrations.
 
 ## Current state
 
@@ -12,6 +12,8 @@ Use the MOA **development** project only. Production must not be linked while re
 - `.env.local` is intentionally not committed. Configure `VITE_SUPABASE_URL` and the public `VITE_SUPABASE_PUBLISHABLE_KEY` locally (the client also accepts the legacy `VITE_SUPABASE_ANON_KEY`). Never put a service-role key in browser code or a public repository. Anonymous access to account tables should remain denied; validate feature access after signing in with authenticated test users.
 
 ## Migration order
+
+The challenge prototype is excluded from the current commercial scope. Do not apply `20261211_challenges.sql` or deploy challenge-related code.
 
 1. `20261208_moa_mvp_core.sql`
 2. `20261208_moa_mvp_storage.sql`

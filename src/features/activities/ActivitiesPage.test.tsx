@@ -13,7 +13,7 @@ const activities: ActivityItem[] = [
 
 describe('ActivitiesPage', () => {
   const client = {} as never;
-  const props = { client, userId: 'user-1', onGoHome: vi.fn(), onOpenCommunities: vi.fn(), onOpenExplore: vi.fn(), onOpenProfile: vi.fn(), onOpenMemberProfile: vi.fn(), onUnreadChange: vi.fn() };
+  const props = { client, userId: 'user-1', onGoHome: vi.fn(), onOpenCommunities: vi.fn(), onOpenCommunityRoom: vi.fn(), onOpenExplore: vi.fn(), onOpenProfile: vi.fn(), onOpenMemberProfile: vi.fn(), onUnreadChange: vi.fn() };
 
   beforeEach(() => {
     vi.clearAllMocks();

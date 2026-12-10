@@ -4,7 +4,7 @@
 
 The active web app is the React/Vite project in `src/`. Signed-in users land on React Home, community discovery, member-only rooms/events, Explore, profiles, and Notifications. Admin accounts open the React report review center. Run `npm install`, configure `.env.local` from `.env.example`, then start with `npm run dev`. The Expo project in [`native/`](native/README.md) is a separate later app track.
 
-Mobile-first social app concept centered on interest-based posts, communities, and meetups.
+Mobile-first social app centered on interest-based posts, communities, and meetups.
 
 ## Preview
 
@@ -15,10 +15,10 @@ Run the web app locally with `npm run dev` or use the configured development pre
 - Home: For You, Following, Latest; text, photo, and short-video posts; replies, likes, follows, reposts, saves, reports.
 - Explore: one search for people, posts, and communities, filtered by interests.
 - Meetups: interest-based groups, public or approval-based joining, group posts, events, RSVP, and members.
-- Activities: notification center for likes, comments, follows, community requests, and event RSVPs; joined groups and events. Profile: interests, followers, and posts.
+- Activities: notifications, joined communities, and upcoming events the member has RSVP'd to. Profile: interests, followers, and posts.
 - English and Korean UI shell.
 
-MOA 2.0 removes the dedicated Shorts feed and the Help Matching and Housing services. Short videos remain a media type within ordinary posts. Challenges are outside the MOA product scope. Payments, realtime rooms/chat, and complex recommendations are deferred.
+MOA 2.0 removes the dedicated Shorts feed, Help Matching, Housing, and Challenges from the commercial product scope. Short videos remain a media type within ordinary posts. Payments, realtime rooms/chat, and complex recommendations are deferred.
 
 ## Supabase preparation
 

@@ -496,6 +496,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .activities-tabs button { position: relative; min-height: 42px; border: 0; padding: 0 8px; color: var(--muted); background: transparent; cursor: pointer; font-size: 11px; font-weight: 750; }
 .activities-tabs button.is-active { color: var(--leaf-dark); }
 .activities-tabs button.is-active::after { position: absolute; right: 0; bottom: -1px; left: 0; height: 2px; border-radius: 2px; background: var(--leaf-dark); content: ''; }
+.activities-filter-tabs { display: flex; gap: 8px; margin: 0 0 10px; }
+.activities-filter-tabs button { min-height: 30px; border: 1px solid var(--line); border-radius: 999px; padding: 0 12px; color: var(--muted); background: white; cursor: pointer; font-size: 10px; font-weight: 750; }
+.activities-filter-tabs button.is-active { border-color: var(--leaf-dark); color: white; background: var(--leaf-dark); }
 .activities-list { display: grid; }
 .activity-item { display: flex; width: 100%; min-height: 70px; align-items: center; gap: 12px; border: 0; border-bottom: 1px solid var(--line); padding: 12px 10px; color: var(--ink); background: transparent; cursor: pointer; text-align: left; }
 .activity-item:hover, .activity-item.is-unread { background: #f3f5ee; }
@@ -508,6 +511,16 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .activities-empty > span { color: var(--leaf-dark); font-size: 28px; }
 .activities-empty h2 { margin: 10px 0 5px; font-size: 15px; }
 .activities-empty p { color: var(--muted); font-size: 11px; }
+.activities-empty button { min-height: 38px; margin-top: 7px; border: 0; border-radius: 999px; padding: 0 15px; color: white; background: var(--leaf-dark); cursor: pointer; font-size: 10px; font-weight: 800; }
+.activity-collection-list { display: grid; gap: 8px; }
+.activity-collection-card { display: flex; width: 100%; min-height: 72px; align-items: center; gap: 12px; border: 1px solid var(--line); border-radius: 17px; padding: 12px; color: var(--ink); background: white; cursor: pointer; text-align: left; transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease; }
+.activity-collection-card:hover { transform: translateY(-1px); border-color: #b7c4a9; box-shadow: 0 7px 20px rgb(32 45 28 / 7%); }
+.activity-collection-icon { display: grid; width: 40px; height: 40px; flex: 0 0 40px; place-items: center; border-radius: 14px; color: var(--leaf-dark); background: #eef1e7; font-size: 19px; }
+.activity-collection-copy { display: grid; min-width: 0; flex: 1; gap: 5px; }
+.activity-collection-copy strong { overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.activity-collection-copy small { overflow: hidden; color: var(--muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.activity-rsvp-badge { flex: 0 0 auto; border-radius: 999px; padding: 6px 9px; color: #395c39; background: #edf4e9; font-size: 9px; font-weight: 800; }
+.activity-rsvp-badge.is-waitlisted { color: #805e24; background: #f6f0df; }
 .public-profile-screen { padding-bottom: calc(42px + env(safe-area-inset-bottom)); }
 .public-profile-heading { display: flex; align-items: center; gap: 11px; margin-bottom: 14px; }
 .public-profile-heading h1 { margin: 3px 0 0; font-size: 26px; letter-spacing: -.04em; }
