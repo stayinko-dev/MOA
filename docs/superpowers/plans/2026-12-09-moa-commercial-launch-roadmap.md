@@ -13,9 +13,9 @@
 - The deployed web entry is React/Vite. User feeds, communities, profiles, Activities, report moderation, and content moderation use React. Legacy browser-local demo screens and seeded fake content have been removed.
 - Auth, profile editing, the account owner's archive, public member profiles, Home, Explore, community discovery, member-only community rooms, and the notification center use React. Community room posts/events and capacity-aware RSVP functions are implemented locally; their migrations are still unapplied in the development project.
 - Feature screens require the development Supabase project and are not considered live until cross-account checks pass.
-- Read-only development smoke check (2026-12-10): Auth health and Storage endpoints return 200. A test member can sign in and read their profile, follows, and blocks. Reads for posts, media, topics, communities, community posts/events/RSVPs, and reports fail with SQL permission error `42501`. `community_invites`, `notifications`, `admin_audit_logs`, and `post_views` are not present in the PostgREST schema cache (`PGRST205`). Admin test sign-in returned `invalid_credentials`. No database writes were made; production remains untouched.
+- Read-only development smoke check (2026-12-10) against ref `cjqolkchlxkhpwmkneya`: auth health returned 200 and the member test account signed in. Reads for profiles, follows, and blocks returned 200. Posts, post media/topics, communities, members, community posts/events/RSVPs, and reports failed with `42501` permission denied. `community_invites`, `notifications`, `admin_audit_logs`, and `post_views` returned `PGRST205` (missing from the PostgREST schema cache). Admin test sign-in previously returned `invalid_credentials` and still needs verification. No database writes were made; production remains untouched.
 - Shareable post and public-profile links are now routed through sign-in/email/OAuth redirects; older shared posts are fetched directly, while inaccessible posts and non-public profiles respect visibility.
-- GitHub Pages last succeeded on the existing `main` commit. Current local code was synced to draft PR [#12](https://github.com/stayinko-dev/MOA/pull/12); its legacy signed-in prototype iframe was removed, and it has not been merged or deployed. The source workspace itself still lacks Git metadata.
+- GitHub Pages last succeeded on the existing `main` commit. The D:\\moafans checkout is now synchronized to branch `codex/commercial-launch-mvp`, commit `4ffeb71c79d7a9c5b3692e21b587fd97e046312c`, with a clean worktree. Draft PR [#12](https://github.com/stayinko-dev/MOA/pull/12) is not merged or deployed; production remains untouched.
 - Native Expo app is separate and is not the current web launch target. Challenges are excluded from MOA's product and database scope.
 
 ## Phases and acceptance criteria
@@ -70,7 +70,8 @@
 ### Phase 4 — Launch readiness
 
 - [ ] Complete English-first copy and localization QA, WCAG-oriented keyboard/screen-reader checks, and mobile device/browser checks.
-- [ ] Measure Core Web Vitals, compress uploaded images, establish media retention limits, and review video delivery cost.
+- [ ] Measure Core Web Vitals, establish media retention limits, and review video delivery cost.
+- [x] Compress eligible JPEG/PNG/WebP uploads to smaller WebP files before upload, with a 1920px edge cap and original-file fallbacks; HEIC and video remain unchanged.
 - [ ] Set production Supabase, OAuth providers, domain, email deliverability, monitoring, backup restore, and support contact separately from development.
 - [ ] Review policies, terms, privacy notice, community rules, refunds (if applicable), analytics consent, and account deletion with qualified counsel for launch regions.
 - [ ] Run a staged invite-only beta, resolve launch blockers, then publish the public launch build.
@@ -84,9 +85,9 @@
 
 ## Latest local verification
 
-- Full web test suite: 24 files, 100 tests passed.
+- Full web test suite: 19 files, 78 tests passed.
 - Removed the unused signed-in iframe bridge and its Explore link; the initial JS bundle is about 492 KB and the previous Vite dynamic-import warning is gone.
-- GitHub Actions for the current PR head passed.
+- Typecheck and production build passed locally; GitHub Actions passed for PR head `4ffeb71c79d7a9c5b3692e21b587fd97e046312c`.
 - Production build and GitHub Pages `/MOA/` base-path build both passed with TypeScript checks.
 - Community-room, notification, report, and block migrations are prepared only; their PostgreSQL behavior has not been executed against the development database. No schema grants or migration were applied.
 
