@@ -1,8 +1,8 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getSupabaseClient } from '../../lib/supabase/client';
-import { loadBlockedMembers } from './blockedMembersApi';
+import { loadBlockedMembers, unblockMember } from './blockedMembersApi';
 import { ProfileSettings } from './ProfileSettings';
 
 vi.mock('../../lib/supabase/client', () => ({ getSupabaseClient: vi.fn() }));
@@ -27,6 +27,7 @@ describe('ProfileSettings blocked members', () => {
     client.from.mockReturnValue(profileQuery);
     vi.mocked(getSupabaseClient).mockReturnValue(client as never);
     vi.mocked(loadBlockedMembers).mockRejectedValueOnce(new Error('Temporary network error')).mockResolvedValueOnce([]);
+    vi.mocked(unblockMember).mockResolvedValue(undefined);
   });
 
   it('retries the blocked-member lookup without losing profile edits', async () => {
@@ -42,5 +43,26 @@ describe('ProfileSettings blocked members', () => {
     await waitFor(() => expect(loadBlockedMembers).toHaveBeenCalledTimes(2));
     expect(await screen.findByText('No blocked members.')).toBeInTheDocument();
     expect(screen.getByPlaceholderText('A little about what you love')).toHaveValue('A saved draft bio');
+  });
+
+  it('retries a failed unblock mutation instead of only reloading the list', async () => {
+    const user = userEvent.setup();
+    const blocked = { blocked_id: 'member-2', username: 'blocked_member', display_name: 'Blocked Member' };
+    vi.mocked(loadBlockedMembers).mockReset().mockResolvedValue([blocked]);
+    vi.mocked(unblockMember)
+      .mockReset()
+      .mockRejectedValueOnce(new Error('Temporary network error'))
+      .mockResolvedValueOnce(undefined);
+    render(<ProfileSettings userId="viewer-1" onBack={vi.fn()} />);
+
+    const memberRow = (await screen.findByText('@blocked_member')).closest('.profile-blocked-row');
+    expect(memberRow).not.toBeNull();
+    await user.click(within(memberRow as HTMLElement).getByRole('button', { name: 'Unblock' }));
+    expect(await screen.findByText(/Could not unblock @blocked_member: Temporary network error/)).toBeInTheDocument();
+    await user.click(within(memberRow as HTMLElement).getByRole('button', { name: 'Retry unblock' }));
+
+    await waitFor(() => expect(unblockMember).toHaveBeenCalledTimes(2));
+    expect(loadBlockedMembers).toHaveBeenCalledOnce();
+    expect(screen.queryByText('@blocked_member')).not.toBeInTheDocument();
   });
 });

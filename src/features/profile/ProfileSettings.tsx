@@ -36,7 +36,9 @@ export function ProfileSettings({ userId, email, onBack }: ProfileSettingsProps)
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [blockedMembers, setBlockedMembers] = useState<BlockedMember[]>([]);
-  const [blockedError, setBlockedError] = useState('');
+  const [blockedLoadError, setBlockedLoadError] = useState('');
+  const [blockedActionError, setBlockedActionError] = useState('');
+  const [blockedRetryMemberId, setBlockedRetryMemberId] = useState<string | null>(null);
   const [blockedLoading, setBlockedLoading] = useState(true);
   const [blockedRetryCount, setBlockedRetryCount] = useState(0);
   const [blockedBusy, setBlockedBusy] = useState<string | null>(null);
@@ -84,15 +86,15 @@ export function ProfileSettings({ userId, email, onBack }: ProfileSettingsProps)
     let active = true;
     const client = getSupabaseClient();
     setBlockedLoading(true);
-    setBlockedError('');
+    setBlockedLoadError('');
     if (!client) {
-      setBlockedError('Supabase is not configured.');
+      setBlockedLoadError('Supabase is not configured.');
       setBlockedLoading(false);
       return () => { active = false; };
     }
     void loadBlockedMembers(client)
       .then((members) => { if (active) setBlockedMembers(members); })
-      .catch((cause) => { if (active) setBlockedError(cause instanceof Error ? cause.message : 'Blocked members could not be loaded.'); })
+      .catch((cause) => { if (active) setBlockedLoadError(cause instanceof Error ? cause.message : 'Blocked members could not be loaded.'); })
       .finally(() => { if (active) setBlockedLoading(false); });
     return () => { active = false; };
   }, [userId, blockedRetryCount]);
@@ -118,12 +120,15 @@ export function ProfileSettings({ userId, email, onBack }: ProfileSettingsProps)
 
   async function removeBlock(memberId: string) {
     const client = getSupabaseClient();
-    if (!client) { setBlockedError('Supabase is not configured.'); return; }
-    setBlockedBusy(memberId); setBlockedError('');
+    if (!client) { setBlockedActionError('Supabase is not configured.'); setBlockedRetryMemberId(memberId); return; }
+    setBlockedBusy(memberId); setBlockedActionError(''); setBlockedRetryMemberId(null);
     try {
       await unblockMember(client, userId, memberId);
       setBlockedMembers((current) => current.filter((member) => member.blocked_id !== memberId));
-    } catch (cause) { setBlockedError(cause instanceof Error ? cause.message : 'The member could not be unblocked.'); }
+    } catch (cause) {
+      setBlockedActionError(cause instanceof Error ? cause.message : 'The member could not be unblocked.');
+      setBlockedRetryMemberId(memberId);
+    }
     finally { setBlockedBusy(null); }
   }
 
@@ -249,10 +254,11 @@ export function ProfileSettings({ userId, email, onBack }: ProfileSettingsProps)
             <fieldset className="profile-interests"><legend>Interests <small>Choose up to 10</small></legend><div>{interestOptions.map((interest) => <button type="button" key={interest} aria-pressed={interests.includes(interest)} className={interests.includes(interest) ? 'is-selected' : ''} onClick={() => toggleInterest(interest)}>{interest}</button>)}</div></fieldset>
             <section className="profile-blocked-members" aria-labelledby="blocked-members-title">
               <div><h2 id="blocked-members-title">Blocked members</h2><p>Blocked accounts cannot view your profile or posts, and their posts are hidden from you.</p></div>
-              {blockedError && <div className="profile-alert" role="alert"><span>Blocked list unavailable: {blockedError}</span><button type="button" onClick={() => setBlockedRetryCount((count) => count + 1)}>Retry blocked members</button></div>}
+              {blockedLoadError && <div className="profile-alert" role="alert"><span>Blocked list unavailable: {blockedLoadError}</span><button type="button" onClick={() => setBlockedRetryCount((count) => count + 1)}>Retry blocked members</button></div>}
+              {blockedActionError && <p className="profile-alert" role="alert">Could not unblock @{blockedMembers.find((member) => member.blocked_id === blockedRetryMemberId)?.username ?? 'member'}: {blockedActionError}</p>}
               {blockedLoading && <p role="status">Loading blocked members…</p>}
-              {!blockedLoading && !blockedError && !blockedMembers.length && <p className="profile-blocked-empty">No blocked members.</p>}
-              {blockedMembers.map((member) => <div className="profile-blocked-row" key={member.blocked_id}><span><strong>{member.display_name || member.username}</strong><small>@{member.username}</small></span><button type="button" disabled={blockedBusy === member.blocked_id} onClick={() => void removeBlock(member.blocked_id)}>{blockedBusy === member.blocked_id ? 'Saving…' : 'Unblock'}</button></div>)}
+              {!blockedLoading && !blockedLoadError && !blockedMembers.length && <p className="profile-blocked-empty">No blocked members.</p>}
+              {blockedMembers.map((member) => <div className="profile-blocked-row" key={member.blocked_id}><span><strong>{member.display_name || member.username}</strong><small>@{member.username}</small></span><button type="button" disabled={blockedBusy === member.blocked_id} onClick={() => void removeBlock(member.blocked_id)}>{blockedBusy === member.blocked_id ? 'Saving…' : blockedRetryMemberId === member.blocked_id ? 'Retry unblock' : 'Unblock'}</button></div>)}
             </section>
             <section className="profile-danger-zone" aria-labelledby="delete-account-title">
               <div><h2 id="delete-account-title">Your account data</h2><p>Download a copy of your MOA data or permanently delete your account. Evidence already captured in safety reports may be retained for moderation.</p>{exportMessage && <p role="status">{exportMessage}</p>}</div>
