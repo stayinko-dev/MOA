@@ -9,6 +9,7 @@ Use the MOA **development** project only. Production must not be linked while re
 - `supabase/functions/delete-account/index.ts` contains the server-side account deletion function. It refuses deletion until the report-retention migration is present, requires a sign-in within 15 minutes, and preserves media referenced by moderation evidence.
 - `supabase/functions/export-account/index.ts` returns the caller's account-owned records and signed media links that expire after 24 hours. It requires a sign-in within 15 minutes and excludes full report snapshots to avoid exposing other members' data.
 - The SQL files are not yet wired to the Supabase CLI migration tracker. Review and apply each file in the Supabase Dashboard SQL Editor, in filename order, after confirming the project ref is the development ref.
+- Keep Supabase's `private` schema out of the Data API exposed-schema list. The block-check helper is granted only so RLS policies can evaluate both sides of a block; exposing that schema would turn it into an RPC surface.
 - `.env.local` is intentionally not committed. Configure `VITE_SUPABASE_URL` and the public `VITE_SUPABASE_PUBLISHABLE_KEY` locally (the client also accepts the legacy `VITE_SUPABASE_ANON_KEY`). Never put a service-role key in browser code or a public repository. Anonymous access to account tables should remain denied; validate feature access after signing in with authenticated test users.
 
 ## Migration order
@@ -38,6 +39,7 @@ Before running each file, check the SQL editor's project indicator and compare i
 - Verify tables, RLS policies, and storage policies exist; confirm all user-owned table policies bind writes to `auth.uid()`.
 - Sign in as two ordinary users and one admin. Check private/follower/public profiles, posts, media, follows, blocks, comments, reports, admin snapshots, community membership, notifications, and RSVP capacity using both allowed and denied cases.
 - Confirm blocked-member listing returns only the requesting member's own blocked accounts. Confirm report snapshots are immutable and admin media URLs only resolve for reported content.
+- Confirm both sides of a block lose profile access even when a legacy active follow row exists; blocking must remove both follow directions and prevent new follows.
 - Confirm report-referenced media remains available as moderation evidence after the source post/profile/community is deleted, and the owner cannot delete evidence media through another permissive storage policy.
 - As an admin, update a report status and confirm the before/after event appears in `admin_audit_logs`; as a regular user, confirm that table returns no rows and report status cannot be changed.
 - As an admin, filter and sort posts, preview their text and signed media, hide and restore a post, and confirm the event is written to `admin_audit_logs`. As a regular user, confirm hidden posts are not returned. Verify feed views increment at most once per viewer per UTC day.
@@ -47,4 +49,5 @@ Before running each file, check the SQL editor's project indicator and compare i
 - Record the migration filenames, SQL editor result, project ref, and test account roles in the release checklist. Never copy test data to production.
 
 The React report/block screens are present, but those two features are not live until these development database steps and cross-account checks pass.
+
 
