@@ -85,8 +85,9 @@
 
 ## Latest local verification
 
-- Full web test suite: 19 files, 78 tests passed.
+- Full web test suite: 20 files, 82 tests passed.
 - Removed the unused signed-in iframe bridge and its Explore link; the initial JS bundle is about 492 KB and the previous Vite dynamic-import warning is gone.
+- Explore, Activities, and Profile now translate common development permission/schema/network failures into user-facing recovery guidance with in-place retries; the wider all-actions error-state audit remains open.
 - Typecheck and production build passed locally; GitHub Actions passed for PR head `4ffeb71c79d7a9c5b3692e21b587fd97e046312c`.
 - Production build and GitHub Pages `/MOA/` base-path build both passed with TypeScript checks.
 - Community-room, notification, report, and block migrations are prepared only; their PostgreSQL behavior has not been executed against the development database. No schema grants or migration were applied.
