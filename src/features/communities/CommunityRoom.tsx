@@ -37,12 +37,14 @@ export function CommunityRoom({ client, communityId, userId, onBack }: Props) {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [retryAction, setRetryAction] = useState<(() => void) | null>(null);
   const [notice, setNotice] = useState('');
   const [reportTarget, setReportTarget] = useState<string | null>(null);
 
   async function refresh() {
     setLoading(true);
     setError('');
+    setRetryAction(null);
     try { setRoom(await loadCommunityRoom(client, communityId, userId)); }
     catch (cause) { setError(explain(cause)); }
     finally { setLoading(false); }
@@ -52,7 +54,7 @@ export function CommunityRoom({ client, communityId, userId, onBack }: Props) {
 
   async function publishPost(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setBusy(true); setError(''); setNotice('');
+    setBusy(true); setError(''); setRetryAction(null); setNotice('');
     try {
       await createCommunityPost(client, communityId, userId, draft);
       setDraft(''); setNotice('Your post was added to the room.');
@@ -63,7 +65,7 @@ export function CommunityRoom({ client, communityId, userId, onBack }: Props) {
 
   async function publishEvent(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setBusy(true); setError(''); setEventError(''); setNotice('');
+    setBusy(true); setError(''); setRetryAction(null); setEventError(''); setNotice('');
     try {
       await createCommunityEvent(client, communityId, userId, {
         title: eventTitle, startsAt: eventStartsAt, location: eventLocation,
@@ -88,7 +90,7 @@ export function CommunityRoom({ client, communityId, userId, onBack }: Props) {
   }
 
   async function toggleRsvp(event: RoomEvent) {
-    setBusy(true); setError(''); setNotice('');
+    setBusy(true); setError(''); setRetryAction(null); setNotice('');
     try {
       if (event.my_status === 'going' || event.my_status === 'waitlisted') {
         await cancelCommunityEventRsvp(client, event.id);
@@ -98,7 +100,10 @@ export function CommunityRoom({ client, communityId, userId, onBack }: Props) {
         setNotice(status === 'going' ? 'You are going.' : 'The event is full. You are on the waitlist.');
       }
       await refresh();
-    } catch (cause) { setError(explain(cause)); }
+    } catch (cause) {
+      setError(explain(cause));
+      setRetryAction(() => () => { void toggleRsvp(event); });
+    }
     finally { setBusy(false); }
   }
 
@@ -108,7 +113,7 @@ export function CommunityRoom({ client, communityId, userId, onBack }: Props) {
     <div className="room-screen">
       <main className="room-main">
         <header className="room-heading"><button className="communities-back" type="button" onClick={onBack} aria-label="Back to communities">←</button><div><span className="home-feed-eyebrow">{room?.community.topic || 'MOA COMMUNITY'}</span><h1>{room?.community.name || 'Community room'}</h1><p>{room?.community.description}</p></div><span className="room-role">{room?.role || 'Member'}</span></header>
-        {error && <div className="home-feed-alert" role="alert"><span>{error}</span><button type="button" onClick={() => void refresh()}>Retry</button></div>}
+        {error && <div className="home-feed-alert" role="alert"><span>{error}</span><button type="button" onClick={() => retryAction ? retryAction() : void refresh()}>{retryAction ? 'Retry action' : 'Retry'}</button></div>}
         {notice && <div className="community-success" role="status">{notice}<button type="button" aria-label="Dismiss message" onClick={() => setNotice('')}>×</button></div>}
         {loading ? <div className="home-feed-loading" role="status">Loading the community room…</div> : room && <>
           <div className="room-summary"><span>{room.members.length} active members</span><span>{room.posts.length} recent posts</span><span>{room.events.length} events</span></div>
@@ -135,3 +140,4 @@ export function CommunityRoom({ client, communityId, userId, onBack }: Props) {
     </div>
   );
 }
+
