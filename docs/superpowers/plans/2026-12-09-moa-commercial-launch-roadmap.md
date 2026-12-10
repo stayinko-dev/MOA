@@ -93,10 +93,12 @@
 - Korean welcome copy no longer references challenge features; its regression test is included in the full suite.
 - Community membership and RSVP actions expose exact retries backed by duplicate-safe database operations; invite-link copy failures retry the clipboard action without replaying another community mutation. Non-idempotent community and event creation still require deliberate user resubmission.
 - A comment is reported as saved once its insert succeeds; a follow-up profile lookup failure now uses the safe “MOA member” label instead of inviting a duplicate comment retry.
+- PostgreSQL-backed CI now verifies both sides of block privacy across profile/post RLS, removes legacy follow edges, and rejects cross-block follows. The block helper remains in the unexposed `private` schema; the development migration is still unapplied.
 - Removed the unused signed-in iframe bridge and its Explore link; the initial JS bundle is about 492 KB and the previous Vite dynamic-import warning is gone.
 - Explore, Activities, and Profile now translate common development permission/schema/network failures into user-facing recovery guidance with in-place retries; the wider all-actions error-state audit remains open.
 - Production build and GitHub Pages `/MOA/` base-path build both passed with TypeScript checks.
 - Community-room, notification, report, and block migrations are prepared only; their PostgreSQL behavior has not been executed against the development database. No schema grants or migration were applied.
+
 
 
 
