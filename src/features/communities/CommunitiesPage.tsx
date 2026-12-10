@@ -8,6 +8,8 @@ const topics = ['Language Exchange', 'Travel', 'Cooking', 'Food', 'Beauty', 'Fit
 
 function messageFor(error: unknown) {
   const cause = error as { code?: string; message?: string };
+  if (cause?.code === 'MOA_IDEMPOTENCY_CONFLICT') return 'This request ID already belongs to a different community. Reload the community list before creating another.';
+  if (cause?.code === 'MOA_COMMUNITY_COVER_UPLOAD') return cause.message || 'The community was saved, but the cover upload failed. Retry to finish uploading it.';
   if (cause?.code === '42501') return 'Community permissions are not enabled in the development database yet. Review and apply the prepared communities migration first.';
   if (cause?.code === '42P01' || cause?.code === 'PGRST205' || cause?.code === 'PGRST202') return 'Community tables or invite functions are not installed in this Supabase project yet.';
   return cause?.message || 'The community action could not be completed. Try again.';
@@ -29,12 +31,14 @@ export function CommunitiesPage({ client, userId, onBack, onOpenExplore, onOpenP
   const [retryAction, setRetryAction] = useState<(() => void) | null>(null);
   const [composerOpen, setComposerOpen] = useState(false);
   const [createError, setCreateError] = useState('');
+  const [createConflict, setCreateConflict] = useState(false);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [createTopic, setCreateTopic] = useState('Language Exchange');
   const [visibility, setVisibility] = useState<'public' | 'private'>('public');
   const [joinPolicy, setJoinPolicy] = useState<CommunityJoinPolicy>('open');
   const [cover, setCover] = useState<File | null>(null);
+  const [createRequestId, setCreateRequestId] = useState(() => crypto.randomUUID());
   const [busyId, setBusyId] = useState<string | null>(null);
   const [inviteLinks, setInviteLinks] = useState<Record<string, string>>({});
   const [inviteNotice, setInviteNotice] = useState('');
@@ -83,16 +87,29 @@ export function CommunitiesPage({ client, userId, onBack, onOpenExplore, onOpenP
     event.preventDefault();
     setBusyId('create'); setError(''); setRetryAction(null); setCreateError('');
     try {
-      await createCommunity(client, userId, { name, description, topic: createTopic, visibility, join_policy: visibility === 'private' ? 'invite' : joinPolicy, cover });
+      await createCommunity(client, userId, { name, description, topic: createTopic, visibility, join_policy: visibility === 'private' ? 'invite' : joinPolicy, cover }, createRequestId);
       setName(''); setDescription(''); setCover(null); setComposerOpen(false); setCreateError('');
+      setCreateRequestId(crypto.randomUUID());
       await refresh();
-    } catch (cause) { setCreateError(messageFor(cause)); }
+    } catch (cause) {
+      setCreateError(messageFor(cause));
+      setCreateConflict((cause as { code?: string })?.code === 'MOA_IDEMPOTENCY_CONFLICT');
+    }
     finally { setBusyId(null); }
   }
 
   function openCreateComposer() {
     setCreateError('');
+    setCreateConflict(false);
     setComposerOpen(true);
+  }
+
+  async function recoverCreateConflict() {
+    setComposerOpen(false);
+    setCreateError('');
+    setCreateConflict(false);
+    setCreateRequestId(crypto.randomUUID());
+    await refresh();
   }
 
   function closeCreateComposer() {
@@ -234,6 +251,7 @@ export function CommunitiesPage({ client, userId, onBack, onOpenExplore, onOpenP
             </fieldset>
             {busyId === 'create' && <div className="home-feed-publish-status" role="status" aria-live="polite"><strong>Creating your community…</strong><progress aria-label="Community creation in progress" /><small>Keep this window open while your community is saved.</small></div>}
             {createError && <p className="home-feed-composer-error" role="alert">{createError}</p>}
+            {createConflict && <button type="button" onClick={() => void recoverCreateConflict()}>Reload communities and close</button>}
             <footer><span>You'll be the community host.</span><button type="submit" disabled={busyId === 'create' || name.trim().length < 2}>{busyId === 'create' ? 'Creating…' : 'Create community'}</button></footer>
           </form>
         </section>

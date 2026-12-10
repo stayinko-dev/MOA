@@ -90,7 +90,7 @@ describe('CommunitiesPage', () => {
 
     await waitFor(() => expect(createCommunity).toHaveBeenCalledWith(client, 'user-1', {
       name: 'Beginner cooks', description: 'Share weeknight recipes.', topic: 'Cooking', visibility: 'public', join_policy: 'open', cover: null,
-    }));
+    }, expect.any(String)));
     await waitFor(() => expect(loadCommunities).toHaveBeenCalledTimes(2));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
@@ -110,6 +110,23 @@ describe('CommunitiesPage', () => {
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('permissions are not enabled in the development database');
     expect(within(dialog).getByLabelText('Community name')).toHaveValue('Beginner cooks');
     expect(within(dialog).getByLabelText('Description')).toHaveValue('Share weeknight recipes.');
+  });
+
+  it('reuses the same request ID when retrying community creation', async () => {
+    const user = userEvent.setup();
+    vi.mocked(createCommunity).mockRejectedValueOnce(new Error('network timeout')).mockResolvedValueOnce('community-2');
+    render(<CommunitiesPage {...props} />);
+    await screen.findByRole('heading', { name: 'Weekend Seoul Walks' });
+    await user.click(screen.getByRole('button', { name: 'Create a community' }));
+    const dialog = screen.getByRole('dialog');
+    await user.type(within(dialog).getByLabelText('Community name'), 'Beginner cooks');
+    const submit = within(dialog).getByRole('button', { name: 'Create community' });
+    await user.click(submit);
+    await within(dialog).findByRole('alert');
+    await user.click(submit);
+    const calls = vi.mocked(createCommunity).mock.calls;
+    expect(calls).toHaveLength(2);
+    expect(calls[0][3]).toBe(calls[1][3]);
   });
 
   it('opens profile and Explore from the fixed mobile navigation', async () => {

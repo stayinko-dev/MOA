@@ -1,49 +1,61 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createCommunity } from './communitiesApi';
+import { describe, expect, it, vi } from 'vitest';
+import { createCommunity, type CommunityDraft } from './communitiesApi';
 
-afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+vi.mock('../../lib/imageCompression', () => ({ compressImageForUpload: vi.fn(async (file: File) => file) }));
 
-function uploadClient() {
-  const communityQuery: any = {
-    insert: vi.fn(() => communityQuery),
-    select: vi.fn(() => communityQuery),
-    single: vi.fn(async () => ({ data: { id: 'community-1' }, error: null })),
-    delete: vi.fn(() => communityQuery),
-    eq: vi.fn(() => communityQuery),
+const draft: CommunityDraft = {
+  name: 'Weekend Seoul Walks', description: 'Easy riverside walks.', topic: 'Travel', visibility: 'public', join_policy: 'open',
+};
+const id = 'cebbac33-9c9b-4d46-a7ca-92e6d22a3050';
+
+function clientWithInsert(results: Array<{ data: unknown; error: { code?: string; message: string } | null }>, existing: Record<string, unknown> | null = null) {
+  const filters: Record<string, unknown> = {};
+  const lookup = {
+    select: vi.fn(() => lookup),
+    eq: vi.fn((key: string, value: unknown) => { filters[key] = value; return lookup; }),
+    maybeSingle: vi.fn(async () => ({ data: existing, error: null })),
   };
-  const storageBucket = {
-    upload: vi.fn(async (_path: string, _file: File) => ({ error: null })),
-    remove: vi.fn(async () => ({ data: [], error: null })),
-  };
-  return {
-    client: {
-      from: vi.fn(() => communityQuery),
-      storage: { from: vi.fn(() => storageBucket) },
-    } as never,
-    storageBucket,
-  };
+  let inserted: Record<string, unknown> | null = null;
+  const insertBuilder = { select: vi.fn(() => insertBuilder), single: vi.fn(async () => results.shift()!) };
+  const insert = vi.fn((row: Record<string, unknown>) => { inserted = row; return insertBuilder; });
+  const upload = vi.fn(async () => ({ error: null }));
+  const client = {
+    from: vi.fn(() => ({ insert, select: vi.fn(() => lookup) })),
+    storage: { from: vi.fn(() => ({ upload })) },
+  } as never;
+  return { client, filters, insert, upload, getInserted: () => inserted };
 }
 
-describe('community cover uploads', () => {
-  it('uploads a smaller WebP cover when browser image encoding succeeds', async () => {
-    const original = new File([new Uint8Array(800_000)], 'club-cover.png', { type: 'image/png', lastModified: 123 });
-    const { client, storageBucket } = uploadClient();
-    const close = vi.fn();
-    vi.stubGlobal('createImageBitmap', vi.fn(async () => ({ width: 2400, height: 1200, close })));
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage: vi.fn() } as never);
-    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback) => {
-      callback(new Blob([new Uint8Array(2048)], { type: 'image/webp' }));
+describe('createCommunity idempotency', () => {
+  it('inserts a caller-stable ID and deterministic private cover path', async () => {
+    const { client, insert, upload, getInserted } = clientWithInsert([{ data: { id }, error: null }]);
+    const cover = new File(['cover'], 'walk.png', { type: 'image/png' });
+
+    await expect(createCommunity(client, 'user-1', { ...draft, cover }, id)).resolves.toBe(id);
+    expect(getInserted()).toEqual(expect.objectContaining({ id, created_by: 'user-1', name: draft.name, cover_path: `user-1/communities/${id}/cover.png` }));
+    expect(upload).toHaveBeenCalledWith(`user-1/communities/${id}/cover.png`, cover, { contentType: 'image/png', upsert: true });
+    expect(insert).toHaveBeenCalledOnce();
+  });
+
+  it('recovers the same community after the first insert response is lost', async () => {
+    const existing = { id, created_by: 'user-1', name: draft.name, description: draft.description, topic: draft.topic, visibility: draft.visibility, join_policy: draft.join_policy, cover_path: null };
+    const { client, insert, filters } = clientWithInsert([
+      { data: null, error: { message: 'network timeout' } },
+      { data: null, error: { code: '23505', message: 'duplicate key' } },
+    ], existing);
+
+    await expect(createCommunity(client, 'user-1', draft, id)).rejects.toThrow('network timeout');
+    await expect(createCommunity(client, 'user-1', draft, id)).resolves.toBe(id);
+    expect(insert).toHaveBeenNthCalledWith(1, expect.objectContaining({ id }));
+    expect(insert).toHaveBeenNthCalledWith(2, expect.objectContaining({ id }));
+    expect(filters).toEqual({ id, created_by: 'user-1' });
+  });
+
+  it('refuses to treat a different community as the saved result for this request ID', async () => {
+    const { client } = clientWithInsert([{ data: null, error: { code: '23505', message: 'duplicate key' } }], {
+      id, created_by: 'user-1', name: 'Different community', description: '', topic: 'Travel', visibility: 'public', join_policy: 'open', cover_path: null,
     });
 
-    await createCommunity(client, 'user-1', {
-      name: 'Weekend Cooks', description: '', topic: 'Cooking', visibility: 'public', join_policy: 'open', cover: original,
-    });
-
-    const uploaded = storageBucket.upload.mock.calls[0]?.[1] as File;
-    expect(uploaded.type).toBe('image/webp');
-    expect(uploaded.name).toBe('club-cover.webp');
-    expect(uploaded.size).toBeLessThan(original.size);
-    expect(storageBucket.upload.mock.calls[0]?.[0]).toContain('club-cover.webp');
-    expect(close).toHaveBeenCalledOnce();
+    await expect(createCommunity(client, 'user-1', draft, id)).rejects.toMatchObject({ code: 'MOA_IDEMPOTENCY_CONFLICT' });
   });
 });

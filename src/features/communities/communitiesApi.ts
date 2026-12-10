@@ -88,7 +88,7 @@ export async function loadCommunities(client: Client, userId: string, term = '',
   }));
 }
 
-export async function createCommunity(client: Client, userId: string, draft: CommunityDraft): Promise<string> {
+export async function createCommunity(client: Client, userId: string, draft: CommunityDraft, requestId: string): Promise<string> {
   const name = draft.name.trim();
   const description = draft.description.trim();
   const topic = draft.topic.trim();
@@ -100,24 +100,31 @@ export async function createCommunity(client: Client, userId: string, draft: Com
   if (cover && cover.size > 10 * 1024 * 1024) throw new Error('Community cover images must be 10 MB or smaller.');
 
   const uploadCover = cover ? await compressImageForUpload(cover) : null;
-  const communityId = crypto.randomUUID();
-  const safeName = uploadCover?.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-  const coverPath = cover ? `${userId}/communities/${communityId}/${crypto.randomUUID()}-${safeName}` : null;
-  try {
-    const { data, error } = await client.from('communities').insert({
-      id: communityId, created_by: userId, name, description, topic, visibility: draft.visibility, join_policy: draft.join_policy, cover_path: coverPath,
-    }).select('id').single();
-    if (error) throw error;
-    if (uploadCover) {
-      const { error: uploadError } = await client.storage.from('moa-media').upload(coverPath!, uploadCover, { contentType: uploadCover.type, upsert: false });
-      if (uploadError) throw uploadError;
+  const communityId = requestId;
+  const extension = uploadCover?.type === 'image/jpeg' ? 'jpg' : uploadCover?.type.split('/')[1] ?? '';
+  const coverPath = cover ? `${userId}/communities/${communityId}/cover.${extension}` : null;
+  const values = {
+    id: communityId, created_by: userId, name, description, topic, visibility: draft.visibility,
+    join_policy: draft.visibility === 'private' ? 'invite' : draft.join_policy, cover_path: coverPath,
+  };
+  const { error } = await client.from('communities').insert(values).select('id').single();
+  if (error?.code === '23505') {
+    const { data: existing, error: lookupError } = await client.from('communities').select('id,created_by,name,description,topic,visibility,join_policy,cover_path').eq('id', communityId).eq('created_by', userId).maybeSingle();
+    if (lookupError) throw lookupError;
+    const matches = existing && Object.entries(values).every(([key, value]) => (existing as Record<string, unknown>)[key] === value);
+    if (!matches) {
+      throw Object.assign(new Error('This creation request conflicts with an existing community. Reload communities before starting a new request.'), { code: 'MOA_IDEMPOTENCY_CONFLICT' });
     }
-    return data.id;
-  } catch (error) {
-    if (coverPath) await client.storage.from('moa-media').remove([coverPath]);
-    await client.from('communities').delete().eq('id', communityId).eq('created_by', userId);
+  } else if (error) {
     throw error;
   }
+  if (uploadCover) {
+    const { error: uploadError } = await client.storage.from('moa-media').upload(coverPath!, uploadCover, { contentType: uploadCover.type, upsert: true });
+    if (uploadError) {
+      throw Object.assign(new Error('The community was saved, but its cover upload failed. Retry this form to finish uploading the cover.'), { code: 'MOA_COMMUNITY_COVER_UPLOAD' });
+    }
+  }
+  return communityId;
 }
 
 export async function joinCommunity(client: Client, communityId: string, userId: string, joinPolicy: CommunityJoinPolicy): Promise<'active' | 'pending'> {
