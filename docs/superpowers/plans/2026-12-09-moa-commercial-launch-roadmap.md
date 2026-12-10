@@ -86,7 +86,7 @@
 
 ## Latest local verification
 
-- Full web test suite: 21 files, 86 tests passed.
+- Full web test suite: 20 files, 86 tests passed.
 - `npm run build` passes, including TypeScript checking and the production Vite build. The full GitHub Actions workflow is required for every reviewed feature-branch head before merge.
 - Home feed exposes an in-place retry after failed likes, saves, follows, and pagination. Non-idempotent post and comment submissions are not automatically replayed, avoiding duplicate records when a network response is ambiguous.
 - Admin overview, post, and member list retry buttons now repeat their failed data request without changing the selected section.
