@@ -27,6 +27,13 @@ type Props = {
 type Filter = 'all' | 'unread';
 type Section = 'notifications' | 'communities' | 'events';
 
+function activityErrorMessage(error: unknown, fallback: string): string {
+  const cause = error as { code?: string; message?: string; name?: string };
+  if (cause?.code === '42501') return 'Activity permissions are not enabled in the development database yet. Apply the reviewed migrations, then try again.';
+  if (cause?.code === '42P01' || cause?.code === 'PGRST205' || cause?.code === 'PGRST202') return 'Activity tables or functions are not installed in this Supabase project yet. Apply the reviewed migrations first.';
+  if (cause?.name === 'TypeError' && /fetch|network/i.test(cause.message ?? '')) return 'Could not reach MOA. Check your internet connection and try again.';
+  return cause?.message || fallback;
+}
 function description(item: ActivityItem) {
   const messages = {
     follow: 'started following you.', follow_request: 'requested to follow you.', follow_accepted: 'accepted your follow request.',
@@ -61,7 +68,7 @@ export function ActivitiesPage({ client, userId, onGoHome, onOpenCommunities, on
       setItems(result);
       setUnreadCount(unread);
       onUnreadChange(unread);
-    } catch (cause) { setError((cause as { message?: string })?.message || 'Notifications could not be loaded. Apply and validate the development notifications migration first.'); }
+    } catch (cause) { setError(activityErrorMessage(cause, 'Notifications could not be loaded. Apply and validate the development notifications migration first.')); }
     finally { setLoading(false); }
   }
 
@@ -78,7 +85,7 @@ export function ActivitiesPage({ client, userId, onGoHome, onOpenCommunities, on
       if (next === 'communities') setCommunities(await loadJoinedCommunities(client, userId));
       else setEvents(await loadUpcomingEvents(client, userId));
     } catch (cause) {
-      setSectionError((cause as { message?: string })?.message || 'Your activity could not be loaded. Apply and validate the development community migrations first.');
+      setSectionError(activityErrorMessage(cause, 'Your activity could not be loaded. Apply and validate the development community migrations first.'));
     } finally { setSectionLoading(false); }
   }
 
@@ -93,7 +100,7 @@ export function ActivitiesPage({ client, userId, onGoHome, onOpenCommunities, on
           onUnreadChange(next);
           return next;
         });
-      } catch (cause) { setError((cause as { message?: string })?.message || 'This notification could not be marked read.'); return; }
+      } catch (cause) { setError(activityErrorMessage(cause, 'This notification could not be marked read.')); return; }
     }
     if (item.target_type === 'post') {
       const url = new URL(window.location.href);
@@ -111,7 +118,7 @@ export function ActivitiesPage({ client, userId, onGoHome, onOpenCommunities, on
       setItems((current) => current.map((item) => ({ ...item, read_at: item.read_at || new Date().toISOString() })));
       setUnreadCount(0);
       onUnreadChange(0);
-    } catch (cause) { setError((cause as { message?: string })?.message || 'Notifications could not be updated.'); }
+    } catch (cause) { setError(activityErrorMessage(cause, 'Notifications could not be updated.')); }
     finally { setBusy(false); }
   }
 
@@ -141,3 +148,4 @@ export function ActivitiesPage({ client, userId, onGoHome, onOpenCommunities, on
     </div>
   );
 }
+
