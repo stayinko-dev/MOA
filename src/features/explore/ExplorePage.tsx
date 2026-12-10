@@ -9,6 +9,15 @@ type Tab = 'people' | 'posts' | 'communities';
 type Props = { client: Client; userId: string; onGoHome: () => void; onOpenCommunities: () => void; onOpenProfile: () => void; onOpenMemberProfile?: (memberId: string) => void };
 const topics = ['Language Exchange', 'Travel', 'Cooking', 'Restaurants', 'Beauty', 'Fitness', 'Help', 'Housing'];
 const filterTerm = (term: string) => term.trim().replace(/[\\%_]/g, '\\$&');
+function errorMessage(error: unknown, resource: Tab, fallback: string): string {
+  const cause = error as { code?: string; message?: string; name?: string };
+  const label = resource === 'people' ? 'People' : resource === 'posts' ? 'Post' : 'Community';
+  if (cause?.code === '42501') return `${label} access is not enabled in the development database yet. Apply the reviewed MOA database migrations, then try again.`;
+  if (cause?.code === '42P01' || cause?.code === 'PGRST205' || cause?.code === 'PGRST202') return `${label} tables or functions are not installed in this Supabase project yet. Apply the reviewed migrations first.`;
+  if (cause?.name === 'TypeError' && /fetch|network/i.test(cause.message ?? '')) return 'Could not reach MOA. Check your internet connection and try again.';
+  return cause?.message || fallback;
+}
+
 
 export function ExplorePage({ client, userId, onGoHome, onOpenCommunities, onOpenProfile, onOpenMemberProfile }: Props) {
   const [tab, setTab] = useState<Tab>('people');
@@ -61,7 +70,7 @@ export function ExplorePage({ client, userId, onGoHome, onOpenCommunities, onOpe
         setCommunities(await loadCommunities(client, userId, clean));
       }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Search failed. Please try again.');
+      setError(errorMessage(cause, selectedTab, 'Search failed. Please try again.'));
     } finally { setLoading(false); }
   }
 
@@ -76,7 +85,7 @@ export function ExplorePage({ client, userId, onGoHome, onOpenCommunities, onOpe
     try {
       const status = await toggleFollow(client, userId, person.id, !followState[person.id]);
       setFollowState((state) => ({ ...state, [person.id]: status }));
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Follow could not be updated.'); }
+    } catch (cause) { setError(errorMessage(cause, 'people', 'Follow could not be updated.')); }
     finally { setBusy(null); }
   }
 
@@ -86,7 +95,7 @@ export function ExplorePage({ client, userId, onGoHome, onOpenCommunities, onOpe
     try {
       const status = await joinCommunity(client, community.id, userId, community.join_policy as CommunityJoinPolicy);
       setMembershipState((state) => ({ ...state, [community.id]: status }));
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Community membership could not be updated.'); }
+    } catch (cause) { setError(errorMessage(cause, 'communities', 'Community membership could not be updated.')); }
     finally { setBusy(null); }
   }
 
@@ -120,4 +129,5 @@ export function ExplorePage({ client, userId, onGoHome, onOpenCommunities, onOpe
     </div>
   );
 }
+
 
