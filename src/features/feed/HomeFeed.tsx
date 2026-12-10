@@ -27,6 +27,7 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [retryAction, setRetryAction] = useState<(() => void) | null>(null);
   const [composerOpen, setComposerOpen] = useState(false);
   const [composerError, setComposerError] = useState('');
   const [publishStage, setPublishStage] = useState<FeedPostProgressStage | null>(null);
@@ -46,6 +47,7 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
   async function refresh() {
     setLoading(true);
     setError('');
+    setRetryAction(null);
     setShareTargetUnavailable(false);
     try {
       const page = await loadFeedPage(client, userId);
@@ -70,12 +72,16 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
     if (!cursor || loadingMore) return;
     setLoadingMore(true);
     setError('');
+    setRetryAction(null);
     try {
       const page = await loadFeedPage(client, userId, { cursor });
       setPosts((current) => [...current, ...page.posts.filter((post) => !current.some((item) => item.id === post.id))]);
       setCursor(page.nextCursor);
       setHasMore(!!page.nextCursor);
-    } catch (cause) { setError(errorMessage(cause)); }
+    } catch (cause) {
+      setError(errorMessage(cause));
+      setRetryAction(() => () => { void loadMore(); });
+    }
     finally { setLoadingMore(false); }
   }
 
@@ -84,6 +90,7 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
     const post = confirmDelete;
     setBusy(`delete:${post.id}`);
     setError('');
+    setRetryAction(null);
     try {
       const result = await deleteFeedPost(client, post.id, userId);
       setPosts((current) => current.filter((item) => item.id !== post.id));
@@ -167,22 +174,30 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
   async function toggleLike(post: FeedPost) {
     setBusy(`like:${post.id}`);
     setError('');
+    setRetryAction(null);
     try {
       const enabled = !post.isLiked;
       const count = await setPostLike(client, post.id, userId, enabled);
       setPosts((current) => current.map((item) => item.id === post.id ? { ...item, isLiked: enabled, likes: count } : item));
-    } catch (cause) { setError(errorMessage(cause)); }
+    } catch (cause) {
+      setError(errorMessage(cause));
+      setRetryAction(() => () => { void toggleLike(post); });
+    }
     finally { setBusy(null); }
   }
 
   async function toggleSave(post: FeedPost) {
     setBusy(`save:${post.id}`);
     setError('');
+    setRetryAction(null);
     try {
       const enabled = !post.isSaved;
       await setPostSaved(client, post.id, userId, enabled);
       setPosts((current) => current.map((item) => item.id === post.id ? { ...item, isSaved: enabled } : item));
-    } catch (cause) { setError(errorMessage(cause)); }
+    } catch (cause) {
+      setError(errorMessage(cause));
+      setRetryAction(() => () => { void toggleSave(post); });
+    }
     finally { setBusy(null); }
   }
 
@@ -191,6 +206,7 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
     const text = commentDrafts[post.id] ?? '';
     setBusy(`comment:${post.id}`);
     setError('');
+    setRetryAction(null);
     try {
       const comment = await addPostComment(client, post.id, userId, text);
       setPosts((current) => current.map((item) => item.id === post.id ? { ...item, comments: [...item.comments, comment] } : item));
@@ -203,10 +219,14 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
     const enabled = !followStatuses[post.author.id];
     setBusy(`follow:${post.id}`);
     setError('');
+    setRetryAction(null);
     try {
       const status = await toggleFollow(client, userId, post.author.id, enabled);
       setFollowStatuses((current) => ({ ...current, [post.author.id]: status }));
-    } catch (cause) { setError(errorMessage(cause)); }
+    } catch (cause) {
+      setError(errorMessage(cause));
+      setRetryAction(() => () => { void follow(post); });
+    }
     finally { setBusy(null); }
   }
 
@@ -244,7 +264,7 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
           <button type="button" aria-label="Attach a photo or video to a new post" onClick={openComposer}>▧</button>
         </section>
 
-        {error && <div className="home-feed-alert" role="alert"><span>{error}</span><button type="button" onClick={() => void refresh()}>Reload feed</button></div>}
+        {error && <div className="home-feed-alert" role="alert"><span>{error}</span><button type="button" onClick={() => retryAction ? retryAction() : void refresh()}>{retryAction ? 'Retry action' : 'Reload feed'}</button></div>}
         {shareTargetUnavailable && <div className="home-feed-alert" role="status"><span>This post is unavailable or is not shared with you.</span><button type="button" onClick={onOpenExplore}>Explore posts</button></div>}
         {reportNotice && <div className="community-success" role="status">{reportNotice}<button type="button" aria-label="Dismiss report confirmation" onClick={() => setReportNotice('')}>×</button></div>}
         {loading ? <div className="home-feed-loading" role="status">Loading your feed…</div> : visiblePosts.length === 0 ? (
@@ -312,4 +332,5 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
     </div>
   );
 }
+
 
