@@ -4,6 +4,9 @@ begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', true);
 do $$ begin
+  if not private.moa_is_blocked_from('22222222-2222-4222-8222-222222222222') then
+    raise exception 'The private RLS helper did not detect a pre-existing block';
+  end if;
   if exists (select 1 from public.profiles where id = '22222222-2222-4222-8222-222222222222') then
     raise exception 'A blocked follower can still read the followers-only profile';
   end if;
