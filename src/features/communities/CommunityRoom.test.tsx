@@ -70,6 +70,23 @@ describe('CommunityRoom', () => {
     expect(await screen.findByText('The event is full. You are on the waitlist.')).toBeInTheDocument();
   });
 
+  it('retries an RSVP safely when the server response is lost', async () => {
+    const user = userEvent.setup();
+    vi.mocked(setCommunityEventRsvp)
+      .mockRejectedValueOnce(new Error('network unavailable'))
+      .mockResolvedValueOnce('waitlisted');
+    render(<CommunityRoom {...props} />);
+
+    await user.click(await screen.findByRole('tab', { name: 'Events' }));
+    await user.click(screen.getByRole('button', { name: 'RSVP' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('network unavailable');
+    await user.click(screen.getByRole('button', { name: 'Retry action' }));
+
+    await waitFor(() => expect(setCommunityEventRsvp).toHaveBeenCalledTimes(2));
+    expect(setCommunityEventRsvp).toHaveBeenNthCalledWith(2, client, 'event-1');
+    expect(await screen.findByText('The event is full. You are on the waitlist.')).toBeInTheDocument();
+  });
+
   it('keeps the event form and draft visible with an inline error after a failed save', async () => {
     const user = userEvent.setup();
     vi.mocked(createCommunityEvent).mockRejectedValueOnce(Object.assign(new Error('permission denied'), { code: '42501' }));
@@ -88,3 +105,4 @@ describe('CommunityRoom', () => {
     expect(within(dialog).getByLabelText('Date and time')).toHaveValue('2027-01-15T10:00');
   });
 });
+
