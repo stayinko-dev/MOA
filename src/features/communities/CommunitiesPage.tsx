@@ -52,7 +52,7 @@ export function CommunitiesPage({ client, userId, onBack, onOpenExplore, onOpenP
     const token = params.get('invite');
     if (!token || inviteProcessed.current) { void refresh(); return; }
     inviteProcessed.current = true;
-    setLoading(true); setError('');
+    setLoading(true); setError(''); setRetryAction(null);
     void redeemCommunityInvite(client, token).then(async () => {
       const nextUrl = new URL(window.location.href);
       nextUrl.searchParams.delete('invite');
@@ -81,7 +81,7 @@ export function CommunitiesPage({ client, userId, onBack, onOpenExplore, onOpenP
 
   async function submitCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setBusyId('create'); setError(''); setCreateError('');
+    setBusyId('create'); setError(''); setRetryAction(null); setCreateError('');
     try {
       await createCommunity(client, userId, { name, description, topic: createTopic, visibility, join_policy: visibility === 'private' ? 'invite' : joinPolicy, cover });
       setName(''); setDescription(''); setCover(null); setComposerOpen(false); setCreateError('');
@@ -124,7 +124,7 @@ export function CommunitiesPage({ client, userId, onBack, onOpenExplore, onOpenP
   }
 
   async function invite(community: Community) {
-    setBusyId(`invite:${community.id}`); setError('');
+    setBusyId(`invite:${community.id}`); setError(''); setRetryAction(null);
     try {
       let link = inviteLinks[community.id];
       if (!link) {
@@ -161,8 +161,12 @@ export function CommunitiesPage({ client, userId, onBack, onOpenExplore, onOpenP
   async function copyInvite(communityId: string) {
     const link = inviteLinks[communityId];
     if (!link) return;
+    setError(''); setRetryAction(null);
     try { await navigator.clipboard.writeText(link); setInviteNotice('Invitation link copied.'); }
-    catch (cause) { setError(messageFor(cause)); }
+    catch (cause) {
+      setError(messageFor(cause));
+      setRetryAction(() => () => { void copyInvite(communityId); });
+    }
   }
 
   return (
@@ -236,4 +240,5 @@ export function CommunitiesPage({ client, userId, onBack, onOpenExplore, onOpenP
     </div>
   );
 }
+
 
