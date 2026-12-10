@@ -15,7 +15,7 @@
 - Feature screens require the development Supabase project and are not considered live until cross-account checks pass.
 - Read-only development smoke check (2026-12-10) against ref `cjqolkchlxkhpwmkneya`: auth health returned 200 and the member test account signed in. Reads for profiles, follows, and blocks returned 200. Posts, post media/topics, communities, members, community posts/events/RSVPs, and reports failed with `42501` permission denied. `community_invites`, `notifications`, `admin_audit_logs`, and `post_views` returned `PGRST205` (missing from the PostgREST schema cache). Admin test sign-in previously returned `invalid_credentials` and still needs verification. No database writes were made; production remains untouched.
 - Shareable post and public-profile links are now routed through sign-in/email/OAuth redirects; older shared posts are fetched directly, while inaccessible posts and non-public profiles respect visibility.
-- GitHub Pages last succeeded on the existing `main` commit. The D:\\moafans checkout is synchronized to branch `codex/commercial-launch-mvp`, commit `30e6fd0d6d2d58e2a822534e4b1052c36185c96d`, with a clean worktree. GitHub Actions passed for that commit. Draft PR [#12](https://github.com/stayinko-dev/MOA/pull/12) is not merged or deployed; production remains untouched.
+- GitHub Pages last succeeded on the existing `main` commit. The D:\\moafans checkout is synchronized to the public `codex/commercial-launch-mvp` feature branch with a clean worktree. Draft PR [#12](https://github.com/stayinko-dev/MOA/pull/12) remains unmerged and undeployed; production remains untouched. PR CI must pass for the reviewed head before merge.
 - Native Expo app is separate and is not the current web launch target. Challenges are excluded from MOA's product and database scope.
 
 ## Phases and acceptance criteria
@@ -86,14 +86,16 @@
 
 ## Latest local verification
 
-- Full web test suite: 20 files, 85 tests passed.
-- `npm run build` passes, including TypeScript checking and the production Vite build. GitHub Actions passed for `30e6fd0d6d2d58e2a822534e4b1052c36185c96d`.
+- Full web test suite: 21 files, 86 tests passed.
+- `npm run build` passes, including TypeScript checking and the production Vite build. The full GitHub Actions workflow is required for every reviewed feature-branch head before merge.
 - Home feed exposes an in-place retry after failed likes, saves, follows, and pagination. Non-idempotent post and comment submissions are not automatically replayed, avoiding duplicate records when a network response is ambiguous.
 - Admin overview, post, and member list retry buttons now repeat their failed data request without changing the selected section.
+- Korean welcome copy no longer references challenge features; its regression test is included in the 86-test suite.
 - Removed the unused signed-in iframe bridge and its Explore link; the initial JS bundle is about 492 KB and the previous Vite dynamic-import warning is gone.
 - Explore, Activities, and Profile now translate common development permission/schema/network failures into user-facing recovery guidance with in-place retries; the wider all-actions error-state audit remains open.
 - Production build and GitHub Pages `/MOA/` base-path build both passed with TypeScript checks.
 - Community-room, notification, report, and block migrations are prepared only; their PostgreSQL behavior has not been executed against the development database. No schema grants or migration were applied.
+
 
 
 
