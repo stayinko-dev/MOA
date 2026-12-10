@@ -42,6 +42,7 @@ create table public.posts (
 alter table public.profiles enable row level security;
 alter table public.follows enable row level security;
 alter table public.blocks enable row level security;
+alter table public.posts enable row level security;
 grant select, update on public.profiles to authenticated;
 grant select on public.posts to authenticated;
 grant select, insert, delete on public.follows to authenticated;
