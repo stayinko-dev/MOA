@@ -15,7 +15,7 @@
 - Feature screens require the development Supabase project and are not considered live until cross-account checks pass.
 - Read-only development smoke check (2026-12-10) against ref `cjqolkchlxkhpwmkneya`: auth health returned 200 and the member test account signed in. Reads for profiles, follows, and blocks returned 200. Posts, post media/topics, communities, members, community posts/events/RSVPs, and reports failed with `42501` permission denied. `community_invites`, `notifications`, `admin_audit_logs`, and `post_views` returned `PGRST205` (missing from the PostgREST schema cache). Admin test sign-in previously returned `invalid_credentials` and still needs verification. No database writes were made; production remains untouched.
 - Shareable post and public-profile links are now routed through sign-in/email/OAuth redirects; older shared posts are fetched directly, while inaccessible posts and non-public profiles respect visibility.
-- GitHub Pages last succeeded on the existing `main` commit. The D:\\moafans checkout is now synchronized to branch `codex/commercial-launch-mvp`, commit `4ffeb71c79d7a9c5b3692e21b587fd97e046312c`, with a clean worktree. Draft PR [#12](https://github.com/stayinko-dev/MOA/pull/12) is not merged or deployed; production remains untouched.
+- GitHub Pages last succeeded on the existing `main` commit. The D:\\moafans checkout is synchronized to branch `codex/commercial-launch-mvp`, commit `30e6fd0d6d2d58e2a822534e4b1052c36185c96d`, with a clean worktree. GitHub Actions passed for that commit. Draft PR [#12](https://github.com/stayinko-dev/MOA/pull/12) is not merged or deployed; production remains untouched.
 - Native Expo app is separate and is not the current web launch target. Challenges are excluded from MOA's product and database scope.
 
 ## Phases and acceptance criteria
@@ -25,7 +25,8 @@
 - [x] Mobile-first responsive React/Vite entry and GitHub Pages base path.
 - [x] Add installable PWA manifest, app icon, service worker registration, and offline app-shell fallback.
 - [x] Sync the current React build to draft PR #12 in the intended public GitHub repository; keep `main` untouched.
-- [ ] Reconnect the source checkout to Git metadata and confirm the Pages workflow builds the reviewed commit.
+- [x] Reconnect the source checkout to Git metadata and synchronize the reviewed feature branch; its pull-request CI passes.
+- [ ] Confirm the GitHub Pages build against the reviewed release commit after the release branch is approved; the Pages workflow deploys only `main`.
 - [ ] Verify install flow and cold/offline start on current iOS Safari and Android Chrome.
 
 ### Phase 1 — Replace prototype shell with production React flows
@@ -39,7 +40,7 @@
 - [x] Add public member profiles with privacy-aware loading, visible posts, follow/request state, and routes from Explore, feed authors, and follow notifications.
 - [x] Add shareable post, community-invite, and public-profile deep links; preserve allowed targets through auth redirects and fetch shared posts outside the current feed page.
 - [x] Keep authentication and navigation in React outside the retired prototype iframe; use deep links and shareable URLs.
-- [ ] Add loading, empty, permission-denied, retry, upload progress, and failure states to every network action.
+- [ ] Complete loading, empty, permission-denied, retry, upload progress, and failure states for every network action. Feed likes, saves, follows, pagination, Explore, Activities, Profile, and admin-list retries are implemented; community and remaining mutation flows still need a complete audit.
 - [x] Show staged Home media-publish status, keep the draft and selected file on failure, and prevent closing the composer while publishing; use indeterminate progress instead of a fabricated percentage.
 - [x] Remove legacy demo/sample screens, seeded fake content, and demo credentials from the product.
 
@@ -85,11 +86,14 @@
 
 ## Latest local verification
 
-- Full web test suite: 20 files, 82 tests passed.
+- Full web test suite: 20 files, 85 tests passed.
+- `npm run build` passes, including TypeScript checking and the production Vite build. GitHub Actions passed for `30e6fd0d6d2d58e2a822534e4b1052c36185c96d`.
+- Home feed exposes an in-place retry after failed likes, saves, follows, and pagination. Non-idempotent post and comment submissions are not automatically replayed, avoiding duplicate records when a network response is ambiguous.
+- Admin overview, post, and member list retry buttons now repeat their failed data request without changing the selected section.
 - Removed the unused signed-in iframe bridge and its Explore link; the initial JS bundle is about 492 KB and the previous Vite dynamic-import warning is gone.
 - Explore, Activities, and Profile now translate common development permission/schema/network failures into user-facing recovery guidance with in-place retries; the wider all-actions error-state audit remains open.
-- Typecheck and production build passed locally; GitHub Actions passed for PR head `4ffeb71c79d7a9c5b3692e21b587fd97e046312c`.
 - Production build and GitHub Pages `/MOA/` base-path build both passed with TypeScript checks.
 - Community-room, notification, report, and block migrations are prepared only; their PostgreSQL behavior has not been executed against the development database. No schema grants or migration were applied.
+
 
 
