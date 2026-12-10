@@ -7,7 +7,7 @@ alter table public.posts add column if not exists moderation_status text not nul
 drop policy if exists "posts visible" on public.posts;
 create policy "posts visible" on public.posts for select using (
   (moderation_status = 'visible' or auth.uid() = user_id or (auth.jwt() -> 'app_metadata' ->> 'role') = 'admin')
-  and not exists (select 1 from public.blocks b where (b.blocker_id = auth.uid() and b.blocked_id = user_id) or (b.blocker_id = user_id and b.blocked_id = auth.uid()))
+  and not private.moa_is_blocked_from(user_id)
   and (visibility = 'public' or auth.uid() = user_id or (visibility = 'followers' and exists (
     select 1 from public.follows f where f.follower_id = auth.uid() and f.followed_id = user_id and f.status = 'active'
   )) or (auth.jwt() -> 'app_metadata' ->> 'role') = 'admin')
@@ -138,4 +138,5 @@ begin
 end $$;
 revoke all on function public.load_moa_admin_posts(text, text, integer, integer) from public, anon;
 grant execute on function public.load_moa_admin_posts(text, text, integer, integer) to authenticated;
+
 
