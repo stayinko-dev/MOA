@@ -1,9 +1,12 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ExplorePage } from './ExplorePage';
+import { loadCreatorDiscovery } from './creatorDiscoveryApi';
 import { joinCommunity, loadCommunities } from '../communities/communitiesApi';
 import { loadFeedPosts, toggleFollow } from '../feed/feedApi';
+
+vi.mock('./creatorDiscoveryApi', () => ({ loadCreatorDiscovery: vi.fn() }));
 
 vi.mock('../communities/communitiesApi', () => ({
   joinCommunity: vi.fn(),
@@ -31,6 +34,26 @@ describe('ExplorePage', () => {
     vi.mocked(loadFeedPosts).mockResolvedValue([]);
     vi.mocked(joinCommunity).mockResolvedValue('active');
     vi.mocked(toggleFollow).mockResolvedValue('active');
+    vi.mocked(loadCreatorDiscovery).mockResolvedValue([]);
+  });
+
+  it('discovers active public creators and connects follow and profile actions', async () => {
+    const user = userEvent.setup();
+    const creator = {
+      id: 'creator-1', username: 'mina_cooks', display_name: 'Mina Park', bio: 'Weeknight recipes, made simple.',
+      interests: ['Cooking', 'Food'], avatar_url: '', recent_post_count: 4, follow_status: null,
+    };
+    vi.mocked(loadCreatorDiscovery).mockResolvedValue([creator]);
+    const onOpenMemberProfile = vi.fn();
+    render(<ExplorePage {...props} onOpenMemberProfile={onOpenMemberProfile} />);
+
+    const card = await screen.findByRole('article', { name: /Mina Park/ });
+    expect(card).toHaveTextContent('4 recent posts');
+    await user.click(within(card).getByRole('button', { name: 'Follow' }));
+    await waitFor(() => expect(toggleFollow).toHaveBeenCalledWith(client, 'member-1', 'creator-1', true));
+    expect(await within(card).findByRole('button', { name: 'Following' })).toBeInTheDocument();
+    await user.click(within(card).getByRole('button', { name: 'Open Mina Park profile' }));
+    expect(onOpenMemberProfile).toHaveBeenCalledWith('creator-1');
   });
 
   it('explains development database permission failures and retries the search', async () => {

@@ -35,6 +35,7 @@
 - [x] Move community discovery, topic search, community creation, open/approval joins, and invite-link redemption flows into React feature modules.
 - [x] Move the signed-in account owner's profile, post/media archive, saved posts, follow counts, interests, and edit flow into React.
 - [x] Move people, posts, and communities search into a React Explore screen with live follow and join actions.
+- [x] Add an Active creators discovery section ranked by recent public posting activity, with public-profile links and follow actions using existing profile and relationship data.
 - [x] Move member-only community discussion, member roster, events, and RSVPs into React.
 - [x] Move Activities and notifications into React feature modules; add a bell badge, unread/all filters, exact unread count, read state, and target routing for posts and communities.
 - [x] Add public member profiles with privacy-aware loading, visible posts, follow/request state, and routes from Explore, feed authors, and follow notifications.
@@ -87,7 +88,8 @@
 ## Latest local verification
 
 - Shared browser-side image compression now covers both feed uploads and community covers; JPEG, PNG, and WebP covers are resized to at most 1920 px and uploaded as smaller WebP when encoding succeeds, with original-file fallback. Regression test checks the uploaded file and storage path.
-- Full web test suite after this change: 23 files, 96 tests passed; TypeScript and production Vite build pass.
+- Active creators discovery queries public posts and public profiles, then reads the signed-in viewer's follow states. Tests cover public-only query filters, ranking, profile navigation, and follow actions; cross-account privacy behavior still needs live RLS validation.
+- Full web test suite after this change: 24 files, 99 tests passed; TypeScript and production Vite build pass.
 - `npm run build` passes, including TypeScript checking and the production Vite build. The full GitHub Actions workflow is required for every reviewed feature-branch head before merge.
 - Home feed exposes an in-place retry after failed likes, saves, follows, and pagination. Successful sharing clears any stale retry error. Non-idempotent post and comment submissions are not automatically replayed, avoiding duplicate records when a network response is ambiguous.
 - Admin overview, post, and member list retry buttons now repeat their failed data request without changing the selected section.

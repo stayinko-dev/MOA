@@ -1,7 +1,9 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import type { getSupabaseClient } from '../../lib/supabase/client';
+import { loadCreatorDiscovery, type CreatorCard } from './creatorDiscoveryApi';
 import { joinCommunity, loadCommunities, type Community, type CommunityJoinPolicy } from '../communities/communitiesApi';
 import { loadFeedPosts, toggleFollow, type FeedPost } from '../feed/feedApi';
+import '../../styles/creator-discovery.css';
 
 type Client = NonNullable<ReturnType<typeof getSupabaseClient>>;
 type Person = { id: string; username: string; display_name: string; bio: string; city: string | null; country_code: string | null; interests: string[] };
@@ -24,6 +26,9 @@ export function ExplorePage({ client, userId, onGoHome, onOpenCommunities, onOpe
   const [draft, setDraft] = useState('');
   const [query, setQuery] = useState('');
   const [people, setPeople] = useState<Person[]>([]);
+  const [creators, setCreators] = useState<CreatorCard[]>([]);
+  const [creatorsLoading, setCreatorsLoading] = useState(true);
+  const [creatorsError, setCreatorsError] = useState('');
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [communities, setCommunities] = useState<Community[]>([]);
   const [followState, setFollowState] = useState<Record<string, 'active' | 'pending' | null>>({});
@@ -32,6 +37,20 @@ export function ExplorePage({ client, userId, onGoHome, onOpenCommunities, onOpe
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [searched, setSearched] = useState(false);
+
+  async function refreshCreators() {
+    setCreatorsLoading(true);
+    setCreatorsError('');
+    try {
+      const results = await loadCreatorDiscovery(client, userId);
+      setCreators(results);
+      setFollowState((current) => ({ ...current, ...Object.fromEntries(results.map((creator) => [creator.id, creator.follow_status])) }));
+    } catch (cause) {
+      setCreatorsError(errorMessage(cause, 'people', 'Creators could not be loaded. Please try again.'));
+    } finally { setCreatorsLoading(false); }
+  }
+
+  useEffect(() => { void refreshCreators(); }, [client, userId]);
 
   async function search(term = draft, selectedTab = tab) {
     const clean = term.trim();
@@ -79,7 +98,7 @@ export function ExplorePage({ client, userId, onGoHome, onOpenCommunities, onOpe
     await search(draft, tab);
   }
 
-  async function follow(person: Person) {
+  async function follow(person: { id: string }) {
     setBusy(`follow:${person.id}`);
     setError('');
     try {
@@ -116,7 +135,18 @@ export function ExplorePage({ client, userId, onGoHome, onOpenCommunities, onOpe
         {tab === 'posts' && <div className="explore-topic-chips" aria-label="Popular topics">{topics.map((topicName) => <button key={topicName} type="button" onClick={() => void search(topicName, 'posts')}>{topicName}</button>)}</div>}
         {error && <div className="home-feed-alert" role="alert"><span>{error}</span><button type="button" onClick={() => void search(query, tab)}>Retry</button></div>}
         {loading ? <div className="home-feed-loading" role="status">Searching…</div> : !searched ? (
-          <section className="explore-empty"><span aria-hidden="true">✳</span><h2>Start with what you love.</h2><p>Search a person, topic, or community to find your next connection.</p><div>{topics.slice(0, 4).map((topicName) => <button key={topicName} type="button" onClick={() => void search(topicName, 'posts')}>{topicName}</button>)}</div></section>
+          <>
+            {tab === 'people' && <section className="creator-discovery" aria-label="Creator discovery">
+              <header><div><span className="home-feed-eyebrow">SHARE WHAT YOU LOVE</span><h2>Active creators</h2><p>People sharing public posts about what they love.</p></div></header>
+              {creatorsError && <div className="home-feed-alert" role="alert"><span>{creatorsError}</span><button type="button" onClick={() => void refreshCreators()}>Retry</button></div>}
+              {creatorsLoading ? <div className="home-feed-loading" role="status">Finding creators…</div> : creators.length ? <div className="creator-discovery-list">{creators.map((creator) => <article className="explore-creator" key={creator.id} aria-label={`${creator.display_name} creator profile`}>
+                {creator.avatar_url ? <img className="explore-creator-avatar" src={creator.avatar_url} alt="" loading="lazy" /> : <div className="explore-creator-avatar is-placeholder" aria-hidden="true">{creator.display_name.slice(0, 1).toUpperCase()}</div>}
+                <div className="explore-creator-copy"><button className="explore-person-link" type="button" onClick={() => onOpenMemberProfile?.(creator.id)} aria-label={`Open ${creator.display_name} profile`}>{creator.display_name}</button><span>@{creator.username}</span><p>{creator.bio || 'Sharing recent posts on MOA.'}</p><small>{creator.recent_post_count} recent {creator.recent_post_count === 1 ? 'post' : 'posts'}{creator.interests.length ? ` · ${creator.interests.slice(0, 2).join(' · ')}` : ''}</small></div>
+                <button className="explore-person-follow" type="button" disabled={busy === `follow:${creator.id}`} aria-pressed={followState[creator.id] === 'active'} onClick={() => void follow(creator)}>{followState[creator.id] === 'active' ? 'Following' : followState[creator.id] === 'pending' ? 'Requested' : 'Follow'}</button>
+              </article>)}</div> : !creatorsError && <p className="creator-discovery-empty">Public creators will appear here as they share posts.</p>}
+            </section>}
+            <section className="explore-empty"><span aria-hidden="true">✳</span><h2>Start with what you love.</h2><p>Search a person, topic, or community to find your next connection.</p><div>{topics.slice(0, 4).map((topicName) => <button key={topicName} type="button" onClick={() => void search(topicName, 'posts')}>{topicName}</button>)}</div></section>
+          </>
         ) : !query ? <section className="explore-empty"><h2>Type a word to search.</h2><p>Press Enter or tap the arrow to see matching {tab}.</p></section> : count === 0 ? <section className="explore-empty"><h2>No {tab} found for “{query}”.</h2><p>Try another word or choose a popular topic.</p></section> : (
           <section className="explore-results" aria-live="polite"><p className="explore-result-count">{count} {tab} matching “{query}”</p>
             {tab === 'people' && people.map((person) => <article className="explore-person" key={person.id}><div className="profile-page-post-avatar">{(person.display_name || person.username || 'M').slice(0, 1).toUpperCase()}</div><div className="explore-person-copy"><button className="explore-person-link" type="button" onClick={() => onOpenMemberProfile?.(person.id)}>{person.display_name || person.username}</button><span>@{person.username}{person.city ? ` · ${person.city}` : ''}</span>{person.bio && <p>{person.bio}</p>}{person.interests?.length > 0 && <small>{person.interests.slice(0, 3).join(' · ')}</small>}</div><button type="button" disabled={busy === `follow:${person.id}`} aria-pressed={!!followState[person.id]} onClick={() => void follow(person)}>{followState[person.id] === 'active' ? 'Following' : followState[person.id] === 'pending' ? 'Requested' : 'Follow'}</button></article>)}
