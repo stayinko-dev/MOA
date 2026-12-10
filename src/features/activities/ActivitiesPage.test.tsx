@@ -50,4 +50,19 @@ describe('ActivitiesPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Alex started following you.' }));
     await waitFor(() => expect(props.onOpenMemberProfile).toHaveBeenCalledWith('member-3'));
   });
-});
+
+  it('explains a missing notifications schema and retries the request', async () => {
+    const user = userEvent.setup();
+    vi.mocked(loadActivities)
+      .mockRejectedValueOnce(Object.assign(new Error("Could not find the table 'public.notifications' in the schema cache"), { code: 'PGRST205' }))
+      .mockResolvedValueOnce(activities);
+    render(<ActivitiesPage {...props} />);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/activity tables or functions are not installed/i);
+    expect(alert).not.toHaveTextContent('PGRST205');
+
+    await user.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByRole('button', { name: 'Mina commented on your post.' })).toBeInTheDocument();
+  });});
+
