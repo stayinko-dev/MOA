@@ -1,6 +1,7 @@
 import type { getSupabaseClient } from '../../lib/supabase/client';
 
 type Client = NonNullable<ReturnType<typeof getSupabaseClient>>;
+type RequestId = ReturnType<Crypto['randomUUID']>;
 type ProfileRow = { id: string; username: string; display_name: string };
 export type RoomPost = { id: string; user_id: string; body: string; created_at: string; author: string; username: string };
 export type RoomMember = { user_id: string; role: 'host' | 'moderator' | 'member'; name: string; username: string };
@@ -63,24 +64,39 @@ export async function loadCommunityRoom(client: Client, communityId: string, use
   };
 }
 
-export async function createCommunityPost(client: Client, communityId: string, userId: string, body: string): Promise<void> {
+export async function createCommunityPost(client: Client, communityId: string, userId: string, body: string, idempotencyId: RequestId = crypto.randomUUID()): Promise<string> {
   const text = body.trim();
   if (!text || text.length > 5000) throw new Error('Write a room post with up to 5,000 characters.');
-  const { error } = await client.from('community_posts').insert({ community_id: communityId, user_id: userId, body: text });
-  if (error) throw error;
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idempotencyId)) throw new Error('This post request is not valid. Please try again.');
+  const { error } = await client.from('community_posts').insert({ id: idempotencyId, community_id: communityId, user_id: userId, body: text });
+  if (!error) return idempotencyId;
+  if (error.code !== '23505') throw error;
+  const { data, error: lookupError } = await client.from('community_posts').select('id,community_id,user_id,body')
+    .eq('id', idempotencyId).eq('community_id', communityId).eq('user_id', userId).maybeSingle();
+  if (lookupError) throw lookupError;
+  if (data?.id === idempotencyId && data.body === text) return idempotencyId;
+  throw new Error('This post request could not be verified. Start a new post if the original content has changed.');
 }
 
-export async function createCommunityEvent(client: Client, communityId: string, userId: string, draft: { title: string; startsAt: string; location: string; capacity: number | null }): Promise<void> {
+export async function createCommunityEvent(client: Client, communityId: string, userId: string, draft: { title: string; startsAt: string; location: string; capacity: number | null }, idempotencyId: RequestId = crypto.randomUUID()): Promise<string> {
   const title = draft.title.trim();
   const startsAt = new Date(draft.startsAt);
   if (title.length < 2 || title.length > 100) throw new Error('Event titles must be between 2 and 100 characters.');
   if (!Number.isFinite(startsAt.getTime()) || startsAt.getTime() <= Date.now()) throw new Error('Choose a future start time.');
   if (draft.capacity !== null && (!Number.isInteger(draft.capacity) || draft.capacity < 1 || draft.capacity > 10000)) throw new Error('Capacity must be between 1 and 10,000.');
-  const { error } = await client.from('community_events').insert({
-    community_id: communityId, created_by: userId, title, starts_at: startsAt.toISOString(),
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idempotencyId)) throw new Error('This event request is not valid. Please try again.');
+  const event = {
+    id: idempotencyId, community_id: communityId, created_by: userId, title, starts_at: startsAt.toISOString(),
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC', location: draft.location.trim() || null, capacity: draft.capacity,
-  });
-  if (error) throw error;
+  };
+  const { error } = await client.from('community_events').insert(event);
+  if (!error) return idempotencyId;
+  if (error.code !== '23505') throw error;
+  const { data, error: lookupError } = await client.from('community_events').select('id,community_id,created_by,title,starts_at,timezone,location,capacity')
+    .eq('id', idempotencyId).eq('community_id', communityId).eq('created_by', userId).maybeSingle();
+  if (lookupError) throw lookupError;
+  if (data?.id === event.id && data.title === event.title && data.starts_at === event.starts_at && data.timezone === event.timezone && data.location === event.location && data.capacity === event.capacity) return idempotencyId;
+  throw new Error('This event request could not be verified. Start a new event if its details have changed.');
 }
 
 export async function setCommunityEventRsvp(client: Client, eventId: string): Promise<'going' | 'waitlisted'> {

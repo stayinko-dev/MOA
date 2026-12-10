@@ -23,8 +23,8 @@ describe('CommunityRoom', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(loadCommunityRoom).mockResolvedValue(room);
-    vi.mocked(createCommunityPost).mockResolvedValue();
-    vi.mocked(createCommunityEvent).mockResolvedValue();
+    vi.mocked(createCommunityPost).mockResolvedValue('post-request-1');
+    vi.mocked(createCommunityEvent).mockResolvedValue('event-request-1');
     vi.mocked(setCommunityEventRsvp).mockResolvedValue('waitlisted');
     vi.mocked(cancelCommunityEventRsvp).mockResolvedValue();
   });
@@ -46,7 +46,25 @@ describe('CommunityRoom', () => {
     await screen.findByRole('heading', { name: 'Weekend Seoul Walks' });
     await user.type(screen.getByRole('textbox', { name: 'Share with this community' }), 'I can bring extra water.');
     await user.click(screen.getByRole('button', { name: 'Post' }));
-    await waitFor(() => expect(createCommunityPost).toHaveBeenCalledWith(client, 'community-1', 'host-1', 'I can bring extra water.'));
+    await waitFor(() => expect(createCommunityPost).toHaveBeenCalledWith(client, 'community-1', 'host-1', 'I can bring extra water.', expect.stringMatching(/^[0-9a-f-]{36}$/i)));
+    expect(await screen.findByRole('status')).toHaveTextContent('Your post was added');
+  });
+
+  it('retries an uncertain room post with the same idempotency key', async () => {
+    const user = userEvent.setup();
+    vi.mocked(createCommunityPost).mockRejectedValueOnce(new Error('network response was lost'));
+    render(<CommunityRoom {...props} />);
+    await screen.findByRole('heading', { name: 'Weekend Seoul Walks' });
+    await user.type(screen.getByRole('textbox', { name: 'Share with this community' }), 'Bring water.');
+    await user.click(screen.getByRole('button', { name: 'Post' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('network response was lost');
+    await user.click(screen.getByRole('button', { name: 'Retry action' }));
+
+    await waitFor(() => expect(createCommunityPost).toHaveBeenCalledTimes(2));
+    const firstCall = vi.mocked(createCommunityPost).mock.calls[0];
+    const retryCall = vi.mocked(createCommunityPost).mock.calls[1];
+    expect(retryCall).toEqual(firstCall);
+    expect(retryCall[4]).toMatch(/^[0-9a-f-]{36}$/i);
     expect(await screen.findByRole('status')).toHaveTextContent('Your post was added');
   });
 
@@ -63,7 +81,7 @@ describe('CommunityRoom', () => {
     await user.type(within(dialog).getByLabelText('Location'), 'Yeouido Cafe');
     await user.type(within(dialog).getByLabelText('Capacity (optional)'), '12');
     await user.click(within(dialog).getByRole('button', { name: 'Create event' }));
-    await waitFor(() => expect(createCommunityEvent).toHaveBeenCalledWith(client, 'community-1', 'host-1', expect.objectContaining({ title: 'Coffee after the walk', location: 'Yeouido Cafe', capacity: 12 })));
+    await waitFor(() => expect(createCommunityEvent).toHaveBeenCalledWith(client, 'community-1', 'host-1', expect.objectContaining({ title: 'Coffee after the walk', location: 'Yeouido Cafe', capacity: 12 }), expect.stringMatching(/^[0-9a-f-]{36}$/i)));
 
     await user.click(screen.getByRole('button', { name: 'RSVP' }));
     await waitFor(() => expect(setCommunityEventRsvp).toHaveBeenCalledWith(client, 'event-1'));
@@ -89,7 +107,9 @@ describe('CommunityRoom', () => {
 
   it('keeps the event form and draft visible with an inline error after a failed save', async () => {
     const user = userEvent.setup();
-    vi.mocked(createCommunityEvent).mockRejectedValueOnce(Object.assign(new Error('permission denied'), { code: '42501' }));
+    vi.mocked(createCommunityEvent)
+      .mockRejectedValueOnce(new Error('network response was lost'))
+      .mockResolvedValueOnce('event-request-1');
     render(<CommunityRoom {...props} />);
     await screen.findByRole('heading', { name: 'Weekend Seoul Walks' });
     await user.click(screen.getByRole('tab', { name: 'Events' }));
@@ -100,9 +120,13 @@ describe('CommunityRoom', () => {
     await user.type(within(dialog).getByLabelText('Date and time'), '2027-01-15T10:00');
     await user.click(within(dialog).getByRole('button', { name: 'Create event' }));
 
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent('missing a development database permission');
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('network response was lost');
     expect(within(dialog).getByLabelText('Event title')).toHaveValue('Coffee after the walk');
     expect(within(dialog).getByLabelText('Date and time')).toHaveValue('2027-01-15T10:00');
+    await user.click(within(dialog).getByRole('button', { name: 'Retry event' }));
+    await waitFor(() => expect(createCommunityEvent).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(createCommunityEvent).mock.calls[1]).toEqual(vi.mocked(createCommunityEvent).mock.calls[0]);
+    expect(await screen.findByRole('status')).toHaveTextContent('Your event is now on the schedule.');
   });
 });
 

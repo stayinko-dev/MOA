@@ -6,6 +6,7 @@ import { cancelCommunityEventRsvp, createCommunityEvent, createCommunityPost, lo
 type Client = NonNullable<ReturnType<typeof getSupabaseClient>>;
 type Props = { client: Client; communityId: string; userId: string; onBack: () => void };
 type RoomTab = 'discussion' | 'events' | 'members';
+type RequestId = ReturnType<Crypto['randomUUID']>;
 
 function formatDate(value: string, timezone: string) {
   try { return new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: timezone }).format(new Date(value)); }
@@ -28,10 +29,12 @@ export function CommunityRoom({ client, communityId, userId, onBack }: Props) {
   const [room, setRoom] = useState<CommunityRoomData | null>(null);
   const [tab, setTab] = useState<RoomTab>('discussion');
   const [draft, setDraft] = useState('');
+  const [postRequestId, setPostRequestId] = useState(() => crypto.randomUUID());
   const [eventTitle, setEventTitle] = useState('');
   const [eventStartsAt, setEventStartsAt] = useState(localDateTimeInput());
   const [eventLocation, setEventLocation] = useState('');
   const [eventCapacity, setEventCapacity] = useState('');
+  const [eventRequestId, setEventRequestId] = useState(() => crypto.randomUUID());
   const [eventDialogOpen, setEventDialogOpen] = useState(false);
   const [eventError, setEventError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -52,30 +55,48 @@ export function CommunityRoom({ client, communityId, userId, onBack }: Props) {
 
   useEffect(() => { void refresh(); }, [client, communityId, userId]);
 
-  async function publishPost(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function submitPost(body: string, requestId: RequestId) {
     setBusy(true); setError(''); setRetryAction(null); setNotice('');
     try {
-      await createCommunityPost(client, communityId, userId, draft);
-      setDraft(''); setNotice('Your post was added to the room.');
+      await createCommunityPost(client, communityId, userId, body, requestId);
+      setDraft(''); setPostRequestId(crypto.randomUUID()); setNotice('Your post was added to the room.');
       await refresh();
-    } catch (cause) { setError(explain(cause)); }
+    } catch (cause) {
+      setError(explain(cause));
+      setRetryAction(() => () => { void submitPost(body, requestId); });
+    }
     finally { setBusy(false); }
   }
 
-  async function publishEvent(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function submitEvent(draft: { title: string; startsAt: string; location: string; capacity: number | null }, requestId: RequestId) {
     setBusy(true); setError(''); setRetryAction(null); setEventError(''); setNotice('');
     try {
-      await createCommunityEvent(client, communityId, userId, {
-        title: eventTitle, startsAt: eventStartsAt, location: eventLocation,
-        capacity: eventCapacity.trim() ? Number(eventCapacity) : null,
-      });
+      await createCommunityEvent(client, communityId, userId, draft, requestId);
       setEventDialogOpen(false); setEventTitle(''); setEventLocation(''); setEventCapacity(''); setEventStartsAt(localDateTimeInput());
+      setEventRequestId(crypto.randomUUID());
       setNotice('Your event is now on the schedule.');
       await refresh();
     } catch (cause) { setEventError(explain(cause)); }
     finally { setBusy(false); }
+  }
+
+  function publishPost(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void submitPost(draft, postRequestId);
+  }
+
+  function publishEvent(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void submitEvent({
+      title: eventTitle, startsAt: eventStartsAt, location: eventLocation,
+      capacity: eventCapacity.trim() ? Number(eventCapacity) : null,
+    }, eventRequestId);
+  }
+
+  function updateEventField(update: () => void) {
+    update();
+    setEventRequestId(crypto.randomUUID());
+    setEventError('');
   }
 
   function openEventDialog() {
@@ -122,7 +143,7 @@ export function CommunityRoom({ client, communityId, userId, onBack }: Props) {
           </div>
 
           {tab === 'discussion' && <>
-            <form className="room-post-composer" onSubmit={(event) => void publishPost(event)}><label htmlFor="room-post">Share with this community</label><textarea id="room-post" value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={5000} rows={3} placeholder="Ask a question, share a tip, or start a conversation…" /><footer><span>{draft.length}/5000</span><button type="submit" disabled={busy || !draft.trim()}>{busy ? 'Posting…' : 'Post'}</button></footer></form>
+            <form className="room-post-composer" onSubmit={publishPost}><label htmlFor="room-post">Share with this community</label><textarea id="room-post" value={draft} onChange={(event) => { setDraft(event.target.value); setPostRequestId(crypto.randomUUID()); setError(''); setRetryAction(null); }} maxLength={5000} rows={3} placeholder="Ask a question, share a tip, or start a conversation…" /><footer><span>{draft.length}/5000</span><button type="submit" disabled={busy || !draft.trim()}>{busy ? 'Posting…' : 'Post'}</button></footer></form>
             {room.posts.length ? <div className="room-post-list">{room.posts.map((post) => <article className="room-post" key={post.id}><header><div className="profile-page-post-avatar">{post.author.slice(0, 1).toUpperCase()}</div><div><strong>{post.author}</strong><span>@{post.username} · {new Date(post.created_at).toLocaleString('en-US')}</span></div>{post.user_id !== userId && <button className="home-feed-report" type="button" onClick={() => setReportTarget(post.id)}>Report</button>}</header><p>{post.body}</p></article>)}</div> : <section className="communities-empty"><span aria-hidden="true">◎</span><h2>Start the conversation.</h2><p>Be the first to share a question or useful tip with this community.</p></section>}
           </>}
 
@@ -135,7 +156,7 @@ export function CommunityRoom({ client, communityId, userId, onBack }: Props) {
         </>}
       </main>
 
-      {eventDialogOpen && <div className="home-feed-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) closeEventDialog(); }}><section className="home-feed-composer" role="dialog" aria-modal="true" aria-labelledby="room-event-title"><header><div><span className="home-feed-eyebrow">GET TOGETHER</span><h2 id="room-event-title">Create an event</h2></div><button type="button" aria-label="Close event form" onClick={closeEventDialog} disabled={busy}>×</button></header><form onSubmit={(event) => void publishEvent(event)} aria-busy={busy}><fieldset className="home-feed-composer-fields" disabled={busy}><label>Event title<input required minLength={2} maxLength={100} value={eventTitle} onChange={(event) => setEventTitle(event.target.value)} placeholder="e.g. Saturday coffee and sketching" /></label><label>Date and time<input type="datetime-local" min={localDateTimeInput()} required value={eventStartsAt} onChange={(event) => setEventStartsAt(event.target.value)} /></label><label>Location<input maxLength={200} value={eventLocation} onChange={(event) => setEventLocation(event.target.value)} placeholder="Cafe, park, or online" /></label><label>Capacity (optional)<input type="number" min="1" max="10000" value={eventCapacity} onChange={(event) => setEventCapacity(event.target.value)} placeholder="No limit" /></label></fieldset>{busy && <div className="home-feed-publish-status" role="status" aria-live="polite"><strong>Creating your event…</strong><progress aria-label="Event creation in progress" /><small>Keep this window open while the event is saved.</small></div>}{eventError && <p className="home-feed-composer-error" role="alert">{eventError}</p>}<footer><span>Shown in your local time zone.</span><button type="submit" disabled={busy}>{busy ? 'Creating…' : 'Create event'}</button></footer></form></section></div>}
+      {eventDialogOpen && <div className="home-feed-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) closeEventDialog(); }}><section className="home-feed-composer" role="dialog" aria-modal="true" aria-labelledby="room-event-title"><header><div><span className="home-feed-eyebrow">GET TOGETHER</span><h2 id="room-event-title">Create an event</h2></div><button type="button" aria-label="Close event form" onClick={closeEventDialog} disabled={busy}>×</button></header><form onSubmit={publishEvent} aria-busy={busy}><fieldset className="home-feed-composer-fields" disabled={busy}><label>Event title<input required minLength={2} maxLength={100} value={eventTitle} onChange={(event) => updateEventField(() => setEventTitle(event.target.value))} placeholder="e.g. Saturday coffee and sketching" /></label><label>Date and time<input type="datetime-local" min={localDateTimeInput()} required value={eventStartsAt} onChange={(event) => updateEventField(() => setEventStartsAt(event.target.value))} /></label><label>Location<input maxLength={200} value={eventLocation} onChange={(event) => updateEventField(() => setEventLocation(event.target.value))} placeholder="Cafe, park, or online" /></label><label>Capacity (optional)<input type="number" min="1" max="10000" value={eventCapacity} onChange={(event) => updateEventField(() => setEventCapacity(event.target.value))} placeholder="No limit" /></label></fieldset>{busy && <div className="home-feed-publish-status" role="status" aria-live="polite"><strong>Creating your event…</strong><progress aria-label="Event creation in progress" /><small>Keep this window open while the event is saved.</small></div>}{eventError && <p className="home-feed-composer-error" role="alert">{eventError}</p>}<footer><span>Shown in your local time zone.</span><button type="submit" disabled={busy}>{busy ? 'Creating…' : eventError ? 'Retry event' : 'Create event'}</button></footer></form></section></div>}
       {reportTarget && <ReportDialog client={client} targetType="community_post" targetId={reportTarget} onClose={() => setReportTarget(null)} onSubmitted={() => { setReportTarget(null); setNotice('Thanks. Your report was sent for review.'); }} />}
     </div>
   );
