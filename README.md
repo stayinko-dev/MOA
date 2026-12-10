@@ -4,7 +4,7 @@
 
 The active web app is the React/Vite project in `src/`. Signed-in users land on React Home, community discovery, member-only rooms/events, Explore, profiles, and Notifications. Admin accounts open the React report review center. Run `npm install`, configure `.env.local` from `.env.example`, then start with `npm run dev`. The Expo project in [`native/`](native/README.md) is a separate later app track.
 
-Mobile-first social app concept centered on interest-based posts, meetups, and free challenges.
+Mobile-first social app concept centered on interest-based posts, communities, and meetups.
 
 ## Preview
 
@@ -13,13 +13,12 @@ Run the web app locally with `npm run dev` or use the configured development pre
 ## Product scope
 
 - Home: For You, Following, Latest; text, photo, and short-video posts; replies, likes, follows, reposts, saves, reports.
-- Explore: one search for posts, meetups, and challenges, filtered by interests.
+- Explore: one search for people, posts, and communities, filtered by interests.
 - Meetups: interest-based groups, public or approval-based joining, group posts, events, RSVP, and members.
-- Challenges: free challenges, membership, dated check-ins, progress, and completion badges.
-- Activities: notification center for likes, comments, follows, community requests, and event RSVPs; joined groups, events, and challenges remain planned. Profile: interests, followers, and posts.
+- Activities: notification center for likes, comments, follows, community requests, and event RSVPs; joined groups and events. Profile: interests, followers, and posts.
 - English and Korean UI shell.
 
-MOA 2.0 removes the dedicated Shorts feed and the Help Matching and Housing services. Short videos remain a media type within ordinary posts. Paid challenges, payments, realtime rooms/chat, and complex recommendations are deferred.
+MOA 2.0 removes the dedicated Shorts feed and the Help Matching and Housing services. Short videos remain a media type within ordinary posts. Challenges are outside the MOA product scope. Payments, realtime rooms/chat, and complex recommendations are deferred.
 
 ## Supabase preparation
 

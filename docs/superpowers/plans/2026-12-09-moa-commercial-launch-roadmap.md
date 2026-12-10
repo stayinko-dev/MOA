@@ -13,10 +13,9 @@
 - The deployed web entry is React/Vite. User feeds, communities, profiles, Activities, report moderation, and content moderation use React. Legacy browser-local demo screens and seeded fake content have been removed.
 - Auth, profile editing, the account owner's archive, public member profiles, Home, Explore, community discovery, member-only community rooms, and the notification center use React. Community room posts/events and capacity-aware RSVP functions are implemented locally; their migrations are still unapplied in the development project.
 - Feature screens require the development Supabase project and are not considered live until cross-account checks pass.
-- Challenges now have a React discovery/create/participate flow and a development migration for capacity-safe joins, private daily check-ins, streaks, and completion badges. The schema has not been applied or live-tested against Supabase.
 - Shareable post and public-profile links are now routed through sign-in/email/OAuth redirects; older shared posts are fetched directly, while inaccessible posts and non-public profiles respect visibility.
 - GitHub Pages last succeeded on the existing `main` commit. Current local code was synced to draft PR [#12](https://github.com/stayinko-dev/MOA/pull/12); its legacy signed-in prototype iframe was removed, and it has not been merged or deployed. The source workspace itself still lacks Git metadata.
-- Native Expo app is separate and is not the current web launch target.
+- Native Expo app is separate and is not the current web launch target. Challenges are excluded from MOA's product and database scope.
 
 ## Phases and acceptance criteria
 
@@ -58,7 +57,6 @@
 - [x] Record admin report status changes atomically with before/after values and display recent audit history; the migration is prepared but unapplied.
 - [x] Replace the admin iframe with a Korean React console for report review and content management; add visibility filters, likes/views/comments sorting, original media previews, audited hide/restore, and per-member daily view tracking. Migration is prepared but unapplied.
 - [x] Add paginated admin member review and an admin-only Edge Function for account suspension/restoration with audit logging; deploy and validate only after development access is connected.
-- [x] Prepare challenge create/join/leave/check-in client APIs and a responsive challenge screen; the development migration is ready, but live membership and daily-check-in constraints still need Supabase validation.
 - [ ] Keep production project untouched until development acceptance is recorded.
 
 ### Phase 3 — Trust, safety, and operations
