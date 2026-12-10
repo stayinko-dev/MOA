@@ -1,4 +1,4 @@
-import { compressPostImage } from './imageCompression';
+import { compressImageForUpload } from '../../lib/imageCompression';
 import type { getSupabaseClient } from '../../lib/supabase/client';
 
 type Client = NonNullable<ReturnType<typeof getSupabaseClient>>;
@@ -52,7 +52,7 @@ export async function createFeedPost(client: Client, userId: string, draft: Feed
   if (file && file.size > (mediaType === 'video' ? 50 : 10) * 1024 * 1024) throw new Error(`This ${mediaType} is larger than the ${mediaType === 'video' ? '50 MB' : '10 MB'} limit.`);
   if (file && mediaType === 'image' && file.type !== 'image/heic') {
     onProgress?.('optimizing');
-    file = await compressPostImage(file);
+    file = await compressImageForUpload(file);
   }
 
   let postId: string | null = null;

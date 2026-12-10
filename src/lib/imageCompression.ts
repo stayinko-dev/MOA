@@ -2,7 +2,7 @@ const compressibleImageTypes = new Set(['image/jpeg', 'image/png', 'image/webp']
 const maxImageEdge = 1920;
 const webpQuality = 0.82;
 
-export async function compressPostImage(file: File): Promise<File> {
+export async function compressImageForUpload(file: File): Promise<File> {
   if (!compressibleImageTypes.has(file.type) || typeof createImageBitmap !== 'function') return file;
 
   let bitmap: ImageBitmap | null = null;
@@ -36,4 +36,3 @@ export async function compressPostImage(file: File): Promise<File> {
     bitmap?.close();
   }
 }
-

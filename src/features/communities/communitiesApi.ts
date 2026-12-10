@@ -1,4 +1,5 @@
 import type { getSupabaseClient } from '../../lib/supabase/client';
+import { compressImageForUpload } from '../../lib/imageCompression';
 
 type Client = NonNullable<ReturnType<typeof getSupabaseClient>>;
 export type CommunityJoinPolicy = 'open' | 'approval' | 'invite';
@@ -98,16 +99,17 @@ export async function createCommunity(client: Client, userId: string, draft: Com
   if (cover && !imageTypes.has(cover.type)) throw new Error('Choose a JPEG, PNG, WebP, or HEIC cover image.');
   if (cover && cover.size > 10 * 1024 * 1024) throw new Error('Community cover images must be 10 MB or smaller.');
 
+  const uploadCover = cover ? await compressImageForUpload(cover) : null;
   const communityId = crypto.randomUUID();
-  const safeName = cover?.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+  const safeName = uploadCover?.name.replace(/[^a-zA-Z0-9._-]/g, '_');
   const coverPath = cover ? `${userId}/communities/${communityId}/${crypto.randomUUID()}-${safeName}` : null;
   try {
     const { data, error } = await client.from('communities').insert({
       id: communityId, created_by: userId, name, description, topic, visibility: draft.visibility, join_policy: draft.join_policy, cover_path: coverPath,
     }).select('id').single();
     if (error) throw error;
-    if (cover) {
-      const { error: uploadError } = await client.storage.from('moa-media').upload(coverPath!, cover, { contentType: cover.type, upsert: false });
+    if (uploadCover) {
+      const { error: uploadError } = await client.storage.from('moa-media').upload(coverPath!, uploadCover, { contentType: uploadCover.type, upsert: false });
       if (uploadError) throw uploadError;
     }
     return data.id;
