@@ -5,9 +5,9 @@ import { loadMemberProfile, setMemberBlocked, setMemberFollow, type MemberProfil
 import { buildMemberShareUrl } from '../../lib/navigation/deepLinks';
 
 type Client = NonNullable<ReturnType<typeof getSupabaseClient>>;
-type Props = { client: Client; viewerId: string; memberId: string; onBack: () => void; onGoHome: () => void; onOpenCommunities: () => void; onOpenExplore: () => void; onOpenProfile: () => void };
+type Props = { client: Client; viewerId: string; memberId: string; onBack: () => void; onGoHome: () => void; onOpenCommunities: () => void; onOpenExplore: () => void; onOpenProfile: () => void; onOpenShorts?: () => void };
 
-export function PublicProfilePage({ client, viewerId, memberId, onBack, onGoHome, onOpenCommunities, onOpenExplore, onOpenProfile }: Props) {
+export function PublicProfilePage({ client, viewerId, memberId, onBack, onGoHome, onOpenCommunities, onOpenExplore, onOpenProfile, onOpenShorts = () => {} }: Props) {
   const [data, setData] = useState<MemberProfileData | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -93,7 +93,7 @@ export function PublicProfilePage({ client, viewerId, memberId, onBack, onGoHome
           </section>}
         </>}
       </main>
-      <nav className="home-feed-bottom-nav" aria-label="Primary navigation"><button type="button" onClick={onGoHome}><span aria-hidden="true">⌂</span><small>Home</small></button><button type="button" onClick={onOpenCommunities}><span aria-hidden="true">♧</span><small>Communities</small></button><button type="button" onClick={onOpenExplore}><span aria-hidden="true">⌕</span><small>Explore</small></button><button type="button" onClick={onOpenProfile}><span aria-hidden="true">◉</span><small>Profile</small></button></nav>
+      <nav className="home-feed-bottom-nav" aria-label="Primary navigation"><button type="button" onClick={onGoHome}><span aria-hidden="true">⌂</span><small>Home</small></button><button type="button" onClick={onOpenCommunities}><span aria-hidden="true">♧</span><small>Communities</small></button><button type="button" onClick={onOpenShorts}><span aria-hidden="true">▶</span><small>Shorts</small></button><button type="button" onClick={onOpenExplore}><span aria-hidden="true">⌕</span><small>Explore</small></button><button type="button" onClick={onOpenProfile}><span aria-hidden="true">◉</span><small>Profile</small></button></nav>
       {reportOpen && profile && <ReportDialog client={client} targetType="profile" targetId={profile.id} onClose={() => setReportOpen(false)} onSubmitted={() => { setReportOpen(false); setReportNotice('Thanks. Your report was sent for review.'); }} />}
     </div>
   );

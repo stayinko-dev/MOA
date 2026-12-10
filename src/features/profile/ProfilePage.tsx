@@ -21,6 +21,7 @@ type Props = {
   onGoHome: () => void;
   onOpenCommunities: () => void;
   onOpenExplore: () => void;
+  onOpenShorts?: () => void;
 };
 type ProfileTab = 'posts' | 'media' | 'saved';
 
@@ -31,7 +32,7 @@ function profileErrorMessage(error: unknown): string {
   if (cause?.name === 'TypeError' && /fetch|network/i.test(cause.message ?? '')) return 'Could not reach MOA. Check your internet connection and try again.';
   return cause?.message || 'Your profile could not be loaded.';
 }
-export function ProfilePage({ client, userId, onEditProfile, onGoHome, onOpenCommunities, onOpenExplore }: Props) {
+export function ProfilePage({ client, userId, onEditProfile, onGoHome, onOpenCommunities, onOpenExplore, onOpenShorts = () => {} }: Props) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [avatarUrl, setAvatarUrl] = useState('');
   const [posts, setPosts] = useState<FeedPost[]>([]);
@@ -154,6 +155,7 @@ export function ProfilePage({ client, userId, onEditProfile, onGoHome, onOpenCom
       <nav className="home-feed-bottom-nav" aria-label="Primary navigation">
         <button type="button" onClick={onGoHome}><span aria-hidden="true">⌂</span><small>Home</small></button>
         <button type="button" onClick={onOpenCommunities}><span aria-hidden="true">⌕</span><small>Communities</small></button>
+        <button type="button" onClick={onOpenShorts}><span aria-hidden="true">▶</span><small>Shorts</small></button>
         <button type="button" onClick={onOpenExplore}><span aria-hidden="true">⌕</span><small>Explore</small></button>
         <button className="is-active" type="button" aria-current="page"><span aria-hidden="true">◉</span><small>Profile</small></button>
       </nav>

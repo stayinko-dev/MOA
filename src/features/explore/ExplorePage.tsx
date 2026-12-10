@@ -8,7 +8,7 @@ import '../../styles/creator-discovery.css';
 type Client = NonNullable<ReturnType<typeof getSupabaseClient>>;
 type Person = { id: string; username: string; display_name: string; bio: string; city: string | null; country_code: string | null; interests: string[] };
 type Tab = 'people' | 'posts' | 'communities';
-type Props = { client: Client; userId: string; onGoHome: () => void; onOpenCommunities: () => void; onOpenProfile: () => void; onOpenMemberProfile?: (memberId: string) => void };
+type Props = { client: Client; userId: string; onGoHome: () => void; onOpenCommunities: () => void; onOpenProfile: () => void; onOpenShorts?: () => void; onOpenMemberProfile?: (memberId: string) => void };
 const topics = ['Language Exchange', 'Travel', 'Cooking', 'Restaurants', 'Beauty', 'Fitness', 'Help', 'Housing'];
 const filterTerm = (term: string) => term.trim().replace(/[\\%_]/g, '\\$&');
 function errorMessage(error: unknown, resource: Tab, fallback: string): string {
@@ -21,7 +21,7 @@ function errorMessage(error: unknown, resource: Tab, fallback: string): string {
 }
 
 
-export function ExplorePage({ client, userId, onGoHome, onOpenCommunities, onOpenProfile, onOpenMemberProfile }: Props) {
+export function ExplorePage({ client, userId, onGoHome, onOpenCommunities, onOpenProfile, onOpenShorts = () => {}, onOpenMemberProfile }: Props) {
   const [tab, setTab] = useState<Tab>('people');
   const [draft, setDraft] = useState('');
   const [query, setQuery] = useState('');
@@ -155,7 +155,7 @@ export function ExplorePage({ client, userId, onGoHome, onOpenCommunities, onOpe
           </section>
         )}
       </main>
-      <nav className="home-feed-bottom-nav" aria-label="Primary navigation"><button type="button" onClick={onGoHome}><span aria-hidden="true">⌂</span><small>Home</small></button><button type="button" onClick={onOpenCommunities}><span aria-hidden="true">♧</span><small>Communities</small></button><button className="is-active" type="button" aria-current="page"><span aria-hidden="true">⌕</span><small>Explore</small></button><button type="button" onClick={onOpenProfile}><span aria-hidden="true">◉</span><small>Profile</small></button></nav>
+      <nav className="home-feed-bottom-nav" aria-label="Primary navigation"><button type="button" onClick={onGoHome}><span aria-hidden="true">⌂</span><small>Home</small></button><button type="button" onClick={onOpenCommunities}><span aria-hidden="true">♧</span><small>Communities</small></button><button type="button" onClick={onOpenShorts}><span aria-hidden="true">▶</span><small>Shorts</small></button><button className="is-active" type="button" aria-current="page"><span aria-hidden="true">⌕</span><small>Explore</small></button><button type="button" onClick={onOpenProfile}><span aria-hidden="true">◉</span><small>Profile</small></button></nav>
     </div>
   );
 }

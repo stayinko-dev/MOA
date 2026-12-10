@@ -6,7 +6,7 @@ import { addPostComment, createFeedPost, deleteFeedPost, loadFeedPage, loadFeedP
 import { getSafeDeepLinkParams } from '../../lib/navigation/deepLinks';
 
 type Client = NonNullable<ReturnType<typeof getSupabaseClient>>;
-type Props = { client: Client; userId: string; displayName: string; onOpenCommunities: () => void; onOpenProfile: () => void; onOpenExplore: () => void; onOpenMemberProfile?: (memberId: string) => void };
+type Props = { client: Client; userId: string; displayName: string; onOpenCommunities: () => void; onOpenProfile: () => void; onOpenExplore: () => void; onOpenShorts?: () => void; onOpenMemberProfile?: (memberId: string) => void };
 const topics = ['All', 'Language Exchange', 'Travel', 'Cooking', 'Food', 'Beauty', 'Fitness', 'Help', 'Housing'];
 
 function errorMessage(error: unknown): string {
@@ -16,7 +16,7 @@ function errorMessage(error: unknown): string {
   return cause?.message || 'Something went wrong. Please try again.';
 }
 
-export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpenProfile, onOpenExplore, onOpenMemberProfile }: Props) {
+export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpenProfile, onOpenExplore, onOpenShorts = () => {}, onOpenMemberProfile }: Props) {
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [cursor, setCursor] = useState<FeedCursor | null>(null);
   const [hasMore, setHasMore] = useState(false);
@@ -304,7 +304,8 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
 
       <nav className="home-feed-bottom-nav" aria-label="Primary navigation">
         <button className="is-active" type="button" aria-current="page"><span aria-hidden="true">⌂</span><small>Home</small></button>
-        <button type="button" onClick={onOpenCommunities}><span aria-hidden="true">⌕</span><small>Communities</small></button>
+        <button type="button" onClick={onOpenCommunities}><span aria-hidden="true">♧</span><small>Communities</small></button>
+        <button type="button" onClick={onOpenShorts}><span aria-hidden="true">▶</span><small>Shorts</small></button>
         <button type="button" onClick={onOpenExplore}><span aria-hidden="true">⌕</span><small>Explore</small></button>
         <button type="button" onClick={onOpenProfile}><span aria-hidden="true">◉</span><small>Profile</small></button>
       </nav>
