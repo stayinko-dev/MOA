@@ -149,6 +149,7 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
   async function publish(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy('publish');
+    setError(''); setRetryAction(null);
     setComposerError('');
     try {
       const post = await createFeedPost(client, userId, { title, body, topic: postTopic, file }, setPublishStage);
@@ -237,9 +238,12 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
       if (navigator.share) await navigator.share({ title: post.title, text: post.note, url: url.toString() });
       else if (navigator.clipboard) await navigator.clipboard.writeText(url.toString());
       else throw new Error('Sharing is unavailable in this browser.');
+      setError('');
+      setRetryAction(null);
     } catch (cause) {
       if (cause instanceof Error && cause.name === 'AbortError') return;
       setError(errorMessage(cause));
+      setRetryAction(null);
     }
   }
 
@@ -332,5 +336,6 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
     </div>
   );
 }
+
 
 
