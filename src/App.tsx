@@ -1,14 +1,14 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { LocaleProvider, useLocale } from './i18n/locale';
 import { AuthProvider, useAuth } from './features/auth/AuthProvider';
-import { AuthScreen } from './features/auth/AuthScreen';
 import { getSupabaseClient, supabaseConfig } from './lib/supabase/client';
 import { Toast } from './components/ui/Toast';
-import { ProfileSettings } from './features/profile/ProfileSettings';
-import { ProfilePage } from './features/profile/ProfilePage';
 import { loadUnreadActivityCount } from './features/activities/activityApi';
 import { getSafeDeepLinkParams } from './lib/navigation/deepLinks';
 
+const AuthScreen = lazy(() => import('./features/auth/AuthScreen').then((module) => ({ default: module.AuthScreen })));
+const ProfileSettings = lazy(() => import('./features/profile/ProfileSettings').then((module) => ({ default: module.ProfileSettings })));
+const ProfilePage = lazy(() => import('./features/profile/ProfilePage').then((module) => ({ default: module.ProfilePage })));
 const CommunitiesPage = lazy(() => import('./features/communities/CommunitiesPage').then((module) => ({ default: module.CommunitiesPage })));
 const ExplorePage = lazy(() => import('./features/explore/ExplorePage').then((module) => ({ default: module.ExplorePage })));
 const CommunityRoom = lazy(() => import('./features/communities/CommunityRoom').then((module) => ({ default: module.CommunityRoom })));
@@ -91,7 +91,7 @@ function AuthenticatedPreview() {
         <button type="button" onClick={() => void handleLogout()}>{copy.header.logout}</button>
       </header>
       {logoutError && <Toast>{logoutError}</Toast>}
-      {!shortsOpen && !viewedMemberId && !activitiesOpen && profileOpen && !profileEditing && session && <ProfilePage
+      {!shortsOpen && !viewedMemberId && !activitiesOpen && profileOpen && !profileEditing && session && <Suspense fallback={<main className="home-feed-loading" role="status">Loading profile…</main>}><ProfilePage
         client={getSupabaseClient()!}
         userId={session.user.id}
         onEditProfile={() => setProfileEditing(true)}
@@ -99,8 +99,8 @@ function AuthenticatedPreview() {
         onOpenCommunities={() => { setRoomCommunityId(null); setProfileOpen(false); setCommunitiesOpen(true); }}
         onOpenExplore={() => { setRoomCommunityId(null); setProfileOpen(false); setExploreOpen(true); }}
         onOpenShorts={openShorts}
-      />}
-      {!shortsOpen && !viewedMemberId && !activitiesOpen && profileOpen && profileEditing && session && <ProfileSettings userId={session.user.id} email={session.user.email} onBack={() => setProfileEditing(false)} />}
+      /></Suspense>}
+      {!shortsOpen && !viewedMemberId && !activitiesOpen && profileOpen && profileEditing && session && <Suspense fallback={<main className="home-feed-loading" role="status">Loading profile settings…</main>}><ProfileSettings userId={session.user.id} email={session.user.email} onBack={() => setProfileEditing(false)} /></Suspense>}
       {!shortsOpen && !viewedMemberId && !activitiesOpen && !profileOpen && !isAdmin && !communitiesOpen && !exploreOpen && session && <Suspense fallback={<main className="home-feed-loading" role="status">Loading your feed…</main>}><HomeFeed
         client={getSupabaseClient()!}
         userId={session.user.id}
@@ -142,8 +142,8 @@ function AppContent() {
   const { status, session } = useAuth();
   const { copy } = useLocale();
   if (status === 'loading') return <main className="auth-layout"><p role="status">{copy.auth.loading}</p></main>;
-  if (status !== 'signedIn' || !session) return <AuthScreen />;
-  if (!supabaseConfig.configured) return <AuthScreen />;
+  if (status !== 'signedIn' || !session) return <Suspense fallback={<main className="auth-layout"><p role="status">Loading sign in…</p></main>}><AuthScreen /></Suspense>;
+  if (!supabaseConfig.configured) return <Suspense fallback={<main className="auth-layout"><p role="status">Loading sign in…</p></main>}><AuthScreen /></Suspense>;
   return <AuthenticatedPreview />;
 }
 

@@ -28,7 +28,7 @@
 - [x] Sync the current React build to draft PR #12 in the intended public GitHub repository; keep `main` untouched.
 - [x] Reconnect the source checkout to Git metadata and synchronize the reviewed feature branch; its pull-request CI passes.
 - [ ] Confirm the GitHub Pages build against the reviewed release commit after the release branch is approved; the Pages workflow deploys only `main`.
-- [ ] Verify install flow and cold/offline start on current iOS Safari and Android Chrome.
+- [ ] Verify install flow and cold/offline start on current iOS Safari and Android Chrome. Automated tests cover installation-time app-shell caching and offline navigation fallback; real-device install, cold-start, update, and media behavior remain.
 
 ### Phase 1 — Replace prototype shell with production React flows
 
@@ -74,7 +74,7 @@
 ### Phase 4 — Launch readiness
 
 - [ ] Complete English-first copy and localization QA, WCAG-oriented keyboard/screen-reader checks, and mobile device/browser checks. Keyboard focus entry, Tab trapping, Escape handling, and focus restoration now cover the seven app dialogs with automated coverage; screen-reader behavior and real mobile device/browser checks remain.
-- [ ] Measure Core Web Vitals, establish media retention limits, and review video delivery cost.
+- [ ] Measure Core Web Vitals, establish media retention limits, and review video delivery cost. Lazy-loading authentication and profile views reduced the measured initial JS chunk from 501.14 KB (143.55 KB gzip) to 461.41 KB (133.17 KB gzip); field vitals and media costs still need measurement.
 - [x] Compress eligible JPEG/PNG/WebP uploads to smaller WebP files before upload, with a 1920px edge cap and original-file fallbacks; HEIC and video remain unchanged.
 - [ ] Set production Supabase, OAuth providers, domain, email deliverability, monitoring, backup restore, and support contact separately from development.
 - [ ] Review policies, terms, privacy notice, community rules, refunds (if applicable), analytics consent, and account deletion with qualified counsel for launch regions.
