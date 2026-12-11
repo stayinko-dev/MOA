@@ -73,7 +73,7 @@
 
 ### Phase 4 — Launch readiness
 
-- [ ] Complete English-first copy and localization QA, WCAG-oriented keyboard/screen-reader checks, and mobile device/browser checks.
+- [ ] Complete English-first copy and localization QA, WCAG-oriented keyboard/screen-reader checks, and mobile device/browser checks. Keyboard focus entry, Tab trapping, Escape handling, and focus restoration now cover the seven app dialogs with automated coverage; screen-reader behavior and real mobile device/browser checks remain.
 - [ ] Measure Core Web Vitals, establish media retention limits, and review video delivery cost.
 - [x] Compress eligible JPEG/PNG/WebP uploads to smaller WebP files before upload, with a 1920px edge cap and original-file fallbacks; HEIC and video remain unchanged.
 - [ ] Set production Supabase, OAuth providers, domain, email deliverability, monitoring, backup restore, and support contact separately from development.
