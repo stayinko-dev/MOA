@@ -262,6 +262,8 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
   async function share(post: FeedPost) {
     const url = new URL(import.meta.env.BASE_URL, window.location.origin);
     url.searchParams.set('post', post.id);
+    setError('');
+    setRetryAction(null);
     try {
       if (navigator.share) await navigator.share({ title: post.title, text: post.note, url: url.toString() });
       else if (navigator.clipboard) await navigator.clipboard.writeText(url.toString());
@@ -271,7 +273,7 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
     } catch (cause) {
       if (cause instanceof Error && cause.name === 'AbortError') return;
       setError(errorMessage(cause));
-      setRetryAction(null);
+      setRetryAction(() => () => { void share(post); });
     }
   }
 

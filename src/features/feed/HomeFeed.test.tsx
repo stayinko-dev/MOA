@@ -210,6 +210,25 @@ describe('HomeFeed interactions', () => {
       else Reflect.deleteProperty(navigator, 'share');
     }
   });
+
+  it('retries a failed share instead of reloading the feed', async () => {
+    const user = userEvent.setup();
+    const previousShare = Object.getOwnPropertyDescriptor(navigator, 'share');
+    const share = vi.fn().mockRejectedValueOnce(new Error('share is temporarily unavailable')).mockResolvedValueOnce(undefined);
+    Object.defineProperty(navigator, 'share', { configurable: true, value: share });
+    try {
+      render(<HomeFeed {...props} />);
+      await user.click(await screen.findByRole('button', { name: 'Share post' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent('share is temporarily unavailable');
+      await user.click(screen.getByRole('button', { name: 'Retry action' }));
+      await waitFor(() => expect(share).toHaveBeenCalledTimes(2));
+      expect(await screen.findByRole('button', { name: 'Share post' })).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    } finally {
+      if (previousShare) Object.defineProperty(navigator, 'share', previousShare);
+      else Reflect.deleteProperty(navigator, 'share');
+    }
+  });
 });
 
 

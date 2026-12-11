@@ -53,23 +53,28 @@ export function CommunitiesPage({ client, userId, onBack, onOpenExplore, onOpenP
     finally { setLoading(false); }
   }
 
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const token = params.get('invite');
-    if (!token || inviteProcessed.current) { void refresh(); return; }
-    inviteProcessed.current = true;
+  async function redeemInvite(token: string) {
     setLoading(true); setError(''); setRetryAction(null);
-    void redeemCommunityInvite(client, token).then(async () => {
+    try {
+      await redeemCommunityInvite(client, token);
       const nextUrl = new URL(window.location.href);
       nextUrl.searchParams.delete('invite');
       window.history.replaceState({}, '', `${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`);
       setInviteNotice('Invitation accepted. You are now a community member.');
       await refresh();
-    }).catch(async (cause) => {
+    } catch (cause) {
       setError(messageFor(cause));
+      setRetryAction(() => () => { void redeemInvite(token); });
       try { setCommunities(await loadCommunities(client, userId)); } catch { /* Keep the invitation error visible. */ }
-    })
-      .finally(() => setLoading(false));
+    } finally { setLoading(false); }
+  }
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get('invite');
+    if (!token || inviteProcessed.current) { void refresh(); return; }
+    inviteProcessed.current = true;
+    void redeemInvite(token);
   }, [client, userId]);
 
   const filtered = useMemo(() => {

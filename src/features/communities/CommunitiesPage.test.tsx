@@ -177,6 +177,26 @@ describe('CommunitiesPage', () => {
     }
   });
 
+  it('retries a failed invite redemption with the same token', async () => {
+    const user = userEvent.setup();
+    const previousUrl = window.location.href;
+    const token = 'c'.repeat(64);
+    window.history.replaceState({}, '', `/?invite=${token}`);
+    vi.mocked(redeemCommunityInvite).mockRejectedValueOnce(new Error('invite service timed out')).mockResolvedValueOnce('community-1');
+    try {
+      render(<CommunitiesPage {...props} />);
+      expect(await screen.findByRole('alert')).toHaveTextContent('invite service timed out');
+      await user.click(screen.getByRole('button', { name: 'Retry action' }));
+      await waitFor(() => expect(redeemCommunityInvite).toHaveBeenCalledTimes(2));
+      expect(vi.mocked(redeemCommunityInvite).mock.calls.map((call) => call[1])).toEqual([token, token]);
+      expect(await screen.findByText(/Invitation accepted/)).toBeInTheDocument();
+      expect(window.location.search).not.toContain('invite=');
+    } finally {
+      const url = new URL(previousUrl);
+      window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+    }
+  });
+
   it('allows community hosts to approve or decline pending members', async () => {
     const user = userEvent.setup();
     const hosted = {

@@ -70,7 +70,8 @@ describe('ShortsPage', () => {
     const send = within(dialog).getByRole('button', { name: 'Send comment' });
     await user.click(send);
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('network timeout');
-    await user.click(send);
+    const retry = within(dialog).getByRole('button', { name: 'Retry comment' });
+    await user.click(retry);
     const calls = vi.mocked(addPostComment).mock.calls;
     expect(calls).toHaveLength(2);
     expect(calls[0][4]).toBe(calls[1][4]);
@@ -101,8 +102,28 @@ describe('ShortsPage', () => {
     await user.click(within(firstCard).getByRole('button', { name: 'Comments, 1' }));
     dialog = screen.getByRole('dialog', { name: /Comments on Sunset in Seoul/ });
     expect(within(dialog).getByRole('textbox', { name: 'Write a comment' })).toHaveValue('Retry this safely.');
-    await user.click(within(dialog).getByRole('button', { name: 'Send comment' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('network timeout');
+    await user.click(within(dialog).getByRole('button', { name: 'Retry comment' }));
     const calls = vi.mocked(addPostComment).mock.calls;
     expect(calls[1][4]).toBe(firstRequestId);
+  });
+
+  it('retries a failed video share instead of refreshing the shorts feed', async () => {
+    const user = userEvent.setup();
+    const previousShare = Object.getOwnPropertyDescriptor(navigator, 'share');
+    const share = vi.fn().mockRejectedValueOnce(new Error('share is temporarily unavailable')).mockResolvedValueOnce(undefined);
+    Object.defineProperty(navigator, 'share', { configurable: true, value: share });
+    try {
+      render(<ShortsPage {...props} />);
+      const card = await screen.findByRole('article', { name: /Sunset in Seoul/ });
+      await user.click(within(card).getByRole('button', { name: 'Share video' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent('share is temporarily unavailable');
+      await user.click(screen.getByRole('button', { name: 'Retry action' }));
+      await waitFor(() => expect(share).toHaveBeenCalledTimes(2));
+      expect(await screen.findByRole('status')).toHaveTextContent('Video link copied or shared.');
+    } finally {
+      if (previousShare) Object.defineProperty(navigator, 'share', previousShare);
+      else Reflect.deleteProperty(navigator, 'share');
+    }
   });
 });

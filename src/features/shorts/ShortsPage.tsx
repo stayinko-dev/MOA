@@ -29,7 +29,7 @@ export function ShortsPage({ client, userId, onGoHome, onOpenCommunities, onOpen
   const [commentPostId, setCommentPostId] = useState<string | null>(null);
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [commentRequestIds, setCommentRequestIds] = useState<Record<string, string>>({});
-  const [commentError, setCommentError] = useState('');
+  const [commentErrors, setCommentErrors] = useState<Record<string, string>>({});
   const [reportPostId, setReportPostId] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
   const feedRef = useRef<HTMLDivElement>(null);
@@ -99,19 +99,21 @@ export function ShortsPage({ client, userId, onGoHome, onOpenCommunities, onOpen
     const text = commentDrafts[postId];
     const requestId = commentRequestIds[postId] ?? crypto.randomUUID();
     setCommentRequestIds((current) => ({ ...current, [postId]: requestId }));
-    setBusy(`comment:${postId}`); setCommentError(''); setError(''); setRetryAction(null);
+    setBusy(`comment:${postId}`); setCommentErrors((current) => ({ ...current, [postId]: '' })); setError(''); setRetryAction(null);
     try {
       const comment = await addPostComment(client, postId, userId, text, requestId);
       setShorts((current) => current.map((post) => post.id === postId ? { ...post, comments: [...post.comments, comment] } : post));
       setCommentDrafts((current) => ({ ...current, [postId]: '' }));
       setCommentRequestIds((current) => ({ ...current, [postId]: crypto.randomUUID() }));
-    } catch (cause) { setCommentError(explain(cause)); }
+      setCommentErrors((current) => ({ ...current, [postId]: '' }));
+    } catch (cause) { setCommentErrors((current) => ({ ...current, [postId]: explain(cause) })); }
     finally { setBusy(null); }
   }
 
   async function share(post: FeedPost) {
     const url = new URL(import.meta.env.BASE_URL || '/', window.location.origin);
     url.searchParams.set('post', post.id);
+    setError(''); setRetryAction(null);
     try {
       if (navigator.share) await navigator.share({ title: post.title, text: post.note, url: url.toString() });
       else if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(url.toString());
@@ -120,6 +122,7 @@ export function ShortsPage({ client, userId, onGoHome, onOpenCommunities, onOpen
     } catch (cause) {
       if (cause instanceof Error && cause.name === 'AbortError') return;
       setError(explain(cause));
+      setRetryAction(() => () => { void share(post); });
     }
   }
 
@@ -136,7 +139,7 @@ export function ShortsPage({ client, userId, onGoHome, onOpenCommunities, onOpen
           <div className="shorts-actions" aria-label={`${post.title} actions`}>
             {!post.isMine && <button type="button" disabled={busy === `follow:${post.id}`} aria-label={`${post.follow_status ? post.follow_status === 'pending' ? 'Requested' : 'Following' : 'Follow'} ${post.author.name}`} onClick={() => void follow(post)}><span aria-hidden="true">{post.follow_status === 'active' ? '✓' : '+'}</span><small>{post.follow_status === 'active' ? 'Following' : post.follow_status === 'pending' ? 'Requested' : 'Follow'}</small></button>}
             <button type="button" disabled={busy === `like:${post.id}`} aria-label={`${post.isLiked ? 'Unlike' : 'Like'} post, ${post.likes} likes`} aria-pressed={post.isLiked} onClick={() => void like(post)}><span aria-hidden="true">{post.isLiked ? '♥' : '♡'}</span><small>{post.likes}</small></button>
-            <button type="button" aria-label={`Comments, ${post.comments.length}`} onClick={() => { setCommentPostId(post.id); setCommentError(''); }}><span aria-hidden="true">◯</span><small>{post.comments.length}</small></button>
+            <button type="button" aria-label={`Comments, ${post.comments.length}`} onClick={() => setCommentPostId(post.id)}><span aria-hidden="true">◯</span><small>{post.comments.length}</small></button>
             <button type="button" disabled={busy === `save:${post.id}`} aria-label={post.isSaved ? 'Unsave video' : 'Save video'} aria-pressed={post.isSaved} onClick={() => void save(post)}><span aria-hidden="true">{post.isSaved ? '▣' : '▢'}</span><small>{post.isSaved ? 'Saved' : 'Save'}</small></button>
             <button type="button" aria-label="Share video" onClick={() => void share(post)}><span aria-hidden="true">↗</span><small>Share</small></button>
             {!post.isMine && <button type="button" aria-label="Report video" onClick={() => setReportPostId(post.id)}><span aria-hidden="true">⋯</span><small>More</small></button>}
@@ -148,7 +151,7 @@ export function ShortsPage({ client, userId, onGoHome, onOpenCommunities, onOpen
         <section ref={commentDialogRef} className="home-feed-composer shorts-comments-dialog" role="dialog" aria-modal="true" aria-labelledby="shorts-comments-title" tabIndex={-1}>
           <header><div><span className="home-feed-eyebrow">SHORTS CONVERSATION</span><h2 id="shorts-comments-title">Comments on {selectedPost.title}</h2></div><button type="button" aria-label="Close comments" onClick={() => setCommentPostId(null)}>×</button></header>
           <div className="shorts-comment-list">{selectedPost.comments.length ? selectedPost.comments.map((comment) => <article key={comment.id}><strong>{comment.author}</strong><p>{comment.text}</p><small>{comment.time}</small></article>) : <p>No comments yet. Start the conversation.</p>}</div>
-          <form onSubmit={(event) => void publishComment(event)}><label><span className="sr-only">Write a comment</span><textarea aria-label="Write a comment" maxLength={2000} rows={2} value={commentDrafts[selectedPost.id] ?? ''} onChange={(event) => { setCommentDrafts((current) => ({ ...current, [selectedPost.id]: event.target.value })); setCommentRequestIds((current) => ({ ...current, [selectedPost.id]: crypto.randomUUID() })); setCommentError(''); }} placeholder="Add a thoughtful comment…" /></label>{commentError && <p role="alert">{commentError}</p>}<button type="submit" disabled={busy === `comment:${selectedPost.id}` || !commentDrafts[selectedPost.id]?.trim()}>{busy === `comment:${selectedPost.id}` ? 'Sending…' : 'Send comment'}</button></form>
+          <form onSubmit={(event) => void publishComment(event)}><label><span className="sr-only">Write a comment</span><textarea aria-label="Write a comment" maxLength={2000} rows={2} value={commentDrafts[selectedPost.id] ?? ''} onChange={(event) => { setCommentDrafts((current) => ({ ...current, [selectedPost.id]: event.target.value })); setCommentRequestIds((current) => ({ ...current, [selectedPost.id]: crypto.randomUUID() })); setCommentErrors((current) => ({ ...current, [selectedPost.id]: '' })); }} placeholder="Add a thoughtful comment…" /></label>{commentErrors[selectedPost.id] && <p role="alert">{commentErrors[selectedPost.id]}</p>}<button type="submit" disabled={busy === `comment:${selectedPost.id}` || !commentDrafts[selectedPost.id]?.trim()}>{busy === `comment:${selectedPost.id}` ? 'Sending…' : commentErrors[selectedPost.id] ? 'Retry comment' : 'Send comment'}</button></form>
         </section>
       </div>}
       {reportPost && <ReportDialog client={client} targetType="post" targetId={reportPost.id} onClose={() => setReportPostId(null)} onSubmitted={() => { setReportPostId(null); setNotice('Thanks. Your report was sent for review.'); }} />}
