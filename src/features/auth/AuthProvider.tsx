@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState, type PropsWithChildren } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type PropsWithChildren } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { getSupabaseClient } from '../../lib/supabase/client';
 import { clearPendingOAuthConsent, persistOAuthConsent, readPendingOAuthConsent, signInWithProvider, signOut as signOutRequest, type AuthClient, type ConsentVersions, type SupportedOAuthProvider } from './authApi';
@@ -14,6 +14,7 @@ export function AuthProvider({ children, client }: PropsWithChildren<{ client?: 
   const [error, setError] = useState<string | null>(null);
   const [recoveryMode, setRecoveryMode] = useState(false);
   const [pendingConsent, setPendingConsent] = useState<ConsentVersions | null>(null);
+  const consentWriteInFlight = useRef(false);
 
   useEffect(() => {
     if (!activeClient) {
@@ -58,13 +59,16 @@ export function AuthProvider({ children, client }: PropsWithChildren<{ client?: 
 
   async function completePendingConsent(): Promise<Error | null> {
     if (!activeClient || !session || !pendingConsent) return new Error('There is no pending social-login agreement to record.');
+    if (consentWriteInFlight.current) return null;
     // Keep a failed callback in consentRequired while retrying; switching back to
     // loading would trigger the automatic callback effect a second time.
     setStatus((current) => current === 'consentRequired' ? current : 'loading');
     setError(null);
     let result: Awaited<ReturnType<typeof persistOAuthConsent>>;
+    consentWriteInFlight.current = true;
     try { result = await persistOAuthConsent(pendingConsent, activeClient); }
     catch (cause) { result = { data: null, error: cause instanceof Error ? cause : new Error('Unable to record your signup agreement.') }; }
+    finally { consentWriteInFlight.current = false; }
     if (result.error) {
       setStatus('consentRequired');
       setError(result.error.message);

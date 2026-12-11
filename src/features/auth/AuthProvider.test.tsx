@@ -69,6 +69,31 @@ describe('authentication session state', () => {
     }
   });
 
+  it('does not duplicate consent writes when Supabase emits USER_UPDATED during persistence', async () => {
+    const session = { access_token: 'oauth-token', user: { id: 'oauth-user' } } as Session;
+    window.sessionStorage.setItem('moa.pending-oauth-consent', JSON.stringify({ termsVersion: '2026-11-27', privacyVersion: '2026-11-27' }));
+    let authListener: ((event: string, session: Session | null) => void) | undefined;
+    const updateUser = vi.fn().mockImplementation(async () => {
+      authListener?.('USER_UPDATED', session);
+      return { data: { user: { id: 'oauth-user', user_metadata: { terms_version: '2026-11-27', privacy_version: '2026-11-27' } } }, error: null };
+    });
+    const client = { auth: {
+      getSession: vi.fn().mockResolvedValue({ data: { session }, error: null }),
+      onAuthStateChange: vi.fn((listener: (event: string, session: Session | null) => void) => {
+        authListener = listener;
+        return { data: { subscription: { unsubscribe: vi.fn() } } };
+      }),
+      updateUser,
+    } } as unknown as Pick<SupabaseClient, 'auth'>;
+    try {
+      render(<AuthProvider client={client}><StatusProbe /></AuthProvider>);
+      await waitFor(() => expect(screen.getByText('signedIn:oauth-user')).toBeInTheDocument());
+      expect(updateUser).toHaveBeenCalledOnce();
+    } finally {
+      clearPendingOAuthConsent();
+    }
+  });
+
   it('keeps the OAuth session gated when consent persistence fails and allows an exact retry', async () => {
     const session = { access_token: 'oauth-token', user: { id: 'oauth-user' } } as Session;
     window.sessionStorage.setItem('moa.pending-oauth-consent', JSON.stringify({ termsVersion: '2026-11-27', privacyVersion: '2026-11-27' }));
