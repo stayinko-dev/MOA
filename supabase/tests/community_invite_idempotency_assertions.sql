@@ -11,6 +11,7 @@ declare
   returned_token text;
   returned_community uuid;
   rejected boolean := false;
+  invite_number integer;
 begin
   returned_token := public.create_community_invite(community_id, request_id, token);
   if returned_token is distinct from token then raise exception 'The first invite request returned a different token'; end if;
@@ -30,6 +31,22 @@ begin
   exception when sqlstate '22023' then rejected := true;
   end;
   if not rejected then raise exception 'The same request key accepted a different community'; end if;
+
+  for invite_number in 1..9 loop
+    perform public.create_community_invite(
+      community_id,
+      gen_random_uuid(),
+      lpad(to_hex(invite_number), 64, '0')
+    );
+  end loop;
+  returned_token := public.create_community_invite(community_id, request_id, token);
+  if returned_token is distinct from token then raise exception 'An exact retry was rejected at the invite limit'; end if;
+  rejected := false;
+  begin
+    perform public.create_community_invite(community_id, gen_random_uuid(), repeat('d', 64));
+  exception when sqlstate 'P0001' then rejected := sqlerrm like 'You are creating invitation links too quickly%';
+  end;
+  if not rejected then raise exception 'The server did not enforce the 10-invites-per-day limit'; end if;
 
   rejected := false;
   begin
@@ -65,7 +82,7 @@ begin
       and max_uses = 20
       and expires_at > now()
   ) then raise exception 'Invite row did not store the request key and SHA-256 hash'; end if;
-  if (select count(*) from public.community_invites) <> 1 then raise exception 'Exact retries created duplicate invite rows'; end if;
+  if (select count(*) from public.community_invites) <> 10 then raise exception 'Exact retries created duplicate invite rows or invite requests were lost'; end if;
 end;
 $$;
 rollback;
