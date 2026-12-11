@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { HomeFeed } from './HomeFeed';
@@ -86,8 +86,8 @@ describe('HomeFeed interactions', () => {
     await screen.findByRole('heading', { name: 'A quiet walk by the river' });
     await user.click(screen.getByRole('button', { name: /Share something you love/ }));
     const dialog = screen.getByRole('dialog');
-    await user.type(within(dialog).getByLabelText('Title'), 'Retryable post');
-    await user.type(within(dialog).getByLabelText('Your post'), 'This can be safely retried.');
+    fireEvent.change(within(dialog).getByLabelText('Title'), { target: { value: 'Retryable post' } });
+    fireEvent.change(within(dialog).getByLabelText('Your post'), { target: { value: 'This can be safely retried.' } });
     const publish = within(dialog).getByRole('button', { name: 'Publish post' });
     await user.click(publish);
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('network timeout');

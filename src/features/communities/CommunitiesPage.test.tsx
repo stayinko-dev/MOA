@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CommunitiesPage } from './CommunitiesPage';
@@ -103,8 +103,8 @@ describe('CommunitiesPage', () => {
     await user.click(screen.getByRole('button', { name: 'Create a community' }));
 
     const dialog = screen.getByRole('dialog');
-    await user.type(within(dialog).getByLabelText('Community name'), 'Beginner cooks');
-    await user.type(within(dialog).getByLabelText('Description'), 'Share weeknight recipes.');
+    fireEvent.change(within(dialog).getByLabelText('Community name'), { target: { value: 'Beginner cooks' } });
+    fireEvent.change(within(dialog).getByLabelText('Description'), { target: { value: 'Share weeknight recipes.' } });
     await user.click(within(dialog).getByRole('button', { name: 'Create community' }));
 
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('permissions are not enabled in the development database');

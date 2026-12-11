@@ -75,4 +75,34 @@ describe('ShortsPage', () => {
     expect(calls).toHaveLength(2);
     expect(calls[0][4]).toBe(calls[1][4]);
   });
+
+  it('keeps a failed comment draft and request ID when switching between shorts', async () => {
+    const user = userEvent.setup();
+    const second = { ...short, id: 'video-2', title: 'A second walk' };
+    vi.mocked(loadShorts).mockResolvedValue([short, second] as never);
+    vi.mocked(addPostComment).mockRejectedValueOnce(new Error('network timeout')).mockResolvedValueOnce({ id: 'comment-2', authorId: 'viewer-1', author: 'Alex', text: 'Retry this safely.', time: 'now' });
+    render(<ShortsPage {...props} />);
+    const firstCard = await screen.findByRole('article', { name: /Sunset in Seoul/ });
+    await user.click(within(firstCard).getByRole('button', { name: 'Comments, 1' }));
+    let dialog = screen.getByRole('dialog', { name: /Comments on Sunset in Seoul/ });
+    const firstInput = within(dialog).getByRole('textbox', { name: 'Write a comment' });
+    await user.type(firstInput, 'Retry this safely.');
+    await user.click(within(dialog).getByRole('button', { name: 'Send comment' }));
+    await within(dialog).findByRole('alert');
+    const firstRequestId = vi.mocked(addPostComment).mock.calls[0][4];
+    await user.click(within(dialog).getByRole('button', { name: 'Close comments' }));
+
+    const secondCard = await screen.findByRole('article', { name: /A second walk/ });
+    await user.click(within(secondCard).getByRole('button', { name: 'Comments, 1' }));
+    dialog = screen.getByRole('dialog', { name: /Comments on A second walk/ });
+    expect(within(dialog).getByRole('textbox', { name: 'Write a comment' })).toHaveValue('');
+    await user.click(within(dialog).getByRole('button', { name: 'Close comments' }));
+
+    await user.click(within(firstCard).getByRole('button', { name: 'Comments, 1' }));
+    dialog = screen.getByRole('dialog', { name: /Comments on Sunset in Seoul/ });
+    expect(within(dialog).getByRole('textbox', { name: 'Write a comment' })).toHaveValue('Retry this safely.');
+    await user.click(within(dialog).getByRole('button', { name: 'Send comment' }));
+    const calls = vi.mocked(addPostComment).mock.calls;
+    expect(calls[1][4]).toBe(firstRequestId);
+  });
 });
