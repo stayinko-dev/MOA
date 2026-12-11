@@ -334,7 +334,9 @@ export async function deleteFeedPost(client: Client, postId: string, userId: str
   if (mediaError) throw mediaError;
   const { data: deleted, error: deleteError } = await client.from('posts').delete().eq('id', postId).eq('user_id', userId).select('id').maybeSingle();
   if (deleteError) throw deleteError;
-  if (!deleted) throw new Error('This post was not found or no longer belongs to your account.');
+  // The post may already be gone when the server committed a previous delete
+  // but the response was lost. Treat that exact owner-filtered retry as success.
+  if (!deleted) return { mediaCleanupPending: false };
   const paths = (mediaRows ?? []).map((row) => row.storage_path);
   if (!paths.length) return { mediaCleanupPending: false };
   const { data: removed, error: cleanupError } = await client.storage.from('moa-media').remove(paths);

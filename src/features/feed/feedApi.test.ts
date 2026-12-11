@@ -3,7 +3,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 import { addPostComment, createFeedPost, deleteFeedPost, formatFeedPost, loadFeedPosts } from './feedApi';
 
-function deletionClient(storageResult: { data: { name: string }[] | null; error: Error | null }) {
+function deletionClient(
+  storageResult: { data: { name: string }[] | null; error: Error | null },
+  postDeleteResult: { data: { id: string } | null; error: Error | null } = { data: { id: 'post-1' }, error: null },
+) {
   const mediaQuery: any = {
     select: vi.fn(() => mediaQuery),
     eq: vi.fn(() => mediaQuery),
@@ -13,7 +16,7 @@ function deletionClient(storageResult: { data: { name: string }[] | null; error:
     delete: vi.fn(() => postQuery),
     eq: vi.fn(() => postQuery),
     select: vi.fn(() => postQuery),
-    maybeSingle: vi.fn(async () => ({ data: { id: 'post-1' }, error: null })),
+    maybeSingle: vi.fn(async () => postDeleteResult),
   };
   return {
     from: vi.fn((table: string) => table === 'post_media' ? mediaQuery : postQuery),
@@ -143,6 +146,11 @@ describe('feed data mapping', () => {
   it('allows ordinary unreported media cleanup to complete', async () => {
     const path = 'user-1/posts/photo.webp';
     const client = deletionClient({ data: [{ name: path }], error: null });
+    await expect(deleteFeedPost(client, 'post-1', 'user-1')).resolves.toEqual({ mediaCleanupPending: false });
+  });
+
+  it('treats a post already deleted after an uncertain response as a successful retry', async () => {
+    const client = deletionClient({ data: [], error: null }, { data: null, error: null });
     await expect(deleteFeedPost(client, 'post-1', 'user-1')).resolves.toEqual({ mediaCleanupPending: false });
   });
 
