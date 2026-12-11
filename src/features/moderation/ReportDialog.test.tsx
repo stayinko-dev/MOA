@@ -45,4 +45,20 @@ describe('ReportDialog', () => {
     expect(retryRequest).toEqual(firstRequest);
     expect(onSubmitted).toHaveBeenCalledOnce();
   });
+
+  it('moves focus into the dialog and closes on Escape, restoring the previous focus', async () => {
+    const trigger = document.createElement('button');
+    trigger.textContent = 'Report post';
+    document.body.append(trigger);
+    trigger.focus();
+    const { unmount } = render(<ReportDialog client={client} targetType="post" targetId={targetId} onClose={onClose} onSubmitted={onSubmitted} />);
+
+    expect(screen.getByLabelText('Reason')).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledOnce();
+
+    unmount();
+    expect(trigger).toHaveFocus();
+    trigger.remove();
+  });
 });
