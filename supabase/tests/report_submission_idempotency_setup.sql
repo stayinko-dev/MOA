@@ -23,6 +23,7 @@ create table public.reports (
   content_snapshot jsonb not null,
   created_at timestamptz not null default now()
 );
+grant select on public.reports to authenticated;
 
 create function public.submit_moa_report(requested_type text, requested_id uuid, report_reason text)
 returns uuid language plpgsql security definer set search_path = public
@@ -36,3 +37,4 @@ begin
 end;
 $$;
 grant execute on function public.submit_moa_report(text, uuid, text) to authenticated;
+
