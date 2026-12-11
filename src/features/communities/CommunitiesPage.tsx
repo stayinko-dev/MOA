@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import type { getSupabaseClient } from '../../lib/supabase/client';
 import { createCommunity, createCommunityInvite, joinCommunity, leaveCommunity, loadCommunities, redeemCommunityInvite, resolveCommunityRequest, type Community, type CommunityJoinPolicy } from './communitiesApi';
+import { useDialogAccessibility } from '../../components/useDialogAccessibility';
 
 type Client = NonNullable<ReturnType<typeof getSupabaseClient>>;
 type Props = { client: Client; userId: string; onBack: () => void; onOpenExplore: () => void; onOpenProfile: () => void; onOpenShorts?: () => void; onOpenRoom: (communityId: string) => void };
@@ -43,6 +44,7 @@ export function CommunitiesPage({ client, userId, onBack, onOpenExplore, onOpenP
   const [inviteLinks, setInviteLinks] = useState<Record<string, string>>({});
   const [inviteNotice, setInviteNotice] = useState('');
   const inviteProcessed = useRef(false);
+  const createDialogRef = useDialogAccessibility<HTMLElement>(closeCreateComposer, busyId === 'create', composerOpen);
 
   async function refresh(search = query, selectedTopic = topic) {
     setLoading(true); setError(''); setRetryAction(null);
@@ -238,7 +240,7 @@ export function CommunitiesPage({ client, userId, onBack, onOpenExplore, onOpenP
       </nav>
 
       {composerOpen && <div className="home-feed-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) closeCreateComposer(); }}>
-        <section className="home-feed-composer community-composer" role="dialog" aria-modal="true" aria-labelledby="community-create-title">
+        <section ref={createDialogRef} className="home-feed-composer community-composer" role="dialog" aria-modal="true" aria-labelledby="community-create-title" tabIndex={-1}>
           <header><div><span className="home-feed-eyebrow">START A SHARED INTEREST</span><h2 id="community-create-title">Create a community</h2></div><button type="button" onClick={closeCreateComposer} disabled={busyId === 'create'} aria-label="Close community form">×</button></header>
           <form onSubmit={(event) => void submitCreate(event)} aria-busy={busyId === 'create'}>
             <fieldset className="home-feed-composer-fields" disabled={busyId === 'create'}>

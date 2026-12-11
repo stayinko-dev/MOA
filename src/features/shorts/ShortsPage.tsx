@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { getSupabaseClient } from '../../lib/supabase/client';
 import { ReportDialog } from '../moderation/ReportDialog';
+import { useDialogAccessibility } from '../../components/useDialogAccessibility';
 import type { FeedPost } from '../feed/feedApi';
 import { addPostComment, setPostLike, setPostSaved, toggleFollow } from '../feed/feedApi';
 import { loadShorts, type ShortVideo } from './shortsApi';
@@ -33,6 +34,9 @@ export function ShortsPage({ client, userId, onGoHome, onOpenCommunities, onOpen
   const [notice, setNotice] = useState('');
   const feedRef = useRef<HTMLDivElement>(null);
   const videoRefs = useRef(new Map<string, HTMLVideoElement>());
+  const selectedPost = shorts.find((post) => post.id === commentPostId);
+  const reportPost = shorts.find((post) => post.id === reportPostId);
+  const commentDialogRef = useDialogAccessibility<HTMLElement>(() => setCommentPostId(null), Boolean(commentPostId && busy === `comment:${commentPostId}`), Boolean(selectedPost));
 
   async function refresh() {
     setLoading(true); setError(''); setRetryAction(null);
@@ -119,9 +123,6 @@ export function ShortsPage({ client, userId, onGoHome, onOpenCommunities, onOpen
     }
   }
 
-  const selectedPost = shorts.find((post) => post.id === commentPostId);
-  const reportPost = shorts.find((post) => post.id === reportPostId);
-
   return (
     <div className="shorts-screen">
       <header className="shorts-heading"><div><span className="home-feed-eyebrow">A MOMENT IN MOTION</span><h1>Shorts</h1><p>Quick videos from people who share your interests.</p></div><button type="button" aria-label="Refresh shorts" onClick={() => void refresh()} disabled={loading}>↻</button></header>
@@ -144,7 +145,7 @@ export function ShortsPage({ client, userId, onGoHome, onOpenCommunities, onOpen
       </div> : <section className="shorts-empty"><span aria-hidden="true">▶</span><h2>No public shorts yet.</h2><p>When people share public videos, they’ll show up here.</p><button type="button" onClick={onOpenExplore}>Explore people and topics</button></section>}
       <nav className="home-feed-bottom-nav" aria-label="Primary navigation"><button type="button" onClick={onGoHome}><span aria-hidden="true">⌂</span><small>Home</small></button><button type="button" onClick={onOpenCommunities}><span aria-hidden="true">♧</span><small>Communities</small></button><button className="is-active" type="button" aria-current="page"><span aria-hidden="true">▶</span><small>Shorts</small></button><button type="button" onClick={onOpenExplore}><span aria-hidden="true">⌕</span><small>Explore</small></button><button type="button" onClick={onOpenProfile}><span aria-hidden="true">◉</span><small>Profile</small></button></nav>
       {selectedPost && <div className="home-feed-modal-backdrop shorts-comments-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setCommentPostId(null); }}>
-        <section className="home-feed-composer shorts-comments-dialog" role="dialog" aria-modal="true" aria-labelledby="shorts-comments-title">
+        <section ref={commentDialogRef} className="home-feed-composer shorts-comments-dialog" role="dialog" aria-modal="true" aria-labelledby="shorts-comments-title" tabIndex={-1}>
           <header><div><span className="home-feed-eyebrow">SHORTS CONVERSATION</span><h2 id="shorts-comments-title">Comments on {selectedPost.title}</h2></div><button type="button" aria-label="Close comments" onClick={() => setCommentPostId(null)}>×</button></header>
           <div className="shorts-comment-list">{selectedPost.comments.length ? selectedPost.comments.map((comment) => <article key={comment.id}><strong>{comment.author}</strong><p>{comment.text}</p><small>{comment.time}</small></article>) : <p>No comments yet. Start the conversation.</p>}</div>
           <form onSubmit={(event) => void publishComment(event)}><label><span className="sr-only">Write a comment</span><textarea aria-label="Write a comment" maxLength={2000} rows={2} value={commentDrafts[selectedPost.id] ?? ''} onChange={(event) => { setCommentDrafts((current) => ({ ...current, [selectedPost.id]: event.target.value })); setCommentRequestIds((current) => ({ ...current, [selectedPost.id]: crypto.randomUUID() })); setCommentError(''); }} placeholder="Add a thoughtful comment…" /></label>{commentError && <p role="alert">{commentError}</p>}<button type="submit" disabled={busy === `comment:${selectedPost.id}` || !commentDrafts[selectedPost.id]?.trim()}>{busy === `comment:${selectedPost.id}` ? 'Sending…' : 'Send comment'}</button></form>

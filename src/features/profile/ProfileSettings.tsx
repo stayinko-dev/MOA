@@ -2,6 +2,7 @@ import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { getSupabaseClient } from '../../lib/supabase/client';
 import { loadBlockedMembers, unblockMember, type BlockedMember } from './blockedMembersApi';
 import { deleteAccount, exportAccountData } from './accountApi';
+import { useDialogAccessibility } from '../../components/useDialogAccessibility';
 
 type ProfileRow = {
   id: string;
@@ -48,6 +49,7 @@ export function ProfileSettings({ userId, email, onBack }: ProfileSettingsProps)
   const [deleteError, setDeleteError] = useState('');
   const [exportBusy, setExportBusy] = useState(false);
   const [exportMessage, setExportMessage] = useState('');
+  const deleteDialogRef = useDialogAccessibility<HTMLElement>(() => setDeleteOpen(false), deleting, deleteOpen);
 
   useEffect(() => {
     let active = true;
@@ -269,7 +271,7 @@ export function ProfileSettings({ userId, email, onBack }: ProfileSettingsProps)
         )}
       </div>
       {deleteOpen && <div className="home-feed-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !deleting) setDeleteOpen(false); }}>
-        <section className="home-feed-composer account-delete-dialog" role="dialog" aria-modal="true" aria-labelledby="account-delete-dialog-title">
+        <section ref={deleteDialogRef} className="home-feed-composer account-delete-dialog" role="dialog" aria-modal="true" aria-labelledby="account-delete-dialog-title" tabIndex={-1}>
           <header><div><span className="home-feed-eyebrow">PERMANENT ACCOUNT ACTION</span><h2 id="account-delete-dialog-title">Delete your MOA account?</h2></div><button type="button" aria-label="Close delete account dialog" disabled={deleting} onClick={() => setDeleteOpen(false)}>×</button></header>
           <p>This permanently removes your profile, posts, memberships, and account data. Media saved as evidence in moderation reports is retained for safety review.</p>
           <label>Type DELETE to confirm<input autoComplete="off" value={deletePhrase} onChange={(event) => setDeletePhrase(event.target.value)} /></label>

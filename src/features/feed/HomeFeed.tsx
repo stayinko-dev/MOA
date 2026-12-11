@@ -4,6 +4,7 @@ import { ReportDialog } from '../moderation/ReportDialog';
 import type { ReportTargetType } from '../moderation/reportApi';
 import { addPostComment, createFeedPost, deleteFeedPost, loadFeedPage, loadFeedPosts, loadFeedProfile, setPostLike, setPostSaved, toggleFollow, type FeedCursor, type FeedPost, type FeedPostProgressStage } from './feedApi';
 import { getSafeDeepLinkParams } from '../../lib/navigation/deepLinks';
+import { useDialogAccessibility } from '../../components/useDialogAccessibility';
 
 type Client = NonNullable<ReturnType<typeof getSupabaseClient>>;
 type Props = { client: Client; userId: string; displayName: string; onOpenCommunities: () => void; onOpenProfile: () => void; onOpenExplore: () => void; onOpenShorts?: () => void; onOpenMemberProfile?: (memberId: string) => void };
@@ -47,6 +48,8 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
   const [reportNotice, setReportNotice] = useState('');
   const [shareTargetUnavailable, setShareTargetUnavailable] = useState(false);
   const viewedPosts = useRef(new Set<string>());
+  const composerDialogRef = useDialogAccessibility<HTMLElement>(closeComposer, busy === 'publish', composerOpen);
+  const deleteDialogRef = useDialogAccessibility<HTMLElement>(() => setConfirmDelete(null), Boolean(confirmDelete && busy === `delete:${confirmDelete.id}`), Boolean(confirmDelete));
 
   async function refresh() {
     setLoading(true);
@@ -336,7 +339,7 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
       </nav>
 
       {composerOpen && <div className="home-feed-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) closeComposer(); }}>
-        <section className="home-feed-composer" role="dialog" aria-modal="true" aria-labelledby="home-feed-composer-title">
+        <section ref={composerDialogRef} className="home-feed-composer" role="dialog" aria-modal="true" aria-labelledby="home-feed-composer-title" tabIndex={-1}>
           <header><div><span className="home-feed-eyebrow">YOUR MOA ARCHIVE</span><h2 id="home-feed-composer-title">Write a post</h2></div><button type="button" onClick={closeComposer} disabled={busy === 'publish'} aria-label="Close post composer">×</button></header>
           <form onSubmit={(event) => void publish(event)} aria-busy={busy === 'publish'}>
             <fieldset className="home-feed-composer-fields" disabled={busy === 'publish'}>
@@ -353,10 +356,10 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
       </div>}
       {reportTarget && <ReportDialog client={client} targetType={reportTarget.type} targetId={reportTarget.id} onClose={() => setReportTarget(null)} onSubmitted={() => { setReportTarget(null); setReportNotice('Thanks. Your report was sent for review.'); }} />}
       {confirmDelete && <div className="home-feed-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setConfirmDelete(null); }}>
-        <section className="home-feed-composer home-feed-delete-dialog" role="dialog" aria-modal="true" aria-labelledby="delete-post-title">
-          <header><div><span className="home-feed-eyebrow">YOUR POST</span><h2 id="delete-post-title">Delete this post?</h2></div><button type="button" onClick={() => setConfirmDelete(null)} aria-label="Close delete confirmation">×</button></header>
+        <section ref={deleteDialogRef} className="home-feed-composer home-feed-delete-dialog" role="dialog" aria-modal="true" aria-labelledby="delete-post-title" tabIndex={-1}>
+          <header><div><span className="home-feed-eyebrow">YOUR POST</span><h2 id="delete-post-title">Delete this post?</h2></div><button type="button" onClick={() => setConfirmDelete(null)} disabled={busy === `delete:${confirmDelete.id}`} aria-label="Close delete confirmation">×</button></header>
           <p>This removes the post and its comments from your MOA feed.</p>
-          <footer><button type="button" onClick={() => setConfirmDelete(null)}>Cancel</button><button className="is-danger" type="button" disabled={busy === `delete:${confirmDelete.id}`} onClick={() => void removePost()}>{busy === `delete:${confirmDelete.id}` ? 'Deleting…' : 'Delete post'}</button></footer>
+          <footer><button type="button" disabled={busy === `delete:${confirmDelete.id}`} onClick={() => setConfirmDelete(null)}>Cancel</button><button className="is-danger" type="button" disabled={busy === `delete:${confirmDelete.id}`} onClick={() => void removePost()}>{busy === `delete:${confirmDelete.id}` ? 'Deleting…' : 'Delete post'}</button></footer>
         </section>
       </div>}
     </div>
