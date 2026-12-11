@@ -159,7 +159,48 @@ describe('CommunitiesPage', () => {
 
     const inviteField = await screen.findByLabelText('Community invitation link') as HTMLInputElement;
     expect(inviteField.value).toContain('invite=');
-    expect(createCommunityInvite).toHaveBeenCalledWith(client, 'community-1');
+    expect(createCommunityInvite).toHaveBeenCalledWith(client, 'community-1', expect.objectContaining({
+      requestId: expect.stringMatching(/^[0-9a-f-]{36}$/i), token: expect.stringMatching(/^[a-f0-9]{64}$/),
+    }));
+  });
+
+  it('retries an invite-create timeout with the same request instead of reloading communities', async () => {
+    const user = userEvent.setup();
+    const hosted = { ...community, membership: { community_id: community.id, role: 'host' as const, status: 'active' as const } };
+    vi.mocked(loadCommunities).mockResolvedValue([hosted]);
+    vi.mocked(createCommunityInvite).mockRejectedValueOnce(new Error('invite response was lost')).mockResolvedValueOnce('a'.repeat(64));
+    render(<CommunitiesPage {...props} />);
+    await screen.findByRole('heading', { name: 'Weekend Seoul Walks' });
+    await user.click(screen.getByRole('button', { name: 'Invite' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('invite response was lost');
+    const firstRequest = vi.mocked(createCommunityInvite).mock.calls[0][2];
+
+    await user.click(screen.getByRole('button', { name: 'Retry action' }));
+    await waitFor(() => expect(createCommunityInvite).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(createCommunityInvite).mock.calls[1][2]).toEqual(firstRequest);
+    expect(loadCommunities).toHaveBeenCalledOnce();
+    expect((await screen.findByLabelText('Community invitation link') as HTMLInputElement).value).toContain('invite=');
+  });
+
+  it('retries sharing the already-created link without issuing a second invite', async () => {
+    const user = userEvent.setup();
+    const previousShare = Object.getOwnPropertyDescriptor(navigator, 'share');
+    const share = vi.fn().mockRejectedValueOnce(new Error('share sheet unavailable')).mockResolvedValueOnce(undefined);
+    Object.defineProperty(navigator, 'share', { configurable: true, value: share });
+    const hosted = { ...community, membership: { community_id: community.id, role: 'host' as const, status: 'active' as const } };
+    vi.mocked(loadCommunities).mockResolvedValue([hosted]);
+    try {
+      render(<CommunitiesPage {...props} />);
+      await screen.findByRole('heading', { name: 'Weekend Seoul Walks' });
+      await user.click(screen.getByRole('button', { name: 'Invite' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent('share sheet unavailable');
+      await user.click(screen.getByRole('button', { name: 'Retry action' }));
+      await waitFor(() => expect(share).toHaveBeenCalledTimes(2));
+      expect(createCommunityInvite).toHaveBeenCalledOnce();
+    } finally {
+      if (previousShare) Object.defineProperty(navigator, 'share', previousShare);
+      else Reflect.deleteProperty(navigator, 'share');
+    }
   });
 
   it('redeems an invite link after the user signs in', async () => {

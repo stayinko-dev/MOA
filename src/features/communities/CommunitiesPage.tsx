@@ -1,11 +1,16 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import type { getSupabaseClient } from '../../lib/supabase/client';
-import { createCommunity, createCommunityInvite, joinCommunity, leaveCommunity, loadCommunities, redeemCommunityInvite, resolveCommunityRequest, type Community, type CommunityJoinPolicy } from './communitiesApi';
+import { createCommunity, createCommunityInvite, joinCommunity, leaveCommunity, loadCommunities, redeemCommunityInvite, resolveCommunityRequest, type Community, type CommunityInviteRequest, type CommunityJoinPolicy } from './communitiesApi';
 import { useDialogAccessibility } from '../../components/useDialogAccessibility';
 
 type Client = NonNullable<ReturnType<typeof getSupabaseClient>>;
 type Props = { client: Client; userId: string; onBack: () => void; onOpenExplore: () => void; onOpenProfile: () => void; onOpenShorts?: () => void; onOpenRoom: (communityId: string) => void };
 const topics = ['Language Exchange', 'Travel', 'Cooking', 'Food', 'Beauty', 'Fitness', 'Help', 'Housing'];
+
+function newCommunityInviteRequest(): CommunityInviteRequest {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return { requestId: crypto.randomUUID(), token: Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('') };
+}
 
 function messageFor(error: unknown) {
   const cause = error as { code?: string; message?: string };
@@ -42,6 +47,8 @@ export function CommunitiesPage({ client, userId, onBack, onOpenExplore, onOpenP
   const [createRequestId, setCreateRequestId] = useState(() => crypto.randomUUID());
   const [busyId, setBusyId] = useState<string | null>(null);
   const [inviteLinks, setInviteLinks] = useState<Record<string, string>>({});
+  const inviteLinksRef = useRef<Record<string, string>>({});
+  const inviteRequests = useRef<Record<string, CommunityInviteRequest>>({});
   const [inviteNotice, setInviteNotice] = useState('');
   const inviteProcessed = useRef(false);
   const createDialogRef = useDialogAccessibility<HTMLElement>(closeCreateComposer, busyId === 'create', composerOpen);
@@ -150,13 +157,17 @@ export function CommunitiesPage({ client, userId, onBack, onOpenExplore, onOpenP
   async function invite(community: Community) {
     setBusyId(`invite:${community.id}`); setError(''); setRetryAction(null);
     try {
-      let link = inviteLinks[community.id];
+      let link = inviteLinksRef.current[community.id];
       if (!link) {
-        const token = await createCommunityInvite(client, community.id);
+        const request = inviteRequests.current[community.id] ?? newCommunityInviteRequest();
+        inviteRequests.current[community.id] = request;
+        const token = await createCommunityInvite(client, community.id, request);
         const url = new URL(import.meta.env.BASE_URL, window.location.origin);
         url.searchParams.set('invite', token);
         link = url.toString();
+        inviteLinksRef.current[community.id] = link;
         setInviteLinks((current) => ({ ...current, [community.id]: link }));
+        delete inviteRequests.current[community.id];
       }
       if (navigator.share) {
         await navigator.share({ title: `Join ${community.name} on MOA`, text: 'You are invited to join this MOA community.', url: link });
@@ -168,6 +179,7 @@ export function CommunitiesPage({ client, userId, onBack, onOpenExplore, onOpenP
     } catch (cause) {
       if (cause instanceof Error && cause.name === 'AbortError') return;
       setError(messageFor(cause));
+      setRetryAction(() => () => { void invite(community); });
     } finally { setBusyId(null); }
   }
 

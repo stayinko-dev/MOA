@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createCommunity, type CommunityDraft } from './communitiesApi';
+import { createCommunity, createCommunityInvite, type CommunityDraft } from './communitiesApi';
 
 vi.mock('../../lib/imageCompression', () => ({ compressImageForUpload: vi.fn(async (file: File) => file) }));
 
@@ -57,5 +57,26 @@ describe('createCommunity idempotency', () => {
     });
 
     await expect(createCommunity(client, 'user-1', draft, id)).rejects.toMatchObject({ code: 'MOA_IDEMPOTENCY_CONFLICT' });
+  });
+});
+
+describe('createCommunityInvite idempotency', () => {
+  it('sends a caller-stable request key and token and accepts only that token back', async () => {
+    const token = 'a'.repeat(64);
+    const request = { requestId: 'c4a0c099-91b4-486e-9b34-35be0f8ce111', token };
+    const rpc = vi.fn().mockResolvedValue({ data: token, error: null });
+    const client = { rpc } as never;
+
+    await expect(createCommunityInvite(client, 'community-1', request)).resolves.toBe(token);
+    expect(rpc).toHaveBeenCalledWith('create_community_invite', {
+      target_community: 'community-1', request_key: request.requestId, invite_token: token,
+    });
+  });
+
+  it('rejects an RPC response that does not match the caller token', async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: 'b'.repeat(64), error: null });
+    await expect(createCommunityInvite({ rpc } as never, 'community-1', {
+      requestId: 'c4a0c099-91b4-486e-9b34-35be0f8ce111', token: 'a'.repeat(64),
+    })).rejects.toThrow('same invitation link');
   });
 });

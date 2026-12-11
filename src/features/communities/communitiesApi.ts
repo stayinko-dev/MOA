@@ -3,6 +3,7 @@ import { compressImageForUpload } from '../../lib/imageCompression';
 
 type Client = NonNullable<ReturnType<typeof getSupabaseClient>>;
 export type CommunityJoinPolicy = 'open' | 'approval' | 'invite';
+export type CommunityInviteRequest = { requestId: string; token: string };
 type CommunityRow = {
   id: string; created_by: string; name: string; description: string; topic: string; cover_path: string | null;
   visibility: 'public' | 'private'; join_policy: CommunityJoinPolicy; created_at: string;
@@ -156,10 +157,16 @@ export async function resolveCommunityRequest(client: Client, communityId: strin
   if (error) throw error;
 }
 
-export async function createCommunityInvite(client: Client, communityId: string): Promise<string> {
-  const { data, error } = await client.rpc('create_community_invite', { target_community: communityId });
+export async function createCommunityInvite(client: Client, communityId: string, request: CommunityInviteRequest): Promise<string> {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(request.requestId)) throw new Error('This invitation request is not valid. Please try again.');
+  if (!/^[a-f0-9]{64}$/.test(request.token)) throw new Error('This invitation token is not valid. Please try again.');
+  const { data, error } = await client.rpc('create_community_invite', {
+    target_community: communityId,
+    request_key: request.requestId,
+    invite_token: request.token,
+  });
   if (error) throw error;
-  if (typeof data !== 'string' || !/^[a-f0-9]{64}$/.test(data)) throw new Error('The invitation service returned an invalid link.');
+  if (data !== request.token) throw new Error('The invitation service did not return the same invitation link.');
   return data;
 }
 
