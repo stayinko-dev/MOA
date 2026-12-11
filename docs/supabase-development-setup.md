@@ -34,6 +34,7 @@ The challenge prototype is excluded from the current commercial scope. Do not ap
 15. `20261212_reported_media_retention.sql`
 16. `20261213_reported_media_owner_index.sql`
 17. `20261214_report_submission_idempotency.sql`
+18. `20261215_user_write_rate_limits.sql`
 
 Before running each file, check the SQL editor's project indicator and compare its project ref with the development project. Stop if the ref is unclear. Review SQL errors after each file; do not rerun a partially completed file until its effects have been inspected.
 
@@ -42,6 +43,7 @@ Before running each file, check the SQL editor's project indicator and compare i
 - Verify tables, RLS policies, and storage policies exist; confirm all user-owned table policies bind writes to `auth.uid()`.
 - Sign in as two ordinary users and one admin. Check private/follower/public profiles, posts, media, follows, blocks, comments, reports, admin snapshots, community membership, notifications, and RSVP capacity using both allowed and denied cases.
 - Confirm blocked-member listing returns only the requesting member's own blocked accounts. Confirm report snapshots are immutable and admin media URLs only resolve for reported content.
+- After migration 18 passes the PostgreSQL CI fixture, apply it to the development project only. Confirm the tested per-user server limits: 20 posts/hour, 60 comments/hour, 30 community posts/hour, 5 communities/day, and 10 events/day. Retry submissions with the same row ID must remain idempotent, forged owner IDs must be rejected, and client timestamps must not backdate a write. Production remains unchanged.
 - Confirm both sides of a block lose profile access even when a legacy active follow row exists; blocking must remove both follow directions and prevent new follows.
 - Confirm report-referenced media remains available as moderation evidence after the source post/profile/community is deleted, and the owner cannot delete evidence media through another permissive storage policy.
 - Verify post deletion with a Storage timeout after the post row is deleted: the browser must retain the owner-scoped cleanup paths for retry, ordinary media must eventually be removed, and report-referenced evidence must remain intact.
