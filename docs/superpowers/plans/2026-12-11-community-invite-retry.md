@@ -63,6 +63,7 @@
 - [x] Run the SQL fixture through the migration in GitHub CI and verify the new assertions fail against the old server behavior.
 - [x] Implement a unique `(created_by, request_key)` key, per-key advisory lock, hash comparison, manager check, and hash-only insert; revoke the legacy random-token RPC from authenticated callers.
 - [x] Add the migration after `20261209_community_invites.sql` in development order.
+- [x] Serialize invite creation per creator and enforce 10 new invitations per rolling 24 hours while allowing exact retries at the limit.
 - [x] Run all CI jobs on the migration head and verify the PostgreSQL assertions pass.
 
 ### Task 3: Final review and synchronization

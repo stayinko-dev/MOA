@@ -31,6 +31,7 @@ declare
   v_max_uses integer := invite_max_uses;
   v_existing public.community_invites%rowtype;
   v_token_hash text;
+  v_recent_invites integer;
 begin
   if v_actor_id is null then raise exception 'Authentication required.' using errcode = '42501'; end if;
   if target_community is null or v_request_key is null then
@@ -49,8 +50,9 @@ begin
     raise exception 'Only community hosts and moderators can create invitations.' using errcode = '42501';
   end if;
 
+  -- Serialize all invite creates by this actor so distinct request keys cannot race the daily cap.
   perform pg_catalog.pg_advisory_xact_lock(
-    pg_catalog.hashtextextended(v_actor_id::text || ':' || v_request_key::text, 0)
+    pg_catalog.hashtextextended(v_actor_id::text || ':community_invite', 0)
   );
   v_token_hash := encode(extensions.digest(invite_token, 'sha256'), 'hex');
 
@@ -66,6 +68,15 @@ begin
       raise exception 'This invite request key was already used for a different request.' using errcode = '22023';
     end if;
     return invite_token;
+  end if;
+
+  select count(*)::integer into v_recent_invites
+  from public.community_invites ci
+  where ci.created_by = v_actor_id
+    and ci.created_at >= pg_catalog.now() - interval '1 day';
+  if v_recent_invites >= 10 then
+    raise exception 'You are creating invitation links too quickly. Please try again tomorrow.'
+      using errcode = 'P0001', detail = 'MOA_RATE_LIMITED';
   end if;
 
   insert into public.community_invites (
