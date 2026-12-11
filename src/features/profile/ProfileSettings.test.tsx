@@ -66,3 +66,50 @@ describe('ProfileSettings blocked members', () => {
     expect(screen.queryByText('@blocked_member')).not.toBeInTheDocument();
   });
 });
+
+describe('ProfileSettings avatar save recovery', () => {
+  const profile = {
+    id: 'viewer-1', username: 'moa_member', display_name: 'MOA Member', avatar_path: null,
+    bio: '', country_code: null, city: null, language: 'en', interests: [], visibility: 'public',
+  };
+
+  it('keeps and reuses an uploaded avatar after an ambiguous profile-save failure', async () => {
+    const user = userEvent.setup();
+    const profileQuery: Record<string, any> = {};
+    profileQuery.select = vi.fn(() => profileQuery);
+    profileQuery.eq = vi.fn(() => profileQuery);
+    profileQuery.neq = vi.fn(() => profileQuery);
+    profileQuery.limit = vi.fn().mockResolvedValue({ data: [], error: null });
+    profileQuery.update = vi.fn(() => profileQuery);
+    profileQuery.maybeSingle = vi.fn()
+      .mockResolvedValueOnce({ data: profile, error: null })
+      .mockRejectedValueOnce(new Error('Network response was lost'))
+      .mockResolvedValueOnce({ data: { ...profile, avatar_path: 'viewer-1/avatars/retry.jpg' }, error: null });
+    const upload = vi.fn().mockResolvedValue({ error: null });
+    const remove = vi.fn().mockResolvedValue({ error: null });
+    const createSignedUrl = vi.fn().mockRejectedValue(new Error('Signed URL refresh timed out'));
+    const client = {
+      from: vi.fn(() => profileQuery),
+      storage: { from: vi.fn(() => ({ upload, remove, createSignedUrl })) },
+    };
+    vi.mocked(getSupabaseClient).mockReturnValue(client as never);
+    vi.mocked(loadBlockedMembers).mockResolvedValue([]);
+    render(<ProfileSettings userId="viewer-1" onBack={vi.fn()} />);
+
+    const fileInput = await screen.findByLabelText('Choose photo') as HTMLInputElement;
+    await user.upload(fileInput, new File(['avatar'], 'avatar.jpg', { type: 'image/jpeg' }));
+    await user.click(screen.getByRole('button', { name: 'Save profile' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Network response was lost');
+    expect(remove).not.toHaveBeenCalled();
+    const firstUploadPath = upload.mock.calls[0][0];
+
+    await user.click(screen.getByRole('button', { name: 'Save profile' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('Profile saved to your account.');
+    expect(upload).toHaveBeenCalledTimes(2);
+    expect(upload.mock.calls[1][0]).toBe(firstUploadPath);
+    expect(upload.mock.calls[0][2]).toMatchObject({ upsert: true });
+    expect(remove).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});

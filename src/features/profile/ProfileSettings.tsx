@@ -31,6 +31,7 @@ export function ProfileSettings({ userId, email, onBack }: ProfileSettingsProps)
   const [visibility, setVisibility] = useState<'public' | 'followers' | 'private'>('public');
   const [interests, setInterests] = useState<string[]>([]);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [avatarUploadId, setAvatarUploadId] = useState<string | null>(null);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -113,10 +114,19 @@ export function ProfileSettings({ userId, email, onBack }: ProfileSettingsProps)
     if (file && !['image/jpeg', 'image/png', 'image/webp', 'image/heic'].includes(file.type)) {
       setError('Choose a JPEG, PNG, WebP, or HEIC image.');
       event.target.value = '';
+      setAvatarFile(null);
+      setAvatarUploadId(null);
       return;
     }
-    if (file && file.size > 50 * 1024 * 1024) { setError('The image must be 50 MB or smaller.'); return; }
+    if (file && file.size > 50 * 1024 * 1024) {
+      setError('The image must be 50 MB or smaller.');
+      event.target.value = '';
+      setAvatarFile(null);
+      setAvatarUploadId(null);
+      return;
+    }
     setAvatarFile(file);
+    setAvatarUploadId(file ? crypto.randomUUID() : null);
     if (file) setAvatarUrl(URL.createObjectURL(file));
   }
 
@@ -183,10 +193,11 @@ export function ProfileSettings({ userId, email, onBack }: ProfileSettingsProps)
 
       let avatarPath = profile.avatar_path;
       if (avatarFile) {
+        if (!avatarUploadId) throw new Error('Choose your profile photo again, then retry.');
         const extension = avatarFile.name.split('.').pop()?.toLowerCase() || 'jpg';
-        uploadedPath = `${userId}/avatars/${crypto.randomUUID()}.${extension}`;
+        uploadedPath = `${userId}/avatars/${avatarUploadId}.${extension}`;
         const { error: uploadError } = await client.storage.from('moa-media').upload(uploadedPath, avatarFile, {
-          upsert: false,
+          upsert: true,
           contentType: avatarFile.type,
         });
         if (uploadError) throw uploadError;
@@ -206,18 +217,34 @@ export function ProfileSettings({ userId, email, onBack }: ProfileSettingsProps)
         updated_at: new Date().toISOString(),
       }).eq('id', userId).select('id, username, display_name, avatar_path, bio, country_code, city, language, interests, visibility').maybeSingle();
 
-      if (updateError) throw updateError;
-      if (!data) throw new Error('No profile row was updated. Sign out and sign in again, then retry.');
+      if (updateError) {
+        // A returned database error means the update transaction was rejected. A thrown
+        // transport error is ambiguous, so leave the stable upload in place for exact retry.
+        if (uploadedPath) {
+          try { await client.storage.from('moa-media').remove([uploadedPath]); } catch { /* Retrying the same path is safe. */ }
+        }
+        throw updateError;
+      }
+      if (!data) {
+        if (uploadedPath) {
+          try { await client.storage.from('moa-media').remove([uploadedPath]); } catch { /* Retrying the same path is safe. */ }
+        }
+        throw new Error('No profile row was updated. Sign out and sign in again, then retry.');
+      }
       const saved = data as ProfileRow;
       setProfile(saved);
       setAvatarFile(null);
-      if (saved.avatar_path) {
-        const { data: signed } = await client.storage.from('moa-media').createSignedUrl(saved.avatar_path, 3600);
-        setAvatarUrl(signed?.signedUrl ?? null);
-      }
+      setAvatarUploadId(null);
       setMessage('Profile saved to your account.');
+      if (saved.avatar_path) {
+        try {
+          const { data: signed } = await client.storage.from('moa-media').createSignedUrl(saved.avatar_path, 3600);
+          if (signed?.signedUrl) setAvatarUrl(signed.signedUrl);
+        } catch {
+          // The profile update is already confirmed; keep the local preview and report success.
+        }
+      }
     } catch (saveError) {
-      if (uploadedPath) await client.storage.from('moa-media').remove([uploadedPath]);
       const dbError = saveError as { code?: string; message?: string };
       setError(dbError.code === '23505' ? 'That username is already taken.' : dbError.message || 'Your profile could not be saved.');
     } finally {

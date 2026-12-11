@@ -114,6 +114,7 @@
 - Explore, Activities, and Profile now translate common development permission/schema/network failures into user-facing recovery guidance with in-place retries; the wider all-actions error-state audit remains open.
 - Production build and GitHub Pages `/MOA/` base-path build both passed with TypeScript checks.
 - Community-room, notification, report, and block migrations are prepared only; their PostgreSQL behavior has not been executed against the development database. No schema grants or migration were applied.
+- Profile-photo saves now reuse a stable per-draft Storage path across retries. Ambiguous profile-update network failures no longer delete an image that may already be referenced by the saved profile; signed-URL refresh failures no longer misreport a confirmed profile update as failed. The regression is in `ProfileSettings.test.tsx`.
 
 
 
