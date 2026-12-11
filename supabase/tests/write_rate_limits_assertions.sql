@@ -96,4 +96,44 @@ begin
 end;
 $$;
 reset role;
+commit;
+
+-- Removing visible content must not erase its committed rate-limit history.
+delete from public.posts;
+delete from public.comments;
+delete from public.community_posts;
+delete from public.communities;
+delete from public.community_events;
+
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', true);
+do $$
+declare
+  actor uuid := auth.uid();
+  denied boolean;
+begin
+  denied := false;
+  begin insert into public.posts (id, user_id) values (gen_random_uuid(), actor);
+  exception when sqlstate 'P0001' then denied := sqlerrm like 'You are creating content too quickly%'; end;
+  if not denied then raise exception 'Deleting posts cleared the server-side write history'; end if;
+  denied := false;
+  begin insert into public.comments (id, user_id) values (gen_random_uuid(), actor);
+  exception when sqlstate 'P0001' then denied := sqlerrm like 'You are creating content too quickly%'; end;
+  if not denied then raise exception 'Deleting comments cleared the server-side write history'; end if;
+  denied := false;
+  begin insert into public.community_posts (id, user_id) values (gen_random_uuid(), actor);
+  exception when sqlstate 'P0001' then denied := sqlerrm like 'You are creating content too quickly%'; end;
+  if not denied then raise exception 'Deleting community posts cleared the server-side write history'; end if;
+  denied := false;
+  begin insert into public.communities (id, created_by) values (gen_random_uuid(), actor);
+  exception when sqlstate 'P0001' then denied := sqlerrm like 'You are creating content too quickly%'; end;
+  if not denied then raise exception 'Deleting communities cleared the server-side write history'; end if;
+  denied := false;
+  begin insert into public.community_events (id, created_by) values (gen_random_uuid(), actor);
+  exception when sqlstate 'P0001' then denied := sqlerrm like 'You are creating content too quickly%'; end;
+  if not denied then raise exception 'Deleting events cleared the server-side write history'; end if;
+end;
+$$;
+reset role;
 rollback;
