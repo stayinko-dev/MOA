@@ -89,9 +89,7 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
     finally { setLoadingMore(false); }
   }
 
-  async function removePost() {
-    if (!confirmDelete) return;
-    const post = confirmDelete;
+  async function performDelete(post: FeedPost) {
     setBusy(`delete:${post.id}`);
     setError('');
     setRetryAction(null);
@@ -99,9 +97,21 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
       const result = await deleteFeedPost(client, post.id, userId);
       setPosts((current) => current.filter((item) => item.id !== post.id));
       setConfirmDelete(null);
-      if (result.mediaCleanupPending) setError('Post deleted. Some media was retained for moderation or could not be removed.');
-    } catch (cause) { setError(errorMessage(cause)); }
+      if (result.mediaCleanupPending) {
+        setError(result.cleanupRetryable
+          ? 'Post deleted. Media cleanup still needs another try.'
+          : 'Post deleted. Some media was retained for moderation.');
+        if (result.cleanupRetryable) setRetryAction(() => () => { void performDelete(post); });
+      }
+    } catch (cause) {
+      setError(errorMessage(cause));
+      setRetryAction(() => () => { void performDelete(post); });
+    }
     finally { setBusy(null); }
+  }
+
+  async function removePost() {
+    if (confirmDelete) await performDelete(confirmDelete);
   }
 
   useEffect(() => {

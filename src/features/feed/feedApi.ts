@@ -329,19 +329,46 @@ export async function loadFeedPage(client: Client, currentUserId: string, option
   return { posts, nextCursor: last ? { createdAt: last.created_at, id: last.id } : null };
 }
 
-export async function deleteFeedPost(client: Client, postId: string, userId: string): Promise<{ mediaCleanupPending: boolean }> {
+const pendingPostMediaPrefix = 'moa:pending-post-media-cleanup:';
+
+function pendingPostMediaKey(userId: string, postId: string) {
+  return `${pendingPostMediaPrefix}${userId}:${postId}`;
+}
+
+function readPendingPostMediaPaths(userId: string, postId: string): string[] {
+  try {
+    const parsed: unknown = JSON.parse(window.localStorage.getItem(pendingPostMediaKey(userId, postId)) ?? '[]');
+    return Array.isArray(parsed) ? parsed.filter((path): path is string => typeof path === 'string' && path.startsWith(`${userId}/posts/`)) : [];
+  } catch { return []; }
+}
+
+function persistPendingPostMediaPaths(userId: string, postId: string, paths: string[]) {
+  try { window.localStorage.setItem(pendingPostMediaKey(userId, postId), JSON.stringify(paths)); }
+  catch { throw new Error('Your browser could not save the media cleanup retry. Keep this page open and try again.'); }
+}
+
+function clearPendingPostMediaPaths(userId: string, postId: string) {
+  try { window.localStorage.removeItem(pendingPostMediaKey(userId, postId)); } catch { /* A stale retry record is safe; all paths are owner-scoped. */ }
+}
+
+export async function deleteFeedPost(client: Client, postId: string, userId: string): Promise<{ mediaCleanupPending: boolean; cleanupRetryable: boolean }> {
   const { data: mediaRows, error: mediaError } = await client.from('post_media').select('storage_path').eq('post_id', postId).eq('user_id', userId);
   if (mediaError) throw mediaError;
-  const { data: deleted, error: deleteError } = await client.from('posts').delete().eq('id', postId).eq('user_id', userId).select('id').maybeSingle();
+  const paths = [...new Set([
+    ...(mediaRows ?? []).map((row) => row.storage_path),
+    ...readPendingPostMediaPaths(userId, postId),
+  ].filter((path): path is string => typeof path === 'string' && path.startsWith(`${userId}/posts/`)))];
+  if (paths.length) persistPendingPostMediaPaths(userId, postId, paths);
+  const { error: deleteError } = await client.from('posts').delete().eq('id', postId).eq('user_id', userId).select('id').maybeSingle();
   if (deleteError) throw deleteError;
-  // The post may already be gone when the server committed a previous delete
-  // but the response was lost. Treat that exact owner-filtered retry as success.
-  if (!deleted) return { mediaCleanupPending: false };
-  const paths = (mediaRows ?? []).map((row) => row.storage_path);
-  if (!paths.length) return { mediaCleanupPending: false };
+  // Retain media paths locally before deleting the row: a lost response or a
+  // Storage outage must not discard the only retry handle after cascade delete.
+  if (!paths.length) return { mediaCleanupPending: false, cleanupRetryable: false };
   const { data: removed, error: cleanupError } = await client.storage.from('moa-media').remove(paths);
+  if (cleanupError) return { mediaCleanupPending: true, cleanupRetryable: true };
   const removedPaths = new Set((removed ?? []).map((file) => file.name));
-  return { mediaCleanupPending: !!cleanupError || paths.some((path) => !removedPaths.has(path)) };
+  clearPendingPostMediaPaths(userId, postId);
+  return { mediaCleanupPending: paths.some((path) => !removedPaths.has(path)), cleanupRetryable: false };
 }
 
 export async function loadFeedProfile(client: Client, userId: string): Promise<ProfileRow | null> {

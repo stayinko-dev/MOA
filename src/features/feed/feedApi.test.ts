@@ -1,16 +1,17 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); window.localStorage.clear(); });
 import { addPostComment, createFeedPost, deleteFeedPost, formatFeedPost, loadFeedPosts } from './feedApi';
 
 function deletionClient(
   storageResult: { data: { name: string }[] | null; error: Error | null },
   postDeleteResult: { data: { id: string } | null; error: Error | null } = { data: { id: 'post-1' }, error: null },
+  mediaRows = [{ storage_path: 'user-1/posts/photo.webp' }],
 ) {
   const mediaQuery: any = {
     select: vi.fn(() => mediaQuery),
     eq: vi.fn(() => mediaQuery),
-    then: (resolve: (value: unknown) => unknown) => Promise.resolve({ data: [{ storage_path: 'user-1/posts/photo.webp' }], error: null }).then(resolve),
+    then: (resolve: (value: unknown) => unknown) => Promise.resolve({ data: mediaRows, error: null }).then(resolve),
   };
   const postQuery: any = {
     delete: vi.fn(() => postQuery),
@@ -18,10 +19,12 @@ function deletionClient(
     select: vi.fn(() => postQuery),
     maybeSingle: vi.fn(async () => postDeleteResult),
   };
-  return {
+  const postDelete = postQuery.maybeSingle;
+  const storageRemove = vi.fn(async () => storageResult);
+  return Object.assign({
     from: vi.fn((table: string) => table === 'post_media' ? mediaQuery : postQuery),
-    storage: { from: vi.fn(() => ({ remove: vi.fn(async () => storageResult) })) },
-  } as never;
+    storage: { from: vi.fn(() => ({ remove: storageRemove })) },
+  } as never, { postDelete, storageRemove });
 }
 
 describe('feed data mapping', () => {
@@ -140,18 +143,30 @@ describe('feed data mapping', () => {
 
   it('reports retained media when Storage omits a report-protected object', async () => {
     const client = deletionClient({ data: [], error: null });
-    await expect(deleteFeedPost(client, 'post-1', 'user-1')).resolves.toEqual({ mediaCleanupPending: true });
+    await expect(deleteFeedPost(client, 'post-1', 'user-1')).resolves.toEqual({ mediaCleanupPending: true, cleanupRetryable: false });
   });
 
   it('allows ordinary unreported media cleanup to complete', async () => {
     const path = 'user-1/posts/photo.webp';
     const client = deletionClient({ data: [{ name: path }], error: null });
-    await expect(deleteFeedPost(client, 'post-1', 'user-1')).resolves.toEqual({ mediaCleanupPending: false });
+    await expect(deleteFeedPost(client, 'post-1', 'user-1')).resolves.toEqual({ mediaCleanupPending: false, cleanupRetryable: false });
+  });
+
+  it('retains media paths and retries cleanup after the post row has already been deleted', async () => {
+    const path = 'user-1/posts/photo.webp';
+    const failedStorage = deletionClient({ data: null, error: new Error('network timeout') });
+    await expect(deleteFeedPost(failedStorage, 'post-1', 'user-1')).resolves.toEqual({ mediaCleanupPending: true, cleanupRetryable: true });
+    expect(window.localStorage.getItem('moa:pending-post-media-cleanup:user-1:post-1')).toContain(path);
+
+    const retriedStorage = deletionClient({ data: [{ name: path }], error: null }, { data: null, error: null }, []);
+    await expect(deleteFeedPost(retriedStorage, 'post-1', 'user-1')).resolves.toEqual({ mediaCleanupPending: false, cleanupRetryable: false });
+    expect((retriedStorage as unknown as { storageRemove: ReturnType<typeof vi.fn> }).storageRemove).toHaveBeenCalledWith([path]);
+    expect(window.localStorage.getItem('moa:pending-post-media-cleanup:user-1:post-1')).toBeNull();
   });
 
   it('treats a post already deleted after an uncertain response as a successful retry', async () => {
-    const client = deletionClient({ data: [], error: null }, { data: null, error: null });
-    await expect(deleteFeedPost(client, 'post-1', 'user-1')).resolves.toEqual({ mediaCleanupPending: false });
+    const client = deletionClient({ data: [], error: null }, { data: null, error: null }, []);
+    await expect(deleteFeedPost(client, 'post-1', 'user-1')).resolves.toEqual({ mediaCleanupPending: false, cleanupRetryable: false });
   });
 
   it('uses the caller-stable request ID as the post primary key', async () => {

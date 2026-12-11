@@ -2,11 +2,12 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { HomeFeed } from './HomeFeed';
-import { addPostComment, createFeedPost, loadFeedPage, loadFeedPosts, loadFeedProfile, setPostLike, setPostSaved, toggleFollow, type FeedPost } from './feedApi';
+import { addPostComment, createFeedPost, deleteFeedPost, loadFeedPage, loadFeedPosts, loadFeedProfile, setPostLike, setPostSaved, toggleFollow, type FeedPost } from './feedApi';
 
 vi.mock('./feedApi', () => ({
   addPostComment: vi.fn(),
   createFeedPost: vi.fn(),
+  deleteFeedPost: vi.fn(),
   loadFeedPage: vi.fn(),
   loadFeedPosts: vi.fn(),
   loadFeedProfile: vi.fn(),
@@ -36,6 +37,7 @@ describe('HomeFeed interactions', () => {
     vi.mocked(toggleFollow).mockResolvedValue('active');
     vi.mocked(addPostComment).mockResolvedValue({ id: 'comment-1', authorId: 'user-1', author: 'Alex', text: 'Thanks for sharing!', time: 'now' });
     vi.mocked(createFeedPost).mockResolvedValue({ ...samplePost, id: 'post-2', author: { ...samplePost.author, id: 'user-1', name: 'Alex' }, title: 'My new post', category: 'Cooking', isMine: true });
+    vi.mocked(deleteFeedPost).mockResolvedValue({ mediaCleanupPending: false, cleanupRetryable: false });
   });
 
   it('loads real posts and wires like, save, follow, and comment actions to the data service', async () => {
@@ -109,6 +111,24 @@ describe('HomeFeed interactions', () => {
     const calls = vi.mocked(addPostComment).mock.calls;
     expect(calls).toHaveLength(2);
     expect(calls[0][4]).toBe(calls[1][4]);
+  });
+
+  it('retries pending media cleanup after deleting the post row', async () => {
+    const user = userEvent.setup();
+    const ownPost = { ...samplePost, isMine: true, author: { ...samplePost.author, id: 'user-1', name: 'Alex', handle: '@alex' } };
+    vi.mocked(loadFeedPage).mockResolvedValue({ posts: [ownPost], nextCursor: null });
+    vi.mocked(deleteFeedPost)
+      .mockResolvedValueOnce({ mediaCleanupPending: true, cleanupRetryable: true })
+      .mockResolvedValueOnce({ mediaCleanupPending: false, cleanupRetryable: false });
+    render(<HomeFeed {...props} />);
+    await screen.findByRole('heading', { name: ownPost.title });
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete post' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/media cleanup still needs another try/i);
+    await user.click(screen.getByRole('button', { name: 'Retry action' }));
+    await waitFor(() => expect(deleteFeedPost).toHaveBeenCalledTimes(2));
+    expect(deleteFeedPost).toHaveBeenLastCalledWith(client, 'post-1', 'user-1');
+    expect(screen.queryByRole('heading', { name: ownPost.title })).not.toBeInTheDocument();
   });
 
   it('loads and opens a shared post even when it is outside the current feed page', async () => {
