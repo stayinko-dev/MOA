@@ -5,6 +5,7 @@ Use the MOA **development** project only. Production must not be linked while re
 ## Current state
 
 - No database migrations have been applied from this workspace.
+- The most recent CLI project-list check stopped before accessing any project because `SUPABASE_ACCESS_TOKEN` is not configured (`AccessTokenRequiredError`). In the user's terminal, run `npx supabase login` and complete the CLI's interactive authentication; never paste the access token into chat. This does not apply or change any migration.
 - The current schema starts with `supabase/migrations/20261208_moa_mvp_core.sql`.
 - `supabase/functions/delete-account/index.ts` contains the server-side account deletion function. It refuses deletion until the report-retention migration is present, requires a sign-in within 15 minutes, and preserves media referenced by moderation evidence.
 - `supabase/functions/export-account/index.ts` returns the caller's account-owned records and signed media links that expire after 24 hours. It requires a sign-in within 15 minutes and excludes full report snapshots to avoid exposing other members' data.
