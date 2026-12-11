@@ -43,7 +43,7 @@ begin
     end if;
   end if;
 
-  created_report := public.submit_moa_report_once(requested_type, requested_id, requested_reason);
+  created_report := public.submit_moa_report_once(requested_type, requested_id, report_reason);
   if request_key is not null then
     update public.reports set request_key = $4
       where id = created_report and reporter_id = reporter;
