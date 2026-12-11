@@ -35,6 +35,7 @@ The challenge prototype is excluded from the current commercial scope. Do not ap
 16. `20261213_reported_media_owner_index.sql`
 17. `20261214_report_submission_idempotency.sql`
 18. `20261215_user_write_rate_limits.sql`
+19. `20261216_community_invite_idempotency.sql`
 
 Before running each file, check the SQL editor's project indicator and compare its project ref with the development project. Stop if the ref is unclear. Review SQL errors after each file; do not rerun a partially completed file until its effects have been inspected.
 

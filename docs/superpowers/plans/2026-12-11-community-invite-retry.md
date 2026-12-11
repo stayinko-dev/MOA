@@ -60,9 +60,10 @@
 - Existing token redemption RPC and hash-only token column remain intact.
 
 - [x] Add PostgreSQL assertions for exact retry, changed token/community conflict, non-manager denial, and redemption.
-- [ ] Run the SQL fixture through the migration in GitHub CI and verify the new assertions fail against the old server behavior.
-- [ ] Implement a unique `(created_by, request_key)` key, per-key advisory lock, hash comparison, manager check, and hash-only insert; revoke the legacy random-token RPC from authenticated callers.
-- [ ] Add the migration after `20261209_community_invites.sql` in development order and run all CI jobs.
+- [x] Run the SQL fixture through the migration in GitHub CI and verify the new assertions fail against the old server behavior.
+- [x] Implement a unique `(created_by, request_key)` key, per-key advisory lock, hash comparison, manager check, and hash-only insert; revoke the legacy random-token RPC from authenticated callers.
+- [x] Add the migration after `20261209_community_invites.sql` in development order.
+- [ ] Run all CI jobs on the migration head and verify the PostgreSQL assertions pass.
 
 ### Task 3: Final review and synchronization
 
