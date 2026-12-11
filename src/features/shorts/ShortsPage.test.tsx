@@ -55,7 +55,24 @@ describe('ShortsPage', () => {
     expect(within(dialog).getByText('Beautiful!')).toBeInTheDocument();
     await user.type(within(dialog).getByRole('textbox', { name: 'Write a comment' }), 'Love this place.');
     await user.click(within(dialog).getByRole('button', { name: 'Send comment' }));
-    await waitFor(() => expect(addPostComment).toHaveBeenCalledWith(props.client, 'video-1', 'viewer-1', 'Love this place.'));
+    await waitFor(() => expect(addPostComment).toHaveBeenCalledWith(props.client, 'video-1', 'viewer-1', 'Love this place.', expect.any(String)));
     expect(await within(dialog).findByText('Love this place.')).toBeInTheDocument();
+  });
+
+  it('retries a failed short comment with the same request ID', async () => {
+    const user = userEvent.setup();
+    vi.mocked(addPostComment).mockRejectedValueOnce(new Error('network timeout')).mockResolvedValueOnce({ id: 'comment-2', authorId: 'viewer-1', author: 'Alex', text: 'Love this place.', time: 'now' });
+    render(<ShortsPage {...props} />);
+    const card = await screen.findByRole('article', { name: /Sunset in Seoul/ });
+    await user.click(within(card).getByRole('button', { name: 'Comments, 1' }));
+    const dialog = screen.getByRole('dialog', { name: /Comments on Sunset in Seoul/ });
+    await user.type(within(dialog).getByRole('textbox', { name: 'Write a comment' }), 'Love this place.');
+    const send = within(dialog).getByRole('button', { name: 'Send comment' });
+    await user.click(send);
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('network timeout');
+    await user.click(send);
+    const calls = vi.mocked(addPostComment).mock.calls;
+    expect(calls).toHaveLength(2);
+    expect(calls[0][4]).toBe(calls[1][4]);
   });
 });

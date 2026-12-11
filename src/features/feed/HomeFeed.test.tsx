@@ -52,7 +52,7 @@ describe('HomeFeed interactions', () => {
     await user.click(screen.getByRole('button', { name: 'View comments' }));
     await user.type(screen.getByRole('textbox', { name: 'Write a comment' }), 'Thanks for sharing!');
     await user.click(screen.getByRole('button', { name: 'Reply' }));
-    await waitFor(() => expect(addPostComment).toHaveBeenCalledWith(client, 'post-1', 'user-1', 'Thanks for sharing!'));
+    await waitFor(() => expect(addPostComment).toHaveBeenCalledWith(client, 'post-1', 'user-1', 'Thanks for sharing!', expect.any(String)));
     expect(await screen.findByText('Thanks for sharing!', { exact: false })).toBeInTheDocument();
   });
 
@@ -74,8 +74,41 @@ describe('HomeFeed interactions', () => {
 
     await waitFor(() => expect(createFeedPost).toHaveBeenCalledWith(client, 'user-1', {
       title: 'My new post', body: 'A simple dinner worth repeating.', topic: 'Cooking', file: null,
+      requestId: expect.any(String),
     }, expect.any(Function)));
     expect(await screen.findByRole('heading', { name: 'My new post' })).toBeInTheDocument();
+  });
+
+  it('retries a failed post submission with the same request ID', async () => {
+    const user = userEvent.setup();
+    vi.mocked(createFeedPost).mockRejectedValueOnce(new Error('network timeout')).mockResolvedValueOnce({ ...samplePost, id: 'post-2', title: 'Retryable post', isMine: true });
+    render(<HomeFeed {...props} />);
+    await screen.findByRole('heading', { name: 'A quiet walk by the river' });
+    await user.click(screen.getByRole('button', { name: /Share something you love/ }));
+    const dialog = screen.getByRole('dialog');
+    await user.type(within(dialog).getByLabelText('Title'), 'Retryable post');
+    await user.type(within(dialog).getByLabelText('Your post'), 'This can be safely retried.');
+    const publish = within(dialog).getByRole('button', { name: 'Publish post' });
+    await user.click(publish);
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('network timeout');
+    await user.click(publish);
+    const calls = vi.mocked(createFeedPost).mock.calls;
+    expect(calls).toHaveLength(2);
+    expect(calls[0][2].requestId).toBe(calls[1][2].requestId);
+  });
+
+  it('retries a failed comment using its original request ID', async () => {
+    const user = userEvent.setup();
+    vi.mocked(addPostComment).mockRejectedValueOnce(new Error('network timeout')).mockResolvedValueOnce({ id: 'comment-1', authorId: 'user-1', author: 'Alex', text: 'Retryable reply', time: 'now' });
+    render(<HomeFeed {...props} />);
+    await user.click(await screen.findByRole('button', { name: 'View comments' }));
+    await user.type(screen.getByRole('textbox', { name: 'Write a comment' }), 'Retryable reply');
+    await user.click(screen.getByRole('button', { name: 'Reply' }));
+    await screen.findByRole('alert');
+    await user.click(screen.getByRole('button', { name: 'Retry action' }));
+    const calls = vi.mocked(addPostComment).mock.calls;
+    expect(calls).toHaveLength(2);
+    expect(calls[0][4]).toBe(calls[1][4]);
   });
 
   it('loads and opens a shared post even when it is outside the current feed page', async () => {

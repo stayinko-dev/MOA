@@ -11,6 +11,8 @@ const topics = ['All', 'Language Exchange', 'Travel', 'Cooking', 'Food', 'Beauty
 
 function errorMessage(error: unknown): string {
   const cause = error as { code?: string; message?: string };
+  if (cause?.code === 'MOA_IDEMPOTENCY_CONFLICT') return cause.message || 'This request conflicts with an existing post. Reload before trying again.';
+  if (cause?.code === 'MOA_POST_MEDIA_UPLOAD') return cause.message || 'Your post was saved, but the media upload did not finish. Retry this same draft.';
   if (cause?.code === '42501') return 'Your development database is missing the access permission for this feed action. Apply the reviewed feed migration in the development project first.';
   if (cause?.code === '42P01' || cause?.code === 'PGRST205') return 'The MOA feed tables are not installed in this Supabase project yet.';
   return cause?.message || 'Something went wrong. Please try again.';
@@ -35,9 +37,11 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
   const [body, setBody] = useState('');
   const [postTopic, setPostTopic] = useState('Language Exchange');
   const [file, setFile] = useState<File | null>(null);
+  const [postRequestId, setPostRequestId] = useState(() => crypto.randomUUID());
   const [busy, setBusy] = useState<string | null>(null);
   const [openComments, setOpenComments] = useState<string | null>(null);
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
+  const [commentRequestIds, setCommentRequestIds] = useState<Record<string, string>>({});
   const [followStatuses, setFollowStatuses] = useState<Record<string, 'active' | 'pending' | null>>({});
   const [reportTarget, setReportTarget] = useState<{ type: ReportTargetType; id: string } | null>(null);
   const [reportNotice, setReportNotice] = useState('');
@@ -152,9 +156,10 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
     setError(''); setRetryAction(null);
     setComposerError('');
     try {
-      const post = await createFeedPost(client, userId, { title, body, topic: postTopic, file }, setPublishStage);
+      const post = await createFeedPost(client, userId, { title, body, topic: postTopic, file, requestId: postRequestId }, setPublishStage);
       setPosts((current) => [post, ...current]);
       setTitle(''); setBody(''); setFile(null); setComposerOpen(false);
+      setPostRequestId(crypto.randomUUID());
     } catch (cause) { setComposerError(errorMessage(cause)); }
     finally { setBusy(null); setPublishStage(null); }
   }
@@ -205,14 +210,24 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
   async function submitComment(event: FormEvent<HTMLFormElement>, post: FeedPost) {
     event.preventDefault();
     const text = commentDrafts[post.id] ?? '';
+    const requestId = commentRequestIds[post.id] ?? crypto.randomUUID();
+    setCommentRequestIds((current) => ({ ...current, [post.id]: requestId }));
+    await publishComment(post, text, requestId);
+  }
+
+  async function publishComment(post: FeedPost, text: string, requestId: string) {
     setBusy(`comment:${post.id}`);
     setError('');
     setRetryAction(null);
     try {
-      const comment = await addPostComment(client, post.id, userId, text);
+      const comment = await addPostComment(client, post.id, userId, text, requestId);
       setPosts((current) => current.map((item) => item.id === post.id ? { ...item, comments: [...item.comments, comment] } : item));
       setCommentDrafts((current) => ({ ...current, [post.id]: '' }));
-    } catch (cause) { setError(errorMessage(cause)); }
+      setCommentRequestIds((current) => ({ ...current, [post.id]: crypto.randomUUID() }));
+    } catch (cause) {
+      setError(errorMessage(cause));
+      setRetryAction(() => () => { void publishComment(post, text, requestId); });
+    }
     finally { setBusy(null); }
   }
 
@@ -294,7 +309,7 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
               </div>
               {openComments === post.id && <section className="home-feed-comments" aria-label={`Comments on ${post.title}`}>
                 {post.comments.map((comment) => <p key={comment.id}><strong>{comment.author}</strong> {comment.text} <span>{comment.time}</span>{comment.authorId !== userId && <button type="button" className="home-feed-report-comment" onClick={() => setReportTarget({ type: 'comment', id: comment.id })}>Report</button>}</p>)}
-                <form onSubmit={(event) => void submitComment(event, post)}><label className="sr-only" htmlFor={`comment-${post.id}`}>Write a comment</label><input id={`comment-${post.id}`} value={commentDrafts[post.id] ?? ''} maxLength={2000} onChange={(event) => setCommentDrafts((current) => ({ ...current, [post.id]: event.target.value }))} placeholder="Write a comment…" /><button type="submit" disabled={!commentDrafts[post.id]?.trim() || busy === `comment:${post.id}`}>Reply</button></form>
+                <form onSubmit={(event) => void submitComment(event, post)}><label className="sr-only" htmlFor={`comment-${post.id}`}>Write a comment</label><input id={`comment-${post.id}`} value={commentDrafts[post.id] ?? ''} maxLength={2000} onChange={(event) => { setCommentDrafts((current) => ({ ...current, [post.id]: event.target.value })); setCommentRequestIds((current) => ({ ...current, [post.id]: crypto.randomUUID() })); setError(''); setRetryAction(null); }} placeholder="Write a comment…" /><button type="submit" disabled={!commentDrafts[post.id]?.trim() || busy === `comment:${post.id}`}>Reply</button></form>
               </section>}
             </article>
           ))}</div>
@@ -315,10 +330,10 @@ export function HomeFeed({ client, userId, displayName, onOpenCommunities, onOpe
           <header><div><span className="home-feed-eyebrow">YOUR MOA ARCHIVE</span><h2 id="home-feed-composer-title">Write a post</h2></div><button type="button" onClick={closeComposer} disabled={busy === 'publish'} aria-label="Close post composer">×</button></header>
           <form onSubmit={(event) => void publish(event)} aria-busy={busy === 'publish'}>
             <fieldset className="home-feed-composer-fields" disabled={busy === 'publish'}>
-            <label>Topic<select value={postTopic} onChange={(event) => setPostTopic(event.target.value)}>{topics.filter((item) => item !== 'All').map((item) => <option key={item}>{item}</option>)}</select></label>
-            <label>Title<input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={100} required placeholder="What did you discover?" /></label>
-            <label>Your post<textarea value={body} onChange={(event) => setBody(event.target.value)} maxLength={4800} required rows={5} placeholder="Share a story, recommendation, or moment…" /></label>
-            <label className="home-feed-upload">Photo or video<input type="file" accept="image/jpeg,image/png,image/webp,image/heic,video/mp4,video/quicktime,video/webm" onChange={(event) => setFile(event.target.files?.[0] ?? null)} /><span>{file ? `${file.name} · ${(file.size / 1024 / 1024).toFixed(1)} MB` : 'Optional · images up to 10 MB, videos up to 50 MB'}</span></label>
+            <label>Topic<select value={postTopic} onChange={(event) => { setPostTopic(event.target.value); setPostRequestId(crypto.randomUUID()); }}>{topics.filter((item) => item !== 'All').map((item) => <option key={item}>{item}</option>)}</select></label>
+            <label>Title<input value={title} onChange={(event) => { setTitle(event.target.value); setPostRequestId(crypto.randomUUID()); }} maxLength={100} required placeholder="What did you discover?" /></label>
+            <label>Your post<textarea value={body} onChange={(event) => { setBody(event.target.value); setPostRequestId(crypto.randomUUID()); }} maxLength={4800} required rows={5} placeholder="Share a story, recommendation, or moment…" /></label>
+            <label className="home-feed-upload">Photo or video<input type="file" accept="image/jpeg,image/png,image/webp,image/heic,video/mp4,video/quicktime,video/webm" onChange={(event) => { setFile(event.target.files?.[0] ?? null); setPostRequestId(crypto.randomUUID()); }} /><span>{file ? `${file.name} · ${(file.size / 1024 / 1024).toFixed(1)} MB` : 'Optional · images up to 10 MB, videos up to 50 MB'}</span></label>
             </fieldset>
             {busy === 'publish' && <div className="home-feed-publish-status" role="status" aria-live="polite"><strong>{!file ? 'Saving your post…' : publishStage === 'optimizing' ? 'Optimizing your photo…' : publishStage === 'uploading' ? 'Uploading your photo or video…' : publishStage === 'publishing' ? 'Finishing your post…' : 'Preparing your post…'}</strong>{file && <progress aria-label={publishStage === 'optimizing' ? 'Image optimization in progress' : publishStage === 'uploading' ? 'Media upload in progress' : 'Post publishing progress'} />}<small>{publishStage === 'optimizing' ? 'Preparing a smaller photo before upload.' : file ? 'Media uploads can take a moment. Keep this window open.' : 'Your post will appear once it is saved.'}</small></div>}
             {composerError && <p className="home-feed-composer-error" role="alert">{composerError}</p>}

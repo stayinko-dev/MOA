@@ -22,6 +22,70 @@ function deletionClient(storageResult: { data: { name: string }[] | null; error:
 }
 
 describe('feed data mapping', () => {
+  it('recovers an already saved post after the insert response is lost', async () => {
+    const requestId = 'fcf0371a-f1b1-4b06-af56-31f3b437b2a4';
+    const stored = { id: requestId, user_id: 'user-1', body: 'A title\nA note', created_at: new Date().toISOString() };
+    const filters: Record<string, unknown> = {};
+    const lookup: any = { eq: vi.fn((key: string, value: unknown) => { filters[key] = value; return lookup; }), maybeSingle: vi.fn(async () => ({ data: stored, error: null })) };
+    const insertBuilder = { select: vi.fn(() => insertBuilder), single: vi.fn().mockResolvedValueOnce({ data: null, error: { message: 'network timeout' } }).mockResolvedValueOnce({ data: null, error: { code: '23505', message: 'duplicate key' } }) };
+    const insert = vi.fn(() => insertBuilder);
+    const topicsRead = { eq: vi.fn(async () => ({ data: [{ post_id: requestId, topic: 'Travel' }], error: null })) };
+    const client = {
+      from: vi.fn((table: string) => {
+        if (table === 'posts') return { insert, select: vi.fn(() => lookup) };
+        if (table === 'post_topics') return { insert: vi.fn(async () => ({ error: null })), select: vi.fn(() => topicsRead) };
+        if (table === 'post_media') return { select: vi.fn(() => ({ eq: vi.fn(async () => ({ data: [], error: null })) })) };
+        if (table === 'profiles') return { select: vi.fn(() => ({ eq: vi.fn(() => ({ maybeSingle: vi.fn(async () => ({ data: { id: 'user-1', username: 'alex', display_name: 'Alex' }, error: null })) })) })) };
+        throw new Error('Unexpected table ' + table);
+      }),
+      storage: { from: vi.fn(() => ({ createSignedUrl: vi.fn() })) },
+    } as never;
+
+    const draft = { title: 'A title', body: 'A note', topic: 'Travel', requestId };
+    await expect(createFeedPost(client, 'user-1', draft)).rejects.toThrow('network timeout');
+    await expect(createFeedPost(client, 'user-1', draft)).resolves.toMatchObject({ id: requestId, title: 'A title', category: 'Travel' });
+    expect(insert).toHaveBeenNthCalledWith(1, { id: requestId, user_id: 'user-1', body: 'A title\nA note', visibility: 'public' });
+    expect(insert).toHaveBeenNthCalledWith(2, { id: requestId, user_id: 'user-1', body: 'A title\nA note', visibility: 'public' });
+    expect(filters).toEqual({ id: requestId, user_id: 'user-1' });
+  });
+
+  it('rejects a post request ID when existing post text differs', async () => {
+    const requestId = 'fcf0371a-f1b1-4b06-af56-31f3b437b2a4';
+    const lookup: any = { eq: vi.fn(() => lookup), maybeSingle: vi.fn(async () => ({ data: { id: requestId, user_id: 'user-1', body: 'Other content', created_at: new Date().toISOString() }, error: null })) };
+    const insertBuilder = { select: vi.fn(() => insertBuilder), single: vi.fn(async () => ({ data: null, error: { code: '23505', message: 'duplicate key' } })) };
+    const client = { from: vi.fn((table: string) => table === 'posts' ? { insert: vi.fn(() => insertBuilder), select: vi.fn(() => lookup) } : {}) } as never;
+
+    await expect(createFeedPost(client, 'user-1', { title: 'A title', body: 'A note', topic: 'Travel', requestId })).rejects.toMatchObject({ code: 'MOA_IDEMPOTENCY_CONFLICT' });
+  });
+
+  it('recovers a comment with the same request ID after its insert response is lost', async () => {
+    const requestId = 'd7a77113-8025-44ce-a1ae-31f6c3e1840a';
+    const stored = { id: requestId, post_id: 'post-1', user_id: 'user-1', body: 'Nice trip', created_at: new Date().toISOString() };
+    const lookup: any = { eq: vi.fn(() => lookup), maybeSingle: vi.fn(async () => ({ data: stored, error: null })) };
+    const insertBuilder = { select: vi.fn(() => insertBuilder), single: vi.fn(async () => ({ data: null, error: { code: '23505', message: 'duplicate key' } })) };
+    const insert = vi.fn(() => insertBuilder);
+    const profileQuery = { select: vi.fn(() => ({ eq: vi.fn(() => ({ maybeSingle: vi.fn(async () => ({ data: { id: 'user-1', username: 'alex', display_name: 'Alex' }, error: null })) })) })) };
+    const client = {
+      from: vi.fn((table: string) => table === 'comments' ? { insert, select: vi.fn(() => lookup) } : profileQuery),
+    } as never;
+
+    await expect(addPostComment(client, 'post-1', 'user-1', 'Nice trip', requestId)).resolves.toMatchObject({ id: requestId, text: 'Nice trip', author: 'Alex' });
+    expect(insert).toHaveBeenCalledWith({ id: requestId, post_id: 'post-1', user_id: 'user-1', body: 'Nice trip' });
+  });
+
+  it('rejects a duplicate comment request ID when its saved text differs', async () => {
+    const requestId = 'd7a77113-8025-44ce-a1ae-31f6c3e1840a';
+    const lookup: any = { eq: vi.fn(() => lookup), maybeSingle: vi.fn(async () => ({ data: { id: requestId, post_id: 'post-1', user_id: 'user-1', body: 'Different text', created_at: new Date().toISOString() }, error: null })) };
+    const insertBuilder = { select: vi.fn(() => insertBuilder), single: vi.fn(async () => ({ data: null, error: { code: '23505', message: 'duplicate key' } })) };
+    const client = {
+      from: vi.fn((table: string) => table === 'comments'
+        ? { insert: vi.fn(() => insertBuilder), select: vi.fn(() => lookup) }
+        : { select: vi.fn() }),
+    } as never;
+
+    await expect(addPostComment(client, 'post-1', 'user-1', 'New text', requestId)).rejects.toMatchObject({ code: 'MOA_IDEMPOTENCY_CONFLICT' });
+  });
+
   it('keeps a saved comment successful when the optional author lookup fails', async () => {
     const comment = { id: 'comment-1', post_id: 'post-1', user_id: 'user-1', body: 'Nice trip', created_at: new Date().toISOString() };
     const commentQuery = { insert: vi.fn(() => ({ select: vi.fn(() => ({ single: vi.fn(async () => ({ data: comment, error: null })) })) })) };
@@ -81,18 +145,34 @@ describe('feed data mapping', () => {
     const client = deletionClient({ data: [{ name: path }], error: null });
     await expect(deleteFeedPost(client, 'post-1', 'user-1')).resolves.toEqual({ mediaCleanupPending: false });
   });
+
+  it('uses the caller-stable request ID as the post primary key', async () => {
+    const requestId = 'd7a77113-8025-44ce-a1ae-31f6c3e1840a';
+    let inserted: Record<string, unknown> | undefined;
+    const client = postUploadClient(() => {}, (row) => { inserted = row; });
+
+    await expect(createFeedPost(client, 'user-1', { title: 'A title', body: 'A note', topic: 'Travel', requestId })).resolves.toMatchObject({ id: requestId, title: 'A title' });
+    expect(inserted).toMatchObject({ id: requestId, user_id: 'user-1', body: 'A title\nA note', visibility: 'public' });
+  });
 });
 
-function postUploadClient(onUpload: (file: File) => void) {
+function postUploadClient(onUpload: (file: File, path: string) => void, onInsert?: (row: Record<string, unknown>) => void) {
   const now = '2026-12-10T10:00:00.000Z';
   const post = { id: 'post-1', user_id: 'user-1', body: 'A title\nA note', created_at: now };
+  let insertedPostId = post.id;
   const mediaRows: { post_id: string; storage_path: string; media_type: 'image' | 'video'; position: number }[] = [];
   const client = {
     from: vi.fn((table: string) => {
-      if (table === 'posts') return { insert: () => ({ select: () => ({ single: async () => ({ data: post, error: null }) }) }) };
+      if (table === 'posts') return {
+        insert: (row: Record<string, unknown>) => {
+          onInsert?.(row);
+          insertedPostId = row.id as string;
+          return { select: () => ({ single: async () => ({ data: { ...post, ...row }, error: null }) }) };
+        },
+      };
       if (table === 'post_topics') return {
         insert: async () => ({ error: null }),
-        select: () => ({ eq: async () => ({ data: [{ post_id: 'post-1', topic: 'Travel' }], error: null }) }),
+        select: () => ({ eq: async () => ({ data: [{ post_id: insertedPostId, topic: 'Travel' }], error: null }) }),
       };
       if (table === 'post_media') return {
         insert: async (row: (typeof mediaRows)[number]) => { mediaRows.push(row); return { error: null }; },
@@ -103,7 +183,7 @@ function postUploadClient(onUpload: (file: File) => void) {
     }),
     storage: {
       from: () => ({
-        upload: async (_path: string, file: File) => { onUpload(file); return { error: null }; },
+        upload: async (path: string, file: File) => { onUpload(file, path); return { error: null }; },
         createSignedUrl: async (path: string) => ({ data: { signedUrl: 'signed:' + path }, error: null }),
         remove: async () => ({ data: [], error: null }),
       }),
@@ -131,16 +211,19 @@ function installImageEncoder(options: { width?: number; height?: number; output?
 describe('post image compression', () => {
   it('uploads resized images as smaller WebP files and releases the decoded bitmap', async () => {
     const image = new File([new Uint8Array(800_000)], 'cover.png', { type: 'image/png', lastModified: 123 });
+    const requestId = 'a3a8a73a-929f-4f19-ae3b-1541e8c3cfe8';
     const state = installImageEncoder();
     const uploaded: File[] = [];
+    const paths: string[] = [];
     const stages: string[] = [];
 
-    await createFeedPost(postUploadClient((file) => { uploaded.push(file); }), 'user-1', { title: 'A title', body: 'A note', topic: 'Travel', file: image }, (stage) => stages.push(stage));
+    await createFeedPost(postUploadClient((file, path) => { uploaded.push(file); paths.push(path); }), 'user-1', { title: 'A title', body: 'A note', topic: 'Travel', file: image, requestId }, (stage) => stages.push(stage));
 
     expect(uploaded[0]).toBeInstanceOf(File);
     expect(uploaded[0].name).toBe('cover.webp');
     expect(uploaded[0].type).toBe('image/webp');
     expect(uploaded[0].size).toBe(2048);
+    expect(paths).toEqual([`user-1/posts/${requestId}/media.webp`]);
     expect(state.canvas.width).toBe(1920);
     expect(state.canvas.height).toBe(960);
     expect(state.drawImage).toHaveBeenCalledWith(state.bitmap, 0, 0, 1920, 960);

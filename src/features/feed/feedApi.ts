@@ -31,7 +31,7 @@ export type FeedPost = {
   _supabase: true;
 };
 
-export type FeedPostDraft = { title: string; body: string; topic: string; file?: File | null };
+export type FeedPostDraft = { title: string; body: string; topic: string; file?: File | null; requestId?: string };
 export type FeedPostProgressStage = 'optimizing' | 'creating' | 'uploading' | 'publishing';
 export type FeedCursor = { createdAt: string; id: string };
 export type FeedPage = { posts: FeedPost[]; nextCursor: FeedCursor | null };
@@ -55,46 +55,57 @@ export async function createFeedPost(client: Client, userId: string, draft: Feed
     file = await compressImageForUpload(file);
   }
 
-  let postId: string | null = null;
-  let uploadedPath: string | null = null;
-  try {
-    onProgress?.('creating');
-    const { data: inserted, error: insertError } = await client.from('posts')
-      .insert({ user_id: userId, body: `${title}\n${body}`, visibility: 'public' })
-      .select('id,user_id,body,created_at')
-      .single();
-    if (insertError) throw insertError;
-    postId = inserted.id;
-    const { error: topicError } = await client.from('post_topics').insert({ post_id: postId, topic });
-    if (topicError) throw topicError;
-
-    if (file && mediaType) {
-      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-      uploadedPath = `${userId}/posts/${postId}/${crypto.randomUUID()}-${safeName}`;
-      onProgress?.('uploading');
-      const { error: uploadError } = await client.storage.from('moa-media').upload(uploadedPath, file, { contentType: file.type, upsert: false });
-      if (uploadError) throw uploadError;
-      onProgress?.('publishing');
-      const { error: mediaError } = await client.from('post_media').insert({ post_id: postId, user_id: userId, storage_path: uploadedPath, media_type: mediaType, position: 0 });
-      if (mediaError) throw mediaError;
-    } else onProgress?.('publishing');
-
-    const [{ data: profile, error: profileError }, { data: mediaRows, error: mediaError }, { data: topicRows, error: topicsError }] = await Promise.all([
-      client.from('profiles').select('id,username,display_name').eq('id', userId).maybeSingle(),
-      client.from('post_media').select('post_id,storage_path,media_type,position').eq('post_id', postId),
-      client.from('post_topics').select('post_id,topic').eq('post_id', postId),
-    ]);
-    if (profileError || mediaError || topicsError) throw profileError ?? mediaError ?? topicsError;
-    const profileRow = profile as ProfileRow | null;
-    return await formatFeedPost(
-      client, inserted, userId, profileRow ?? undefined, (mediaRows ?? []) as MediaRow[],
-      (topicRows ?? []) as TopicRow[], [], [], [], new Map(profileRow ? [[profileRow.id, profileRow]] : []),
-    );
-  } catch (error) {
-    if (uploadedPath) await client.storage.from('moa-media').remove([uploadedPath]);
-    if (postId) await client.from('posts').delete().eq('id', postId).eq('user_id', userId);
-    throw error;
+  const postId = draft.requestId || crypto.randomUUID();
+  const postBody = `${title}\n${body}`;
+  onProgress?.('creating');
+  const { data: created, error: insertError } = await client.from('posts')
+    .insert({ id: postId, user_id: userId, body: postBody, visibility: 'public' })
+    .select('id,user_id,body,created_at')
+    .single();
+  let post = created as PostRow | null;
+  if (insertError?.code === '23505') {
+    const { data: existing, error: lookupError } = await client.from('posts').select('id,user_id,body,created_at').eq('id', postId).eq('user_id', userId).maybeSingle();
+    if (lookupError) throw lookupError;
+    if (!existing || existing.body !== postBody) throw idempotencyConflict('This post request conflicts with an existing post. Reload the feed before creating another.');
+    post = existing as PostRow;
+  } else if (insertError) {
+    throw insertError;
   }
+  if (!post) throw new Error('The post could not be confirmed. Retry this same draft.');
+
+  const { error: topicError } = await client.from('post_topics').insert({ post_id: postId, topic });
+  if (topicError?.code === '23505') {
+    const { data: existingTopic, error: topicLookupError } = await client.from('post_topics').select('post_id,topic').eq('post_id', postId).eq('topic', topic).maybeSingle();
+    if (topicLookupError) throw topicLookupError;
+    if (!existingTopic) throw topicError;
+  } else if (topicError) throw topicError;
+
+  if (file && mediaType) {
+    const extension = file.type === 'image/jpeg' ? 'jpg' : file.type === 'video/quicktime' ? 'mov' : file.type.split('/')[1];
+    const uploadedPath = `${userId}/posts/${postId}/media.${extension}`;
+    onProgress?.('uploading');
+    const { error: uploadError } = await client.storage.from('moa-media').upload(uploadedPath, file, { contentType: file.type, upsert: true });
+    if (uploadError) throw Object.assign(new Error('Your post was saved, but the media upload did not finish. Retry this same draft to complete it.'), { code: 'MOA_POST_MEDIA_UPLOAD' });
+    onProgress?.('publishing');
+    const { error: mediaError } = await client.from('post_media').insert({ post_id: postId, user_id: userId, storage_path: uploadedPath, media_type: mediaType, position: 0 });
+    if (mediaError?.code === '23505') {
+      const { data: existingMedia, error: mediaLookupError } = await client.from('post_media').select('post_id,user_id,storage_path,media_type,position').eq('post_id', postId).eq('position', 0).maybeSingle();
+      if (mediaLookupError) throw mediaLookupError;
+      if (!existingMedia || existingMedia.user_id !== userId || existingMedia.storage_path !== uploadedPath || existingMedia.media_type !== mediaType) throw idempotencyConflict('This post request conflicts with existing media. Reload the feed before creating another.');
+    } else if (mediaError) throw mediaError;
+  } else onProgress?.('publishing');
+
+  const [{ data: profile, error: profileError }, { data: mediaRows, error: mediaError }, { data: topicRows, error: topicsError }] = await Promise.all([
+    client.from('profiles').select('id,username,display_name').eq('id', userId).maybeSingle(),
+    client.from('post_media').select('post_id,storage_path,media_type,position').eq('post_id', postId),
+    client.from('post_topics').select('post_id,topic').eq('post_id', postId),
+  ]);
+  if (profileError || mediaError || topicsError) throw profileError ?? mediaError ?? topicsError;
+  const profileRow = profile as ProfileRow | null;
+  return formatFeedPost(
+    client, post, userId, profileRow ?? undefined, (mediaRows ?? []) as MediaRow[],
+    (topicRows ?? []) as TopicRow[], [], [], [], new Map(profileRow ? [[profileRow.id, profileRow]] : []),
+  );
 }
 
 export async function setPostLike(client: Client, postId: string, userId: string, enabled: boolean): Promise<number> {
@@ -120,11 +131,18 @@ export async function setPostSaved(client: Client, postId: string, userId: strin
   if (error) throw error;
 }
 
-export async function addPostComment(client: Client, postId: string, userId: string, body: string) {
+export async function addPostComment(client: Client, postId: string, userId: string, body: string, requestId: string = crypto.randomUUID()) {
   const text = body.trim();
   if (!text || text.length > 2000) throw new Error('Write a comment with up to 2,000 characters.');
-  const { data: comment, error } = await client.from('comments').insert({ post_id: postId, user_id: userId, body: text }).select('id,post_id,user_id,body,created_at').single();
-  if (error) throw error;
+  const { data: created, error } = await client.from('comments').insert({ id: requestId, post_id: postId, user_id: userId, body: text }).select('id,post_id,user_id,body,created_at').single();
+  let comment = created as CommentRow | null;
+  if (error?.code === '23505') {
+    const { data: existing, error: lookupError } = await client.from('comments').select('id,post_id,user_id,body,created_at').eq('id', requestId).eq('post_id', postId).eq('user_id', userId).maybeSingle();
+    if (lookupError) throw lookupError;
+    if (!existing || existing.body !== text) throw idempotencyConflict('This comment request conflicts with an existing comment. Reload before submitting another.');
+    comment = existing as CommentRow;
+  } else if (error) throw error;
+  if (!comment) throw new Error('The comment could not be confirmed. Retry the same comment.');
   const { data: profile, error: profileError } = await client.from('profiles').select('id,username,display_name').eq('id', userId).maybeSingle();
   const profileRow = profile as ProfileRow | null;
   return {
@@ -136,6 +154,10 @@ export async function addPostComment(client: Client, postId: string, userId: str
     text: comment.body,
     time: relativeTime(comment.created_at),
   };
+}
+
+function idempotencyConflict(message: string) {
+  return Object.assign(new Error(message), { code: 'MOA_IDEMPOTENCY_CONFLICT' });
 }
 
 export async function toggleFollow(client: Client, followerId: string, followedId: string, enabled: boolean): Promise<'active' | 'pending' | null> {
