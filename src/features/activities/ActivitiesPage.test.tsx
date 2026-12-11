@@ -64,5 +64,29 @@ describe('ActivitiesPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Retry' }));
     expect(await screen.findByRole('button', { name: 'Mina commented on your post.' })).toBeInTheDocument();
-  });});
+  });
+
+  it('retries mark-all-read itself after a failed mutation', async () => {
+    const user = userEvent.setup();
+    vi.mocked(markAllActivitiesRead).mockRejectedValueOnce(new Error('temporary write failure')).mockResolvedValueOnce();
+    render(<ActivitiesPage {...props} />);
+    await screen.findByRole('button', { name: 'Mina commented on your post.' });
+    await user.click(screen.getByRole('button', { name: 'Mark all read' }));
+    await screen.findByRole('alert');
+    await user.click(screen.getByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect(markAllActivitiesRead).toHaveBeenCalledTimes(2));
+    expect(props.onUnreadChange).toHaveBeenLastCalledWith(0);
+  });
+
+  it('retries marking the selected notification read before opening its target', async () => {
+    const user = userEvent.setup();
+    vi.mocked(markActivityRead).mockRejectedValueOnce(new Error('temporary write failure')).mockResolvedValueOnce();
+    render(<ActivitiesPage {...props} />);
+    await user.click(await screen.findByRole('button', { name: 'Mina commented on your post.' }));
+    await screen.findByRole('alert');
+    await user.click(screen.getByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect(markActivityRead).toHaveBeenCalledTimes(2));
+    expect(props.onGoHome).toHaveBeenCalledOnce();
+  });
+});
 

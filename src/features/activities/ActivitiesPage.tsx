@@ -60,16 +60,20 @@ export function ActivitiesPage({ client, userId, onGoHome, onOpenCommunities, on
   const [sectionLoading, setSectionLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [retryAction, setRetryAction] = useState<(() => void) | null>(null);
   const [sectionError, setSectionError] = useState('');
 
   async function refresh() {
-    setLoading(true); setError('');
+    setLoading(true); setError(''); setRetryAction(null);
     try {
       const [result, unread] = await Promise.all([loadActivities(client, userId), loadUnreadActivityCount(client, userId)]);
       setItems(result);
       setUnreadCount(unread);
       onUnreadChange(unread);
-    } catch (cause) { setError(activityErrorMessage(cause, 'Notifications could not be loaded. Apply and validate the development notifications migration first.')); }
+    } catch (cause) {
+      setError(activityErrorMessage(cause, 'Notifications could not be loaded. Apply and validate the development notifications migration first.'));
+      setRetryAction(() => () => { void refresh(); });
+    }
     finally { setLoading(false); }
   }
 
@@ -91,7 +95,7 @@ export function ActivitiesPage({ client, userId, onGoHome, onOpenCommunities, on
   }
 
   async function openActivity(item: ActivityItem) {
-    setError('');
+    setError(''); setRetryAction(null);
     if (!item.read_at) {
       try {
         await markActivityRead(client, item.id, userId);
@@ -101,7 +105,11 @@ export function ActivitiesPage({ client, userId, onGoHome, onOpenCommunities, on
           onUnreadChange(next);
           return next;
         });
-      } catch (cause) { setError(activityErrorMessage(cause, 'This notification could not be marked read.')); return; }
+      } catch (cause) {
+        setError(activityErrorMessage(cause, 'This notification could not be marked read.'));
+        setRetryAction(() => () => { void openActivity(item); });
+        return;
+      }
     }
     if (item.target_type === 'post') {
       const url = new URL(window.location.href);
@@ -113,13 +121,16 @@ export function ActivitiesPage({ client, userId, onGoHome, onOpenCommunities, on
   }
 
   async function markAllRead() {
-    setBusy(true); setError('');
+    setBusy(true); setError(''); setRetryAction(null);
     try {
       await markAllActivitiesRead(client, userId);
       setItems((current) => current.map((item) => ({ ...item, read_at: item.read_at || new Date().toISOString() })));
       setUnreadCount(0);
       onUnreadChange(0);
-    } catch (cause) { setError(activityErrorMessage(cause, 'Notifications could not be updated.')); }
+    } catch (cause) {
+      setError(activityErrorMessage(cause, 'Notifications could not be updated.'));
+      setRetryAction(() => () => { void markAllRead(); });
+    }
     finally { setBusy(false); }
   }
 
@@ -137,7 +148,7 @@ export function ActivitiesPage({ client, userId, onGoHome, onOpenCommunities, on
         </div>
         {section === 'notifications' && <>
           <div className="activities-filter-tabs" role="tablist" aria-label="Filter notifications">{(['all', 'unread'] as const).map((value) => <button key={value} role="tab" aria-selected={filter === value} className={filter === value ? 'is-active' : ''} type="button" onClick={() => setFilter(value)}>{value === 'all' ? 'All' : `Unread${unreadCount > 0 ? ` · ${unreadCount > 99 ? '99+' : unreadCount}` : ''}`}</button>)}</div>
-          {error && <div className="home-feed-alert" role="alert"><span>{error}</span><button type="button" onClick={() => void refresh()}>Retry</button></div>}
+          {error && <div className="home-feed-alert" role="alert"><span>{error}</span><button type="button" onClick={() => { if (retryAction) retryAction(); else void refresh(); }}>Retry</button></div>}
           {loading ? <div className="home-feed-loading" role="status">Loading notifications…</div> : visible.length ? <div className="activities-list">{visible.map((item) => <button className={`activity-item${item.read_at ? '' : ' is-unread'}`} key={item.id} type="button" onClick={() => void openActivity(item)} aria-label={`${item.actor_name} ${description(item)}`}><span className="activity-avatar">{item.actor_name.slice(0, 1).toUpperCase()}</span><span className="activity-copy"><span><strong>{item.actor_name}</strong> {description(item)}</span><small>@{item.actor_username} · {new Date(item.created_at).toLocaleString('en-US')}</small></span>{!item.read_at && <span className="activity-unread-dot" aria-label="Unread" />}</button>)}</div> : <section className="activities-empty"><span aria-hidden="true">♧</span><h2>{filter === 'unread' ? 'You are all caught up.' : 'Nothing new yet.'}</h2><p>When someone connects with you, updates will appear here.</p></section>}
         </>}
         {section !== 'notifications' && <>
