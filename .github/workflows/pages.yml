@@ -13,7 +13,18 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  validate-development-target:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Refuse deployment unless Supabase points to MOA development
+        env:
+          MOA_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+        run: bash scripts/verify-pages-target.sh
+
   build:
+    needs: validate-development-target
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository

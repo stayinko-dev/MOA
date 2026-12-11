@@ -27,7 +27,7 @@
 - [x] Add installable PWA manifest, app icon, service worker registration, and offline app-shell fallback.
 - [x] Sync the current React build to draft PR #12 in the intended public GitHub repository; keep `main` untouched.
 - [x] Reconnect the source checkout to Git metadata and synchronize the reviewed feature branch; its pull-request CI passes.
-- [ ] Confirm the GitHub Pages build against the reviewed release commit after the release branch is approved; the Pages workflow deploys only `main`.
+- [ ] Confirm the GitHub Pages build against the reviewed release commit after the release branch is approved; the Pages workflow deploys only `main` and now fails unless its Supabase URL is the approved development project.
 - [ ] Verify install flow and cold/offline start on current iOS Safari and Android Chrome. Automated tests cover installation-time app-shell caching and offline navigation fallback; real-device install, cold-start, update, and media behavior remain.
 
 ### Phase 1 — Replace prototype shell with production React flows
@@ -62,7 +62,7 @@
 - [x] Record admin report status changes atomically with before/after values and display recent audit history; the migration is prepared but unapplied.
 - [x] Replace the admin iframe with a Korean React console for report review and content management; add visibility filters, likes/views/comments sorting, original media previews, audited hide/restore, and per-member daily view tracking. Migration is prepared but unapplied.
 - [x] Add paginated admin member review and an admin-only Edge Function for account suspension/restoration with audit logging; deploy and validate only after development access is connected.
-- [ ] Keep production project untouched until development acceptance is recorded.
+- [ ] Keep production project untouched until development acceptance is recorded. The Pages deployment workflow now validates the exact development Supabase ref before building or deploying; live project separation and acceptance remain pending.
 
 ### Phase 3 — Trust, safety, and operations
 

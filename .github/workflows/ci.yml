@@ -124,6 +124,13 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+      - name: Verify Pages refuses production Supabase targets
+        run: |
+          MOA_SUPABASE_URL=https://cjqolkchlxkhpwmkneya.supabase.co bash scripts/verify-pages-target.sh
+          if MOA_SUPABASE_URL=https://production.supabase.co bash scripts/verify-pages-target.sh; then
+            echo "The Pages guard must reject a non-development Supabase target."
+            exit 1
+          fi
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
