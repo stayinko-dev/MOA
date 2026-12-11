@@ -63,14 +63,14 @@
 - [x] Run the SQL fixture through the migration in GitHub CI and verify the new assertions fail against the old server behavior.
 - [x] Implement a unique `(created_by, request_key)` key, per-key advisory lock, hash comparison, manager check, and hash-only insert; revoke the legacy random-token RPC from authenticated callers.
 - [x] Add the migration after `20261209_community_invites.sql` in development order.
-- [ ] Run all CI jobs on the migration head and verify the PostgreSQL assertions pass.
+- [x] Run all CI jobs on the migration head and verify the PostgreSQL assertions pass.
 
 ### Task 3: Final review and synchronization
 
 **Files:**
 - Review all changed files from Tasks 1–2.
 
-- [ ] Run `npm test -- --run` and `npm run build`.
-- [ ] Check that GitHub Actions passes on the reviewed feature-branch head.
-- [ ] Synchronize only the reviewed files to PR #12 using the current head as an expected ref; keep the PR draft and do not apply migrations to Supabase.
-- [ ] Record the verified commit and remaining development-DB acceptance gate in the PR.
+- [x] Run `npm test -- --run` and `npm run build`.
+- [x] Check that GitHub Actions passes on the reviewed feature-branch head.
+- [x] Synchronize only the reviewed files to PR #12 using the current head as an expected ref; keep the PR draft and do not apply migrations to Supabase.
+- [x] Record the verified commit and remaining development-DB acceptance gate in the PR.
