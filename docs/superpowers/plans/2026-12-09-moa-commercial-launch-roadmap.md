@@ -43,7 +43,7 @@
 - [x] Add shareable post, community-invite, and public-profile deep links; preserve allowed targets through auth redirects and fetch shared posts outside the current feed page.
 - [x] Add a dedicated public Shorts feed with vertical snap scrolling, muted in-view playback, creator profiles, follows, likes, comments, saves, sharing, reporting, and a fixed five-destination mobile navigation.
 - [x] Keep authentication and navigation in React outside the retired prototype iframe; use deep links and shareable URLs.
-- [ ] Complete loading, empty, permission-denied, retry, upload progress, and failure states for every network action. Feed actions, Explore search/follow/join, public-profile follow/block/share, Activities, Profile, admin-list retries, safe community join/leave/approval/RSVP retries, and post/comment/community creation now retain drafts and use stable request IDs for exact retries. Notification read mutations now replay the exact failed action; remaining mutation flows still need a complete audit.
+- [ ] Complete loading, empty, permission-denied, retry, upload progress, and failure states for every network action. Feed actions, Explore search/follow/join, public-profile follow/block/share, Activities, Profile, admin-list retries, safe community join/leave/approval/RSVP retries, and post/comment/community creation now retain drafts and use stable request IDs for exact retries. Notification read and moderation mutations now replay the exact failed action; remaining mutation flows still need a complete audit.
 - [x] Show staged Home media-publish status, keep the draft and selected file on failure, and prevent closing the composer while publishing; use indeterminate progress instead of a fabricated percentage.
 - [x] Remove legacy demo/sample screens, seeded fake content, and demo credentials from the product.
 
@@ -93,7 +93,7 @@
 - Active creators discovery queries public posts and public profiles, then reads the signed-in viewer's follow states. Tests cover public-only query filters, ranking, profile navigation, and follow actions; cross-account privacy behavior still needs live RLS validation.
 - The Shorts feed queries only public video posts and public-profile authors, then reuses the existing signed-media, like, comment, save, follow, and report services. Its feed/actions tests pass; live RLS and media playback still need device testing against the development project.
 - OAuth signup now requires both agreements before redirecting, carries the selected policy versions through the OAuth callback, records them in the authenticated user's metadata before opening the app, and keeps the session gated with a retry action if persistence fails. This is version metadata for MVP traceability, not an immutable consent ledger; legal and policy review remains a launch gate.
-- OAuth redirect gating and persistence/retry regressions, including the Supabase `USER_UPDATED` callback race, are covered. Focused auth tests: 3 files, 22 tests passed. Full web test suite: 27 files, 132 tests passed. `npm run build` passes TypeScript checking and the production Vite build.
+- OAuth redirect gating and persistence/retry regressions, including the Supabase `USER_UPDATED` callback race, are covered. Focused auth tests: 3 files, 22 tests passed. Full web test suite: 27 files, 135 tests passed. `npm run build` passes TypeScript checking and the production Vite build.
 - Explore and public profile retry controls now replay the failed idempotent follow/join/block/share action instead of accidentally reloading search or profile data. Regression tests verify the intended mutation is called again without an unrelated fetch.
 - Community-room posts and events now use stable client-generated UUID primary keys; retrying the same unchanged draft recovers an already inserted row after a lost response, while mismatched key collisions are rejected. These changes use the existing schema and RLS; the SQL-backed behavior still requires development Supabase verification.
 - `npm run build` passes, including TypeScript checking and the production Vite build. The full GitHub Actions workflow is required for every reviewed feature-branch head before merge.
@@ -101,6 +101,7 @@
 - If a post deletion commits but its response is lost, the owner-filtered retry now treats the missing post row as already deleted; a regression test covers this uncertain-response path.
 - Notification mark-read and mark-all-read errors now retry those mutations directly instead of refreshing the notification list. Regression tests verify the failed mutation is attempted again.
 - Report submission carries a stable request UUID across exact retries; a PostgreSQL-backed migration test confirms the original report ID is returned and a changed target with the same key is rejected. The new migration remains unapplied until development DB review.
+- Admin report, post visibility, and member status failures now offer a direct retry of the same target status; status retries are idempotent in the prepared RPC/Edge Function. Report status changes also remove the item from the current status filter after success. Three regression tests cover these flows.
 - Admin overview, post, and member list retry buttons now repeat their failed data request without changing the selected section.
 - Korean welcome copy no longer references challenge features; its regression test is included in the full suite.
 - Community membership and RSVP actions expose exact retries backed by duplicate-safe database operations; invite-link copy failures retry the clipboard action without replaying another community mutation. Community-room post/event creation and community creation with cover uploads now retry against stable IDs and verified existing rows.
@@ -112,7 +113,6 @@
 - Explore, Activities, and Profile now translate common development permission/schema/network failures into user-facing recovery guidance with in-place retries; the wider all-actions error-state audit remains open.
 - Production build and GitHub Pages `/MOA/` base-path build both passed with TypeScript checks.
 - Community-room, notification, report, and block migrations are prepared only; their PostgreSQL behavior has not been executed against the development database. No schema grants or migration were applied.
-
 
 
 

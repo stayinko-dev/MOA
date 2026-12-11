@@ -46,6 +46,18 @@ describe('ModerationDashboard', () => {
     expect(await screen.findByRole('status')).toHaveTextContent(/원본은 보존됩니다/);
   });
 
+  it('retries a failed report status change and removes it from the active filter', async () => {
+    const user = userEvent.setup();
+    vi.mocked(updateReportStatus).mockRejectedValueOnce(new Error('temporary write failure')).mockResolvedValueOnce();
+    render(<ModerationDashboard client={client} />);
+    await user.click(await screen.findByRole('button', { name: /Spam.*post/i }));
+    await user.click(screen.getByRole('button', { name: '처리 완료' }));
+    await screen.findByRole('alert');
+    await user.click(screen.getByRole('button', { name: '작업 다시 시도' }));
+    await waitFor(() => expect(updateReportStatus).toHaveBeenCalledTimes(2));
+    expect(screen.queryByRole('button', { name: /Spam.*post/i })).not.toBeInTheDocument();
+  });
+
   it('retains reviewable reports when the reporter account has been deleted', async () => {
     vi.mocked(loadModerationReports).mockResolvedValue([{ ...reports[0], id: 'report-2', reporter_id: null }]);
     render(<ModerationDashboard client={client} />);
@@ -75,6 +87,19 @@ describe('ModerationDashboard', () => {
     expect(await screen.findByText('회원에게 게시물을 숨겼습니다. 원본 데이터는 보존됩니다.')).toBeInTheDocument();
   });
 
+  it('retries a failed post visibility change directly', async () => {
+    const user = userEvent.setup();
+    vi.mocked(updateManagedPost).mockRejectedValueOnce(new Error('temporary write failure')).mockResolvedValueOnce();
+    render(<ModerationDashboard client={client} />);
+    await user.click(screen.getByRole('button', { name: '게시물 관리' }));
+    await user.click(await screen.findByRole('button', { name: /Weekend food guide.*@mia/i }));
+    await user.click(screen.getByRole('button', { name: '게시물 숨기기' }));
+    await screen.findByRole('alert');
+    await user.click(screen.getByRole('button', { name: '작업 다시 시도' }));
+    await waitFor(() => expect(updateManagedPost).toHaveBeenCalledTimes(2));
+    expect(updateManagedPost).toHaveBeenLastCalledWith(client, 'post-1', 'hidden');
+  });
+
   it('previews a member and suspends the account through the server function', async () => {
     const user = userEvent.setup();
     render(<ModerationDashboard client={client} />);
@@ -83,6 +108,19 @@ describe('ModerationDashboard', () => {
     expect(screen.getByRole('article', { name: '회원 상세' })).toHaveTextContent('member@moa.test');
     await user.click(screen.getByRole('button', { name: '계정 정지' }));
     await waitFor(() => expect(updateManagedMember).toHaveBeenCalledWith(client, 'member-1', 'suspended'));
+  });
+
+  it('retries a failed member status mutation directly', async () => {
+    const user = userEvent.setup();
+    vi.mocked(updateManagedMember).mockRejectedValueOnce(new Error('temporary function failure')).mockResolvedValueOnce();
+    render(<ModerationDashboard client={client} />);
+    await user.click(screen.getByRole('button', { name: '회원 관리' }));
+    await user.click(await screen.findByRole('button', { name: /Moa Member.*@moa_member/i }));
+    await user.click(screen.getByRole('button', { name: '계정 정지' }));
+    await screen.findByRole('alert');
+    await user.click(screen.getByRole('button', { name: '작업 다시 시도' }));
+    await waitFor(() => expect(updateManagedMember).toHaveBeenCalledTimes(2));
+    expect(updateManagedMember).toHaveBeenLastCalledWith(client, 'member-1', 'suspended');
   });
 
   it('loads the operational overview and navigates to a relevant section', async () => {
