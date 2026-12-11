@@ -4,14 +4,14 @@ import { TextField } from '../../components/ui/TextField';
 import { Toast } from '../../components/ui/Toast';
 import { useLocale } from '../../i18n/locale';
 import { useAuth } from './AuthProvider';
-import { sendPasswordReset, signInWithEmail, signInWithProvider, signUpWithEmail, updatePassword, type SupportedOAuthProvider } from './authApi';
+import { sendPasswordReset, signInWithEmail, signUpWithEmail, updatePassword, type SupportedOAuthProvider } from './authApi';
 
 type ScreenMode = 'login' | 'signup' | 'reset';
 const consentVersions = { termsVersion: '2026-11-27', privacyVersion: '2026-11-27' };
 
 export function AuthScreen() {
   const { copy, locale } = useLocale();
-  const { status, recoveryMode, error: sessionError, clearRecoveryMode } = useAuth();
+  const { status, recoveryMode, error: sessionError, clearRecoveryMode, startOAuth: startOAuthRequest, completePendingConsent } = useAuth();
   const text = copy.auth;
   const [mode, setMode] = useState<ScreenMode>('login');
   const [email, setEmail] = useState('');
@@ -75,9 +75,14 @@ export function AuthScreen() {
 
   async function startOAuth(provider: SupportedOAuthProvider) {
     setErrorMessage(null);
+    if (!acceptedTerms || !acceptedPrivacy) {
+      setMode('signup');
+      setErrorMessage(text.consentRequired);
+      return;
+    }
     setBusy(true);
     try {
-      const result = await signInWithProvider(provider);
+      const result = await startOAuthRequest(provider, consentVersions);
       if (result.error) setErrorMessage(result.error.message);
     } catch (requestError) {
       setErrorMessage(requestError instanceof Error ? requestError.message : text.unavailable);
@@ -107,6 +112,14 @@ export function AuthScreen() {
         {sessionError && <Toast>{sessionError}</Toast>}
         {errorMessage && <Toast>{errorMessage}</Toast>}
         {successMessage && <Toast kind="success">{successMessage}</Toast>}
+        {status === 'consentRequired' && <div className="auth-consent-recovery"><Button type="button" onClick={() => void completePendingConsent()}>{locale === 'en' ? 'Retry saving agreement' : '동의 저장 다시 시도'}</Button></div>}
+
+        {mode === 'signup' && <fieldset className="consent-list">
+          <legend>{locale === 'en' ? 'Required agreements' : '필수 동의'}</legend>
+          <label><input type="checkbox" required checked={acceptedTerms} onChange={(event) => setAcceptedTerms(event.target.checked)} /> <span>{text.terms} <small>v{consentVersions.termsVersion}</small></span></label>
+          <label><input type="checkbox" required checked={acceptedPrivacy} onChange={(event) => setAcceptedPrivacy(event.target.checked)} /> <span>{text.privacy} <small>v{consentVersions.privacyVersion}</small></span></label>
+          <p>{text.policyDraft}</p>
+        </fieldset>}
 
         {mode !== 'reset' && (
           <div className="oauth-list" aria-label={text.continueWith}>
@@ -122,15 +135,6 @@ export function AuthScreen() {
           <TextField id="auth-email" label={text.email} type="email" value={email} autoComplete="email" required onChange={(event) => setEmail(event.target.value)} />
           {(mode === 'login' || mode === 'signup' || recoveryMode) && <TextField id="auth-password" label={recoveryMode ? text.resetTitle : text.password} type="password" value={password} minLength={mode === 'signup' || recoveryMode ? 8 : undefined} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required onChange={(event) => setPassword(event.target.value)} />}
           {(mode === 'signup' || recoveryMode) && <TextField id="auth-confirm-password" label={text.confirmPassword} type="password" value={confirmPassword} minLength={8} autoComplete="new-password" required onChange={(event) => setConfirmPassword(event.target.value)} />}
-
-          {mode === 'signup' && (
-            <fieldset className="consent-list">
-              <legend>{locale === 'en' ? 'Required agreements' : '필수 동의'}</legend>
-              <label><input type="checkbox" required checked={acceptedTerms} onChange={(event) => setAcceptedTerms(event.target.checked)} /> <span>{text.terms} <small>v{consentVersions.termsVersion}</small></span></label>
-              <label><input type="checkbox" required checked={acceptedPrivacy} onChange={(event) => setAcceptedPrivacy(event.target.checked)} /> <span>{text.privacy} <small>v{consentVersions.privacyVersion}</small></span></label>
-              <p>{text.policyDraft}</p>
-            </fieldset>
-          )}
 
           <Button className="auth-submit" type="submit" disabled={!authReady || busy}>
             {busy ? text.sending : mode === 'login' ? text.login : mode === 'signup' ? text.signup : recoveryMode ? text.savePassword : text.forgotPassword}

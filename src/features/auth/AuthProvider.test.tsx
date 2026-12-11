@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import { AuthProvider, useAuth } from './AuthProvider';
+import { clearPendingOAuthConsent } from './authApi';
 
 function StatusProbe() {
   const { status, session } = useAuth();
@@ -43,5 +44,57 @@ describe('authentication session state', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Log out' }));
     await waitFor(() => expect(screen.getByText('signedOut')).toBeInTheDocument());
     expect(signOut).toHaveBeenCalledOnce();
+  });
+
+  it('records OAuth signup agreement before allowing the authenticated app to open', async () => {
+    const session = { access_token: 'oauth-token', user: { id: 'oauth-user' } } as Session;
+    window.sessionStorage.setItem('moa.pending-oauth-consent', JSON.stringify({ termsVersion: '2026-11-27', privacyVersion: '2026-11-27' }));
+    const updateUser = vi.fn().mockResolvedValue({ data: { user: { id: 'oauth-user', user_metadata: { terms_version: '2026-11-27', privacy_version: '2026-11-27' } } }, error: null });
+    const client = { auth: {
+      getSession: vi.fn().mockResolvedValue({ data: { session }, error: null }),
+      onAuthStateChange: vi.fn().mockReturnValue({ data: { subscription: { unsubscribe: vi.fn() } } }),
+      updateUser,
+    } } as unknown as Pick<SupabaseClient, 'auth'>;
+    function ConsentProbe() {
+      const { status, session: activeSession } = useAuth();
+      return <p>{status}:{activeSession?.user.id ?? 'none'}</p>;
+    }
+    try {
+      render(<AuthProvider client={client}><ConsentProbe /></AuthProvider>);
+      await waitFor(() => expect(screen.getByText('signedIn:oauth-user')).toBeInTheDocument());
+      expect(updateUser).toHaveBeenCalledWith({ data: { terms_version: '2026-11-27', privacy_version: '2026-11-27' } });
+      expect(window.sessionStorage.getItem('moa.pending-oauth-consent')).toBeNull();
+    } finally {
+      clearPendingOAuthConsent();
+    }
+  });
+
+  it('keeps the OAuth session gated when consent persistence fails and allows an exact retry', async () => {
+    const session = { access_token: 'oauth-token', user: { id: 'oauth-user' } } as Session;
+    window.sessionStorage.setItem('moa.pending-oauth-consent', JSON.stringify({ termsVersion: '2026-11-27', privacyVersion: '2026-11-27' }));
+    const updateUser = vi.fn()
+      .mockResolvedValueOnce({ data: null, error: new Error('Temporary metadata write failure') })
+      .mockResolvedValueOnce({ data: { user: { id: 'oauth-user' } }, error: null });
+    const client = { auth: {
+      getSession: vi.fn().mockResolvedValue({ data: { session }, error: null }),
+      onAuthStateChange: vi.fn().mockReturnValue({ data: { subscription: { unsubscribe: vi.fn() } } }),
+      updateUser,
+    } } as unknown as Pick<SupabaseClient, 'auth'>;
+    function ConsentProbe() {
+      const { status, error, completePendingConsent } = useAuth();
+      return <><p>{status}</p>{error && <p role="alert">{error}</p>}<button onClick={() => void completePendingConsent()}>Retry consent</button></>;
+    }
+    try {
+      render(<AuthProvider client={client}><ConsentProbe /></AuthProvider>);
+      await waitFor(() => expect(screen.getByText('consentRequired')).toBeInTheDocument());
+      expect(screen.getByRole('alert')).toHaveTextContent('Temporary metadata write failure');
+      expect(window.sessionStorage.getItem('moa.pending-oauth-consent')).not.toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Retry consent' }));
+      await waitFor(() => expect(screen.getByText('signedIn')).toBeInTheDocument());
+      expect(updateUser).toHaveBeenCalledTimes(2);
+      expect(window.sessionStorage.getItem('moa.pending-oauth-consent')).toBeNull();
+    } finally {
+      clearPendingOAuthConsent();
+    }
   });
 });

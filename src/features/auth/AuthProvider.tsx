@@ -1,10 +1,10 @@
 import { createContext, useContext, useEffect, useMemo, useState, type PropsWithChildren } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { getSupabaseClient } from '../../lib/supabase/client';
-import { signOut as signOutRequest, type AuthClient } from './authApi';
+import { clearPendingOAuthConsent, persistOAuthConsent, readPendingOAuthConsent, signInWithProvider, signOut as signOutRequest, type AuthClient, type ConsentVersions, type SupportedOAuthProvider } from './authApi';
 
-export type AuthStatus = 'loading' | 'signedOut' | 'signedIn' | 'unavailable';
-type AuthContextValue = { session: Session | null; status: AuthStatus; error: string | null; recoveryMode: boolean; clearRecoveryMode: () => void; logout: () => Promise<Error | null> };
+export type AuthStatus = 'loading' | 'signedOut' | 'signedIn' | 'unavailable' | 'consentRequired';
+type AuthContextValue = { session: Session | null; status: AuthStatus; error: string | null; recoveryMode: boolean; clearRecoveryMode: () => void; logout: () => Promise<Error | null>; startOAuth: (provider: SupportedOAuthProvider, consent: ConsentVersions) => ReturnType<typeof signInWithProvider>; completePendingConsent: () => Promise<Error | null> };
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children, client }: PropsWithChildren<{ client?: AuthClient | null }>) {
@@ -13,11 +13,13 @@ export function AuthProvider({ children, client }: PropsWithChildren<{ client?: 
   const [status, setStatus] = useState<AuthStatus>('loading');
   const [error, setError] = useState<string | null>(null);
   const [recoveryMode, setRecoveryMode] = useState(false);
+  const [pendingConsent, setPendingConsent] = useState<ConsentVersions | null>(null);
 
   useEffect(() => {
     if (!activeClient) {
       setSession(null);
       setStatus('unavailable');
+      setPendingConsent(null);
       return;
     }
 
@@ -27,15 +29,19 @@ export function AuthProvider({ children, client }: PropsWithChildren<{ client?: 
     const { data: { subscription } } = activeClient.auth.onAuthStateChange((event, nextSession) => {
       authEventSeen = true;
       if (!mounted) return;
+      const consent = nextSession ? readPendingOAuthConsent() : null;
       setSession(nextSession);
-      setStatus(nextSession ? 'signedIn' : 'signedOut');
+      setPendingConsent(consent);
+      setStatus(nextSession ? consent ? 'loading' : 'signedIn' : 'signedOut');
       setRecoveryMode(event === 'PASSWORD_RECOVERY');
       setError(null);
     });
     void activeClient.auth.getSession().then(({ data, error: sessionError }) => {
       if (!mounted || authEventSeen) return;
+      const consent = data.session ? readPendingOAuthConsent() : null;
       setSession(data.session);
-      setStatus(data.session ? 'signedIn' : 'signedOut');
+      setPendingConsent(consent);
+      setStatus(data.session ? consent ? 'loading' : 'signedIn' : 'signedOut');
       setError(sessionError?.message ?? null);
     }).catch((sessionError: unknown) => {
       if (!mounted || authEventSeen) return;
@@ -50,11 +56,38 @@ export function AuthProvider({ children, client }: PropsWithChildren<{ client?: 
     };
   }, [activeClient]);
 
+  async function completePendingConsent(): Promise<Error | null> {
+    if (!activeClient || !session || !pendingConsent) return new Error('There is no pending social-login agreement to record.');
+    // Keep a failed callback in consentRequired while retrying; switching back to
+    // loading would trigger the automatic callback effect a second time.
+    setStatus((current) => current === 'consentRequired' ? current : 'loading');
+    setError(null);
+    let result: Awaited<ReturnType<typeof persistOAuthConsent>>;
+    try { result = await persistOAuthConsent(pendingConsent, activeClient); }
+    catch (cause) { result = { data: null, error: cause instanceof Error ? cause : new Error('Unable to record your signup agreement.') }; }
+    if (result.error) {
+      setStatus('consentRequired');
+      setError(result.error.message);
+      return result.error;
+    }
+    const user = (result.data as { user?: Session['user'] } | null)?.user;
+    if (user) setSession((current) => current ? { ...current, user } : current);
+    clearPendingOAuthConsent();
+    setPendingConsent(null);
+    setStatus('signedIn');
+    return null;
+  }
+
+  useEffect(() => {
+    if (session && pendingConsent && status === 'loading') void completePendingConsent();
+  }, [session, pendingConsent, status]);
+
   const logout = async () => {
     const result = await signOutRequest(activeClient);
     return result.error;
   };
-  const value = useMemo<AuthContextValue>(() => ({ session, status, error, recoveryMode, clearRecoveryMode: () => setRecoveryMode(false), logout }), [session, status, error, recoveryMode, activeClient]);
+  const startOAuth = (provider: SupportedOAuthProvider, consent: ConsentVersions) => signInWithProvider(provider, activeClient, consent);
+  const value = useMemo<AuthContextValue>(() => ({ session, status, error, recoveryMode, clearRecoveryMode: () => setRecoveryMode(false), logout, startOAuth, completePendingConsent }), [session, status, error, recoveryMode, activeClient, pendingConsent]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

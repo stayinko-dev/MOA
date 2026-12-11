@@ -6,6 +6,30 @@ export type AuthClient = Pick<SupabaseClient, 'auth'>;
 export type AuthResult<T> = { data: T | null; error: Error | null };
 export type ConsentVersions = { termsVersion: string; privacyVersion: string };
 export type SupportedOAuthProvider = Extract<Provider, 'google' | 'apple' | 'kakao'>;
+const pendingOAuthConsentKey = 'moa.pending-oauth-consent';
+
+export function readPendingOAuthConsent(): ConsentVersions | null {
+  try {
+    const raw = window.sessionStorage.getItem(pendingOAuthConsentKey);
+    if (!raw) return null;
+    const value = JSON.parse(raw) as Partial<ConsentVersions>;
+    return typeof value.termsVersion === 'string' && typeof value.privacyVersion === 'string'
+      ? { termsVersion: value.termsVersion, privacyVersion: value.privacyVersion }
+      : null;
+  } catch { return null; }
+}
+
+export function clearPendingOAuthConsent(): void {
+  try { window.sessionStorage.removeItem(pendingOAuthConsentKey); } catch { /* Storage may be unavailable. */ }
+}
+
+export async function persistOAuthConsent(consent: ConsentVersions, client?: AuthClient | null): Promise<AuthResult<unknown>> {
+  const authClient = clientOrDefault(client);
+  if (!authClient) return unavailable();
+  const { data, error } = await authClient.auth.updateUser({ data: { terms_version: consent.termsVersion, privacy_version: consent.privacyVersion } });
+  if (!error) clearPendingOAuthConsent();
+  return { data: error ? null : data, error };
+}
 
 function clientOrDefault(client?: AuthClient | null): AuthClient | null {
   return client === undefined ? getSupabaseClient() : client;
@@ -61,11 +85,22 @@ export async function signInWithEmail(email: string, password: string, client?: 
   return { data: error ? null : data, error };
 }
 
-export async function signInWithProvider(provider: SupportedOAuthProvider, client?: AuthClient | null): Promise<AuthResult<{ provider: string; url: string | null }>> {
+export async function signInWithProvider(provider: SupportedOAuthProvider, client?: AuthClient | null, consent?: ConsentVersions): Promise<AuthResult<{ provider: string; url: string | null }>> {
   const authClient = clientOrDefault(client);
   if (!authClient) return unavailable();
-  const { data, error } = await authClient.auth.signInWithOAuth({ provider, options: { redirectTo: appRedirectUrl() } });
-  return { data: error ? null : data, error };
+  try {
+    if (consent) window.sessionStorage.setItem(pendingOAuthConsentKey, JSON.stringify(consent));
+  } catch {
+    return { data: null, error: new Error('Browser session storage is required to preserve your signup agreement through social login.') };
+  }
+  try {
+    const { data, error } = await authClient.auth.signInWithOAuth({ provider, options: { redirectTo: appRedirectUrl() } });
+    if (error) clearPendingOAuthConsent();
+    return { data: error ? null : data, error };
+  } catch (cause) {
+    clearPendingOAuthConsent();
+    return { data: null, error: cause instanceof Error ? cause : new Error('Social sign-in could not be started.') };
+  }
 }
 
 export async function sendPasswordReset(email: string, client?: AuthClient | null): Promise<AuthResult<Record<string, never>>> {

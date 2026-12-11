@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { resolveSupabaseConfig } from '../../lib/supabase/client';
-import { sendPasswordReset, signInWithEmail, signInWithProvider, signOut, signUpWithEmail, updatePassword } from './authApi';
+import { clearPendingOAuthConsent, persistOAuthConsent, readPendingOAuthConsent, sendPasswordReset, signInWithEmail, signInWithProvider, signOut, signUpWithEmail, updatePassword } from './authApi';
 
 function authClient(overrides: Record<string, unknown> = {}) {
   const auth = {
@@ -54,6 +54,22 @@ describe('email and OAuth authentication', () => {
     const result = await signInWithProvider(provider, client);
     expect(result.error).toBeNull();
     expect(client.auth.signInWithOAuth).toHaveBeenCalledWith(expect.objectContaining({ provider }));
+  });
+
+  it('retains OAuth consent after a failed metadata write and clears it after success', async () => {
+    const client = authClient({ updateUser: vi.fn()
+      .mockResolvedValueOnce({ data: null, error: new Error('temporary failure') })
+      .mockResolvedValueOnce({ data: { user: { id: 'user-1' } }, error: null }) });
+    window.sessionStorage.setItem('moa.pending-oauth-consent', JSON.stringify(consent));
+    try {
+      expect((await persistOAuthConsent(consent, client)).error?.message).toBe('temporary failure');
+      expect(readPendingOAuthConsent()).toEqual(consent);
+      expect(client.auth.updateUser).toHaveBeenCalledWith({ data: { terms_version: consent.termsVersion, privacy_version: consent.privacyVersion } });
+      expect((await persistOAuthConsent(consent, client)).error).toBeNull();
+      expect(readPendingOAuthConsent()).toBeNull();
+    } finally {
+      clearPendingOAuthConsent();
+    }
   });
 
   it('preserves a valid community invite through the OAuth round trip', async () => {
