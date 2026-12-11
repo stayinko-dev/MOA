@@ -36,7 +36,7 @@ begin
     if found then
       if existing.target_type is distinct from requested_type
         or existing.target_id is distinct from requested_id
-        or existing.reason is distinct from btrim(requested_reason) then
+        or existing.reason is distinct from btrim(report_reason) then
         raise exception 'This request key was already used for a different report.' using errcode = '22023';
       end if;
       return existing.id;
@@ -56,3 +56,4 @@ $$;
 revoke all on function public.submit_moa_report(text, uuid, text, uuid) from public, anon;
 grant execute on function public.submit_moa_report(text, uuid, text, uuid) to authenticated;
 notify pgrst, 'reload schema';
+
