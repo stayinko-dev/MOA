@@ -137,3 +137,10 @@ end;
 $$;
 reset role;
 rollback;
+
+delete from auth.users where id = '11111111-1111-4111-8111-111111111111';
+do $$ begin
+  if exists (select 1 from private.user_write_rate_limit_events where actor_id = '11111111-1111-4111-8111-111111111111') then
+    raise exception 'Account deletion left private rate-limit history behind';
+  end if;
+end $$;

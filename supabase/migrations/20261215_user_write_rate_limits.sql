@@ -3,7 +3,7 @@
 -- not immediately erase the anti-spam history. It is intentionally not exposed
 -- through the Data API.
 create table if not exists private.user_write_rate_limit_events (
-  actor_id uuid not null,
+  actor_id uuid not null references auth.users(id) on delete cascade,
   target_table text not null check (target_table in ('posts', 'comments', 'community_posts', 'communities', 'community_events')),
   request_id uuid not null,
   occurred_at timestamptz not null,
@@ -60,6 +60,13 @@ begin
   perform pg_catalog.pg_advisory_xact_lock(
     pg_catalog.hashtextextended(v_actor_id::text || ':' || tg_table_name, 0)
   );
+
+  -- All configured windows are at most one day. Prune expired entries for
+  -- active users; account deletion cascades the remaining private history.
+  delete from private.user_write_rate_limit_events
+    where actor_id = v_actor_id
+      and target_table = tg_table_name
+      and occurred_at < pg_catalog.clock_timestamp() - interval '1 day';
 
   -- Exact retries keep reaching their unique constraint so the client can
   -- recover the row it already created, even when the user is at the limit.
