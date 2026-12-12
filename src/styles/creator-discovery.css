@@ -1,0 +1,13 @@
+.creator-discovery { display: grid; gap: 10px; margin: 12px 0 14px; }
+.creator-discovery > header h2 { margin: 3px 0; font-size: 17px; letter-spacing: -.03em; }
+.creator-discovery > header p { margin: 0; color: var(--muted); font-size: 10px; }
+.creator-discovery-list { display: grid; gap: 8px; }
+.explore-creator { display: flex; align-items: center; gap: 10px; min-width: 0; border: 1px solid var(--line); border-radius: 17px; padding: 11px; background: white; }
+.explore-creator-avatar { width: 42px; height: 42px; flex: 0 0 42px; border-radius: 50%; object-fit: cover; }
+.explore-creator-avatar.is-placeholder { display: grid; place-items: center; color: var(--leaf-dark); background: #e8eee5; font-size: 16px; font-weight: 800; }
+.explore-creator-copy { display: grid; min-width: 0; flex: 1; gap: 2px; }
+.explore-creator-copy > span, .explore-creator-copy small { overflow: hidden; color: var(--muted); font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.explore-creator-copy p { display: -webkit-box; overflow: hidden; margin: 2px 0; color: var(--ink); font-size: 10px; line-height: 1.35; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.explore-person-follow { min-height: 36px; flex: 0 0 auto; border: 1px solid var(--leaf-dark); border-radius: 999px; padding: 0 12px; color: white; background: var(--leaf-dark); cursor: pointer; font-size: 9px; font-weight: 800; }
+.explore-person-follow[aria-pressed="true"] { border-color: var(--line); color: var(--muted); background: #f4f4f1; }
+.creator-discovery-empty { margin: 0; border: 1px dashed var(--line); border-radius: 16px; padding: 16px; color: var(--muted); background: #fff; font-size: 10px; text-align: center; }

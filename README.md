@@ -1,25 +1,24 @@
 # MOA 2.0 — Connect. Share. Experience.
 
-## Native app in development
+## Responsive web app in development
 
-The active rebuild is an Expo / React Native app for iOS and Android in [`native/`](native/README.md). Start it from that folder with `npm install` followed by `npm start`. The static prototype at `outputs/index.html` remains available for reference; it is not the native app.
+The active web app is the React/Vite project in `src/`. Signed-in users land on React Home, community discovery, member-only rooms/events, Explore, profiles, and Notifications. Admin accounts open the React report review center. Run `npm install`, configure `.env.local` from `.env.example`, then start with `npm run dev`. The Expo project in [`native/`](native/README.md) is a separate later app track.
 
-Mobile-first social app concept centered on interest-based posts, meetups, and free challenges.
+Mobile-first social app centered on interest-based posts, communities, and meetups.
 
 ## Preview
 
-Open [`outputs/index.html`](outputs/index.html) in a browser. It is a front-end prototype with sample content and browser-local interactions. Accounts, shared posts, media storage, private group access, and notifications are **not connected** to Supabase yet. Do not treat preview interactions as persisted multi-user data.
+Run the web app locally with `npm run dev` or use the configured development preview. The preview requires a Supabase-authenticated account. Database features are not live until the development migrations and cross-account access checks have passed.
 
 ## Product scope
 
 - Home: For You, Following, Latest; text, photo, and short-video posts; replies, likes, follows, reposts, saves, reports.
-- Explore: one search for posts, meetups, and challenges, filtered by interests.
+- Explore: one search for people, posts, and communities, filtered by interests.
 - Meetups: interest-based groups, public or approval-based joining, group posts, events, RSVP, and members.
-- Challenges: free challenges, membership, dated check-ins, progress, and completion badges.
-- Activities: joined groups, events, and challenges. Profile: interests, followers, and posts.
+- Activities: notifications, joined communities, and upcoming events the member has RSVP'd to. Profile: interests, followers, and posts.
 - English and Korean UI shell.
 
-MOA 2.0 removes the dedicated Shorts feed and the Help Matching and Housing services. Short videos remain a media type within ordinary posts. Paid challenges, payments, realtime rooms/chat, and complex recommendations are deferred.
+MOA 2.0 removes the dedicated Shorts feed, Help Matching, Housing, and Challenges from the commercial product scope. Short videos remain a media type within ordinary posts. Payments, realtime rooms/chat, and complex recommendations are deferred.
 
 ## Supabase preparation
 
@@ -31,9 +30,16 @@ MOA 2.0 removes the dedicated Shorts feed and the Help Matching and Housing serv
 4. Enable Email in Supabase Auth. For Google, Apple, or Kakao, configure each provider in Supabase and its provider console, including the callback URL Supabase shows.
 5. Build and deploy again after setting the Actions variables. Without them, the site shows the sign-in screen in an unavailable state.
 
-The public web entry now uses Supabase Auth for email signup, email login, OAuth, password reset, session persistence, and logout. The publishable key is designed for browser use; never put the `service_role` key in browser code, Actions variables, or this public repository.
+The web entry uses Supabase Auth for email signup, email login, OAuth, password reset, session persistence, and logout. The publishable key is designed for browser use; never put the `service_role` key in browser code, Actions variables, or this public repository.
 
-This is an authentication connection only. Posts, likes, comments, profile edits, and media in the interactive HTML prototype are still browser-local and are not synchronized to Supabase or across devices. The existing SQL schema has not been applied to or verified against the user's project. Connect and validate those features separately, including RLS, before treating the app as a multi-user cloud service.
+### PWA behavior
 
-The schema includes initial RLS policies and a private `moa-media` bucket. It has not been applied to or verified against the user's Supabase project. Review and migrate it in a development project first; application logic still needs to be wired to these tables.
+The web build includes a web app manifest and registers a scoped service worker in production. On GitHub Pages the app is scoped to `/MOA/`; on a custom domain it is scoped to `/`. The service worker caches the app shell and same-origin static files for a cold offline launch. Supabase data and private media are not cached offline. Use the browser's **Install app** or **Add to Home Screen** action to install it; the browser decides when to show that option.
+
+React screens use the Supabase client for profile edits, posts, photo/video media, likes, comments, saved posts, follow relationships, community discovery/membership/rooms/events, notifications, user reports, and profile block controls with a blocked-member list. The Korean-language React admin console includes report review, original evidence previews, persistent audit history, post filtering/sorting, hide/restore, daily view counting, and paginated member review with account suspension/restoration through an admin-only Edge Function. Server-side account export and deletion functions are prepared: export returns the caller's account-owned records and expiring signed media links, while deletion requires a fresh sign-in, removes account-owned media, preserves media referenced by safety reports, then deletes the auth user so relational data cascades. The migrations and Edge Functions in `supabase/` are prepared locally but have **not** been applied or deployed to the development database. Review them before applying to the development database. These flows are not operational until they pass live development RLS validation.
+
+Keep all schema and permission changes in the development Supabase project until they are reviewed and validated. The existing policies are intended to restrict post writes to the owner and reads by visibility; verify them in the dashboard after the pending migrations are approved.
+
+See [the development Supabase setup guide](docs/supabase-development-setup.md) for the prepared migration order, environment-variable boundaries, and cross-account validation checklist.
+
 

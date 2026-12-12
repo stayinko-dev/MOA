@@ -5,8 +5,9 @@ export const ko: typeof en = {
   primaryNavigation: '주요 메뉴',
   nav: { home: '홈', explore: '탐색', create: '만들기', activities: '활동', profile: '프로필' },
   header: { language: '언어 변경', notifications: '알림', login: '로그인', logout: '로그아웃' },
-  shell: { sidebar: '사이드바', tagline: '관심사로 만나는 사람들.', sidebarCaption: '다양한 나를 위한 공간.', eyebrow: 'MOA에 오신 걸 환영해요', heading: '좋아하는 것으로 연결돼요.', communityStatus: '커뮤니티가 시작돼요', welcomeEyebrow: '조금 더 가까이', welcomeTitle: '함께 만드는 나의 세계.', welcomeBody: '좋아하는 것들을 통해 사람들을 만나보세요.', createProfile: '프로필 만들기', discover: 'MOA 둘러보기', findPeople: '관심사가 같은 사람', findPeopleBody: '공통 관심사와 가까운 커뮤니티에서 시작하세요.', habits: '함께 이어가기', habitsBody: '작은 챌린지로 좋은 습관을 이어가세요.' },
+  shell: { sidebar: '사이드바', tagline: '관심사로 만나는 사람들.', sidebarCaption: '다양한 나를 위한 공간.', eyebrow: 'MOA에 오신 걸 환영해요', heading: '좋아하는 것으로 연결돼요.', communityStatus: '커뮤니티가 시작돼요', welcomeEyebrow: '조금 더 가까이', welcomeTitle: '함께 만드는 나의 세계.', welcomeBody: '좋아하는 것들을 통해 사람들을 만나보세요.', createProfile: '프로필 만들기', discover: 'MOA 둘러보기', findPeople: '관심사가 같은 사람', findPeopleBody: '공통 관심사와 가까운 커뮤니티에서 시작하세요.', habits: '함께 즐기기', habitsBody: '좋아하는 활동을 함께 즐겨보세요.' },
   auth: { title: '나와 맞는 사람을 만나보세요.', subtitle: '로그인하거나 계정을 만들어 MOA에 참여하세요.', email: '이메일 주소', password: '비밀번호', confirmPassword: '비밀번호 확인', login: '로그인', signup: '가입하기', forgotPassword: '비밀번호를 잊으셨나요?', backToLogin: '로그인으로 돌아가기', noAccount: 'MOA가 처음이신가요?', hasAccount: '이미 계정이 있으신가요?', continueWith: '계속하기', google: 'Google', apple: 'Apple', kakao: '카카오', terms: '이용약관에 동의합니다', privacy: '개인정보 처리방침에 동의합니다', consentRequired: '가입하려면 이용약관과 개인정보 처리방침에 모두 동의해 주세요.', passwordMismatch: '비밀번호가 일치하지 않습니다.', checkEmail: '로그인하기 전에 이메일 인증 링크를 확인해 주세요.', resetSent: '계정이 있다면 잠시 후 비밀번호 재설정 링크가 이메일로 전송됩니다.', passwordUpdated: '비밀번호를 변경했어요. 이제 로그인할 수 있습니다.', savePassword: '새 비밀번호 저장', accountReady: '계정이 준비되었습니다.', configNotice: '계정 기능을 사용하려면 Supabase를 연결해 주세요. 배포 설정에 프로젝트 URL과 publishable key를 추가해 주세요.', unavailable: 'Supabase 설정이 완료되면 계정 기능을 사용할 수 있습니다.', loading: '계정 정보를 불러오는 중…', resetTitle: '새 비밀번호 설정', sending: '처리 중…', policyDraft: '가입 동의 버전이 기록됩니다. 공개 전 최종 정책 문서를 게시해 주세요.' },
 };
+
 
 
