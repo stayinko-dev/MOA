@@ -1,10 +1,11 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
+import { appRootOptions } from './lib/runtime/appRootOptions';
 import './styles/global.css';
 import './styles/shorts.css';
 
-createRoot(document.getElementById('root')!).render(
+createRoot(document.getElementById('root')!, appRootOptions).render(
   <React.StrictMode>
     <App />
   </React.StrictMode>,

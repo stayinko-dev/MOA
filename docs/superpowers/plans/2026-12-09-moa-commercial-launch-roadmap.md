@@ -115,6 +115,8 @@
 - Production build and GitHub Pages `/MOA/` base-path build both passed with TypeScript checks.
 - Community-room, notification, report, and block migrations are prepared only; their PostgreSQL behavior has not been executed against the development database. No schema grants or migration were applied.
 - Profile-photo saves now reuse a stable per-draft Storage path across retries. Ambiguous profile-update network failures no longer delete an image that may already be referenced by the saved profile; signed-URL refresh failures no longer misreport a confirmed profile update as failed. The regression is in `ProfileSettings.test.tsx`.
+- A top-level React error boundary now catches render failures, including rejected lazy-loaded screens, and presents a branded recovery screen. It moves keyboard focus to the error summary and asks users to verify uncertain actions before repeating them. It does not catch event-handler promises or replace feature-level network error handling.
+- The English fallback declares `lang="en"`, its guidance has at least 4.5:1 contrast against the surface token, and the React root suppresses default logging of caught exception contents. Component and root-level regression tests cover each behavior.
 
 
 

@@ -1,5 +1,15 @@
 @import './tokens.css';
 
+.app-error-screen { display: grid; min-height: 100vh; min-height: 100dvh; place-items: center; padding: 24px; background: var(--paper); }
+.app-error-card { width: min(100%, 480px); border: 1px solid var(--line); border-radius: 26px; padding: clamp(24px, 6vw, 42px); background: var(--surface); box-shadow: var(--shadow); }
+.app-error-wordmark { display: inline-block; margin-bottom: 42px; font-size: 21px; font-weight: 850; letter-spacing: -.06em; }
+.app-error-wordmark span { margin-left: 2px; color: var(--muted); }
+.app-error-eyebrow { display: block; color: var(--leaf-dark); font-size: 10px; font-weight: 850; letter-spacing: .14em; }
+.app-error-card h1 { margin: 10px 0 12px; font-size: clamp(30px, 8vw, 42px); letter-spacing: -.06em; }
+.app-error-card p { margin: 0; color: #596052; font-size: 14px; line-height: 1.65; }
+.app-error-reload { width: 100%; min-height: 48px; margin-top: 25px; border: 0; border-radius: 999px; color: white; background: var(--ink); cursor: pointer; font-size: 13px; font-weight: 800; }
+.app-error-reload:hover { background: #3c4733; }
+
 * { box-sizing: border-box; }
 html { min-width: 320px; background: var(--paper); scroll-behavior: smooth; }
 body { margin: 0; color: var(--ink); background: var(--paper); font-family: inherit; }

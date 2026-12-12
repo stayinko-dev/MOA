@@ -5,6 +5,7 @@ import { getSupabaseClient, supabaseConfig } from './lib/supabase/client';
 import { Toast } from './components/ui/Toast';
 import { loadUnreadActivityCount } from './features/activities/activityApi';
 import { getSafeDeepLinkParams } from './lib/navigation/deepLinks';
+import { AppErrorBoundary } from './components/AppErrorBoundary';
 
 const AuthScreen = lazy(() => import('./features/auth/AuthScreen').then((module) => ({ default: module.AuthScreen })));
 const ProfileSettings = lazy(() => import('./features/profile/ProfileSettings').then((module) => ({ default: module.ProfileSettings })));
@@ -148,6 +149,6 @@ function AppContent() {
 }
 
 export default function App() {
-  return <LocaleProvider><AuthProvider><AppContent /></AuthProvider></LocaleProvider>;
+  return <AppErrorBoundary><LocaleProvider><AuthProvider><AppContent /></AuthProvider></LocaleProvider></AppErrorBoundary>;
 }
 
