@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from './features/auth/AuthProvider';
 import { AuthScreen } from './features/auth/AuthScreen';
 import { supabaseConfig } from './lib/supabase/client';
 import { Toast } from './components/ui/Toast';
+import { FeedScreen } from './features/feed/FeedScreen';
 
 function AuthenticatedPreview() {
   const { session, logout } = useAuth();
@@ -26,15 +27,24 @@ function AuthenticatedPreview() {
     setLogoutError(error?.message ?? null);
   }
 
+  if (!isAdmin) {
+    return (
+      <>
+        {logoutError && <Toast>{logoutError}</Toast>}
+        <FeedScreen onLogout={() => void handleLogout()} />
+      </>
+    );
+  }
+
   return (
     <div className="cloud-preview">
       <header className="cloud-session-bar">
-        <div><strong>{session?.user.email}</strong><span>{isAdmin ? (locale === 'en' ? 'Supabase admin account' : 'Supabase 관리자 계정') : (locale === 'en' ? 'Supabase account' : 'Supabase 계정')}</span></div>
-        <p>{isAdmin ? (locale === 'en' ? 'Admin preview uses sample data.' : '관리자 미리보기에는 샘플 데이터가 표시됩니다.') : (locale === 'en' ? 'Preview activity stays in this browser for now.' : '미리보기 활동은 현재 이 브라우저에만 저장됩니다.')}</p>
+        <div><strong>{session?.user.email}</strong><span>{locale === 'en' ? 'Supabase admin account' : 'Supabase 관리자 계정'}</span></div>
+        <p>{locale === 'en' ? 'Admin preview uses sample data.' : '관리자 미리보기에는 샘플 데이터가 표시됩니다.'}</p>
         <button type="button" onClick={() => void handleLogout()}>{copy.header.logout}</button>
       </header>
       {logoutError && <Toast>{logoutError}</Toast>}
-      {(!isAdmin || adminPreviewReady) && <iframe className="moa-prototype-frame" title={isAdmin ? 'MOA admin dashboard preview' : 'MOA interactive prototype'} src={isAdmin ? `${import.meta.env.BASE_URL}admin-demo.html?source=supabase` : `${import.meta.env.BASE_URL}moa-prototype.html?v=12`} />}
+      {adminPreviewReady && <iframe className="moa-prototype-frame" title="MOA admin dashboard preview" src={`${import.meta.env.BASE_URL}admin-demo.html?source=supabase`} />}
     </div>
   );
 }
