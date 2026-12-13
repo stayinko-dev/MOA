@@ -5,6 +5,7 @@ import {
   getMyPosts, getMyProfile, updateMyProfile, uploadAvatar,
   type MyPost, type MyProfile, type ProfileVisibility,
 } from './profileApi';
+import { DeleteAccountSection } from './DeleteAccountSection';
 import {
   listBlockedMembers, unblockMember, type BlockedMember,
 } from '../safety/safetyApi';
@@ -444,6 +445,8 @@ export function ProfileScreen() {
               ))}
             </div>
           )}
+
+          <DeleteAccountSection username={profile.username} />
         </>
       )}
     </section>
