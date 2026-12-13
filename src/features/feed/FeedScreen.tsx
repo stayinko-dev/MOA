@@ -8,6 +8,8 @@ import { ProfileScreen } from '../profile/ProfileScreen';
 import { ReportDialog, type ReportTarget } from '../safety/ReportDialog';
 import { blockMember } from '../safety/safetyApi';
 import { MeetupsScreen } from '../meetups/MeetupsScreen';
+import { MemberProfileScreen } from '../follow/MemberProfileScreen';
+import { getMyFollowingIds } from '../follow/followApi';
 import { compressPhoto, MAX_PHOTO_BYTES } from './photo';
 import { NotificationsScreen } from '../notifications/NotificationsScreen';
 import {
@@ -15,6 +17,7 @@ import {
 } from '../notifications/notificationsApi';
 
 type Tab = 'home' | 'meetups' | 'shorts' | 'profile' | 'notifications';
+type FeedScope = 'all' | 'following';
 
 function relativeTime(iso: string, locale: string): string {
   const diff = Date.now() - new Date(iso).getTime();
@@ -26,7 +29,7 @@ function relativeTime(iso: string, locale: string): string {
   return rtf.format(-Math.round(hours / 24), 'day');
 }
 
-function PostCard({ post, locale, copy, onToggleLike, onOpen, onReport, onBlock }: {
+function PostCard({ post, locale, copy, onToggleLike, onOpen, onReport, onBlock, onOpenAuthor }: {
   post: FeedPost;
   locale: string;
   copy: ReturnType<typeof useLocale>['copy'];
@@ -34,18 +37,30 @@ function PostCard({ post, locale, copy, onToggleLike, onOpen, onReport, onBlock 
   onOpen?: (post: FeedPost) => void;
   onReport?: (target: ReportTarget) => void;
   onBlock?: (post: FeedPost) => void;
+  onOpenAuthor?: (post: FeedPost) => void;
 }) {
   const canModerate = !post.sample && !post.mine && !!post.authorId;
   const topicLabel = (topic: string) =>
     copy.feed.topicLabels[topic as keyof typeof copy.feed.topicLabels] ?? topic;
+  const author = (
+    <>
+      <span className="feed-avatar" aria-hidden="true">{post.displayName.slice(0, 1).toUpperCase()}</span>
+      <span className="feed-author">
+        <strong>{post.displayName}</strong>
+        <span>@{post.username} · {relativeTime(post.createdAt, locale)}</span>
+      </span>
+    </>
+  );
   return (
     <article className="feed-card">
       <header className="feed-card-head">
-        <span className="feed-avatar" aria-hidden="true">{post.displayName.slice(0, 1).toUpperCase()}</span>
-        <div className="feed-author">
-          <strong>{post.displayName}</strong>
-          <span>@{post.username} · {relativeTime(post.createdAt, locale)}</span>
-        </div>
+        {onOpenAuthor && !post.sample && post.authorId ? (
+          <button type="button" className="feed-author-button"
+            aria-label={copy.follow.viewProfile.replace('{name}', post.displayName)}
+            onClick={() => onOpenAuthor(post)}>
+            {author}
+          </button>
+        ) : author}
         {post.sample && <span className="feed-sample-badge">{copy.feed.sampleBadge}</span>}
         {canModerate && onReport && (
           <span className="safety-actions">
@@ -136,6 +151,9 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
   const [safetyNote, setSafetyNote] = useState<string | null>(null);
   const [safetyError, setSafetyError] = useState<string | null>(null);
+  const [scope, setScope] = useState<FeedScope>('all');
+  const [memberId, setMemberId] = useState<string | null>(null);
+  const [followingStale, setFollowingStale] = useState(false);
 
   const selected = (posts ?? []).find((p) => p.id === selectedId) ?? null;
 
@@ -210,17 +228,49 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
     }
   }
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (nextScope: FeedScope) => {
     setPosts(null); setFailed(false);
     try {
-      const result = await getHomeFeed();
+      const result = nextScope === 'following'
+        ? await getHomeFeed(await getMyFollowingIds())
+        : await getHomeFeed();
       setPosts(result.posts); setIsSample(result.sample);
     } catch {
       setFailed(true);
     }
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void load('all'); }, [load]);
+
+  function handleScope(nextScope: FeedScope) {
+    if (nextScope === scope) return;
+    setScope(nextScope);
+    void load(nextScope);
+  }
+
+  function openAuthor(authorId: string, mine: boolean) {
+    if (!authorId) return;
+    if (mine) {
+      setMemberId(null); setSelectedId(null); setComposing(false); setTab('profile');
+      return;
+    }
+    setMemberId(authorId);
+  }
+
+  function closeMember() {
+    setMemberId(null);
+    // Follow/block changes made on the member profile apply to the
+    // following feed once we return to it.
+    if (followingStale && scope === 'following') void load('following');
+    setFollowingStale(false);
+  }
+
+  function handleMemberBlocked(blockedId: string) {
+    setPosts((prev) => (prev ?? []).filter((p) => p.authorId !== blockedId));
+    setComments((prev) => (prev ?? []).filter((c) => c.authorId !== blockedId));
+    setSafetyNote(copy.safety.blockDone);
+    setFollowingStale(true);
+  }
 
   const refreshUnread = useCallback(async () => {
     try {
@@ -233,8 +283,13 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   useEffect(() => { void refreshUnread(); }, [refreshUnread, tab]);
 
   async function openNotification(notification: AppNotification) {
+    if (notification.type === 'follow' && notification.actorId) {
+      setSelectedId(null); setComposing(false);
+      setMemberId(notification.actorId);
+      return;
+    }
     if (notification.type === 'rsvp') {
-      setSelectedId(null); setComposing(false); setTab('meetups');
+      setSelectedId(null); setComposing(false); setMemberId(null); setTab('meetups');
       return;
     }
     if (notification.postId) {
@@ -242,13 +297,13 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
       const post = existing ?? await getNotificationPost(notification.postId);
       if (post) {
         if (!existing) setPosts((prev) => [post, ...(prev ?? [])]);
-        setComposing(false); setTab('home');
+        setComposing(false); setMemberId(null); setTab('home');
         openPost(post);
         return;
       }
     }
-    // Follow notifications have no member-profile screen on main yet
-    // (that arrives with the follow PR); stay on the list after marking read.
+    // No target to open (e.g. the post is gone); stay on the list
+    // after marking read.
   }
 
   const topics = useMemo(() => {
@@ -354,8 +409,8 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
         onUploadProgress: (done, total) => setUploadProgress({ done, total }),
       });
       setDraft(''); setDraftTopics([]); setVisibility('public'); clearDraftPhotos();
-      setComposing(false); setTopic('all'); setTab('home');
-      await load();
+      setComposing(false); setTopic('all'); setTab('home'); setScope('all');
+      await load('all');
     } catch (error) {
       setComposeError(
         error instanceof Error && error.message === 'profile-missing'
@@ -385,7 +440,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
             ? `${copy.header.notifications} · ${copy.notifications.badge.replace('{count}', String(unreadNotifications))}`
             : copy.header.notifications}
           aria-current={tab === 'notifications' ? 'page' : undefined}
-          onClick={() => { setTab('notifications'); setComposing(false); setSelectedId(null); }}>
+          onClick={() => { setTab('notifications'); setComposing(false); setSelectedId(null); setMemberId(null); }}>
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
             <path d="M10 21h4" />
@@ -396,7 +451,8 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
             </span>
           )}
         </button>
-        <button type="button" className="feed-post-button" onClick={() => setComposing(true)}>
+        <button type="button" className="feed-post-button"
+          onClick={() => { setComposing(true); setMemberId(null); setSelectedId(null); }}>
           {copy.feed.post}
         </button>
         <button type="button" className="feed-logout" onClick={onLogout}>{copy.header.logout}</button>
@@ -405,7 +461,14 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
       <main className="feed-main">
         {safetyNote && <p className="profile-saved" role="status">{safetyNote}</p>}
         {safetyError && <p className="feed-compose-error" role="alert">{safetyError}</p>}
-        {selected ? (
+        {memberId ? (
+          <MemberProfileScreen
+            userId={memberId}
+            onBack={closeMember}
+            onFollowChange={() => setFollowingStale(true)}
+            onBlocked={handleMemberBlocked}
+          />
+        ) : selected ? (
           <section className="feed-detail">
             <button type="button" className="feed-back" onClick={() => setSelectedId(null)}>
               ‹ {copy.feed.back}
@@ -413,7 +476,8 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
             <PostCard post={selected} locale={locale} copy={copy}
               onToggleLike={(p) => void handleToggleLike(p)}
               onReport={setReportTarget}
-              onBlock={(p) => void handleBlockAuthor(p.authorId)} />
+              onBlock={(p) => void handleBlockAuthor(p.authorId)}
+              onOpenAuthor={(p) => openAuthor(p.authorId, p.mine)} />
 
             <h3 className="feed-comments-title">{copy.feed.comments}</h3>
             {selected.sample ? (
@@ -443,8 +507,12 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                     </span>
                     <div className="feed-comment-main">
                       <p className="feed-comment-head">
-                        <strong>{comment.displayName}</strong>
-                        <span>@{comment.username} · {relativeTime(comment.createdAt, locale)}</span>
+                        <button type="button" className="feed-comment-author"
+                          aria-label={copy.follow.viewProfile.replace('{name}', comment.displayName)}
+                          onClick={() => openAuthor(comment.authorId, comment.mine)}>
+                          <strong>{comment.displayName}</strong>
+                          <span>@{comment.username} · {relativeTime(comment.createdAt, locale)}</span>
+                        </button>
                       </p>
                       <p className="feed-comment-body">{comment.body}</p>
                     </div>
@@ -605,6 +673,15 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
           </section>
         ) : (
           <>
+            <div className="feed-chips feed-scope" role="group" aria-label={copy.follow.scopeFollowing}>
+              {(['all', 'following'] as const).map((value) => (
+                <button key={value} type="button" aria-pressed={scope === value}
+                  className={scope === value ? 'feed-chip is-on' : 'feed-chip'}
+                  onClick={() => handleScope(value)}>
+                  {value === 'all' ? copy.follow.scopeAll : copy.follow.scopeFollowing}
+                </button>
+              ))}
+            </div>
             <div className="feed-chips" role="tablist" aria-label={copy.feed.title}>
               <button type="button" role="tab" aria-selected={topic === 'all'}
                 className={topic === 'all' ? 'feed-chip is-on' : 'feed-chip'}
@@ -621,8 +698,8 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
 
             {failed ? (
               <section className="feed-error" role="alert">
-                <p>{copy.feed.loadError}</p>
-                <button type="button" onClick={() => void load()}>{copy.feed.retry}</button>
+                <p>{scope === 'following' ? copy.follow.followingLoadError : copy.feed.loadError}</p>
+                <button type="button" onClick={() => void load(scope)}>{copy.feed.retry}</button>
               </section>
             ) : posts === null ? (
               <div className="feed-skeleton" role="status" aria-label={copy.feed.loading}>
@@ -636,14 +713,19 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                 ))}
               </div>
             ) : visible.length === 0 ? (
-              <p className="feed-empty">{copy.feed.empty}</p>
+              <p className="feed-empty">
+                {scope === 'following' && topic === 'all'
+                  ? copy.follow.followingEmpty
+                  : copy.feed.empty}
+              </p>
             ) : (
               <div className="feed-list">
                 {visible.map((post) => (
                   <PostCard key={post.id} post={post} locale={locale} copy={copy}
                     onToggleLike={(p) => void handleToggleLike(p)} onOpen={openPost}
                     onReport={setReportTarget}
-                    onBlock={(p) => void handleBlockAuthor(p.authorId)} />
+                    onBlock={(p) => void handleBlockAuthor(p.authorId)}
+                    onOpenAuthor={(p) => openAuthor(p.authorId, p.mine)} />
                 ))}
               </div>
             )}
@@ -658,7 +740,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
       <nav className="feed-bottom-nav" aria-label={copy.primaryNavigation}>
         {tabs.map((t) => (
           <button key={t.id} type="button" aria-current={tab === t.id ? 'page' : undefined}
-            className={tab === t.id ? 'is-on' : ''} onClick={() => { setTab(t.id); setComposing(false); setSelectedId(null); }}>
+            className={tab === t.id ? 'is-on' : ''} onClick={() => { setTab(t.id); setComposing(false); setSelectedId(null); setMemberId(null); }}>
             {t.label}
           </button>
         ))}
