@@ -16,7 +16,7 @@ import {
   getNotificationPost, getUnreadNotificationCount, type AppNotification,
 } from '../notifications/notificationsApi';
 
-type Tab = 'home' | 'meetups' | 'shorts' | 'profile' | 'notifications';
+type Tab = 'home' | 'meetups' | 'shorts' | 'profile';
 type FeedScope = 'all' | 'following';
 
 function relativeTime(iso: string, locale: string): string {
@@ -122,7 +122,7 @@ function PostCard({ post, locale, copy, onToggleLike, onOpen, onReport, onBlock,
 
 export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   const { copy, locale } = useLocale();
-  const [tab, setTab] = useState<Tab>('home');
+  const [tab, setTab] = useState<Tab | 'notifications'>('home');
   const [posts, setPosts] = useState<FeedPost[] | null>(null);
   const [isSample, setIsSample] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -272,6 +272,20 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
     setFollowingStale(true);
   }
 
+  const topics = useMemo(() => {
+    const set = new Set<string>();
+    (posts ?? []).forEach((p) => p.topics.forEach((t) => set.add(t)));
+    return [...set];
+  }, [posts]);
+
+  const visible = useMemo(
+    () => (posts ?? []).filter((p) => topic === 'all' || p.topics.includes(topic)),
+    [posts, topic],
+  );
+
+  const topicLabel = (t: string) =>
+    copy.feed.topicLabels[t as keyof typeof copy.feed.topicLabels] ?? t;
+
   const refreshUnread = useCallback(async () => {
     try {
       setUnreadNotifications(await getUnreadNotificationCount());
@@ -305,20 +319,6 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
     // No target to open (e.g. the post is gone); stay on the list
     // after marking read.
   }
-
-  const topics = useMemo(() => {
-    const set = new Set<string>();
-    (posts ?? []).forEach((p) => p.topics.forEach((t) => set.add(t)));
-    return [...set];
-  }, [posts]);
-
-  const visible = useMemo(
-    () => (posts ?? []).filter((p) => topic === 'all' || p.topics.includes(topic)),
-    [posts, topic],
-  );
-
-  const topicLabel = (t: string) =>
-    copy.feed.topicLabels[t as keyof typeof copy.feed.topicLabels] ?? t;
 
   function applyLike(postId: string, liked: boolean) {
     setPosts((prev) => (prev ?? []).map((p) => (
@@ -435,6 +435,11 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
       <header className="feed-header">
         <strong className="feed-brand">{copy.brand}</strong>
         <span className="feed-header-title">{copy.feed.title}</span>
+        <button type="button" className="feed-post-button"
+          onClick={() => { setComposing(true); setMemberId(null); setSelectedId(null); }}>
+          {copy.feed.post}
+        </button>
+        <button type="button" className="feed-logout" onClick={onLogout}>{copy.header.logout}</button>
         <button type="button" className="feed-bell-button"
           aria-label={unreadNotifications > 0
             ? `${copy.header.notifications} · ${copy.notifications.badge.replace('{count}', String(unreadNotifications))}`
@@ -451,11 +456,6 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
             </span>
           )}
         </button>
-        <button type="button" className="feed-post-button"
-          onClick={() => { setComposing(true); setMemberId(null); setSelectedId(null); }}>
-          {copy.feed.post}
-        </button>
-        <button type="button" className="feed-logout" onClick={onLogout}>{copy.header.logout}</button>
       </header>
 
       <main className="feed-main">
