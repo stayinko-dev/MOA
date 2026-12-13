@@ -1,0 +1,373 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useLocale } from '../../i18n/locale';
+import { POST_TOPICS } from '../feed/feedApi';
+import {
+  getMyPosts, getMyProfile, updateMyProfile, uploadAvatar,
+  type MyPost, type MyProfile, type ProfileVisibility,
+} from './profileApi';
+
+function relativeTime(iso: string, locale: string): string {
+  const diff = Date.now() - new Date(iso).getTime();
+  const minutes = Math.max(1, Math.round(diff / 60_000));
+  const rtf = new Intl.RelativeTimeFormat(locale === 'ko' ? 'ko' : 'en', { numeric: 'auto' });
+  if (minutes < 60) return rtf.format(-minutes, 'minute');
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return rtf.format(-hours, 'hour');
+  return rtf.format(-Math.round(hours / 24), 'day');
+}
+
+type FormState = {
+  displayName: string;
+  username: string;
+  bio: string;
+  city: string;
+  language: 'en' | 'ko';
+  interests: string[];
+  visibility: ProfileVisibility;
+};
+
+function toForm(profile: MyProfile): FormState {
+  return {
+    displayName: profile.displayName,
+    username: profile.username,
+    bio: profile.bio,
+    city: profile.city,
+    language: profile.language,
+    interests: profile.interests,
+    visibility: profile.visibility,
+  };
+}
+
+export function ProfileScreen() {
+  const { copy, locale } = useLocale();
+  const [profile, setProfile] = useState<MyProfile | null>(null);
+  const [posts, setPosts] = useState<MyPost[] | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [postsFailed, setPostsFailed] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [form, setForm] = useState<FormState | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [savedNote, setSavedNote] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  const load = useCallback(async () => {
+    setProfile(null); setLoadFailed(false); setPostsFailed(false);
+    try {
+      setProfile(await getMyProfile());
+    } catch {
+      setLoadFailed(true);
+      return;
+    }
+    try {
+      setPosts(await getMyPosts());
+    } catch {
+      setPosts([]);
+      setPostsFailed(true);
+    }
+  }, []);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const topicLabel = (t: string) =>
+    copy.feed.topicLabels[t as keyof typeof copy.feed.topicLabels] ?? t;
+
+  function startEditing() {
+    if (!profile) return;
+    setForm(toForm(profile));
+    setSaveError(null);
+    setSavedNote(false);
+    setEditing(true);
+  }
+
+  function toggleInterest(topic: string) {
+    setForm((prev) => {
+      if (!prev) return prev;
+      const has = prev.interests.includes(topic);
+      if (!has && prev.interests.length >= 10) return prev;
+      return {
+        ...prev,
+        interests: has
+          ? prev.interests.filter((t) => t !== topic)
+          : [...prev.interests, topic],
+      };
+    });
+  }
+
+  async function handleSave() {
+    if (!form || saving) return;
+    if (!/^[a-zA-Z0-9_.]{3,30}$/.test(form.username.trim())) {
+      setSaveError(copy.profile.usernameInvalid);
+      return;
+    }
+    setSaving(true); setSaveError(null);
+    try {
+      const updated = await updateMyProfile(form);
+      setProfile(updated);
+      setEditing(false);
+      setSavedNote(true);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '';
+      setSaveError(
+        message === 'username-taken' ? copy.profile.usernameTaken
+          : message === 'username-invalid' ? copy.profile.usernameInvalid
+            : message === 'profile-missing' ? copy.profile.profileMissing
+              : copy.profile.saveError,
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handlePhoto(file: File | undefined) {
+    if (!file || uploading) return;
+    setUploading(true); setPhotoError(null);
+    try {
+      const avatarUrl = await uploadAvatar(file);
+      setProfile((prev) => (prev ? { ...prev, avatarUrl } : prev));
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '';
+      setPhotoError(message === 'avatar-too-large' ? copy.profile.photoTooLarge : copy.profile.photoError);
+    } finally {
+      setUploading(false);
+      if (fileInput.current) fileInput.current.value = '';
+    }
+  }
+
+  if (loadFailed) {
+    return (
+      <section className="feed-error" role="alert">
+        <p>{copy.profile.loadError}</p>
+        <button type="button" onClick={() => void load()}>{copy.profile.retry}</button>
+      </section>
+    );
+  }
+
+  if (!profile) {
+    return (
+      <div className="feed-skeleton" role="status" aria-label={copy.profile.loading}>
+        <div className="feed-skeleton-card">
+          <div className="feed-skeleton-line short" />
+          <div className="feed-skeleton-line" />
+          <div className="feed-skeleton-line" />
+        </div>
+      </div>
+    );
+  }
+
+  const initial = (profile.displayName || profile.username || 'M').slice(0, 1).toUpperCase();
+  const visibilityLabel = profile.visibility === 'public'
+    ? copy.profile.visibilityPublic
+    : profile.visibility === 'followers'
+      ? copy.profile.visibilityFollowers
+      : copy.profile.visibilityPrivate;
+
+  return (
+    <section className="profile-screen">
+      <header className="profile-head">
+        {profile.avatarUrl
+          ? <img className="profile-avatar" src={profile.avatarUrl} alt="" />
+          : <span className="profile-avatar profile-avatar-fallback" aria-hidden="true">{initial}</span>}
+        <div className="profile-identity">
+          <h2>{profile.displayName || profile.username}</h2>
+          <p>@{profile.username}</p>
+        </div>
+        {!editing && (
+          <button type="button" className="profile-edit-button" onClick={startEditing}>
+            {copy.profile.edit}
+          </button>
+        )}
+      </header>
+
+      {savedNote && !editing && <p className="profile-saved" role="status">{copy.profile.saved}</p>}
+
+      {editing && form ? (
+        <form
+          className="profile-form"
+          onSubmit={(event) => { event.preventDefault(); void handleSave(); }}
+        >
+          <div className="profile-photo-row">
+            <span className="feed-field-label">{copy.profile.photo}</span>
+            <button
+              type="button"
+              className="feed-chip"
+              disabled={uploading}
+              onClick={() => fileInput.current?.click()}
+            >
+              {uploading ? copy.profile.uploadingPhoto : copy.profile.changePhoto}
+            </button>
+            <input
+              ref={fileInput}
+              type="file"
+              accept="image/*"
+              hidden
+              aria-label={copy.profile.changePhoto}
+              onChange={(event) => void handlePhoto(event.target.files?.[0])}
+            />
+          </div>
+          {photoError && <p className="feed-compose-error" role="alert">{photoError}</p>}
+
+          <label className="profile-field">
+            <span>{copy.profile.displayName}</span>
+            <input
+              value={form.displayName}
+              maxLength={60}
+              onChange={(e) => setForm({ ...form, displayName: e.target.value })}
+            />
+          </label>
+
+          <label className="profile-field">
+            <span>{copy.profile.username}</span>
+            <input
+              value={form.username}
+              maxLength={30}
+              autoCapitalize="none"
+              autoCorrect="off"
+              onChange={(e) => setForm({ ...form, username: e.target.value })}
+            />
+            <small>{copy.profile.usernameHint}</small>
+          </label>
+
+          <label className="profile-field">
+            <span>{copy.profile.bio}</span>
+            <textarea
+              value={form.bio}
+              maxLength={300}
+              rows={3}
+              placeholder={copy.profile.bioPlaceholder}
+              onChange={(e) => setForm({ ...form, bio: e.target.value })}
+            />
+          </label>
+
+          <label className="profile-field">
+            <span>{copy.profile.city}</span>
+            <input
+              value={form.city}
+              maxLength={60}
+              placeholder={copy.profile.cityPlaceholder}
+              onChange={(e) => setForm({ ...form, city: e.target.value })}
+            />
+          </label>
+
+          <p className="feed-field-label">{copy.profile.language}</p>
+          <div className="feed-visibility" role="group" aria-label={copy.profile.language}>
+            {(['en', 'ko'] as const).map((value) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={form.language === value}
+                className={form.language === value ? 'feed-chip is-on' : 'feed-chip'}
+                onClick={() => setForm({ ...form, language: value })}
+              >
+                {value === 'en' ? copy.profile.languageEn : copy.profile.languageKo}
+              </button>
+            ))}
+          </div>
+
+          <p className="feed-field-label">{copy.profile.interests}</p>
+          <div className="feed-chips feed-topic-picker">
+            {POST_TOPICS.map((topic) => (
+              <button
+                key={topic}
+                type="button"
+                aria-pressed={form.interests.includes(topic)}
+                className={form.interests.includes(topic) ? 'feed-chip is-on' : 'feed-chip'}
+                onClick={() => toggleInterest(topic)}
+              >
+                {topicLabel(topic)}
+              </button>
+            ))}
+          </div>
+
+          <p className="feed-field-label">{copy.profile.visibility}</p>
+          <div className="feed-visibility" role="group" aria-label={copy.profile.visibility}>
+            {(['public', 'followers', 'private'] as const).map((value) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={form.visibility === value}
+                className={form.visibility === value ? 'feed-chip is-on' : 'feed-chip'}
+                onClick={() => setForm({ ...form, visibility: value })}
+              >
+                {value === 'public'
+                  ? copy.profile.visibilityPublic
+                  : value === 'followers'
+                    ? copy.profile.visibilityFollowers
+                    : copy.profile.visibilityPrivate}
+              </button>
+            ))}
+          </div>
+
+          {saveError && <p className="feed-compose-error" role="alert">{saveError}</p>}
+
+          <div className="profile-form-actions">
+            <button
+              type="button"
+              className="profile-cancel"
+              disabled={saving}
+              onClick={() => setEditing(false)}
+            >
+              {copy.profile.cancel}
+            </button>
+            <button type="submit" className="feed-publish" disabled={saving}>
+              {saving ? copy.profile.saving : copy.profile.save}
+            </button>
+          </div>
+        </form>
+      ) : (
+        <>
+          {profile.bio && <p className="profile-bio">{profile.bio}</p>}
+          <dl className="profile-facts">
+            {profile.city && (
+              <div><dt>{copy.profile.city}</dt><dd>{profile.city}</dd></div>
+            )}
+            <div>
+              <dt>{copy.profile.language}</dt>
+              <dd>{profile.language === 'ko' ? copy.profile.languageKo : copy.profile.languageEn}</dd>
+            </div>
+            <div><dt>{copy.profile.visibility}</dt><dd>{visibilityLabel}</dd></div>
+          </dl>
+          {profile.interests.length > 0 && (
+            <ul className="feed-topics profile-interests">
+              {profile.interests.map((topic) => <li key={topic}>{topicLabel(topic)}</li>)}
+            </ul>
+          )}
+
+          <h3 className="profile-posts-title">{copy.profile.myPosts}</h3>
+          {postsFailed ? (
+            <p className="feed-empty">{copy.profile.postsError}</p>
+          ) : posts === null ? (
+            <p className="feed-empty" role="status">{copy.profile.loading}</p>
+          ) : posts.length === 0 ? (
+            <p className="feed-empty">{copy.profile.noPosts}</p>
+          ) : (
+            <div className="feed-list">
+              {posts.map((post) => (
+                <article key={post.id} className="feed-card">
+                  <header className="feed-card-head">
+                    <span className="feed-author">
+                      <span>{relativeTime(post.createdAt, locale)}</span>
+                    </span>
+                  </header>
+                  {post.imageUrl && <img className="feed-photo" src={post.imageUrl} alt="" loading="lazy" />}
+                  <p className="feed-body">{post.body}</p>
+                  {post.topics.length > 0 && (
+                    <ul className="feed-topics">
+                      {post.topics.map((t) => <li key={t}>{topicLabel(t)}</li>)}
+                    </ul>
+                  )}
+                  <footer className="feed-meta">
+                    <span aria-label={copy.feed.likes}>♡ {post.likeCount}</span>
+                    <span aria-label={copy.feed.comments}>💬 {post.commentCount}</span>
+                  </footer>
+                </article>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
