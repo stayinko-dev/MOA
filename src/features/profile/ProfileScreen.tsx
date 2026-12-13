@@ -8,6 +8,7 @@ import {
 import {
   listBlockedMembers, unblockMember, type BlockedMember,
 } from '../safety/safetyApi';
+import { DeleteAccountSection } from './DeleteAccountSection';
 
 function relativeTime(iso: string, locale: string): string {
   const diff = Date.now() - new Date(iso).getTime();
@@ -418,6 +419,8 @@ export function ProfileScreen() {
               ))}
             </div>
           )}
+
+          <DeleteAccountSection username={profile.username} />
         </>
       )}
     </section>
