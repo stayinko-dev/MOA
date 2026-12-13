@@ -21,15 +21,15 @@
             display: ['Inter', '"Noto Sans KR"', 'sans-serif'],
           },
           colors: {
-            stonebg: '#F6F5F2',
+            stonebg: '#FAF8F5',
             surface: '#FFFFFF',
-            charcoal: '#1C1B1A',
-            muted: '#6E6B66',
-            subtle: '#E9E6E0',
+            charcoal: '#1C1917',
+            muted: '#6B6560',
+            subtle: '#E8E2DA',
             coral: {
-              DEFAULT: '#E05A47',
-              light: '#FDF0EE',
-              dark: '#C44735'
+              DEFAULT: '#C2512F',
+              light: '#F7E9E3',
+              dark: '#9A3E22'
             }
           }
         }
@@ -46,8 +46,8 @@
       scrollbar-width: none;
     }
     body {
-      background-color: #EAE7E1;
-      color: #1C1B1A;
+      background-color: #EFEAE3;
+      color: #1C1917;
       -webkit-tap-highlight-color: transparent;
     }
     @keyframes slideUp {
@@ -71,18 +71,18 @@
   <style id="moa-shadcn-design">
     /* MOA uses shadcn/ui's quiet, high-contrast primitives with a warmer taste-led palette. */
     :root {
-      --moa-bg: #f7f5f1;
-      --moa-card: #fffefa;
-      --moa-ink: #241f1c;
-      --moa-muted: #77716b;
-      --moa-line: #e9e3dc;
-      --moa-accent: #cf705d;
-      --moa-accent-soft: #f8eae5;
-      --moa-shadow: 0 8px 28px rgba(45, 34, 27, .055);
+      --moa-bg: #faf8f5;
+      --moa-card: #ffffff;
+      --moa-ink: #1c1917;
+      --moa-muted: #6b6560;
+      --moa-line: #e8e2da;
+      --moa-accent: #c2512f;
+      --moa-accent-soft: #f7e9e3;
+      --moa-shadow: 0 1px 2px rgba(28, 25, 23, .04);
     }
-    body { background: #efede8; color: var(--moa-ink); font-family: Inter, "Noto Sans KR", sans-serif; }
-    #app-shell { background: var(--moa-bg); border-color: #e4ded6; box-shadow: 0 28px 80px -25px rgba(44, 34, 27, .22); }
-    #app-header { background: rgba(247, 245, 241, .92); border-color: var(--moa-line); }
+    body { background: #efeae3; color: var(--moa-ink); font-family: Inter, "Noto Sans KR", sans-serif; }
+    #app-shell { background: var(--moa-bg); border-color: var(--moa-line); box-shadow: 0 16px 48px -24px rgba(28, 25, 23, .18); }
+    #app-header { background: rgba(250, 248, 245, .94); border-color: var(--moa-line); }
     #app-header .text-coral, #app-main .text-coral { color: var(--moa-accent); }
     #app-header .bg-coral-light, #app-main .bg-coral-light { background: var(--moa-accent-soft); }
     #app-header .border-subtle, #app-main .border-subtle { border-color: var(--moa-line); }
@@ -94,15 +94,15 @@
       transition: transform .22s cubic-bezier(.2,.8,.2,1), box-shadow .22s ease, border-color .22s ease;
     }
     #app-main article:hover,
-    #app-main > div > [onclick^="openMoimDetail"]:hover { border-color: #ddc4b9; box-shadow: 0 14px 34px rgba(45, 34, 27, .09); transform: translateY(-2px); }
+    #app-main > div > [onclick^="openMoimDetail"]:hover { border-color: #d8c9bd; box-shadow: var(--moa-shadow); }
     #app-shell button { -webkit-tap-highlight-color: transparent; }
     #app-shell button:focus-visible, #app-shell input:focus-visible, #app-shell textarea:focus-visible, #app-shell select:focus-visible {
-      outline: 3px solid rgba(207, 112, 93, .34); outline-offset: 2px;
+      outline: 2px solid rgba(194, 81, 47, .45); outline-offset: 2px;
     }
     #app-header .bg-charcoal, #app-main .bg-charcoal { background-color: var(--moa-ink); }
     #app-header .bg-coral, #app-main .bg-coral { background-color: var(--moa-accent); }
-    #app-header [class~="hover:bg-coral"]:hover, #app-main [class~="hover:bg-coral"]:hover { background-color: #b95d4b; }
-    #app-shell nav { border-color: var(--moa-line); background: rgba(255, 254, 250, .94); padding-bottom: max(.5rem, env(safe-area-inset-bottom)); }
+    #app-header [class~="hover:bg-coral"]:hover, #app-main [class~="hover:bg-coral"]:hover { background-color: #9a3e22; }
+    #app-shell nav { border-color: var(--moa-line); background: rgba(255, 255, 255, .96); padding-bottom: max(.5rem, env(safe-area-inset-bottom)); }
     #app-shell nav.bottom-nav { position: fixed; left: 50%; bottom: 0; z-index: 30; width: min(100%, 480px); transform: translateX(-50%); }
     @media (min-width: 640px) { #app-shell nav.bottom-nav { position: absolute; left: 0; transform: none; } }
     #app-shell nav .nav-btn { min-height: 48px; transition: color .18s ease, background .18s ease, transform .18s ease; }
@@ -110,12 +110,20 @@
     #app-shell nav .nav-btn[data-tab="home"].text-charcoal,
     #app-shell nav .nav-btn[data-tab="moim"].text-charcoal,
     #app-shell nav .nav-btn[data-tab="my"].text-charcoal { color: var(--moa-accent); }
-    #app-shell nav button.group > div { border-radius: 17px; background: var(--moa-accent); box-shadow: 0 8px 18px rgba(207, 112, 93, .25); }
-    #modal-root > div { border: 1px solid rgba(255,255,255,.7); box-shadow: 0 -18px 55px rgba(34, 27, 22, .16); }
-    #toast-container > div { border: 1px solid var(--moa-line); border-radius: 16px; box-shadow: 0 12px 32px rgba(34, 27, 22, .14); }
+    #app-shell nav button.group > div { border-radius: 12px; background: var(--moa-ink); }
+    #modal-root > div { border: 1px solid rgba(255,255,255,.7); box-shadow: 0 -12px 40px rgba(28, 25, 23, .12); }
+    #toast-container > div { border: 1px solid var(--moa-line); border-radius: 16px; box-shadow: 0 8px 24px rgba(28, 25, 23, .10); }
     @media (min-width: 640px) {
       #app-shell { min-height: min(900px, calc(100dvh - 48px)); }
     }
+
+    /* Editorial direction A: thin dividers, restrained badges, balanced actions. */
+    #app-main article, #app-main > div > [onclick^="openMoimDetail"] { border-radius: 16px; box-shadow: none; }
+    #app-main .rounded-3xl { border-radius: 16px; }
+    #app-main .bg-coral-light { background: transparent; }
+    #app-main .text-coral { color: var(--moa-accent); }
+    #app-header button, #app-main button { min-height: 40px; }
+    #app-shell nav .nav-btn.text-charcoal { color: var(--moa-accent); }
     @media (prefers-reduced-motion: reduce) {
       #app-main article, #app-main > div > [onclick^="openMoimDetail"], #app-shell nav .nav-btn { transition: none; }
     }
