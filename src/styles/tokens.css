@@ -1,21 +1,22 @@
-/* MOA editorial design tokens (direction A).
-   Off-white ground, near-black text, one restrained terracotta accent. */
+/* MOA ivory luxury design tokens.
+   Ivory ground, espresso text, restrained gold accent, serif display. */
 :root {
   color-scheme: light;
   font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
-  --bg: #faf8f5;
-  --surface: #ffffff;
-  --text: #1c1917;
-  --text-muted: #6b6560;
-  --accent: #c2512f;
-  --accent-dark: #9a3e22;
-  --accent-soft: #f7e9e3;
-  --border: #e8e2da;
-  --radius-card: 16px;
+  --bg: #f7f3ec;
+  --surface: #fffdf9;
+  --text: #2b2118;
+  --text-muted: #8a7d6b;
+  --accent: #a67c37;
+  --accent-dark: #85622a;
+  --accent-soft: #f3ead9;
+  --border: #e5dccb;
+  --radius-card: 14px;
   --radius-button: 12px;
-  --shadow: 0 1px 2px rgba(28, 25, 23, .04);
+  --shadow: none;
+  --font-display: Georgia, "Noto Serif KR", "Times New Roman", serif;
   /* Legacy aliases kept so existing class names keep working. */
   --ink: var(--text);
   --muted: var(--text-muted);
@@ -23,6 +24,6 @@
   --line: var(--border);
   --leaf: var(--accent);
   --leaf-dark: var(--accent-dark);
-  --lime: #f1e9e0;
-  --lavender: #efe9e1;
+  --lime: #f3ead9;
+  --lavender: #efe7da;
 }

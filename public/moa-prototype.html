@@ -18,7 +18,7 @@
         extend: {
           fontFamily: {
             sans: ['"Noto Sans KR"', 'Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-            display: ['Inter', '"Noto Sans KR"', 'sans-serif'],
+            display: ['Georgia', 'Noto Serif KR', '"Noto Sans KR"', 'sans-serif'],
           },
           colors: {
             stonebg: '#FAF8F5',
@@ -27,7 +27,7 @@
             muted: '#6B6560',
             subtle: '#E8E2DA',
             coral: {
-              DEFAULT: '#C2512F',
+              DEFAULT: '#A67C37',
               light: '#F7E9E3',
               dark: '#9A3E22'
             }
@@ -71,16 +71,16 @@
   <style id="moa-shadcn-design">
     /* MOA uses shadcn/ui's quiet, high-contrast primitives with a warmer taste-led palette. */
     :root {
-      --moa-bg: #faf8f5;
+      --moa-bg: #f7f3ec;
       --moa-card: #ffffff;
-      --moa-ink: #1c1917;
+      --moa-ink: #2b2118;
       --moa-muted: #6b6560;
       --moa-line: #e8e2da;
-      --moa-accent: #c2512f;
+      --moa-accent: #a67c37;
       --moa-accent-soft: #f7e9e3;
       --moa-shadow: 0 1px 2px rgba(28, 25, 23, .04);
     }
-    body { background: #efeae3; color: var(--moa-ink); font-family: Inter, "Noto Sans KR", sans-serif; }
+    body { background: #efe8da; color: var(--moa-ink); font-family: Inter, "Noto Sans KR", sans-serif; }
     #app-shell { background: var(--moa-bg); border-color: var(--moa-line); box-shadow: 0 16px 48px -24px rgba(28, 25, 23, .18); }
     #app-header { background: rgba(250, 248, 245, .94); border-color: var(--moa-line); }
     #app-header .text-coral, #app-main .text-coral { color: var(--moa-accent); }
@@ -347,31 +347,31 @@
         id: 'cafe',
         label: '핸드드립 & 우드 무드',
         url: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=800&q=80',
-        gradient: 'from-amber-800 to-stone-700'
+        gradient: 'bg-[#3a2d20]'
       },
       {
         id: 'book',
         label: '고요한 독서 기록',
         url: 'https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=800&q=80',
-        gradient: 'from-stone-700 to-neutral-800'
+        gradient: 'bg-[#3a2d20]'
       },
       {
         id: 'running',
         label: '새벽 한강 러닝',
         url: 'https://images.unsplash.com/photo-1552674605-db6ffd4facb5?auto=format&fit=crop&w=800&q=80',
-        gradient: 'from-sky-800 to-slate-800'
+        gradient: 'bg-[#3a2d20]'
       },
       {
         id: 'cinema',
         label: '심야 독립영화관',
         url: 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=800&q=80',
-        gradient: 'from-rose-900 to-zinc-900'
+        gradient: 'bg-[#3a2d20]'
       },
       {
         id: 'music',
         label: '바이닐 & 재즈 바',
         url: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=800&q=80',
-        gradient: 'from-indigo-900 to-stone-900'
+        gradient: 'bg-[#3a2d20]'
       }
     ];
 
@@ -950,7 +950,7 @@
 
           <!-- 큐레이션 이미지 / 비주얼 카드 -->
           <div class="px-4">
-            <div class="relative rounded-2xl overflow-hidden aspect-[16/10] bg-gradient-to-br ${post.fallbackGradient}">
+            <div class="relative rounded-2xl overflow-hidden aspect-[16/10] ${post.fallbackGradient}">
               ${post.videoUrl ? `<video src="${post.videoUrl}" controls playsinline preload="metadata" class="w-full h-full object-cover"></video>` : post.imageUrl ? `
                 <img
                   src="${post.imageUrl}"
@@ -1098,7 +1098,7 @@
       let profileContent = '';
       if (state.mySubTab === 'posts') profileContent = myRecords.length ? myRecords.map(renderPostCard).join('') : renderEmptyMyBox('No posts yet', 'Share a thought or photo with your community.', 'Write your first post', 'openCreatePostModal()');
       if (state.mySubTab === 'replies') profileContent = profileReplies.length ? profileReplies.map(({post, comment}) => `<article class="rounded-2xl border border-subtle bg-white p-4"><div class="text-xs font-semibold text-charcoal">${state.user.name} <span class="font-normal text-muted">replied to ${post.author.name}</span></div><p class="mt-2 text-sm text-charcoal">${comment.text}</p><p class="mt-2 border-t border-subtle pt-2 text-xs text-muted">In reply to: ${post.title}</p></article>`).join('') : renderEmptyMyBox('No replies yet', 'Your replies to conversations will appear here.', 'Explore posts', "switchTab('home')");
-      if (state.mySubTab === 'media') profileContent = mediaPosts.length ? `<div class="grid grid-cols-3 gap-1.5">${mediaPosts.map(post => `<button type="button" onclick="openProfileMediaPost('${post.id}')" class="relative aspect-square overflow-hidden rounded-xl bg-gradient-to-br ${post.fallbackGradient}" aria-label="View ${post.title}">${post.videoUrl ? `<video src="${post.videoUrl}" playsinline muted class="h-full w-full object-cover"></video><span class="absolute right-2 top-2 rounded-full bg-black/60 px-1.5 py-1 text-xs text-white">▶</span>` : `<img src="${post.imageUrl}" alt="${post.title}" class="h-full w-full object-cover"/>`}</button>`).join('')}</div>` : renderEmptyMyBox('No media yet', 'Photos and Shorts you post will appear here.', 'Upload a Short', "switchTab('shorts')");
+      if (state.mySubTab === 'media') profileContent = mediaPosts.length ? `<div class="grid grid-cols-3 gap-1.5">${mediaPosts.map(post => `<button type="button" onclick="openProfileMediaPost('${post.id}')" class="relative aspect-square overflow-hidden rounded-xl ${post.fallbackGradient}" aria-label="View ${post.title}">${post.videoUrl ? `<video src="${post.videoUrl}" playsinline muted class="h-full w-full object-cover"></video><span class="absolute right-2 top-2 rounded-full bg-black/60 px-1.5 py-1 text-xs text-white">▶</span>` : `<img src="${post.imageUrl}" alt="${post.title}" class="h-full w-full object-cover"/>`}</button>`).join('')}</div>` : renderEmptyMyBox('No media yet', 'Photos and Shorts you post will appear here.', 'Upload a Short', "switchTab('shorts')");
       if (state.mySubTab === 'saved') profileContent = savedPosts.length ? savedPosts.map(renderPostCard).join('') : renderEmptyMyBox('Nothing saved yet', 'Posts you save will be collected here.', 'Explore posts', "switchTab('home')");
       if (state.mySubTab === 'meetups') profileContent = joinedMoims.length ? joinedMoims.map(m => `<button onclick="openMoimDetail('${m.id}')" class="w-full rounded-2xl border border-subtle bg-white p-4 text-left"><strong class="block text-sm text-charcoal">${m.title}</strong><span class="mt-1 block text-xs text-muted">${m.dateLabel} · ${m.location}</span></button>`).join('') : renderEmptyMyBox('No meetups yet', 'Meet people who share the things you love.', 'Explore meetups', "switchTab('moim')");
 
@@ -1242,7 +1242,7 @@
     function renderCompactArchiveItem(post) {
       return `
         <div class="bg-white rounded-2xl p-3.5 border border-subtle flex items-center gap-3">
-          <div class="w-16 h-16 rounded-xl overflow-hidden bg-gradient-to-br ${post.fallbackGradient} shrink-0">
+          <div class="w-16 h-16 rounded-xl overflow-hidden ${post.fallbackGradient} shrink-0">
             ${post.videoUrl ? `<video src="${post.videoUrl}" playsinline muted class="w-full h-full object-cover"></video>` : post.imageUrl ? `<img src="${post.imageUrl}" onerror="this.style.display='none'" class="w-full h-full object-cover" />` : ''}
           </div>
           <div class="min-w-0 flex-1">
