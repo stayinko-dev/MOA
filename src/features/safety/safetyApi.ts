@@ -44,7 +44,15 @@ export async function submitReport(input: {
   if (error) throw error;
 }
 
-/** Block a member. RLS: "blocks private to blocker" (auth.uid() = blocker_id). */
+/**
+ * Block a member. RLS: "blocks private to blocker" (auth.uid() = blocker_id).
+ *
+ * Also removes my follow of them, so unblocking later does not silently
+ * restore the relationship. The reverse row (them following me) cannot be
+ * deleted from the client: "unfollow as self" only allows the follower to
+ * delete. It is inert while blocked, because "profiles read" and
+ * "posts visible" hide both members from each other either way.
+ */
 export async function blockMember(blockedId: string): Promise<void> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
@@ -55,6 +63,12 @@ export async function blockMember(blockedId: string): Promise<void> {
     .insert({ blocker_id: blockerId, blocked_id: blockedId });
   // Already blocked is the desired end state.
   if (error && error.code !== '23505') throw error;
+  // Best effort: a failed cleanup must not undo the block itself.
+  await supabase
+    .from('follows')
+    .delete()
+    .eq('follower_id', blockerId)
+    .eq('followed_id', blockedId);
 }
 
 export async function unblockMember(blockedId: string): Promise<void> {
