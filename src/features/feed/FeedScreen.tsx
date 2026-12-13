@@ -5,6 +5,7 @@ import {
   type FeedPost, type PostVisibility, type PostComment,
 } from './feedApi';
 import { ProfileScreen } from '../profile/ProfileScreen';
+import { MeetupsScreen } from '../meetups/MeetupsScreen';
 
 type Tab = 'home' | 'meetups' | 'shorts' | 'profile';
 
@@ -379,6 +380,8 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
           </section>
         ) : tab === 'profile' ? (
           <ProfileScreen />
+        ) : tab === 'meetups' ? (
+          <MeetupsScreen />
         ) : tab !== 'home' ? (
           <section className="feed-coming-soon">
             <h2>{tabs.find((t) => t.id === tab)?.label}</h2>
