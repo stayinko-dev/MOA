@@ -395,6 +395,23 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .profile-form-actions .feed-publish { flex: 1; margin-top: 0; }
 .profile-cancel { min-height: 50px; padding: 0 20px; border: 1px solid var(--border); border-radius: var(--radius-button); background: var(--surface); color: var(--text); font-weight: 700; cursor: pointer; }
 
+/* Account deletion: quiet danger zone in ivory luxury tokens. The one
+   non-token color is a muted brick red, kept close to the espresso text
+   so the destructive action reads serious without shouting. */
+.account-delete { margin-top: 8px; padding-bottom: 12px; }
+.account-delete-intro { margin: 0 0 16px; color: var(--text-muted); font-size: 14px; line-height: 1.6; }
+.account-delete-open { min-height: 44px; padding: 0 18px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: #9a3b2c; font-weight: 700; cursor: pointer; }
+.account-delete-open:hover { border-color: #9a3b2c; }
+.account-delete-panel { border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); padding: 20px; }
+.account-delete-scope-title { margin: 0; font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-dark); }
+.account-delete-scope { margin: 12px 0 0; padding-left: 18px; display: grid; gap: 7px; font-size: 14px; line-height: 1.55; }
+.account-delete-irreversible { margin: 16px 0 0; font-size: 14px; font-weight: 700; line-height: 1.55; }
+.account-delete-oauth-note { margin: 18px 0 0; color: var(--text-muted); font-size: 13px; line-height: 1.55; }
+.account-delete-confirm { flex: 1; min-height: 50px; border: 0; border-radius: var(--radius-button); background: #9a3b2c; color: var(--bg); font-weight: 800; cursor: pointer; }
+.account-delete-confirm:hover:not(:disabled) { background: #7e2f22; }
+.account-delete-confirm:disabled { opacity: .45; cursor: default; }
+.account-delete-panel .feed-compose-error a { color: inherit; font-weight: 800; }
+
 /* Post detail and comments */
 .feed-detail .feed-card { margin-top: 10px; }
 .feed-comments-title { margin: 26px 0 4px; font-size: 13px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-dark); }
@@ -481,20 +498,3 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .feed-add-photo:hover:not(:disabled) { border-color: var(--accent); color: var(--accent-dark); }
 .feed-add-photo:disabled { opacity: .45; cursor: default; }
 .feed-photo-hint { margin: 8px 0 0; color: var(--text-muted); font-size: 12px; }
-
-/* Account deletion: quiet danger zone in ivory luxury tokens. The one
-   non-token color is a muted brick red, kept close to the espresso text
-   so the destructive action reads serious without shouting. */
-.account-delete { margin-top: 8px; padding-bottom: 12px; }
-.account-delete-intro { margin: 0 0 16px; color: var(--text-muted); font-size: 14px; line-height: 1.6; }
-.account-delete-open { min-height: 44px; padding: 0 18px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: #9a3b2c; font-weight: 700; cursor: pointer; }
-.account-delete-open:hover { border-color: #9a3b2c; }
-.account-delete-panel { border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); padding: 20px; }
-.account-delete-scope-title { margin: 0; font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-dark); }
-.account-delete-scope { margin: 12px 0 0; padding-left: 18px; display: grid; gap: 7px; font-size: 14px; line-height: 1.55; }
-.account-delete-irreversible { margin: 16px 0 0; font-size: 14px; font-weight: 700; line-height: 1.55; }
-.account-delete-oauth-note { margin: 18px 0 0; color: var(--text-muted); font-size: 13px; line-height: 1.55; }
-.account-delete-confirm { flex: 1; min-height: 50px; border: 0; border-radius: var(--radius-button); background: #9a3b2c; color: var(--bg); font-weight: 800; cursor: pointer; }
-.account-delete-confirm:hover:not(:disabled) { background: #7e2f22; }
-.account-delete-confirm:disabled { opacity: .45; cursor: default; }
-.account-delete-panel .feed-compose-error a { color: inherit; font-weight: 800; }

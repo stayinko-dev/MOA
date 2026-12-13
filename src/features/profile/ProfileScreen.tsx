@@ -5,10 +5,10 @@ import {
   getMyPosts, getMyProfile, updateMyProfile, uploadAvatar,
   type MyPost, type MyProfile, type ProfileVisibility,
 } from './profileApi';
+import { DeleteAccountSection } from './DeleteAccountSection';
 import {
   listBlockedMembers, unblockMember, type BlockedMember,
 } from '../safety/safetyApi';
-import { DeleteAccountSection } from './DeleteAccountSection';
 
 function relativeTime(iso: string, locale: string): string {
   const diff = Date.now() - new Date(iso).getTime();
