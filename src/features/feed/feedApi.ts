@@ -1,7 +1,10 @@
 import { getSupabaseClient } from '../../lib/supabase/client';
+import { listBlockedIds } from '../safety/safetyApi';
 
 export type FeedPost = {
   id: string;
+  authorId: string;
+  mine: boolean;
   displayName: string;
   username: string;
   body: string;
@@ -18,7 +21,7 @@ export type FeedResult = { posts: FeedPost[]; sample: boolean };
 
 const SAMPLE_POSTS: FeedPost[] = [
   {
-    id: 'sample-1', displayName: 'Doyun', username: 'doyoon_roast',
+    id: 'sample-1', authorId: '', mine: false, displayName: 'Doyun', username: 'doyoon_roast',
     body: 'Found a quiet cafe in Yeonnam where the owner lets our book club stay for two hours. Saturday reading session, anyone?',
     createdAt: new Date(Date.now() - 2 * 3600_000).toISOString(),
     likeCount: 24, likedByMe: false, commentCount: 6, topics: ['Books', 'Cafes'],
@@ -26,7 +29,7 @@ const SAMPLE_POSTS: FeedPost[] = [
     sample: true,
   },
   {
-    id: 'sample-2', displayName: 'Mina', username: 'mina_runs',
+    id: 'sample-2', authorId: '', mine: false, displayName: 'Mina', username: 'mina_runs',
     body: 'Han River 5K at sunrise done. We meet every Saturday at 7, all paces welcome.',
     createdAt: new Date(Date.now() - 5 * 3600_000).toISOString(),
     likeCount: 41, likedByMe: false, commentCount: 12, topics: ['Running'],
@@ -34,7 +37,7 @@ const SAMPLE_POSTS: FeedPost[] = [
     sample: true,
   },
   {
-    id: 'sample-3', displayName: 'Jae', username: 'jae_cooks',
+    id: 'sample-3', authorId: '', mine: false, displayName: 'Jae', username: 'jae_cooks',
     body: 'Home cooking exchange this month: bring one recipe from your hometown. Last time we had six dishes and zero leftovers.',
     createdAt: new Date(Date.now() - 26 * 3600_000).toISOString(),
     likeCount: 18, likedByMe: false, commentCount: 4, topics: ['Cooking'],
@@ -42,7 +45,7 @@ const SAMPLE_POSTS: FeedPost[] = [
     sample: true,
   },
   {
-    id: 'sample-4', displayName: 'Sora', username: 'sora_shoots',
+    id: 'sample-4', authorId: '', mine: false, displayName: 'Sora', username: 'sora_shoots',
     body: 'Film photography walk through Bukchon this Sunday. Bring any camera, phones count too.',
     createdAt: new Date(Date.now() - 49 * 3600_000).toISOString(),
     likeCount: 33, likedByMe: false, commentCount: 9, topics: ['Photography'],
@@ -88,6 +91,8 @@ export async function getHomeFeed(): Promise<FeedResult> {
       }
       return {
         id: row.id,
+        authorId: row.user_id,
+        mine: !!myId && row.user_id === myId,
         displayName: profile?.display_name || profile?.username || 'MOA member',
         username: profile?.username || 'member',
         body: row.body ?? '',
@@ -211,6 +216,7 @@ export async function toggleLike(postId: string, currentlyLiked: boolean): Promi
 
 export type PostComment = {
   id: string;
+  authorId: string;
   displayName: string;
   username: string;
   body: string;
@@ -235,10 +241,14 @@ export async function getComments(postId: string): Promise<PostComment[]> {
     .order('created_at', { ascending: true })
     .limit(200);
   if (error) throw error;
-  return (data ?? []).map((row: any): PostComment => {
+  // Posts are already hidden by RLS when a block exists either way;
+  // comments are only gated by post visibility, so hide blocked authors here.
+  const blockedIds = await listBlockedIds();
+  return (data ?? []).filter((row: any) => !blockedIds.has(row.user_id)).map((row: any): PostComment => {
     const profile = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
     return {
       id: row.id,
+      authorId: row.user_id,
       displayName: profile?.display_name || profile?.username || 'MOA member',
       username: profile?.username || 'member',
       body: row.body ?? '',

@@ -5,6 +5,9 @@ import {
   getMyPosts, getMyProfile, updateMyProfile, uploadAvatar,
   type MyPost, type MyProfile, type ProfileVisibility,
 } from './profileApi';
+import {
+  listBlockedMembers, unblockMember, type BlockedMember,
+} from '../safety/safetyApi';
 
 function relativeTime(iso: string, locale: string): string {
   const diff = Date.now() - new Date(iso).getTime();
@@ -52,6 +55,8 @@ export function ProfileScreen() {
   const [uploading, setUploading] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const [blocked, setBlocked] = useState<BlockedMember[] | null>(null);
+  const [blockedError, setBlockedError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setProfile(null); setLoadFailed(false); setPostsFailed(false);
@@ -70,6 +75,20 @@ export function ProfileScreen() {
   }, []);
 
   useEffect(() => { void load(); }, [load]);
+
+  useEffect(() => {
+    listBlockedMembers().then(setBlocked).catch(() => setBlocked([]));
+  }, []);
+
+  async function handleUnblock(member: BlockedMember) {
+    setBlockedError(null);
+    try {
+      await unblockMember(member.id);
+      setBlocked((prev) => (prev ?? []).filter((m) => m.id !== member.id));
+    } catch {
+      setBlockedError(copy.safety.unblockError);
+    }
+  }
 
   const topicLabel = (t: string) =>
     copy.feed.topicLabels[t as keyof typeof copy.feed.topicLabels] ?? t;
@@ -332,6 +351,30 @@ export function ProfileScreen() {
           {profile.interests.length > 0 && (
             <ul className="feed-topics profile-interests">
               {profile.interests.map((topic) => <li key={topic}>{topicLabel(topic)}</li>)}
+            </ul>
+          )}
+
+          <h3 className="profile-posts-title">{copy.safety.blockedTitle}</h3>
+          <p className="feed-sample-note">{copy.safety.blockedNote}</p>
+          {blockedError && <p className="feed-compose-error" role="alert">{blockedError}</p>}
+          {blocked === null ? (
+            <p className="feed-empty" role="status">{copy.profile.loading}</p>
+          ) : blocked.length === 0 ? (
+            <p className="feed-empty">{copy.safety.blockedEmpty}</p>
+          ) : (
+            <ul className="blocked-list">
+              {blocked.map((member) => (
+                <li key={member.id} className="blocked-row">
+                  <span>
+                    <strong>{member.displayName || copy.safety.blockedMember}</strong>
+                    {member.username && <span> @{member.username}</span>}
+                  </span>
+                  <button type="button" className="feed-chip"
+                    onClick={() => void handleUnblock(member)}>
+                    {copy.safety.unblock}
+                  </button>
+                </li>
+              ))}
             </ul>
           )}
 

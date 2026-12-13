@@ -5,6 +5,8 @@ import {
   type FeedPost, type PostVisibility, type PostComment,
 } from './feedApi';
 import { ProfileScreen } from '../profile/ProfileScreen';
+import { ReportDialog, type ReportTarget } from '../safety/ReportDialog';
+import { blockMember } from '../safety/safetyApi';
 import { MeetupsScreen } from '../meetups/MeetupsScreen';
 
 type Tab = 'home' | 'meetups' | 'shorts' | 'profile';
@@ -19,13 +21,16 @@ function relativeTime(iso: string, locale: string): string {
   return rtf.format(-Math.round(hours / 24), 'day');
 }
 
-function PostCard({ post, locale, copy, onToggleLike, onOpen }: {
+function PostCard({ post, locale, copy, onToggleLike, onOpen, onReport, onBlock }: {
   post: FeedPost;
   locale: string;
   copy: ReturnType<typeof useLocale>['copy'];
   onToggleLike: (post: FeedPost) => void;
   onOpen?: (post: FeedPost) => void;
+  onReport?: (target: ReportTarget) => void;
+  onBlock?: (post: FeedPost) => void;
 }) {
+  const canModerate = !post.sample && !post.mine && !!post.authorId;
   const topicLabel = (topic: string) =>
     copy.feed.topicLabels[topic as keyof typeof copy.feed.topicLabels] ?? topic;
   return (
@@ -37,6 +42,29 @@ function PostCard({ post, locale, copy, onToggleLike, onOpen }: {
           <span>@{post.username} · {relativeTime(post.createdAt, locale)}</span>
         </div>
         {post.sample && <span className="feed-sample-badge">{copy.feed.sampleBadge}</span>}
+        {canModerate && onReport && (
+          <span className="safety-actions">
+            <button type="button" className="safety-action"
+              onClick={() => onReport({
+                targetType: 'post', targetId: post.id,
+                snapshot: { body: post.body, username: post.username, authorId: post.authorId },
+              })}>
+              {copy.safety.reportPost}
+            </button>
+            <button type="button" className="safety-action"
+              onClick={() => onReport({
+                targetType: 'profile', targetId: post.authorId,
+                snapshot: { username: post.username, displayName: post.displayName },
+              })}>
+              {copy.safety.reportProfile}
+            </button>
+            {onBlock && (
+              <button type="button" className="safety-action" onClick={() => onBlock(post)}>
+                {copy.safety.block}
+              </button>
+            )}
+          </span>
+        )}
       </header>
       {post.imageUrl && (
         <img className="feed-photo" src={post.imageUrl} alt="" loading="lazy"
@@ -88,6 +116,9 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   const [commentDraft, setCommentDraft] = useState('');
   const [commentBusy, setCommentBusy] = useState(false);
   const [commentError, setCommentError] = useState<string | null>(null);
+  const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
+  const [safetyNote, setSafetyNote] = useState<string | null>(null);
+  const [safetyError, setSafetyError] = useState<string | null>(null);
 
   const selected = (posts ?? []).find((p) => p.id === selectedId) ?? null;
 
@@ -143,6 +174,22 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
       setCommentError(copy.feed.commentDeleteError);
     } finally {
       setCommentBusy(false);
+    }
+  }
+
+  async function handleBlockAuthor(authorId: string) {
+    setSafetyNote(null); setSafetyError(null);
+    try {
+      await blockMember(authorId);
+      setPosts((prev) => (prev ?? []).filter((p) => p.authorId !== authorId));
+      setComments((prev) => (prev ?? []).filter((c) => c.authorId !== authorId));
+      setSelectedId((prev) => {
+        const current = (posts ?? []).find((p) => p.id === prev);
+        return current && current.authorId === authorId ? null : prev;
+      });
+      setSafetyNote(copy.safety.blockDone);
+    } catch {
+      setSafetyError(copy.safety.blockError);
     }
   }
 
@@ -246,13 +293,17 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
       </header>
 
       <main className="feed-main">
+        {safetyNote && <p className="profile-saved" role="status">{safetyNote}</p>}
+        {safetyError && <p className="feed-compose-error" role="alert">{safetyError}</p>}
         {selected ? (
           <section className="feed-detail">
             <button type="button" className="feed-back" onClick={() => setSelectedId(null)}>
               ‹ {copy.feed.back}
             </button>
             <PostCard post={selected} locale={locale} copy={copy}
-              onToggleLike={(p) => void handleToggleLike(p)} />
+              onToggleLike={(p) => void handleToggleLike(p)}
+              onReport={setReportTarget}
+              onBlock={(p) => void handleBlockAuthor(p.authorId)} />
 
             <h3 className="feed-comments-title">{copy.feed.comments}</h3>
             {selected.sample ? (
@@ -287,12 +338,26 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                       </p>
                       <p className="feed-comment-body">{comment.body}</p>
                     </div>
-                    {comment.mine && (
+                    {comment.mine ? (
                       <button type="button" className="feed-comment-delete"
                         disabled={commentBusy}
                         onClick={() => void handleDeleteComment(comment)}>
                         {copy.feed.commentDelete}
                       </button>
+                    ) : (
+                      <span className="safety-actions">
+                        <button type="button" className="safety-action"
+                          onClick={() => setReportTarget({
+                            targetType: 'comment', targetId: comment.id,
+                            snapshot: { body: comment.body, username: comment.username, authorId: comment.authorId },
+                          })}>
+                          {copy.safety.reportComment}
+                        </button>
+                        <button type="button" className="safety-action"
+                          onClick={() => void handleBlockAuthor(comment.authorId)}>
+                          {copy.safety.block}
+                        </button>
+                      </span>
                     )}
                   </li>
                 ))}
@@ -425,13 +490,19 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
               <div className="feed-list">
                 {visible.map((post) => (
                   <PostCard key={post.id} post={post} locale={locale} copy={copy}
-                    onToggleLike={(p) => void handleToggleLike(p)} onOpen={openPost} />
+                    onToggleLike={(p) => void handleToggleLike(p)} onOpen={openPost}
+                    onReport={setReportTarget}
+                    onBlock={(p) => void handleBlockAuthor(p.authorId)} />
                 ))}
               </div>
             )}
           </>
         )}
       </main>
+
+      {reportTarget && (
+        <ReportDialog target={reportTarget} onClose={() => setReportTarget(null)} />
+      )}
 
       <nav className="feed-bottom-nav" aria-label={copy.primaryNavigation}>
         {tabs.map((t) => (
