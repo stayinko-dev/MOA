@@ -188,6 +188,8 @@ export async function publishPost(input: {
   visibility: PostVisibility;
   language: 'en' | 'ko';
   photos?: Blob[];
+  /** One optional Short video (mp4/webm/mov, validated by the composer). */
+  video?: { blob: Blob; contentType: string; extension: string } | null;
   onUploadProgress?: (done: number, total: number) => void;
 }): Promise<string> {
   const supabase = getSupabaseClient();
@@ -196,6 +198,8 @@ export async function publishPost(input: {
   if (!body) throw new Error('empty-body');
   if (body.length > 500) throw new Error('body-too-long');
   const photos = (input.photos ?? []).slice(0, MAX_POST_PHOTOS);
+  const video = input.video ?? null;
+  const totalUploads = photos.length + (video ? 1 : 0);
 
   const user = await requireUser(supabase);
   const uploadedPaths: string[] = [];
@@ -209,7 +213,18 @@ export async function publishPost(input: {
         .upload(path, photos[i], { contentType: 'image/jpeg', upsert: false });
       if (uploadError) throw uploadError;
       uploadedPaths.push(path);
-      input.onUploadProgress?.(uploadedPaths.length, photos.length);
+      input.onUploadProgress?.(uploadedPaths.length, totalUploads);
+    }
+
+    let videoPath: string | null = null;
+    if (video) {
+      videoPath = `${user.id}/posts/${batch}-video.${video.extension}`;
+      const { error: uploadError } = await supabase.storage
+        .from('moa-media')
+        .upload(videoPath, video.blob, { contentType: video.contentType, upsert: false });
+      if (uploadError) throw uploadError;
+      uploadedPaths.push(videoPath);
+      input.onUploadProgress?.(uploadedPaths.length, totalUploads);
     }
 
     const { data, error } = await supabase
@@ -220,12 +235,21 @@ export async function publishPost(input: {
     if (error) throw error;
     postId = data.id as string;
 
-    if (uploadedPaths.length > 0) {
+    const mediaRows = [
+      ...uploadedPaths
+        .filter((path) => path !== videoPath)
+        .map((storage_path, position) => ({
+          post_id: postId, user_id: user.id, storage_path, media_type: 'image', position,
+        })),
+      ...(videoPath ? [{
+        post_id: postId, user_id: user.id, storage_path: videoPath,
+        media_type: 'video', position: photos.length,
+      }] : []),
+    ];
+    if (mediaRows.length > 0) {
       const { error: mediaError } = await supabase
         .from('post_media')
-        .insert(uploadedPaths.map((storage_path, position) => ({
-          post_id: postId, user_id: user.id, storage_path, media_type: 'image', position,
-        })));
+        .insert(mediaRows);
       if (mediaError) throw mediaError;
     }
 

@@ -1,0 +1,80 @@
+/* Shorts vertical video feed (ivory luxury tokens).
+   Kept in its own file so this feature does not contend for global.css. */
+.shorts-screen { padding-top: 2px; }
+.shorts-head { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
+.shorts-title { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 30px; letter-spacing: -.01em; }
+.shorts-mute { flex: none; min-height: 40px; padding: 0 14px; border: 1px solid var(--border); border-radius: var(--radius-button); background: var(--surface); color: var(--text); font-weight: 700; cursor: pointer; }
+.shorts-mute:hover { border-color: var(--accent); color: var(--accent-dark); }
+.shorts-sample-note { margin: 14px 0 0; padding: 10px 13px; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: var(--radius-button); background: var(--surface); color: var(--text-muted); font-size: 12.5px; line-height: 1.55; }
+.shorts-like-error { margin: 12px 0 0; color: #9c3d2e; font-size: 13px; font-weight: 600; }
+
+.shorts-feed {
+  margin-top: 16px;
+  height: min(72dvh, 760px);
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  border-radius: 18px;
+  scrollbar-width: none;
+}
+.shorts-feed::-webkit-scrollbar { display: none; }
+.shorts-card {
+  position: relative;
+  height: 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--text);
+}
+.shorts-card + .shorts-card { margin-top: 14px; }
+.shorts-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.shorts-paused {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  width: 64px; height: 64px; display: grid; place-items: center;
+  border-radius: 50%; background: rgba(43, 33, 24, .55); color: var(--bg);
+  font-size: 24px; pointer-events: none;
+}
+.shorts-overlay {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  display: flex; align-items: flex-end; gap: 14px;
+  padding: 56px 18px 18px;
+  background: linear-gradient(transparent, rgba(43, 33, 24, .78));
+  color: var(--bg);
+}
+.shorts-overlay-main { flex: 1; min-width: 0; }
+.shorts-author { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.shorts-author strong { font-family: var(--font-display); font-size: 18px; font-weight: 600; }
+.shorts-author span { color: var(--accent-soft); font-size: 13px; }
+.shorts-sample-badge {
+  padding: 3px 9px; border: 1px solid var(--accent); border-radius: 999px;
+  color: var(--accent-soft) !important; font-size: 11px !important; font-weight: 800;
+  letter-spacing: .06em; text-transform: uppercase;
+}
+.shorts-body { margin: 8px 0 0; font-size: 15px; line-height: 1.55; overflow-wrap: anywhere; }
+.shorts-topics { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; padding: 0; }
+.shorts-topics li { padding: 3px 10px; border: 1px solid rgba(243, 234, 217, .55); border-radius: 999px; font-size: 12px; font-weight: 600; }
+.shorts-poster-note { margin: 10px 0 0; color: var(--accent-soft); font-size: 12.5px; }
+.shorts-actions { flex: none; display: grid; gap: 14px; justify-items: center; }
+.shorts-action {
+  display: grid; justify-items: center; gap: 2px;
+  border: 0; background: none; padding: 4px;
+  color: var(--bg); font: inherit; font-size: 13px; font-weight: 700;
+  font-variant-numeric: tabular-nums; cursor: pointer;
+}
+.shorts-action span { font-size: 26px; line-height: 1; }
+.shorts-action.is-liked { color: var(--accent-soft); }
+.shorts-action.is-static { cursor: default; }
+.shorts-hint { margin: 12px 0 0; color: var(--text-muted); font-size: 12.5px; text-align: center; }
+
+.shorts-state { padding-top: 6px; }
+.shorts-state p { color: var(--text-muted); font-size: 14.5px; line-height: 1.6; }
+.shorts-skeleton {
+  margin-top: 16px; height: min(72dvh, 760px); border-radius: 18px;
+  background: linear-gradient(160deg, var(--accent-soft), var(--border));
+}
+.shorts-retry { min-height: 44px; padding: 0 18px; border: 0; border-radius: var(--radius-button); background: var(--text); color: var(--bg); font-weight: 800; cursor: pointer; }
+.shorts-retry:hover { background: var(--accent-dark); }
+
+/* Composer video attachment (ivory luxury tokens) */
+.feed-video-preview { position: relative; margin: 0 0 10px; }
+.feed-video-preview video { width: 100%; max-height: 320px; object-fit: contain; border-radius: var(--radius-button); border: 1px solid var(--border); display: block; background: var(--text); }

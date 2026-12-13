@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ShortsScreen } from '../shorts/ShortsScreen';
+import { validateVideoFile, VIDEO_TYPES, MAX_VIDEO_SECONDS } from '../shorts/shortsApi';
 import { useLocale } from '../../i18n/locale';
 import {
   getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment, POST_TOPICS, MAX_POST_PHOTOS,
@@ -140,6 +142,8 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   const [photoBusy, setPhotoBusy] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<{ done: number; total: number } | null>(null);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
+  const [draftVideo, setDraftVideo] = useState<{ file: File; previewUrl: string } | null>(null);
+  const videoInputRef = useRef<HTMLInputElement | null>(null);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [comments, setComments] = useState<PostComment[] | null>(null);
@@ -390,6 +394,48 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
     });
   }
 
+  async function handlePickVideo(files: FileList | null) {
+    const file = files?.[0];
+    if (videoInputRef.current) videoInputRef.current.value = '';
+    if (!file) return;
+    setComposeError(null);
+    const invalid = validateVideoFile(file);
+    if (invalid) {
+      setComposeError(invalid === 'video-too-large' ? copy.shorts.videoTooLarge : copy.shorts.videoType);
+      return;
+    }
+    const previewUrl = URL.createObjectURL(file);
+    try {
+      const duration = await new Promise<number>((resolve, reject) => {
+        const probe = document.createElement('video');
+        probe.preload = 'metadata';
+        probe.onloadedmetadata = () => resolve(probe.duration);
+        probe.onerror = () => reject(new Error('video-metadata'));
+        probe.src = previewUrl;
+      });
+      if (!Number.isFinite(duration) || duration > MAX_VIDEO_SECONDS) {
+        URL.revokeObjectURL(previewUrl);
+        setComposeError(copy.shorts.videoTooLong);
+        return;
+      }
+    } catch {
+      URL.revokeObjectURL(previewUrl);
+      setComposeError(copy.shorts.videoType);
+      return;
+    }
+    setDraftVideo((prev) => {
+      if (prev) URL.revokeObjectURL(prev.previewUrl);
+      return { file, previewUrl };
+    });
+  }
+
+  function clearDraftVideo() {
+    setDraftVideo((prev) => {
+      if (prev) URL.revokeObjectURL(prev.previewUrl);
+      return null;
+    });
+  }
+
   function clearDraftPhotos() {
     draftPhotos.forEach((photo) => URL.revokeObjectURL(photo.previewUrl));
     setDraftPhotos([]);
@@ -398,7 +444,9 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   async function handlePublish() {
     if (!draft.trim() || publishing || photoBusy) return;
     setPublishing(true); setComposeError(null);
-    setUploadProgress(draftPhotos.length > 0 ? { done: 0, total: draftPhotos.length } : null);
+    const uploadTotal = draftPhotos.length + (draftVideo ? 1 : 0);
+    setUploadProgress(uploadTotal > 0 ? { done: 0, total: uploadTotal } : null);
+    let publishedVideo = false;
     try {
       await publishPost({
         body: draft,
@@ -406,8 +454,14 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
         visibility,
         language: locale === 'ko' ? 'ko' : 'en',
         photos: draftPhotos.map((photo) => photo.blob),
+        video: draftVideo ? {
+          blob: draftVideo.file,
+          contentType: draftVideo.file.type,
+          extension: VIDEO_TYPES[draftVideo.file.type] ?? 'mp4',
+        } : null,
         onUploadProgress: (done, total) => setUploadProgress({ done, total }),
       });
+      publishedVideo = !!draftVideo;
       setDraft(''); setDraftTopics([]); setVisibility('public'); clearDraftPhotos();
       setComposing(false); setTopic('all'); setTab('home'); setScope('all');
       await load('all');
@@ -421,6 +475,8 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
       setPublishing(false);
       setUploadProgress(null);
     }
+    // A published video lands in the Shorts tab instead of the home feed.
+    if (publishedVideo) { clearDraftVideo(); setTab('shorts'); }
   }
 
   const tabs: { id: Tab; label: string }[] = [
@@ -613,6 +669,33 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
             </button>
             <p className="feed-photo-hint">{copy.feed.photoHint}</p>
 
+            <p className="feed-field-label">{copy.shorts.videoLabel}</p>
+            <input
+              ref={videoInputRef}
+              type="file"
+              accept="video/mp4,video/webm,video/quicktime"
+              hidden
+              aria-label={copy.shorts.addVideo}
+              onChange={(event) => void handlePickVideo(event.target.files)}
+            />
+            {draftVideo && (
+              <figure className="feed-video-preview">
+                <video src={draftVideo.previewUrl} controls muted playsInline preload="metadata" />
+                <button type="button" className="feed-photo-remove"
+                  aria-label={copy.shorts.removeVideo}
+                  disabled={publishing}
+                  onClick={clearDraftVideo}>
+                  ×
+                </button>
+              </figure>
+            )}
+            <button type="button" className="feed-add-photo"
+              disabled={publishing}
+              onClick={() => videoInputRef.current?.click()}>
+              {draftVideo ? copy.shorts.changeVideo : copy.shorts.addVideo}
+            </button>
+            <p className="feed-photo-hint">{copy.shorts.videoHint}</p>
+
             <p className="feed-field-label">{copy.feed.topicLabel}</p>
             <div className="feed-chips feed-topic-picker">
               {POST_TOPICS.map((t) => (
@@ -653,7 +736,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
             >
               {publishing
                 ? uploadProgress
-                  ? `${copy.feed.uploadingPhotos} ${uploadProgress.done}/${uploadProgress.total}`
+                  ? `${copy.shorts.uploading} ${uploadProgress.done}/${uploadProgress.total}`
                   : copy.feed.publishing
                 : copy.feed.publish}
             </button>
@@ -666,6 +749,8 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
           <ProfileScreen />
         ) : tab === 'meetups' ? (
           <MeetupsScreen />
+        ) : tab === 'shorts' ? (
+          <ShortsScreen />
         ) : tab !== 'home' ? (
           <section className="feed-coming-soon">
             <h2>{tabs.find((t) => t.id === tab)?.label}</h2>
