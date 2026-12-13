@@ -60,19 +60,31 @@ const SAMPLE_POSTS: FeedPost[] = [
  * project yet, so any query failure or empty result falls back to clearly
  * labeled sample posts instead of an empty or broken screen.
  */
-export async function getHomeFeed(): Promise<FeedResult> {
+export async function getHomeFeed(followingIds?: string[] | null): Promise<FeedResult> {
   const supabase = getSupabaseClient();
   if (!supabase) return { posts: SAMPLE_POSTS, sample: true };
+  // Following scope: only members I actively follow, plus my own posts.
+  // Unlike the all scope it never falls back to sample posts; an empty
+  // result is a real empty state and failures surface as errors.
+  const followingOnly = Array.isArray(followingIds);
   try {
     const { data: sessionData } = await supabase.auth.getSession();
     const myId = sessionData.session?.user.id ?? null;
-    const { data, error } = await supabase
+    let query = supabase
       .from('posts')
       .select('id,user_id,body,created_at,profiles(username,display_name),likes(user_id),comments(id),post_topics(topic),post_media(storage_path,media_type,position)')
       .order('created_at', { ascending: false })
       .limit(30);
+    if (followingOnly) {
+      const authorIds = [...new Set([...(followingIds ?? []), ...(myId ? [myId] : [])])];
+      if (authorIds.length === 0) return { posts: [], sample: false };
+      query = query.in('user_id', authorIds);
+    }
+    const { data, error } = await query;
     if (error) throw error;
-    if (!data || data.length === 0) return { posts: SAMPLE_POSTS, sample: true };
+    if (!data || data.length === 0) {
+      return followingOnly ? { posts: [], sample: false } : { posts: SAMPLE_POSTS, sample: true };
+    }
 
     const posts = await Promise.all(data.map(async (row: any): Promise<FeedPost> => {
       const profile = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
@@ -104,7 +116,8 @@ export async function getHomeFeed(): Promise<FeedResult> {
       };
     }));
     return { posts, sample: false };
-  } catch {
+  } catch (error) {
+    if (followingOnly) throw error;
     return { posts: SAMPLE_POSTS, sample: true };
   }
 }
