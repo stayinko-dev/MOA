@@ -281,3 +281,15 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .auth-story-mark { right: 8px; bottom: -10px; font-size: 84px; }
   .auth-card { padding: 20px; }
 }
+
+.guest-preview { position: relative; z-index: 1; margin-top: 28px; max-width: 480px; }
+.guest-preview-label { display: inline-block; padding: 3px 9px; border: 1px solid rgba(68,82,50,.35); border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #43512f; }
+.guest-preview h3 { margin: 16px 0 8px; font-size: 14px; letter-spacing: -.02em; }
+.guest-topics { display: flex; flex-wrap: wrap; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.guest-topics li { padding: 7px 12px; border-radius: 999px; background: rgba(255,255,255,.65); font-size: 12.5px; font-weight: 700; color: #33402a; }
+.guest-meetups { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.guest-meetups li { display: grid; gap: 2px; padding: 11px 13px; border-radius: 14px; background: rgba(255,255,255,.72); }
+.guest-meetups strong { font-size: 13.5px; letter-spacing: -.02em; }
+.guest-meetups span { font-size: 11.5px; color: #58634b; }
+.guest-preview-note { margin-top: 10px; font-size: 11.5px; }
+@media (max-width: 860px) { .guest-preview { margin-top: 18px; } }
