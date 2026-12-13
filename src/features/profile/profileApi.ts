@@ -38,7 +38,7 @@ export type MyPost = {
   likeCount: number;
   commentCount: number;
   topics: string[];
-  imageUrl: string | null;
+  imageUrls: string[];
 };
 
 type SupabaseLike = NonNullable<ReturnType<typeof getSupabaseClient>>;
@@ -208,14 +208,12 @@ export async function getMyPosts(): Promise<MyPost[]> {
 
   return Promise.all((data ?? []).map(async (row: any): Promise<MyPost> => {
     const media = (Array.isArray(row.post_media) ? row.post_media : [])
-      .filter((m: any) => m.media_type === 'image')
-      .sort((a: any, b: any) => (a.position ?? 0) - (b.position ?? 0))[0];
-    let imageUrl: string | null = null;
-    if (media?.storage_path) {
-      imageUrl = /^https?:\/\//.test(media.storage_path)
-        ? media.storage_path
-        : await signedAvatarUrl(supabase, media.storage_path);
-    }
+      .filter((m: any) => m.media_type === 'image' && m.storage_path)
+      .sort((a: any, b: any) => (a.position ?? 0) - (b.position ?? 0))
+      .slice(0, 4);
+    const imageUrls = (await Promise.all(
+      media.map((m: any) => signedAvatarUrl(supabase, m.storage_path)),
+    )).filter((url): url is string => !!url);
     return {
       id: row.id,
       body: row.body ?? '',
@@ -224,7 +222,7 @@ export async function getMyPosts(): Promise<MyPost[]> {
       commentCount: Array.isArray(row.comments) ? row.comments.length : 0,
       topics: (Array.isArray(row.post_topics) ? row.post_topics : [])
         .map((t: any) => t.topic).filter(Boolean),
-      imageUrl,
+      imageUrls,
     };
   }));
 }

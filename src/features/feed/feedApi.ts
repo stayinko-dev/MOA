@@ -13,7 +13,7 @@ export type FeedPost = {
   likedByMe: boolean;
   commentCount: number;
   topics: string[];
-  imageUrl: string | null;
+  imageUrls: string[];
   sample: boolean;
 };
 
@@ -25,7 +25,7 @@ const SAMPLE_POSTS: FeedPost[] = [
     body: 'Found a quiet cafe in Yeonnam where the owner lets our book club stay for two hours. Saturday reading session, anyone?',
     createdAt: new Date(Date.now() - 2 * 3600_000).toISOString(),
     likeCount: 24, likedByMe: false, commentCount: 6, topics: ['Books', 'Cafes'],
-    imageUrl: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1000&q=80',
+    imageUrls: ['https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1000&q=80'],
     sample: true,
   },
   {
@@ -33,7 +33,7 @@ const SAMPLE_POSTS: FeedPost[] = [
     body: 'Han River 5K at sunrise done. We meet every Saturday at 7, all paces welcome.',
     createdAt: new Date(Date.now() - 5 * 3600_000).toISOString(),
     likeCount: 41, likedByMe: false, commentCount: 12, topics: ['Running'],
-    imageUrl: 'https://images.unsplash.com/photo-1552674605-db6ffd4facb5?auto=format&fit=crop&w=1000&q=80',
+    imageUrls: ['https://images.unsplash.com/photo-1552674605-db6ffd4facb5?auto=format&fit=crop&w=1000&q=80'],
     sample: true,
   },
   {
@@ -41,7 +41,7 @@ const SAMPLE_POSTS: FeedPost[] = [
     body: 'Home cooking exchange this month: bring one recipe from your hometown. Last time we had six dishes and zero leftovers.',
     createdAt: new Date(Date.now() - 26 * 3600_000).toISOString(),
     likeCount: 18, likedByMe: false, commentCount: 4, topics: ['Cooking'],
-    imageUrl: 'https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=1000&q=80',
+    imageUrls: ['https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=1000&q=80'],
     sample: true,
   },
   {
@@ -49,7 +49,7 @@ const SAMPLE_POSTS: FeedPost[] = [
     body: 'Film photography walk through Bukchon this Sunday. Bring any camera, phones count too.',
     createdAt: new Date(Date.now() - 49 * 3600_000).toISOString(),
     likeCount: 33, likedByMe: false, commentCount: 9, topics: ['Photography'],
-    imageUrl: 'https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=1000&q=80',
+    imageUrls: ['https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=1000&q=80'],
     sample: true,
   },
 ];
@@ -77,18 +77,16 @@ export async function getHomeFeed(): Promise<FeedResult> {
     const posts = await Promise.all(data.map(async (row: any): Promise<FeedPost> => {
       const profile = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
       const media = (Array.isArray(row.post_media) ? row.post_media : [])
-        .filter((m: any) => m.media_type === 'image')
-        .sort((a: any, b: any) => (a.position ?? 0) - (b.position ?? 0))[0];
-      let imageUrl: string | null = null;
-      if (media?.storage_path) {
-        if (/^https?:\/\//.test(media.storage_path)) imageUrl = media.storage_path;
-        else {
-          // moa-media is a private bucket; a signed URL is the read path.
-          const { data: signed } = await supabase.storage
-            .from('moa-media').createSignedUrl(media.storage_path, 3600);
-          imageUrl = signed?.signedUrl ?? null;
-        }
-      }
+        .filter((m: any) => m.media_type === 'image' && m.storage_path)
+        .sort((a: any, b: any) => (a.position ?? 0) - (b.position ?? 0))
+        .slice(0, 4);
+      // moa-media is a private bucket; signed URLs are the read path.
+      const imageUrls = (await Promise.all(media.map(async (m: any) => {
+        if (/^https?:\/\//.test(m.storage_path)) return m.storage_path as string;
+        const { data: signed } = await supabase.storage
+          .from('moa-media').createSignedUrl(m.storage_path, 3600);
+        return signed?.signedUrl ?? null;
+      }))).filter((url): url is string => !!url);
       return {
         id: row.id,
         authorId: row.user_id,
@@ -101,7 +99,7 @@ export async function getHomeFeed(): Promise<FeedResult> {
         likedByMe: !!myId && Array.isArray(row.likes) && row.likes.some((l: any) => l.user_id === myId),
         commentCount: Array.isArray(row.comments) ? row.comments.length : 0,
         topics: (Array.isArray(row.post_topics) ? row.post_topics : []).map((t: any) => t.topic).filter(Boolean),
-        imageUrl,
+        imageUrls,
         sample: false,
       };
     }));
@@ -159,42 +157,80 @@ async function requireUser(supabase: SupabaseLike) {
   return user;
 }
 
+export const MAX_POST_PHOTOS = 4;
+
 /**
- * Publish a text post. Mirrors native publishPost (500 char limit,
- * public/followers visibility) and adds post_topics rows. If the topic
- * insert fails, the post is deleted so we never leave a half-tagged post.
+ * Publish a post with optional photos (already resized/compressed to JPEG
+ * by the composer; canvas re-encoding strips EXIF, including location).
+ * Photos upload first to the private moa-media bucket under the user's own
+ * folder. Any later failure (post insert, post_media link, topic insert)
+ * removes the uploaded objects and deletes the post if it was created, so
+ * neither orphan files nor half-linked posts remain.
+ * RLS: "post media owner insert" requires auth.uid() = user_id and a post
+ * owned by the same user.
  */
 export async function publishPost(input: {
   body: string;
   topics: string[];
   visibility: PostVisibility;
   language: 'en' | 'ko';
+  photos?: Blob[];
+  onUploadProgress?: (done: number, total: number) => void;
 }): Promise<string> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
   const body = input.body.trim();
   if (!body) throw new Error('empty-body');
   if (body.length > 500) throw new Error('body-too-long');
+  const photos = (input.photos ?? []).slice(0, MAX_POST_PHOTOS);
 
   const user = await requireUser(supabase);
-  const { data, error } = await supabase
-    .from('posts')
-    .insert({ user_id: user.id, body, visibility: input.visibility, language: input.language })
-    .select('id')
-    .single();
-  if (error) throw error;
-
-  const topics = [...new Set(input.topics)].slice(0, 3);
-  if (topics.length > 0) {
-    const { error: topicError } = await supabase
-      .from('post_topics')
-      .insert(topics.map((topic) => ({ post_id: data.id, topic })));
-    if (topicError) {
-      await supabase.from('posts').delete().eq('id', data.id);
-      throw topicError;
+  const uploadedPaths: string[] = [];
+  let postId: string | null = null;
+  try {
+    const batch = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    for (let i = 0; i < photos.length; i += 1) {
+      const path = `${user.id}/posts/${batch}-${i}.jpg`;
+      const { error: uploadError } = await supabase.storage
+        .from('moa-media')
+        .upload(path, photos[i], { contentType: 'image/jpeg', upsert: false });
+      if (uploadError) throw uploadError;
+      uploadedPaths.push(path);
+      input.onUploadProgress?.(uploadedPaths.length, photos.length);
     }
+
+    const { data, error } = await supabase
+      .from('posts')
+      .insert({ user_id: user.id, body, visibility: input.visibility, language: input.language })
+      .select('id')
+      .single();
+    if (error) throw error;
+    postId = data.id as string;
+
+    if (uploadedPaths.length > 0) {
+      const { error: mediaError } = await supabase
+        .from('post_media')
+        .insert(uploadedPaths.map((storage_path, position) => ({
+          post_id: postId, user_id: user.id, storage_path, media_type: 'image', position,
+        })));
+      if (mediaError) throw mediaError;
+    }
+
+    const topics = [...new Set(input.topics)].slice(0, 3);
+    if (topics.length > 0) {
+      const { error: topicError } = await supabase
+        .from('post_topics')
+        .insert(topics.map((topic) => ({ post_id: postId, topic })));
+      if (topicError) throw topicError;
+    }
+    return postId;
+  } catch (error) {
+    if (postId) await supabase.from('posts').delete().eq('id', postId);
+    if (uploadedPaths.length > 0) {
+      await supabase.storage.from('moa-media').remove(uploadedPaths);
+    }
+    throw error;
   }
-  return data.id as string;
 }
 
 /** Toggle my like on a real post. RLS: like/unlike as self. */

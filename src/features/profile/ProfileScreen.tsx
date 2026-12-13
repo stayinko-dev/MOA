@@ -394,7 +394,16 @@ export function ProfileScreen() {
                       <span>{relativeTime(post.createdAt, locale)}</span>
                     </span>
                   </header>
-                  {post.imageUrl && <img className="feed-photo" src={post.imageUrl} alt="" loading="lazy" />}
+                  {post.imageUrls.length > 0 && (
+                    <div className={post.imageUrls.length > 1 ? 'feed-gallery is-multi' : 'feed-gallery'}>
+                      {post.imageUrls.map((url, index) => (
+                        <img key={`${url}-${index}`} className="feed-photo" src={url} alt="" loading="lazy" />
+                      ))}
+                      {post.imageUrls.length > 1 && (
+                        <span className="feed-gallery-count">{post.imageUrls.length}</span>
+                      )}
+                    </div>
+                  )}
                   <p className="feed-body">{post.body}</p>
                   {post.topics.length > 0 && (
                     <ul className="feed-topics">
