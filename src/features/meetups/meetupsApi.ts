@@ -19,6 +19,10 @@ export type Meetup = {
   goingCount: number;
   rsvpedByMe: boolean;
   mine: boolean;
+  /** Active member of the host community. False for public open meetups
+   * discovered before joining (visible once the public-meetups RLS
+   * migration is applied); RSVP joins the community first. */
+  member: boolean;
   joinPolicy: string;
   sample: boolean;
 };
@@ -39,7 +43,7 @@ function sampleMeetups(): Meetup[] {
       title: 'Saturday morning silent reading',
       description: 'Bring any book. We read quietly for an hour, then share one line that stayed with us over coffee.',
       startsAt: next(3, 10), timezone: 'Asia/Seoul', location: 'Yeonnam Book Lounge, 2F',
-      capacity: 8, goingCount: 7, rsvpedByMe: false, mine: false, joinPolicy: 'open', sample: true,
+      capacity: 8, goingCount: 7, rsvpedByMe: false, mine: false, member: false, joinPolicy: 'open', sample: true,
     },
     {
       id: 'sample-meetup-2', communityId: 'sample-community-2',
@@ -47,7 +51,7 @@ function sampleMeetups(): Meetup[] {
       title: 'Sunrise 5K, all paces welcome',
       description: 'Easy out-and-back along the river. Coffee after for anyone who wants to stay.',
       startsAt: next(5, 7), timezone: 'Asia/Seoul', location: 'Yeouido Hangang Park, Gate 2',
-      capacity: 20, goingCount: 12, rsvpedByMe: false, mine: false, joinPolicy: 'open', sample: true,
+      capacity: 20, goingCount: 12, rsvpedByMe: false, mine: false, member: false, joinPolicy: 'open', sample: true,
     },
     {
       id: 'sample-meetup-3', communityId: 'sample-community-3',
@@ -55,7 +59,7 @@ function sampleMeetups(): Meetup[] {
       title: 'One recipe from your hometown',
       description: 'Each person brings one dish and the story behind it. Six dishes last time, zero leftovers.',
       startsAt: next(8, 18), timezone: 'Asia/Seoul', location: 'Seongsu shared kitchen',
-      capacity: 10, goingCount: 10, rsvpedByMe: false, mine: false, joinPolicy: 'open', sample: true,
+      capacity: 10, goingCount: 10, rsvpedByMe: false, mine: false, member: false, joinPolicy: 'open', sample: true,
     },
   ];
 }
@@ -63,10 +67,14 @@ function sampleMeetups(): Meetup[] {
 /**
  * Upcoming meetups, soonest first.
  *
- * RLS note: "community events member read" only exposes events of
- * communities the viewer is an active member of, so a new member sees an
- * empty list until they create or join a community. Empty/failed queries
- * fall back to clearly labeled sample meetups, same as the home feed.
+ * RLS note: member meetups are always visible ("community events member
+ * read"). Once supabase/migrations/20261213_public_meetups.sql is
+ * applied, meetups of public open communities are visible to non-members
+ * too, with RSVP counts; before that the same query simply returns only
+ * member meetups, so no client change is needed at apply time. Empty or
+ * failed queries fall back to clearly labeled sample meetups, same as
+ * the home feed; as soon as any real meetup (member or public) exists,
+ * the samples disappear.
  */
 export async function getMeetups(): Promise<MeetupsResult> {
   const supabase = getSupabaseClient();
@@ -82,6 +90,23 @@ export async function getMeetups(): Promise<MeetupsResult> {
       .limit(50);
     if (error) throw error;
     if (!data || data.length === 0) return { meetups: sampleMeetups(), sample: true };
+
+    // Which host communities am I an active member of? Own membership
+    // rows are readable under "community members visible" regardless of
+    // the public-meetups migration. If this lookup fails, assume member
+    // (the pre-migration behaviour, where only member meetups are
+    // visible) rather than mislabeling meetups as open-to-join.
+    let memberCommunityIds: Set<string> | null = null;
+    if (myId) {
+      const { data: memberships, error: membershipError } = await supabase
+        .from('community_members')
+        .select('community_id')
+        .eq('user_id', myId)
+        .eq('status', 'active');
+      if (!membershipError && memberships) {
+        memberCommunityIds = new Set(memberships.map((r: any) => r.community_id));
+      }
+    }
 
     const meetups = data.map((row: any): Meetup => {
       const community = Array.isArray(row.communities) ? row.communities[0] : row.communities;
@@ -101,6 +126,9 @@ export async function getMeetups(): Promise<MeetupsResult> {
         goingCount: rsvps.length,
         rsvpedByMe: !!myId && rsvps.some((r: any) => r.user_id === myId),
         mine: !!myId && row.created_by === myId,
+        member: memberCommunityIds === null
+          || memberCommunityIds.has(row.community_id)
+          || (!!myId && row.created_by === myId),
         joinPolicy: community?.join_policy || 'open',
         sample: false,
       };
@@ -156,6 +184,17 @@ export async function toggleRsvp(meetup: Meetup, currentlyGoing: boolean): Promi
     .maybeSingle();
   if (!membership || membership.status !== 'active') {
     if (meetup.joinPolicy !== 'open') throw new Error('membership-required');
+    if (membership) {
+      // A stale pending/rejected row would make the join insert conflict
+      // and leave the RSVP blocked by RLS. Own rows can be deleted
+      // ("leave community or manager remove"), then rejoined as active.
+      const { error: clearError } = await supabase
+        .from('community_members')
+        .delete()
+        .eq('community_id', meetup.communityId)
+        .eq('user_id', userId);
+      if (clearError) throw clearError;
+    }
     const { error: joinError } = await supabase
       .from('community_members')
       .insert({ community_id: meetup.communityId, user_id: userId, role: 'member', status: 'active' });
