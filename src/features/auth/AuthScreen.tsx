@@ -105,6 +105,14 @@ export function AuthScreen() {
         <span className="eyebrow">{locale === 'en' ? 'A PLACE TO BELONG' : '함께하는 공간'}</span>
         <h2>{locale === 'en' ? 'Good things happen when you find your people.' : '나와 맞는 사람을 만나면 좋은 일이 시작돼요.'}</h2>
         <p>{locale === 'en' ? 'Share what you love. Find a community that feels like yours.' : '좋아하는 것을 나누고, 나에게 맞는 커뮤니티를 찾아보세요.'}</p>
+        <div className="guest-preview">
+          <span className="guest-preview-label">{copy.guest.previewLabel}</span>
+          <h3>{copy.guest.topicsTitle}</h3>
+          <ul className="guest-topics">{copy.guest.topics.map((topic) => <li key={topic}>{topic}</li>)}</ul>
+          <h3>{copy.guest.meetupsTitle}</h3>
+          <ul className="guest-meetups">{copy.guest.meetups.map((meetup) => <li key={meetup.title}><strong>{meetup.title}</strong><span>{meetup.meta}</span></li>)}</ul>
+          <p className="guest-preview-note">{copy.guest.previewNote}</p>
+        </div>
         <div className="auth-story-mark" aria-hidden="true">M<span>●</span></div>
       </div>
 
