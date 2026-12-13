@@ -465,3 +465,19 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .admin-snapshot { margin: 0; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--bg); font-size: 13px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
 .admin-detail-meta { margin: 12px 0 0; color: var(--text-muted); font-size: 12.5px; overflow-wrap: anywhere; }
 .admin-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+
+/* Photo posts: gallery + composer previews (ivory luxury tokens) */
+.feed-gallery { position: relative; margin-top: 14px; }
+.feed-gallery .feed-photo { margin-top: 0; }
+.feed-gallery.is-multi { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px; }
+.feed-gallery.is-multi .feed-photo { flex: 0 0 82%; scroll-snap-align: start; }
+.feed-gallery-count { position: absolute; top: 10px; right: 10px; padding: 3px 9px; border-radius: 999px; background: var(--text); color: var(--bg); font-size: 11px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.feed-photo-previews { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
+.feed-photo-preview { position: relative; margin: 0; }
+.feed-photo-preview img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius-button); border: 1px solid var(--border); display: block; background: var(--accent-soft); }
+.feed-photo-remove { position: absolute; top: 5px; right: 5px; width: 26px; height: 26px; border: 0; border-radius: 50%; background: var(--text); color: var(--bg); font-size: 15px; line-height: 1; cursor: pointer; }
+.feed-photo-remove:disabled { opacity: .45; cursor: default; }
+.feed-add-photo { min-height: 44px; padding: 0 16px; border: 1px solid var(--border); border-radius: var(--radius-button); background: var(--surface); color: var(--text); font-weight: 700; cursor: pointer; }
+.feed-add-photo:hover:not(:disabled) { border-color: var(--accent); color: var(--accent-dark); }
+.feed-add-photo:disabled { opacity: .45; cursor: default; }
+.feed-photo-hint { margin: 8px 0 0; color: var(--text-muted); font-size: 12px; }

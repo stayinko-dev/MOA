@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale } from '../../i18n/locale';
 import {
-  getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment, POST_TOPICS,
+  getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment, POST_TOPICS, MAX_POST_PHOTOS,
   type FeedPost, type PostVisibility, type PostComment,
 } from './feedApi';
 import { ProfileScreen } from '../profile/ProfileScreen';
 import { ReportDialog, type ReportTarget } from '../safety/ReportDialog';
 import { blockMember } from '../safety/safetyApi';
 import { MeetupsScreen } from '../meetups/MeetupsScreen';
+import { compressPhoto, MAX_PHOTO_BYTES } from './photo';
 
 type Tab = 'home' | 'meetups' | 'shorts' | 'profile';
 
@@ -66,9 +67,16 @@ function PostCard({ post, locale, copy, onToggleLike, onOpen, onReport, onBlock 
           </span>
         )}
       </header>
-      {post.imageUrl && (
-        <img className="feed-photo" src={post.imageUrl} alt="" loading="lazy"
-          onClick={onOpen ? () => onOpen(post) : undefined} />
+      {post.imageUrls.length > 0 && (
+        <div className={post.imageUrls.length > 1 ? 'feed-gallery is-multi' : 'feed-gallery'}>
+          {post.imageUrls.map((url, index) => (
+            <img key={`${url}-${index}`} className="feed-photo" src={url} alt="" loading="lazy"
+              onClick={onOpen ? () => onOpen(post) : undefined} />
+          ))}
+          {post.imageUrls.length > 1 && (
+            <span className="feed-gallery-count">{post.imageUrls.length}</span>
+          )}
+        </div>
       )}
       <p className="feed-body" onClick={onOpen ? () => onOpen(post) : undefined}>{post.body}</p>
       {post.topics.length > 0 && (
@@ -109,6 +117,10 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   const [visibility, setVisibility] = useState<PostVisibility>('public');
   const [publishing, setPublishing] = useState(false);
   const [composeError, setComposeError] = useState<string | null>(null);
+  const [draftPhotos, setDraftPhotos] = useState<{ blob: Blob; previewUrl: string }[]>([]);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<{ done: number; total: number } | null>(null);
+  const photoInputRef = useRef<HTMLInputElement | null>(null);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [comments, setComments] = useState<PostComment[] | null>(null);
@@ -250,17 +262,64 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
     ));
   }
 
+  async function handlePickPhotos(files: FileList | null) {
+    if (!files || files.length === 0) return;
+    setComposeError(null);
+    const picked = [...files];
+    if (draftPhotos.length + picked.length > MAX_POST_PHOTOS) {
+      setComposeError(copy.feed.photoTooMany);
+      return;
+    }
+    setPhotoBusy(true);
+    try {
+      const compressed: { blob: Blob; previewUrl: string }[] = [];
+      for (const file of picked) {
+        if (!file.type.startsWith('image/')) throw new Error('photo-not-image');
+        if (file.size > MAX_PHOTO_BYTES) throw new Error('photo-too-large');
+        const blob = await compressPhoto(file);
+        compressed.push({ blob, previewUrl: URL.createObjectURL(blob) });
+      }
+      setDraftPhotos((prev) => [...prev, ...compressed]);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '';
+      setComposeError(
+        message === 'photo-not-image' ? copy.feed.photoNotImage
+          : message === 'photo-too-large' ? copy.feed.photoTooLarge
+            : copy.feed.photoProcessError,
+      );
+    } finally {
+      setPhotoBusy(false);
+      if (photoInputRef.current) photoInputRef.current.value = '';
+    }
+  }
+
+  function removeDraftPhoto(index: number) {
+    setDraftPhotos((prev) => {
+      const target = prev[index];
+      if (target) URL.revokeObjectURL(target.previewUrl);
+      return prev.filter((_, i) => i !== index);
+    });
+  }
+
+  function clearDraftPhotos() {
+    draftPhotos.forEach((photo) => URL.revokeObjectURL(photo.previewUrl));
+    setDraftPhotos([]);
+  }
+
   async function handlePublish() {
-    if (!draft.trim() || publishing) return;
+    if (!draft.trim() || publishing || photoBusy) return;
     setPublishing(true); setComposeError(null);
+    setUploadProgress(draftPhotos.length > 0 ? { done: 0, total: draftPhotos.length } : null);
     try {
       await publishPost({
         body: draft,
         topics: draftTopics,
         visibility,
         language: locale === 'ko' ? 'ko' : 'en',
+        photos: draftPhotos.map((photo) => photo.blob),
+        onUploadProgress: (done, total) => setUploadProgress({ done, total }),
       });
-      setDraft(''); setDraftTopics([]); setVisibility('public');
+      setDraft(''); setDraftTopics([]); setVisibility('public'); clearDraftPhotos();
       setComposing(false); setTopic('all'); setTab('home');
       await load();
     } catch (error) {
@@ -271,6 +330,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
       );
     } finally {
       setPublishing(false);
+      setUploadProgress(null);
     }
   }
 
@@ -402,6 +462,39 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
             />
             <p className="feed-char-count">{draft.length}/500</p>
 
+            <p className="feed-field-label">{copy.feed.photoLabel}</p>
+            <input
+              ref={photoInputRef}
+              type="file"
+              accept="image/*"
+              multiple
+              hidden
+              aria-label={copy.feed.addPhoto}
+              onChange={(event) => void handlePickPhotos(event.target.files)}
+            />
+            {draftPhotos.length > 0 && (
+              <div className="feed-photo-previews">
+                {draftPhotos.map((photo, index) => (
+                  <figure key={photo.previewUrl} className="feed-photo-preview">
+                    <img src={photo.previewUrl} alt="" />
+                    <button type="button" className="feed-photo-remove"
+                      aria-label={copy.feed.removePhoto}
+                      disabled={publishing}
+                      onClick={() => removeDraftPhoto(index)}>
+                      ×
+                    </button>
+                  </figure>
+                ))}
+              </div>
+            )}
+            <button type="button" className="feed-add-photo"
+              disabled={photoBusy || publishing || draftPhotos.length >= MAX_POST_PHOTOS}
+              onClick={() => photoInputRef.current?.click()}>
+              {photoBusy ? copy.feed.photoProcessing : copy.feed.addPhoto}
+              {` (${draftPhotos.length}/${MAX_POST_PHOTOS})`}
+            </button>
+            <p className="feed-photo-hint">{copy.feed.photoHint}</p>
+
             <p className="feed-field-label">{copy.feed.topicLabel}</p>
             <div className="feed-chips feed-topic-picker">
               {POST_TOPICS.map((t) => (
@@ -437,10 +530,14 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
             <button
               type="button"
               className="feed-publish"
-              disabled={!draft.trim() || publishing}
+              disabled={!draft.trim() || publishing || photoBusy}
               onClick={() => void handlePublish()}
             >
-              {publishing ? copy.feed.publishing : copy.feed.publish}
+              {publishing
+                ? uploadProgress
+                  ? `${copy.feed.uploadingPhotos} ${uploadProgress.done}/${uploadProgress.total}`
+                  : copy.feed.publishing
+                : copy.feed.publish}
             </button>
           </section>
         ) : tab === 'profile' ? (
