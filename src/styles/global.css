@@ -337,6 +337,36 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .feed-post-button { margin-left: auto; min-height: 40px; padding: 0 16px; border: 0; border-radius: var(--radius-button); background: var(--text); color: var(--bg); font-weight: 700; cursor: pointer; }
 .feed-post-button:hover { background: var(--accent-dark); }
 .feed-header .feed-logout { margin-left: 0; }
+
+/* Notifications: header bell, unread badge, list (ivory luxury tokens) */
+.feed-bell-button { position: relative; margin-left: auto; width: 40px; height: 40px; flex: none; display: grid; place-items: center; border: 1px solid var(--border); border-radius: var(--radius-button); background: var(--surface); color: var(--text); cursor: pointer; }
+.feed-bell-button:hover { border-color: var(--accent); color: var(--accent-dark); }
+.feed-bell-badge { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; display: grid; place-items: center; border-radius: 999px; background: var(--accent-dark); color: var(--bg); font-size: 10.5px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.feed-brand { order: 0; }
+.feed-header-title { order: 1; }
+.feed-bell-button { order: 2; }
+.feed-header .feed-post-button { order: 3; margin-left: 0; }
+.feed-header .feed-logout { order: 4; }
+.notifications-screen { padding-top: 6px; }
+.notifications-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; margin-bottom: 18px; }
+.notifications-mark-all { flex: none; min-height: 40px; padding: 0 16px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font-weight: 700; cursor: pointer; }
+.notifications-mark-all:hover:not(:disabled) { border-color: var(--accent); color: var(--accent-dark); }
+.notifications-mark-all:disabled { opacity: .45; cursor: default; }
+.notifications-empty { padding: 34px 2px; border-top: 1px solid var(--border); }
+.notifications-empty p { margin: 0; font-family: var(--font-display); font-size: 20px; font-weight: 600; }
+.notifications-empty span { display: block; margin-top: 8px; color: var(--text-muted); font-size: 13.5px; line-height: 1.55; }
+.notification-list { list-style: none; margin: 0; padding: 0; }
+.notification-list li { border-bottom: 1px solid var(--border); }
+.notification-list li:first-child { border-top: 1px solid var(--border); }
+.notification-row { width: 100%; display: flex; align-items: flex-start; gap: 12px; padding: 16px 10px; border: 0; background: none; font: inherit; text-align: left; color: var(--text); cursor: pointer; }
+.notification-row:hover { background: var(--accent-soft); }
+.notification-row.is-unread { background: var(--surface); box-shadow: inset 3px 0 0 var(--accent); }
+.notification-main { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.notification-message { font-size: 14.5px; line-height: 1.5; letter-spacing: -.01em; }
+.notification-row.is-unread .notification-message { font-weight: 700; }
+.notification-target { color: var(--text-muted); font-size: 13px; line-height: 1.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.notification-meta { color: var(--text-muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.notification-dot { flex: none; width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: var(--accent); }
 .feed-like { border: 0; background: none; padding: 4px 2px; color: var(--text-muted); font: inherit; font-weight: 600; cursor: pointer; }
 .feed-like.is-liked { color: var(--accent-dark); }
 .feed-composer h2 { margin: 14px 0 4px; letter-spacing: -.03em; }
