@@ -13,6 +13,10 @@ import { MeetupsScreen } from '../meetups/MeetupsScreen';
 import { MemberProfileScreen } from '../follow/MemberProfileScreen';
 import { getMyFollowingIds } from '../follow/followApi';
 import { compressPhoto, MAX_PHOTO_BYTES } from './photo';
+import { NotificationsScreen } from '../notifications/NotificationsScreen';
+import {
+  getNotificationPost, getUnreadNotificationCount, type AppNotification,
+} from '../notifications/notificationsApi';
 
 type Tab = 'home' | 'meetups' | 'shorts' | 'profile';
 type FeedScope = 'all' | 'following';
@@ -120,7 +124,7 @@ function PostCard({ post, locale, copy, onToggleLike, onOpen, onReport, onBlock,
 
 export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   const { copy, locale } = useLocale();
-  const [tab, setTab] = useState<Tab>('home');
+  const [tab, setTab] = useState<Tab | 'notifications'>('home');
   const [posts, setPosts] = useState<FeedPost[] | null>(null);
   const [isSample, setIsSample] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -147,6 +151,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   const [commentDraft, setCommentDraft] = useState('');
   const [commentBusy, setCommentBusy] = useState(false);
   const [commentError, setCommentError] = useState<string | null>(null);
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
   const [safetyNote, setSafetyNote] = useState<string | null>(null);
   const [safetyError, setSafetyError] = useState<string | null>(null);
@@ -284,6 +289,40 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
 
   const topicLabel = (t: string) =>
     copy.feed.topicLabels[t as keyof typeof copy.feed.topicLabels] ?? t;
+
+  const refreshUnread = useCallback(async () => {
+    try {
+      setUnreadNotifications(await getUnreadNotificationCount());
+    } catch {
+      // Badge is best-effort; keep the last known count.
+    }
+  }, []);
+
+  useEffect(() => { void refreshUnread(); }, [refreshUnread, tab]);
+
+  async function openNotification(notification: AppNotification) {
+    if (notification.type === 'follow' && notification.actorId) {
+      setSelectedId(null); setComposing(false);
+      setMemberId(notification.actorId);
+      return;
+    }
+    if (notification.type === 'rsvp') {
+      setSelectedId(null); setComposing(false); setMemberId(null); setTab('meetups');
+      return;
+    }
+    if (notification.postId) {
+      const existing = (posts ?? []).find((post) => post.id === notification.postId);
+      const post = existing ?? await getNotificationPost(notification.postId);
+      if (post) {
+        if (!existing) setPosts((prev) => [post, ...(prev ?? [])]);
+        setComposing(false); setMemberId(null); setTab('home');
+        openPost(post);
+        return;
+      }
+    }
+    // No target to open (e.g. the post is gone); stay on the list
+    // after marking read.
+  }
 
   function applyLike(postId: string, liked: boolean) {
     setPosts((prev) => (prev ?? []).map((p) => (
@@ -457,6 +496,22 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
           {copy.feed.post}
         </button>
         <button type="button" className="feed-logout" onClick={onLogout}>{copy.header.logout}</button>
+        <button type="button" className="feed-bell-button"
+          aria-label={unreadNotifications > 0
+            ? `${copy.header.notifications} · ${copy.notifications.badge.replace('{count}', String(unreadNotifications))}`
+            : copy.header.notifications}
+          aria-current={tab === 'notifications' ? 'page' : undefined}
+          onClick={() => { setTab('notifications'); setComposing(false); setSelectedId(null); setMemberId(null); }}>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+            <path d="M10 21h4" />
+          </svg>
+          {unreadNotifications > 0 && (
+            <span className="feed-bell-badge" aria-hidden="true">
+              {unreadNotifications > 99 ? '99+' : unreadNotifications}
+            </span>
+          )}
+        </button>
       </header>
 
       <main className="feed-main">
@@ -686,6 +741,10 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                 : copy.feed.publish}
             </button>
           </section>
+        ) : tab === 'notifications' ? (
+          <NotificationsScreen
+            onOpen={(notification) => void openNotification(notification)}
+            onUnreadChange={setUnreadNotifications} />
         ) : tab === 'profile' ? (
           <ProfileScreen />
         ) : tab === 'meetups' ? (

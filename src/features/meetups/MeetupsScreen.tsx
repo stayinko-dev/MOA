@@ -75,7 +75,13 @@ export function MeetupsScreen() {
   function applyRsvp(id: string, going: boolean) {
     setMeetups((prev) => (prev ?? []).map((x) => (
       x.id === id
-        ? { ...x, rsvpedByMe: going, goingCount: Math.max(0, x.goingCount + (going ? 1 : -1)) }
+        ? {
+            ...x, rsvpedByMe: going,
+            // RSVPing to a public open meetup joins its community first;
+            // cancelling the RSVP does not leave the community.
+            member: going ? true : x.member,
+            goingCount: Math.max(0, x.goingCount + (going ? 1 : -1)),
+          }
         : x
     )));
   }
@@ -208,6 +214,7 @@ export function MeetupsScreen() {
         </button>
         <p className="meetup-label">
           {topicLabel(selected.topic)} · {selected.communityName}
+          {!selected.member && !selected.sample && <> · {m.openBadge}</>}
           {selected.sample && <> · {copy.feed.sampleBadge}</>}
         </p>
         <h2 className="meetup-title">{selected.title}</h2>
@@ -220,11 +227,20 @@ export function MeetupsScreen() {
         </dl>
         {selected.description && <p className="profile-bio">{selected.description}</p>}
         {selected.sample && <p className="feed-sample-note">{m.sampleNote}</p>}
+        {!selected.member && !selected.sample && !selected.rsvpedByMe && (
+          <p className="meetup-join-note">{m.joinNote}</p>
+        )}
         {rsvpError && <p className="feed-compose-error" role="alert">{rsvpError}</p>}
         <button type="button" className="feed-publish"
           disabled={!selected.rsvpedByMe && full}
           onClick={() => void handleToggleRsvp(selected)}>
-          {selected.rsvpedByMe ? m.cancelRsvp : full ? m.full : m.rsvp}
+          {selected.rsvpedByMe
+            ? m.cancelRsvp
+            : full
+              ? m.full
+              : !selected.member && !selected.sample
+                ? m.joinAndRsvp
+                : m.rsvp}
         </button>
       </section>
     );
@@ -287,6 +303,9 @@ export function MeetupsScreen() {
                 {x.communityName}
                 {x.location && <> · {x.location}</>}
                 {' · '}{seatsLabel(x)}
+                {!x.member && !x.sample && (
+                  <> · <span className="meetup-open-badge">{m.openBadge}</span></>
+                )}
                 {x.rsvpedByMe && <> · {m.youAreGoing}</>}
               </p>
             </article>
