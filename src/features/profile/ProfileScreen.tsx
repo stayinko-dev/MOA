@@ -8,6 +8,7 @@ import {
 import {
   listBlockedMembers, unblockMember, type BlockedMember,
 } from '../safety/safetyApi';
+import { getFollowCounts } from '../follow/followApi';
 
 function relativeTime(iso: string, locale: string): string {
   const diff = Date.now() - new Date(iso).getTime();
@@ -57,6 +58,7 @@ export function ProfileScreen() {
   const fileInput = useRef<HTMLInputElement>(null);
   const [blocked, setBlocked] = useState<BlockedMember[] | null>(null);
   const [blockedError, setBlockedError] = useState<string | null>(null);
+  const [counts, setCounts] = useState<{ followerCount: number; followingCount: number } | null>(null);
 
   const load = useCallback(async () => {
     setProfile(null); setLoadFailed(false); setPostsFailed(false);
@@ -79,6 +81,17 @@ export function ProfileScreen() {
   useEffect(() => {
     listBlockedMembers().then(setBlocked).catch(() => setBlocked([]));
   }, []);
+
+  // My own counts are exact under the "follows read" policy. A failure
+  // only hides the counts row; the profile itself stays usable.
+  useEffect(() => {
+    if (!profile) return;
+    let cancelled = false;
+    getFollowCounts(profile.id)
+      .then((next) => { if (!cancelled) setCounts(next); })
+      .catch(() => { if (!cancelled) setCounts(null); });
+    return () => { cancelled = true; };
+  }, [profile?.id]);
 
   async function handleUnblock(member: BlockedMember) {
     setBlockedError(null);
@@ -199,6 +212,19 @@ export function ProfileScreen() {
           </button>
         )}
       </header>
+
+      {counts && (
+        <dl className="profile-counts">
+          <div>
+            <dd>{counts.followerCount}</dd>
+            <dt>{copy.follow.followers}</dt>
+          </div>
+          <div>
+            <dd>{counts.followingCount}</dd>
+            <dt>{copy.follow.followingLabel}</dt>
+          </div>
+        </dl>
+      )}
 
       {savedNote && !editing && <p className="profile-saved" role="status">{copy.profile.saved}</p>}
 
