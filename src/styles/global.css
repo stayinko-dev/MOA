@@ -337,6 +337,36 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .feed-post-button { margin-left: auto; min-height: 40px; padding: 0 16px; border: 0; border-radius: var(--radius-button); background: var(--text); color: var(--bg); font-weight: 700; cursor: pointer; }
 .feed-post-button:hover { background: var(--accent-dark); }
 .feed-header .feed-logout { margin-left: 0; }
+
+/* Notifications: header bell, unread badge, list (ivory luxury tokens) */
+.feed-bell-button { position: relative; margin-left: auto; width: 40px; height: 40px; flex: none; display: grid; place-items: center; border: 1px solid var(--border); border-radius: var(--radius-button); background: var(--surface); color: var(--text); cursor: pointer; }
+.feed-bell-button:hover { border-color: var(--accent); color: var(--accent-dark); }
+.feed-bell-badge { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; display: grid; place-items: center; border-radius: 999px; background: var(--accent-dark); color: var(--bg); font-size: 10.5px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.feed-brand { order: 0; }
+.feed-header-title { order: 1; }
+.feed-bell-button { order: 2; }
+.feed-header .feed-post-button { order: 3; margin-left: 0; }
+.feed-header .feed-logout { order: 4; }
+.notifications-screen { padding-top: 6px; }
+.notifications-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; margin-bottom: 18px; }
+.notifications-mark-all { flex: none; min-height: 40px; padding: 0 16px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font-weight: 700; cursor: pointer; }
+.notifications-mark-all:hover:not(:disabled) { border-color: var(--accent); color: var(--accent-dark); }
+.notifications-mark-all:disabled { opacity: .45; cursor: default; }
+.notifications-empty { padding: 34px 2px; border-top: 1px solid var(--border); }
+.notifications-empty p { margin: 0; font-family: var(--font-display); font-size: 20px; font-weight: 600; }
+.notifications-empty span { display: block; margin-top: 8px; color: var(--text-muted); font-size: 13.5px; line-height: 1.55; }
+.notification-list { list-style: none; margin: 0; padding: 0; }
+.notification-list li { border-bottom: 1px solid var(--border); }
+.notification-list li:first-child { border-top: 1px solid var(--border); }
+.notification-row { width: 100%; display: flex; align-items: flex-start; gap: 12px; padding: 16px 10px; border: 0; background: none; font: inherit; text-align: left; color: var(--text); cursor: pointer; }
+.notification-row:hover { background: var(--accent-soft); }
+.notification-row.is-unread { background: var(--surface); box-shadow: inset 3px 0 0 var(--accent); }
+.notification-main { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.notification-message { font-size: 14.5px; line-height: 1.5; letter-spacing: -.01em; }
+.notification-row.is-unread .notification-message { font-weight: 700; }
+.notification-target { color: var(--text-muted); font-size: 13px; line-height: 1.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.notification-meta { color: var(--text-muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.notification-dot { flex: none; width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: var(--accent); }
 .feed-like { border: 0; background: none; padding: 4px 2px; color: var(--text-muted); font: inherit; font-weight: 600; cursor: pointer; }
 .feed-like.is-liked { color: var(--accent-dark); }
 .feed-composer h2 { margin: 14px 0 4px; letter-spacing: -.03em; }
@@ -394,6 +424,23 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .profile-form-actions { display: flex; gap: 10px; align-items: stretch; margin-top: 22px; }
 .profile-form-actions .feed-publish { flex: 1; margin-top: 0; }
 .profile-cancel { min-height: 50px; padding: 0 20px; border: 1px solid var(--border); border-radius: var(--radius-button); background: var(--surface); color: var(--text); font-weight: 700; cursor: pointer; }
+
+/* Account deletion: quiet danger zone in ivory luxury tokens. The one
+   non-token color is a muted brick red, kept close to the espresso text
+   so the destructive action reads serious without shouting. */
+.account-delete { margin-top: 8px; padding-bottom: 12px; }
+.account-delete-intro { margin: 0 0 16px; color: var(--text-muted); font-size: 14px; line-height: 1.6; }
+.account-delete-open { min-height: 44px; padding: 0 18px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: #9a3b2c; font-weight: 700; cursor: pointer; }
+.account-delete-open:hover { border-color: #9a3b2c; }
+.account-delete-panel { border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); padding: 20px; }
+.account-delete-scope-title { margin: 0; font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-dark); }
+.account-delete-scope { margin: 12px 0 0; padding-left: 18px; display: grid; gap: 7px; font-size: 14px; line-height: 1.55; }
+.account-delete-irreversible { margin: 16px 0 0; font-size: 14px; font-weight: 700; line-height: 1.55; }
+.account-delete-oauth-note { margin: 18px 0 0; color: var(--text-muted); font-size: 13px; line-height: 1.55; }
+.account-delete-confirm { flex: 1; min-height: 50px; border: 0; border-radius: var(--radius-button); background: #9a3b2c; color: var(--bg); font-weight: 800; cursor: pointer; }
+.account-delete-confirm:hover:not(:disabled) { background: #7e2f22; }
+.account-delete-confirm:disabled { opacity: .45; cursor: default; }
+.account-delete-panel .feed-compose-error a { color: inherit; font-weight: 800; }
 
 /* Post detail and comments */
 .feed-detail .feed-card { margin-top: 10px; }
@@ -481,3 +528,24 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .feed-add-photo:hover:not(:disabled) { border-color: var(--accent); color: var(--accent-dark); }
 .feed-add-photo:disabled { opacity: .45; cursor: default; }
 .feed-photo-hint { margin: 8px 0 0; color: var(--text-muted); font-size: 12px; }
+
+/* Member profiles + following (ivory luxury tokens) */
+.feed-scope { margin-bottom: 10px; }
+.feed-author-button { display: flex; align-items: center; gap: 10px; min-width: 0; border: 0; background: none; padding: 0; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.feed-author-button:hover .feed-author strong { color: var(--accent-dark); }
+.feed-comment-author { display: inline-flex; flex-wrap: wrap; gap: 7px; align-items: baseline; border: 0; background: none; padding: 0; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.feed-comment-author:hover strong { color: var(--accent-dark); }
+.member-screen .feed-back { margin-bottom: 14px; }
+.member-unavailable { padding: 26px 22px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); text-align: center; }
+.member-unavailable h2 { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 22px; }
+.member-unavailable p { margin: 10px auto 0; max-width: 340px; color: var(--text-muted); font-size: 14px; line-height: 1.6; }
+.member-unavailable .feed-chip { margin-top: 16px; }
+.member-actions { margin: 14px 0 0; }
+.follow-button { flex: none; min-height: 42px; padding: 0 20px; border: 1px solid var(--text); border-radius: 999px; background: var(--text); color: var(--bg); font-weight: 700; cursor: pointer; }
+.follow-button:hover:not(:disabled) { background: var(--accent-dark); border-color: var(--accent-dark); }
+.follow-button.is-following { background: var(--accent-soft); border-color: var(--border); color: var(--accent-dark); }
+.follow-button.is-following:hover:not(:disabled) { border-color: var(--accent); background: var(--surface); }
+.follow-button:disabled { opacity: .55; cursor: default; }
+.profile-counts { display: flex; gap: 34px; margin: 20px 0 0; }
+.profile-counts dd { margin: 0; font-family: var(--font-display); font-size: 21px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.profile-counts dt { margin-top: 2px; font-size: 10.5px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--accent-dark); }
