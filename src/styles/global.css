@@ -365,3 +365,32 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   text-transform: uppercase;
   letter-spacing: .18em;
 }
+
+/* Profile screen (ivory luxury tokens). */
+.profile-screen { padding-top: 6px; }
+.profile-head { display: flex; align-items: center; gap: 16px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+.profile-avatar { width: 76px; height: 76px; border-radius: 50%; object-fit: cover; border: 1px solid var(--border); flex: none; }
+.profile-avatar-fallback { display: flex; align-items: center; justify-content: center; background: var(--accent-soft); color: var(--accent-dark); font-family: var(--font-display); font-size: 30px; }
+.profile-identity { min-width: 0; flex: 1; }
+.profile-identity h2 { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 26px; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.profile-identity p { margin: 3px 0 0; color: var(--text-muted); font-size: 13.5px; }
+.profile-edit-button { flex: none; min-height: 40px; padding: 0 16px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font-weight: 700; cursor: pointer; }
+.profile-edit-button:hover { border-color: var(--accent); color: var(--accent-dark); }
+.profile-saved { margin: 16px 0 0; padding: 10px 13px; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: var(--radius-button); background: var(--surface); color: var(--accent-dark); font-size: 13px; }
+.profile-bio { margin: 18px 0 0; font-size: 15px; line-height: 1.65; white-space: pre-wrap; }
+.profile-facts { display: flex; flex-wrap: wrap; gap: 22px; margin: 18px 0 0; }
+.profile-facts dt { font-size: 10.5px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--accent-dark); }
+.profile-facts dd { margin: 4px 0 0; font-size: 14px; }
+.profile-interests { margin-top: 18px; }
+.profile-posts-title { margin: 30px 0 16px; padding-top: 22px; border-top: 1px solid var(--border); font-family: var(--font-display); font-weight: 600; font-size: 20px; }
+.profile-form { padding-top: 4px; }
+.profile-photo-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; }
+.profile-photo-row .feed-field-label { margin: 0; }
+.profile-field { display: block; margin-top: 18px; }
+.profile-field > span { display: block; margin-bottom: 8px; font-size: 13px; font-weight: 700; }
+.profile-field input, .profile-field textarea { width: 100%; box-sizing: border-box; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-button); background: var(--surface); color: var(--text); font: inherit; font-size: 15px; line-height: 1.55; resize: vertical; }
+.profile-field input:focus, .profile-field textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.profile-field small { display: block; margin-top: 6px; color: var(--text-muted); font-size: 12px; }
+.profile-form-actions { display: flex; gap: 10px; align-items: stretch; margin-top: 22px; }
+.profile-form-actions .feed-publish { flex: 1; margin-top: 0; }
+.profile-cancel { min-height: 50px; padding: 0 20px; border: 1px solid var(--border); border-radius: var(--radius-button); background: var(--surface); color: var(--text); font-weight: 700; cursor: pointer; }

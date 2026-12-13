@@ -4,6 +4,7 @@ import {
   getHomeFeed, publishPost, toggleLike, POST_TOPICS,
   type FeedPost, type PostVisibility,
 } from './feedApi';
+import { ProfileScreen } from '../profile/ProfileScreen';
 
 type Tab = 'home' | 'meetups' | 'shorts' | 'profile';
 
@@ -232,6 +233,8 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
               {publishing ? copy.feed.publishing : copy.feed.publish}
             </button>
           </section>
+        ) : tab === 'profile' ? (
+          <ProfileScreen />
         ) : tab !== 'home' ? (
           <section className="feed-coming-soon">
             <h2>{tabs.find((t) => t.id === tab)?.label}</h2>
