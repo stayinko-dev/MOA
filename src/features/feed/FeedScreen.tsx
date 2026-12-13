@@ -9,8 +9,12 @@ import { ReportDialog, type ReportTarget } from '../safety/ReportDialog';
 import { blockMember } from '../safety/safetyApi';
 import { MeetupsScreen } from '../meetups/MeetupsScreen';
 import { compressPhoto, MAX_PHOTO_BYTES } from './photo';
+import { NotificationsScreen } from '../notifications/NotificationsScreen';
+import {
+  getNotificationPost, getUnreadNotificationCount, type AppNotification,
+} from '../notifications/notificationsApi';
 
-type Tab = 'home' | 'meetups' | 'shorts' | 'profile';
+type Tab = 'home' | 'meetups' | 'shorts' | 'profile' | 'notifications';
 
 function relativeTime(iso: string, locale: string): string {
   const diff = Date.now() - new Date(iso).getTime();
@@ -128,6 +132,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   const [commentDraft, setCommentDraft] = useState('');
   const [commentBusy, setCommentBusy] = useState(false);
   const [commentError, setCommentError] = useState<string | null>(null);
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
   const [safetyNote, setSafetyNote] = useState<string | null>(null);
   const [safetyError, setSafetyError] = useState<string | null>(null);
@@ -216,6 +221,35 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   }, []);
 
   useEffect(() => { void load(); }, [load]);
+
+  const refreshUnread = useCallback(async () => {
+    try {
+      setUnreadNotifications(await getUnreadNotificationCount());
+    } catch {
+      // Badge is best-effort; keep the last known count.
+    }
+  }, []);
+
+  useEffect(() => { void refreshUnread(); }, [refreshUnread, tab]);
+
+  async function openNotification(notification: AppNotification) {
+    if (notification.type === 'rsvp') {
+      setSelectedId(null); setComposing(false); setTab('meetups');
+      return;
+    }
+    if (notification.postId) {
+      const existing = (posts ?? []).find((post) => post.id === notification.postId);
+      const post = existing ?? await getNotificationPost(notification.postId);
+      if (post) {
+        if (!existing) setPosts((prev) => [post, ...(prev ?? [])]);
+        setComposing(false); setTab('home');
+        openPost(post);
+        return;
+      }
+    }
+    // Follow notifications have no member-profile screen on main yet
+    // (that arrives with the follow PR); stay on the list after marking read.
+  }
 
   const topics = useMemo(() => {
     const set = new Set<string>();
@@ -346,6 +380,22 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
       <header className="feed-header">
         <strong className="feed-brand">{copy.brand}</strong>
         <span className="feed-header-title">{copy.feed.title}</span>
+        <button type="button" className="feed-bell-button"
+          aria-label={unreadNotifications > 0
+            ? `${copy.header.notifications} · ${copy.notifications.badge.replace('{count}', String(unreadNotifications))}`
+            : copy.header.notifications}
+          aria-current={tab === 'notifications' ? 'page' : undefined}
+          onClick={() => { setTab('notifications'); setComposing(false); setSelectedId(null); }}>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+            <path d="M10 21h4" />
+          </svg>
+          {unreadNotifications > 0 && (
+            <span className="feed-bell-badge" aria-hidden="true">
+              {unreadNotifications > 99 ? '99+' : unreadNotifications}
+            </span>
+          )}
+        </button>
         <button type="button" className="feed-post-button" onClick={() => setComposing(true)}>
           {copy.feed.post}
         </button>
@@ -540,6 +590,10 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                 : copy.feed.publish}
             </button>
           </section>
+        ) : tab === 'notifications' ? (
+          <NotificationsScreen
+            onOpen={(notification) => void openNotification(notification)}
+            onUnreadChange={setUnreadNotifications} />
         ) : tab === 'profile' ? (
           <ProfileScreen />
         ) : tab === 'meetups' ? (
