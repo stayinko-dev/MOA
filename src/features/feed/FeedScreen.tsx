@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale } from '../../i18n/locale';
 import {
-  getHomeFeed, publishPost, toggleLike, POST_TOPICS,
-  type FeedPost, type PostVisibility,
+  getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment, POST_TOPICS,
+  type FeedPost, type PostVisibility, type PostComment,
 } from './feedApi';
 import { ProfileScreen } from '../profile/ProfileScreen';
 
@@ -18,11 +18,12 @@ function relativeTime(iso: string, locale: string): string {
   return rtf.format(-Math.round(hours / 24), 'day');
 }
 
-function PostCard({ post, locale, copy, onToggleLike }: {
+function PostCard({ post, locale, copy, onToggleLike, onOpen }: {
   post: FeedPost;
   locale: string;
   copy: ReturnType<typeof useLocale>['copy'];
   onToggleLike: (post: FeedPost) => void;
+  onOpen?: (post: FeedPost) => void;
 }) {
   const topicLabel = (topic: string) =>
     copy.feed.topicLabels[topic as keyof typeof copy.feed.topicLabels] ?? topic;
@@ -36,8 +37,11 @@ function PostCard({ post, locale, copy, onToggleLike }: {
         </div>
         {post.sample && <span className="feed-sample-badge">{copy.feed.sampleBadge}</span>}
       </header>
-      {post.imageUrl && <img className="feed-photo" src={post.imageUrl} alt="" loading="lazy" />}
-      <p className="feed-body">{post.body}</p>
+      {post.imageUrl && (
+        <img className="feed-photo" src={post.imageUrl} alt="" loading="lazy"
+          onClick={onOpen ? () => onOpen(post) : undefined} />
+      )}
+      <p className="feed-body" onClick={onOpen ? () => onOpen(post) : undefined}>{post.body}</p>
       {post.topics.length > 0 && (
         <ul className="feed-topics">{post.topics.map((t) => <li key={t}>{topicLabel(t)}</li>)}</ul>
       )}
@@ -51,7 +55,10 @@ function PostCard({ post, locale, copy, onToggleLike }: {
         >
           {post.likedByMe ? '♥' : '♡'} {post.likeCount}
         </button>
-        <span aria-label={copy.feed.comments}>💬 {post.commentCount}</span>
+        <button type="button" className="feed-like" aria-label={copy.feed.comments}
+          onClick={onOpen ? () => onOpen(post) : undefined}>
+          💬 {post.commentCount}
+        </button>
       </footer>
     </article>
   );
@@ -73,6 +80,70 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   const [visibility, setVisibility] = useState<PostVisibility>('public');
   const [publishing, setPublishing] = useState(false);
   const [composeError, setComposeError] = useState<string | null>(null);
+
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [comments, setComments] = useState<PostComment[] | null>(null);
+  const [commentsFailed, setCommentsFailed] = useState(false);
+  const [commentDraft, setCommentDraft] = useState('');
+  const [commentBusy, setCommentBusy] = useState(false);
+  const [commentError, setCommentError] = useState<string | null>(null);
+
+  const selected = (posts ?? []).find((p) => p.id === selectedId) ?? null;
+
+  const loadComments = useCallback(async (postId: string) => {
+    setComments(null); setCommentsFailed(false);
+    try {
+      setComments(await getComments(postId));
+    } catch {
+      setCommentsFailed(true);
+    }
+  }, []);
+
+  function openPost(post: FeedPost) {
+    setSelectedId(post.id);
+    setCommentDraft(''); setCommentError(null);
+    if (!post.sample) void loadComments(post.id);
+    else setComments([]);
+  }
+
+  function adjustCommentCount(postId: string, delta: number) {
+    setPosts((prev) => (prev ?? []).map((p) => (
+      p.id === postId ? { ...p, commentCount: Math.max(0, p.commentCount + delta) } : p
+    )));
+  }
+
+  async function handleAddComment() {
+    if (!selected || selected.sample || !commentDraft.trim() || commentBusy) return;
+    setCommentBusy(true); setCommentError(null);
+    try {
+      await addComment(selected.id, commentDraft);
+      setCommentDraft('');
+      adjustCommentCount(selected.id, 1);
+      await loadComments(selected.id);
+    } catch (error) {
+      setCommentError(
+        error instanceof Error && error.message === 'profile-missing'
+          ? copy.feed.profileMissing
+          : copy.feed.commentError,
+      );
+    } finally {
+      setCommentBusy(false);
+    }
+  }
+
+  async function handleDeleteComment(comment: PostComment) {
+    if (!selected || commentBusy) return;
+    setCommentBusy(true); setCommentError(null);
+    try {
+      await deleteComment(comment.id);
+      setComments((prev) => (prev ?? []).filter((c) => c.id !== comment.id));
+      adjustCommentCount(selected.id, -1);
+    } catch {
+      setCommentError(copy.feed.commentDeleteError);
+    } finally {
+      setCommentBusy(false);
+    }
+  }
 
   const load = useCallback(async () => {
     setPosts(null); setFailed(false);
@@ -174,7 +245,80 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
       </header>
 
       <main className="feed-main">
-        {composing ? (
+        {selected ? (
+          <section className="feed-detail">
+            <button type="button" className="feed-back" onClick={() => setSelectedId(null)}>
+              ‹ {copy.feed.back}
+            </button>
+            <PostCard post={selected} locale={locale} copy={copy}
+              onToggleLike={(p) => void handleToggleLike(p)} />
+
+            <h3 className="feed-comments-title">{copy.feed.comments}</h3>
+            {selected.sample ? (
+              <p className="feed-sample-note">{copy.feed.sampleCommentNote}</p>
+            ) : commentsFailed ? (
+              <section className="feed-error" role="alert">
+                <p>{copy.feed.commentLoadError}</p>
+                <button type="button" onClick={() => void loadComments(selected.id)}>{copy.feed.retry}</button>
+              </section>
+            ) : comments === null ? (
+              <div className="feed-skeleton" role="status" aria-label={copy.feed.loading}>
+                {[0, 1].map((i) => (
+                  <div key={i} className="feed-skeleton-card">
+                    <div className="feed-skeleton-line short" />
+                    <div className="feed-skeleton-line" />
+                  </div>
+                ))}
+              </div>
+            ) : comments.length === 0 ? (
+              <p className="feed-empty">{copy.feed.commentEmpty}</p>
+            ) : (
+              <ul className="feed-comment-list">
+                {comments.map((comment) => (
+                  <li key={comment.id} className="feed-comment">
+                    <span className="feed-avatar" aria-hidden="true">
+                      {comment.displayName.slice(0, 1).toUpperCase()}
+                    </span>
+                    <div className="feed-comment-main">
+                      <p className="feed-comment-head">
+                        <strong>{comment.displayName}</strong>
+                        <span>@{comment.username} · {relativeTime(comment.createdAt, locale)}</span>
+                      </p>
+                      <p className="feed-comment-body">{comment.body}</p>
+                    </div>
+                    {comment.mine && (
+                      <button type="button" className="feed-comment-delete"
+                        disabled={commentBusy}
+                        onClick={() => void handleDeleteComment(comment)}>
+                        {copy.feed.commentDelete}
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {commentError && <p className="feed-compose-error" role="alert">{commentError}</p>}
+
+            {!selected.sample && (
+              <div className="feed-comment-form">
+                <textarea
+                  className="feed-comment-editor"
+                  value={commentDraft}
+                  maxLength={1000}
+                  placeholder={copy.feed.commentPlaceholder}
+                  aria-label={copy.feed.addComment}
+                  onChange={(event) => setCommentDraft(event.target.value)}
+                />
+                <button type="button" className="feed-comment-submit"
+                  disabled={!commentDraft.trim() || commentBusy}
+                  onClick={() => void handleAddComment()}>
+                  {commentBusy ? copy.feed.commentPosting : copy.feed.commentPost}
+                </button>
+              </div>
+            )}
+          </section>
+        ) : composing ? (
           <section className="feed-composer">
             <button type="button" className="feed-back" onClick={() => setComposing(false)}>
               ‹ {copy.feed.back}
@@ -278,7 +422,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
               <div className="feed-list">
                 {visible.map((post) => (
                   <PostCard key={post.id} post={post} locale={locale} copy={copy}
-                    onToggleLike={(p) => void handleToggleLike(p)} />
+                    onToggleLike={(p) => void handleToggleLike(p)} onOpen={openPost} />
                 ))}
               </div>
             )}
@@ -289,7 +433,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
       <nav className="feed-bottom-nav" aria-label={copy.primaryNavigation}>
         {tabs.map((t) => (
           <button key={t.id} type="button" aria-current={tab === t.id ? 'page' : undefined}
-            className={tab === t.id ? 'is-on' : ''} onClick={() => { setTab(t.id); setComposing(false); }}>
+            className={tab === t.id ? 'is-on' : ''} onClick={() => { setTab(t.id); setComposing(false); setSelectedId(null); }}>
             {t.label}
           </button>
         ))}

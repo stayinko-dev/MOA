@@ -208,3 +208,65 @@ export async function toggleLike(postId: string, currentlyLiked: boolean): Promi
     if (error && error.code !== '23505') throw error;
   }
 }
+
+export type PostComment = {
+  id: string;
+  displayName: string;
+  username: string;
+  body: string;
+  createdAt: string;
+  mine: boolean;
+};
+
+/**
+ * Comments for one post, oldest first. RLS: "comments visible" allows
+ * selecting comments whose post is visible to the viewer.
+ */
+export async function getComments(postId: string): Promise<PostComment[]> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  const { data: sessionData } = await supabase.auth.getSession();
+  const myId = sessionData.session?.user.id ?? null;
+  const { data, error } = await supabase
+    .from('comments')
+    .select('id,user_id,body,created_at,profiles(username,display_name)')
+    .eq('post_id', postId)
+    .is('parent_id', null)
+    .order('created_at', { ascending: true })
+    .limit(200);
+  if (error) throw error;
+  return (data ?? []).map((row: any): PostComment => {
+    const profile = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
+    return {
+      id: row.id,
+      displayName: profile?.display_name || profile?.username || 'MOA member',
+      username: profile?.username || 'member',
+      body: row.body ?? '',
+      createdAt: row.created_at,
+      mine: !!myId && row.user_id === myId,
+    };
+  });
+}
+
+/** Add a top-level comment. RLS: "comment insert self" (auth.uid() = user_id). */
+export async function addComment(postId: string, body: string): Promise<void> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  const trimmed = body.trim();
+  if (!trimmed) throw new Error('empty-body');
+  if (trimmed.length > 1000) throw new Error('body-too-long');
+  const user = await requireUser(supabase);
+  const { error } = await supabase
+    .from('comments')
+    .insert({ post_id: postId, user_id: user.id, body: trimmed });
+  if (error) throw error;
+}
+
+/** Delete my own comment. RLS: "comment owner delete" (auth.uid() = user_id). */
+export async function deleteComment(commentId: string): Promise<void> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  await requireUser(supabase);
+  const { error } = await supabase.from('comments').delete().eq('id', commentId);
+  if (error) throw error;
+}
