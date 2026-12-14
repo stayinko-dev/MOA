@@ -1,0 +1,279 @@
+import { getSupabaseClient } from '../../lib/supabase/client';
+import {
+  mapPostRow, POST_SELECT, POST_TOPICS, type FeedPost,
+} from '../feed/feedApi';
+import { getMeetups, type Meetup } from '../meetups/meetupsApi';
+import { listBlockedIds } from '../safety/safetyApi';
+
+/**
+ * Explore / search (Instagram Explore + Facebook search tabs pattern).
+ *
+ * Safety / admin link:
+ * - Posts rely on the "posts visible" RLS policy, which already hides
+ *   block relationships in both directions and followers/private posts.
+ * - Members are additionally restricted client-side to visibility =
+ *   'public' and blocked ids are removed, so private and followers-only
+ *   profiles never appear in discovery even though "profiles read"
+ *   would let a follower see them. Search is a discovery surface, not
+ *   a profile lookup.
+ * - Meetups reuse getMeetups(), whose RLS only exposes member meetups
+ *   and public open communities (public-meetups migration), with block
+ *   hiding inside those policies.
+ * - No search log is written. If admin search analytics are wanted
+ *   later (popular terms, zero-result rate), that needs its own table
+ *   + retention/privacy decision; until then "popular" below is
+ *   derived from real post_topics counts, never invented numbers.
+ *
+ * Out of scope for this unit: distance-based search (no coordinates in
+ * the schema), challenge search (no challenges table yet), and
+ * personalized recommendations (no signal model). The UI does not fake
+ * any of those.
+ */
+
+export type ExploreSort = 'latest' | 'popular';
+
+export type ExploreMember = {
+  id: string;
+  username: string;
+  displayName: string;
+  avatarUrl: string | null;
+  bio: string;
+  city: string;
+  interests: string[];
+  mine: boolean;
+};
+
+export type ExploreFilters = {
+  query: string;
+  /** Canonical POST_TOPICS value, or 'all'. */
+  topic: string;
+  /** Free-text region matched against profile city / meetup location. */
+  region: string;
+  sort: ExploreSort;
+};
+
+/**
+ * Make a user term safe for PostgREST `ilike` / `or(...)` filters:
+ * strip the pattern wildcards and the or() delimiters so a search can
+ * never widen itself into "match everything" or break the filter.
+ */
+export function sanitizeSearchTerm(raw: string): string {
+  return raw.replace(/[%_\\,()*]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+}
+
+export function sortPosts(posts: FeedPost[], sort: ExploreSort): FeedPost[] {
+  const copy = [...posts];
+  if (sort === 'popular') {
+    copy.sort((a, b) => (
+      (b.likeCount + b.commentCount) - (a.likeCount + a.commentCount)
+      || b.createdAt.localeCompare(a.createdAt)
+    ));
+  } else {
+    copy.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+  return copy;
+}
+
+export function sortMeetups(meetups: Meetup[], sort: ExploreSort): Meetup[] {
+  const copy = [...meetups];
+  if (sort === 'popular') {
+    copy.sort((a, b) => b.goingCount - a.goingCount
+      || a.startsAt.localeCompare(b.startsAt));
+  } else {
+    // For upcoming meetups "latest" means soonest first, same as the
+    // Meetups tab.
+    copy.sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  }
+  return copy;
+}
+
+/** Rank topics by real post_topics counts; ties keep POST_TOPICS order. */
+export function rankTopics(counts: Map<string, number>, limit = 8): string[] {
+  return [...POST_TOPICS]
+    .filter((topic) => (counts.get(topic) ?? 0) > 0)
+    .sort((a, b) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0))
+    .slice(0, limit);
+}
+
+export type PopularTopicsResult = { topics: string[]; fromData: boolean };
+
+/**
+ * Popular interests from actual post_topics rows (RLS: "post topics
+ * visible" only counts topics of posts the viewer can see). When there
+ * is no data yet, fall back to the canonical interest list and say so
+ * via fromData=false so the UI labels it "suggested", not "popular".
+ */
+export async function getPopularTopics(): Promise<PopularTopicsResult> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return { topics: [...POST_TOPICS], fromData: false };
+  try {
+    const { data, error } = await supabase
+      .from('post_topics')
+      .select('topic')
+      .limit(500);
+    if (error) throw error;
+    const counts = new Map<string, number>();
+    for (const row of data ?? []) {
+      const topic = (row as { topic?: string }).topic;
+      if (topic) counts.set(topic, (counts.get(topic) ?? 0) + 1);
+    }
+    const ranked = rankTopics(counts);
+    if (ranked.length === 0) return { topics: [...POST_TOPICS], fromData: false };
+    return { topics: ranked, fromData: true };
+  } catch {
+    return { topics: [...POST_TOPICS], fromData: false };
+  }
+}
+
+async function postIdsForTopic(
+  supabase: NonNullable<ReturnType<typeof getSupabaseClient>>, topic: string,
+): Promise<string[]> {
+  const { data, error } = await supabase
+    .from('post_topics')
+    .select('post_id')
+    .eq('topic', topic)
+    .limit(200);
+  if (error) throw error;
+  return (data ?? []).map((row: any) => row.post_id as string);
+}
+
+async function authorIdsForRegion(
+  supabase: NonNullable<ReturnType<typeof getSupabaseClient>>, region: string,
+): Promise<string[]> {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('id')
+    .eq('visibility', 'public')
+    .ilike('city', `%${region}%`)
+    .limit(200);
+  if (error) throw error;
+  return (data ?? []).map((row: any) => row.id as string);
+}
+
+/**
+ * Post search. Empty query = explore browse (latest/popular public
+ * posts). RLS ("posts visible") is the safety boundary; blocked and
+ * non-visible posts never reach the client.
+ */
+export async function searchPosts(filters: ExploreFilters): Promise<FeedPost[]> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  const query = sanitizeSearchTerm(filters.query);
+  const region = sanitizeSearchTerm(filters.region);
+
+  const { data: sessionData } = await supabase.auth.getSession();
+  const myId = sessionData.session?.user.id ?? null;
+
+  let restrictIds: string[] | null = null;
+  if (filters.topic !== 'all') {
+    restrictIds = await postIdsForTopic(supabase, filters.topic);
+    if (restrictIds.length === 0) return [];
+  }
+
+  let authorIds: string[] | null = null;
+  if (region) {
+    authorIds = await authorIdsForRegion(supabase, region);
+    if (authorIds.length === 0) return [];
+  }
+
+  let builder = supabase
+    .from('posts')
+    .select(POST_SELECT)
+    .order('created_at', { ascending: false })
+    .limit(50);
+  if (query) builder = builder.ilike('body', `%${query}%`);
+  if (restrictIds) builder = builder.in('id', restrictIds);
+  if (authorIds) builder = builder.in('user_id', authorIds);
+
+  const { data, error } = await builder;
+  if (error) throw error;
+  const posts = await Promise.all(
+    (data ?? []).map((row: any) => mapPostRow(supabase, row, myId)),
+  );
+  // Belt and braces: RLS already hides blocks, but keep the client
+  // rule explicit so a future policy change cannot leak them here.
+  const blockedIds = await listBlockedIds();
+  return sortPosts(posts.filter((post) => !blockedIds.has(post.authorId)), filters.sort);
+}
+
+/**
+ * Member search. Public profiles only: private and followers-only
+ * members are excluded from discovery, and blocked members are removed
+ * even if a policy change ever exposed them.
+ */
+export async function searchMembers(filters: ExploreFilters): Promise<ExploreMember[]> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  const query = sanitizeSearchTerm(filters.query);
+  const region = sanitizeSearchTerm(filters.region);
+
+  const { data: sessionData } = await supabase.auth.getSession();
+  const myId = sessionData.session?.user.id ?? null;
+
+  let builder = supabase
+    .from('profiles')
+    .select('id,username,display_name,avatar_path,bio,city,interests,visibility')
+    .eq('visibility', 'public')
+    .order('created_at', { ascending: false })
+    .limit(50);
+  if (query) {
+    builder = builder.or(
+      `username.ilike.%${query}%,display_name.ilike.%${query}%,bio.ilike.%${query}%,city.ilike.%${query}%`,
+    );
+  }
+  if (region) builder = builder.ilike('city', `%${region}%`);
+  if (filters.topic !== 'all') builder = builder.contains('interests', [filters.topic]);
+
+  const { data, error } = await builder;
+  if (error) throw error;
+
+  const blockedIds = await listBlockedIds();
+  const rows = (data ?? []).filter((row: any) => !blockedIds.has(row.id));
+  return Promise.all(rows.map(async (row: any): Promise<ExploreMember> => {
+    let avatarUrl: string | null = null;
+    if (row.avatar_path) {
+      if (/^https?:\/\//.test(row.avatar_path)) avatarUrl = row.avatar_path;
+      else {
+        const { data: signed } = await supabase.storage
+          .from('moa-media').createSignedUrl(row.avatar_path, 3600);
+        avatarUrl = signed?.signedUrl ?? null;
+      }
+    }
+    return {
+      id: row.id,
+      username: row.username || 'member',
+      displayName: row.display_name || row.username || 'MOA member',
+      avatarUrl,
+      bio: row.bio ?? '',
+      city: row.city ?? '',
+      interests: Array.isArray(row.interests) ? row.interests : [],
+      mine: !!myId && row.id === myId,
+    };
+  }));
+}
+
+export type ExploreMeetupsResult = { meetups: Meetup[]; sample: boolean };
+
+/**
+ * Meetup search over the same RLS-scoped set as the Meetups tab
+ * (member + public open meetups; sample fallback stays labeled).
+ * Region matches the free-text location, since meetups have no
+ * coordinates or city column.
+ */
+export async function searchMeetups(filters: ExploreFilters): Promise<ExploreMeetupsResult> {
+  const query = sanitizeSearchTerm(filters.query).toLowerCase();
+  const region = sanitizeSearchTerm(filters.region).toLowerCase();
+  const { meetups, sample } = await getMeetups();
+  const visible = meetups.filter((meetup) => {
+    if (filters.topic !== 'all' && meetup.topic !== filters.topic) return false;
+    if (region && !(meetup.location ?? '').toLowerCase().includes(region)) return false;
+    if (!query) return true;
+    const haystack = [
+      meetup.title, meetup.communityName, meetup.description, meetup.location ?? '',
+    ].join(' ').toLowerCase();
+    return haystack.includes(query);
+  });
+  // Block hiding for meetups is enforced by the public-meetups RLS
+  // policies inside getMeetups(); rows carry no host id to filter on.
+  return { meetups: sortMeetups(visible, filters.sort), sample };
+}

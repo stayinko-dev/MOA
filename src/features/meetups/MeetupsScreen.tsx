@@ -15,7 +15,7 @@ function formatWhen(iso: string, timezone: string, locale: string): string {
   }
 }
 
-export function MeetupsScreen() {
+export function MeetupsScreen({ focusMeetupId }: { focusMeetupId?: string | null } = {}) {
   const { copy, locale } = useLocale();
   const m = copy.meetups;
   const [meetups, setMeetups] = useState<Meetup[] | null>(null);
@@ -49,6 +49,13 @@ export function MeetupsScreen() {
   }, []);
 
   useEffect(() => { void load(); }, [load]);
+
+  // Arriving from Explore search opens that meetup's detail directly.
+  useEffect(() => {
+    if (focusMeetupId && meetups?.some((x) => x.id === focusMeetupId)) {
+      setSelectedId(focusMeetupId);
+    }
+  }, [focusMeetupId, meetups]);
 
   const topics = useMemo(() => {
     const set = new Set<string>();
