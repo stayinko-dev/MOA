@@ -43,7 +43,7 @@ function toForm(profile: MyProfile): FormState {
   };
 }
 
-export function ProfileScreen() {
+export function ProfileScreen({ onLogout }: { onLogout?: () => void }) {
   const { copy, locale } = useLocale();
   const [profile, setProfile] = useState<MyProfile | null>(null);
   const [posts, setPosts] = useState<MyPost[] | null>(null);
@@ -446,6 +446,11 @@ export function ProfileScreen() {
             </div>
           )}
 
+          {onLogout && (
+            <button type="button" className="profile-logout" onClick={onLogout}>
+              {copy.header.logout}
+            </button>
+          )}
           <DeleteAccountSection username={profile.username} />
         </>
       )}
