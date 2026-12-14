@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { MOA_SUPABASE_URL, resolveSupabaseConfig } from '../../lib/supabase/client';
-import { sendPasswordReset, signInWithEmail, signInWithProvider, signOut, signUpWithEmail, updatePassword } from './authApi';
+import { resendConfirmationEmail, sendPasswordReset, signInWithEmail, signInWithProvider, signOut, signUpWithEmail, updatePassword } from './authApi';
 
 function authClient(overrides: Record<string, unknown> = {}) {
   const auth = {
@@ -9,6 +9,7 @@ function authClient(overrides: Record<string, unknown> = {}) {
     signInWithPassword: vi.fn().mockResolvedValue({ data: { user: { id: 'user-1' }, session: { access_token: 'session-1' } }, error: null }),
     signInWithOAuth: vi.fn().mockResolvedValue({ data: { provider: 'google', url: 'https://auth.example.test' }, error: null }),
     resetPasswordForEmail: vi.fn().mockResolvedValue({ data: {}, error: null }),
+    resend: vi.fn().mockResolvedValue({ data: { user: null, session: null }, error: null }),
     signOut: vi.fn().mockResolvedValue({ error: null }),
     updateUser: vi.fn().mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null }),
     ...overrides,
@@ -42,6 +43,17 @@ describe('email and OAuth authentication', () => {
     const client = authClient({ signUp: vi.fn().mockResolvedValue({ data: { user: { id: 'user-1', identities: [] }, session: null }, error: null }) });
     const result = await signUpWithEmail('known@example.com', 'StrongPass!9', consent, client);
     expect(result.error?.message).toMatch(/check your email or use password reset/i);
+  });
+
+  it('resends the signup confirmation email to the app base URL', async () => {
+    const client = authClient();
+    const result = await resendConfirmationEmail('mina@example.com', client);
+    expect(result.error).toBeNull();
+    expect(client.auth.resend).toHaveBeenCalledWith({
+      type: 'signup',
+      email: 'mina@example.com',
+      options: { emailRedirectTo: `${window.location.origin}/` },
+    });
   });
 
   it('signs in with email and password', async () => {

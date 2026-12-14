@@ -4,7 +4,7 @@ import { TextField } from '../../components/ui/TextField';
 import { Toast } from '../../components/ui/Toast';
 import { useLocale } from '../../i18n/locale';
 import { useAuth } from './AuthProvider';
-import { sendPasswordReset, signInWithEmail, signInWithProvider, signUpWithEmail, updatePassword, type SupportedOAuthProvider } from './authApi';
+import { resendConfirmationEmail, sendPasswordReset, signInWithEmail, signInWithProvider, signUpWithEmail, updatePassword, type SupportedOAuthProvider } from './authApi';
 
 type ScreenMode = 'login' | 'signup' | 'reset';
 const consentVersions = { termsVersion: '2026-12-13', privacyVersion: '2026-12-13' };
@@ -22,7 +22,7 @@ function KakaoMark() {
 
 export function AuthScreen() {
   const { copy, locale } = useLocale();
-  const { status, recoveryMode, error: sessionError, clearRecoveryMode } = useAuth();
+  const { status, recoveryMode, error: sessionError, clearRecoveryMode, emailConfirmed, clearEmailConfirmed, session } = useAuth();
   const text = copy.auth;
   const [mode, setMode] = useState<ScreenMode>('login');
   const [email, setEmail] = useState('');
@@ -33,10 +33,22 @@ export function AuthScreen() {
   const [busy, setBusy] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  // "Check your email" popup after signup / password-reset request.
+  const [emailNotice, setEmailNotice] = useState<{ kind: 'signup' | 'reset'; email: string } | null>(null);
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const [resendBusy, setResendBusy] = useState(false);
+  const [noticeMessage, setNoticeMessage] = useState<string | null>(null);
+  const [noticeError, setNoticeError] = useState<string | null>(null);
 
   useEffect(() => {
     if (recoveryMode) setMode('reset');
   }, [recoveryMode]);
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = window.setInterval(() => setResendCooldown((value) => Math.max(0, value - 1)), 1000);
+    return () => window.clearInterval(timer);
+  }, [resendCooldown > 0]);
 
   const authReady = status === 'signedOut' || status === 'signedIn';
 
@@ -62,7 +74,13 @@ export function AuthScreen() {
       } else if (mode === 'signup') {
         const result = await signUpWithEmail(email, password, consentVersions);
         if (result.error) setErrorMessage(result.error.message);
-        else setSuccessMessage(result.data?.session ? text.accountReady : text.checkEmail);
+        else if (result.data?.session) setSuccessMessage(text.accountReady);
+        else {
+          setEmailNotice({ kind: 'signup', email: email.trim() });
+          setResendCooldown(30);
+          setNoticeMessage(null);
+          setNoticeError(null);
+        }
       } else if (recoveryMode) {
         const result = await updatePassword(password);
         if (result.error) setErrorMessage(result.error.message);
@@ -75,13 +93,54 @@ export function AuthScreen() {
       } else {
         const result = await sendPasswordReset(email);
         if (result.error) setErrorMessage(result.error.message);
-        else setSuccessMessage(text.resetSent);
+        else {
+          setEmailNotice({ kind: 'reset', email: email.trim() });
+          setResendCooldown(30);
+          setNoticeMessage(null);
+          setNoticeError(null);
+        }
       }
     } catch (requestError) {
       setErrorMessage(requestError instanceof Error ? requestError.message : text.unavailable);
     } finally {
       setBusy(false);
     }
+  }
+
+  function closeEmailNotice() {
+    setEmailNotice(null);
+    setNoticeMessage(null);
+    setNoticeError(null);
+    setPassword('');
+    setConfirmPassword('');
+    setMode('login');
+  }
+
+  async function resendNoticeEmail() {
+    if (!emailNotice || resendBusy || resendCooldown > 0) return;
+    setResendBusy(true);
+    setNoticeError(null);
+    try {
+      const result = emailNotice.kind === 'signup'
+        ? await resendConfirmationEmail(emailNotice.email)
+        : await sendPasswordReset(emailNotice.email);
+      if (result.error) setNoticeError(result.error.message);
+      else {
+        setNoticeMessage(text.emailResent);
+        setResendCooldown(30);
+      }
+    } catch (requestError) {
+      setNoticeError(requestError instanceof Error ? requestError.message : text.unavailable);
+    } finally {
+      setResendBusy(false);
+    }
+  }
+
+  function confirmEmailConfirmed() {
+    clearEmailConfirmed();
+    // With a session AppContent now shows the feed; without one the
+    // sign-in form below is the next step.
+    if (!session) setMode('login');
   }
 
   async function startOAuth(provider: SupportedOAuthProvider) {
@@ -124,6 +183,7 @@ export function AuthScreen() {
         {status === 'unavailable' && <Toast>{text.configNotice}</Toast>}
         {status === 'loading' && <Toast kind="success">{text.loading}</Toast>}
         {sessionError && <Toast>{sessionError}</Toast>}
+        {sessionError && <p className="auth-link-hint">{text.expiredLinkHint}</p>}
         {errorMessage && <Toast>{errorMessage}</Toast>}
         {successMessage && <Toast kind="success">{successMessage}</Toast>}
 
@@ -162,6 +222,38 @@ export function AuthScreen() {
           {mode === 'login' ? <><span>{text.noAccount}</span><Button variant="text" type="button" onClick={() => { setMode('signup'); setErrorMessage(null); }}>{text.signup}</Button></> : <><span>{text.hasAccount}</span><Button variant="text" type="button" onClick={() => { setMode('login'); setErrorMessage(null); }}>{text.backToLogin}</Button></>}
         </div>}
       </div>
+
+      {emailNotice && (
+        <div className="auth-modal-backdrop">
+          <div className="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-notice-title">
+            <span className="auth-modal-mark" aria-hidden="true">✉</span>
+            <h3 id="auth-notice-title">{emailNotice.kind === 'signup' ? text.confirmSentTitle : text.resetSentTitle}</h3>
+            <p>{emailNotice.kind === 'signup' ? text.confirmSentBody : text.resetSentBody} <strong>{emailNotice.email}</strong></p>
+            <p className="auth-modal-hint">{emailNotice.kind === 'signup' ? text.confirmSentHint : text.resetSentHint}</p>
+            {noticeError && <Toast>{noticeError}</Toast>}
+            {noticeMessage && <Toast kind="success">{noticeMessage}</Toast>}
+            <div className="auth-modal-actions">
+              <Button variant="secondary" type="button" disabled={resendBusy || resendCooldown > 0} onClick={() => void resendNoticeEmail()}>
+                {resendCooldown > 0 ? text.resendCooldown.replace('{seconds}', String(resendCooldown)) : text.resendEmail}
+              </Button>
+              <Button type="button" onClick={closeEmailNotice}>{text.confirmButton}</Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {emailConfirmed && !emailNotice && (
+        <div className="auth-modal-backdrop">
+          <div className="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-confirmed-title">
+            <span className="auth-modal-mark" aria-hidden="true">✓</span>
+            <h3 id="auth-confirmed-title">{text.confirmedTitle}</h3>
+            <p>{session ? text.confirmedBody : text.confirmedSignInBody}</p>
+            <div className="auth-modal-actions">
+              <Button type="button" onClick={confirmEmailConfirmed}>{text.confirmButton}</Button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
