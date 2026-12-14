@@ -3,7 +3,8 @@ import { ShortsScreen } from '../shorts/ShortsScreen';
 import { validateVideoFile, VIDEO_TYPES, MAX_VIDEO_SECONDS } from '../shorts/shortsApi';
 import { useLocale } from '../../i18n/locale';
 import {
-  getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment, POST_TOPICS, MAX_POST_PHOTOS,
+  getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment,
+  updatePost, deletePost, toggleSave, POST_TOPICS, MAX_POST_PHOTOS,
   type FeedPost, type PostVisibility, type PostComment,
 } from './feedApi';
 import { ProfileScreen } from '../profile/ProfileScreen';
@@ -47,7 +48,8 @@ function relativeTime(iso: string, locale: string): string {
   return rtf.format(-Math.round(hours / 24), 'day');
 }
 
-function PostCard({ post, locale, copy, onToggleLike, onOpen, onReport, onBlock, onOpenAuthor }: {
+function PostCard({ post, locale, copy, onToggleLike, onOpen, onReport, onBlock, onOpenAuthor,
+  onEdit, onDelete, onToggleSave, onShare }: {
   post: FeedPost;
   locale: string;
   copy: ReturnType<typeof useLocale>['copy'];
@@ -56,7 +58,12 @@ function PostCard({ post, locale, copy, onToggleLike, onOpen, onReport, onBlock,
   onReport?: (target: ReportTarget) => void;
   onBlock?: (post: FeedPost) => void;
   onOpenAuthor?: (post: FeedPost) => void;
+  onEdit?: (post: FeedPost) => void;
+  onDelete?: (post: FeedPost) => void;
+  onToggleSave?: (post: FeedPost) => void;
+  onShare?: (post: FeedPost) => void;
 }) {
+  const [menuOpen, setMenuOpen] = useState(false);
   const canModerate = !post.sample && !post.mine && !!post.authorId;
   const topicLabel = (topic: string) =>
     copy.feed.topicLabels[topic as keyof typeof copy.feed.topicLabels] ?? topic;
@@ -80,6 +87,34 @@ function PostCard({ post, locale, copy, onToggleLike, onOpen, onReport, onBlock,
           </button>
         ) : author}
         {post.sample && <span className="feed-sample-badge">{copy.feed.sampleBadge}</span>}
+        {post.edited && !post.sample && (
+          <span className="feed-edited-badge">{copy.feed.edited}</span>
+        )}
+        {post.mine && !post.sample && (onEdit || onDelete) && (
+          <span className="feed-post-menu-wrap">
+            <button type="button" className="feed-post-menu-button"
+              aria-label={copy.feed.postMenu} aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((open) => !open)}>
+              ···
+            </button>
+            {menuOpen && (
+              <span className="feed-post-menu" role="menu">
+                {onEdit && (
+                  <button type="button" role="menuitem"
+                    onClick={() => { setMenuOpen(false); onEdit(post); }}>
+                    {copy.feed.editPost}
+                  </button>
+                )}
+                {onDelete && (
+                  <button type="button" role="menuitem" className="is-danger"
+                    onClick={() => { setMenuOpen(false); onDelete(post); }}>
+                    {copy.feed.deletePost}
+                  </button>
+                )}
+              </span>
+            )}
+          </span>
+        )}
         {canModerate && onReport && (
           <span className="safety-actions">
             <button type="button" className="safety-action"
@@ -133,6 +168,21 @@ function PostCard({ post, locale, copy, onToggleLike, onOpen, onReport, onBlock,
           onClick={onOpen ? () => onOpen(post) : undefined}>
           💬 {post.commentCount}
         </button>
+        {!post.sample && onShare && (
+          <button type="button" className="feed-like" aria-label={copy.feed.sharePost}
+            onClick={() => onShare(post)}>
+            ↗
+          </button>
+        )}
+        {!post.sample && onToggleSave && (
+          <button type="button"
+            className={post.savedByMe ? 'feed-like feed-save is-saved' : 'feed-like feed-save'}
+            aria-pressed={post.savedByMe}
+            aria-label={post.savedByMe ? copy.feed.unsavePost : copy.feed.savePost}
+            onClick={() => onToggleSave(post)}>
+            {post.savedByMe ? '🔖' : '🏷️'}
+          </button>
+        )}
       </footer>
     </article>
   );
@@ -173,6 +223,12 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   const [safetyError, setSafetyError] = useState<string | null>(null);
   const [scope, setScope] = useState<FeedScope>('all');
   const [memberId, setMemberId] = useState<string | null>(null);
+  const [editingPost, setEditingPost] = useState<FeedPost | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<FeedPost | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [feedNote, setFeedNote] = useState<string | null>(null);
+  const [replyTo, setReplyTo] = useState<PostComment | null>(null);
+  const pendingSaves = useRef(new Set<string>());
   const [followingStale, setFollowingStale] = useState(false);
 
   const selected = (posts ?? []).find((p) => p.id === selectedId) ?? null;
@@ -188,7 +244,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
 
   function openPost(post: FeedPost) {
     setSelectedId(post.id);
-    setCommentDraft(''); setCommentError(null);
+    setCommentDraft(''); setCommentError(null); setReplyTo(null);
     if (!post.sample) void loadComments(post.id);
     else setComments([]);
   }
@@ -203,8 +259,8 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
     if (!selected || selected.sample || !commentDraft.trim() || commentBusy) return;
     setCommentBusy(true); setCommentError(null);
     try {
-      await addComment(selected.id, commentDraft);
-      setCommentDraft('');
+      await addComment(selected.id, commentDraft, replyTo?.id ?? null);
+      setCommentDraft(''); setReplyTo(null);
       adjustCommentCount(selected.id, 1);
       await loadComments(selected.id);
     } catch (error) {
@@ -223,8 +279,12 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
     setCommentBusy(true); setCommentError(null);
     try {
       await deleteComment(comment.id);
-      setComments((prev) => (prev ?? []).filter((c) => c.id !== comment.id));
-      adjustCommentCount(selected.id, -1);
+      // Deleting a top-level comment cascades to its replies in the DB.
+      const removed = 1 + comment.replies.length;
+      setComments((prev) => (prev ?? [])
+        .filter((c) => c.id !== comment.id)
+        .map((c) => ({ ...c, replies: c.replies.filter((r) => r.id !== comment.id) })));
+      adjustCommentCount(selected.id, -removed);
     } catch {
       setCommentError(copy.feed.commentDeleteError);
     } finally {
@@ -365,6 +425,78 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
     }
   }
 
+  function startEditPost(post: FeedPost) {
+    setEditingPost(post);
+    setDraft(post.body);
+    setDraftTopics(post.topics.slice(0, 3));
+    setVisibility(post.visibility);
+    setComposeError(null);
+    setSelectedId(null); setMemberId(null);
+    setComposing(true);
+  }
+
+  function cancelCompose() {
+    setComposing(false);
+    setEditingPost(null);
+    setDraft(''); setDraftTopics([]); setVisibility('public');
+    clearDraftPhotos(); clearDraftVideo();
+  }
+
+  async function handleDeletePost() {
+    if (!deleteTarget || deleting) return;
+    setDeleting(true); setSafetyError(null);
+    try {
+      await deletePost(deleteTarget.id);
+      setPosts((prev) => (prev ?? []).filter((post) => post.id !== deleteTarget.id));
+      if (selectedId === deleteTarget.id) setSelectedId(null);
+      setDeleteTarget(null);
+      setFeedNote(copy.feed.postDeleted);
+    } catch {
+      setSafetyError(copy.feed.deleteError);
+      setDeleteTarget(null);
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  async function handleToggleSave(post: FeedPost) {
+    if (pendingSaves.current.has(post.id)) return;
+    const next = !post.savedByMe;
+    const apply = (saved: boolean) => setPosts((prev) => (prev ?? []).map((item) => (
+      item.id === post.id ? { ...item, savedByMe: saved } : item
+    )));
+    apply(next);
+    pendingSaves.current.add(post.id);
+    try {
+      await toggleSave(post.id, post.savedByMe);
+      if (next) setFeedNote(copy.feed.savedPost);
+    } catch {
+      apply(post.savedByMe);
+      setSafetyError(copy.feed.saveError);
+    } finally {
+      pendingSaves.current.delete(post.id);
+    }
+  }
+
+  async function handleShare(post: FeedPost) {
+    // No per-post route yet, so share the app link with the post text.
+    // Reposting is out of scope for this unit.
+    const url = `${window.location.origin}${window.location.pathname}`;
+    const text = post.body.slice(0, 120);
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: copy.brand, text, url });
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      setFeedNote(copy.feed.shareCopied);
+    } catch (error) {
+      // Dismissing the share sheet is not an error.
+      if (error instanceof Error && error.name === 'AbortError') return;
+      setSafetyError(copy.feed.shareError);
+    }
+  }
+
   function toggleDraftTopic(t: string) {
     setDraftTopics((prev) => (
       prev.includes(t) ? prev.filter((x) => x !== t) : prev.length >= 3 ? prev : [...prev, t]
@@ -459,6 +591,25 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
 
   async function handlePublish() {
     if (!draft.trim() || publishing || photoBusy) return;
+    if (editingPost) {
+      setPublishing(true); setComposeError(null);
+      try {
+        await updatePost(editingPost.id, {
+          body: draft, topics: draftTopics, visibility,
+        });
+        setPosts((prev) => (prev ?? []).map((post) => (
+          post.id === editingPost.id
+            ? { ...post, body: draft.trim(), topics: draftTopics, visibility, edited: true }
+            : post
+        )));
+        cancelCompose();
+      } catch {
+        setComposeError(copy.feed.editError);
+      } finally {
+        setPublishing(false);
+      }
+      return;
+    }
     setPublishing(true); setComposeError(null);
     const uploadTotal = draftPhotos.length + (draftVideo ? 1 : 0);
     setUploadProgress(uploadTotal > 0 ? { done: 0, total: uploadTotal } : null);
@@ -532,6 +683,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
 
       <main className="feed-main">
         {safetyNote && <p className="profile-saved" role="status">{safetyNote}</p>}
+        {feedNote && <p className="profile-saved" role="status">{feedNote}</p>}
         {safetyError && <p className="feed-compose-error" role="alert">{safetyError}</p>}
         {memberId ? (
           <MemberProfileScreen
@@ -549,7 +701,11 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
               onToggleLike={(p) => void handleToggleLike(p)}
               onReport={setReportTarget}
               onBlock={(p) => void handleBlockAuthor(p.authorId)}
-              onOpenAuthor={(p) => openAuthor(p.authorId, p.mine)} />
+              onOpenAuthor={(p) => openAuthor(p.authorId, p.mine)}
+              onEdit={startEditPost}
+              onDelete={setDeleteTarget}
+              onToggleSave={(p) => void handleToggleSave(p)}
+              onShare={(p) => void handleShare(p)} />
 
             <h3 className="feed-comments-title">{copy.feed.comments}</h3>
             {selected.sample ? (
@@ -573,42 +729,51 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
             ) : (
               <ul className="feed-comment-list">
                 {comments.map((comment) => (
-                  <li key={comment.id} className="feed-comment">
-                    <span className="feed-avatar" aria-hidden="true">
-                      {comment.displayName.slice(0, 1).toUpperCase()}
-                    </span>
-                    <div className="feed-comment-main">
-                      <p className="feed-comment-head">
-                        <button type="button" className="feed-comment-author"
-                          aria-label={copy.follow.viewProfile.replace('{name}', comment.displayName)}
-                          onClick={() => openAuthor(comment.authorId, comment.mine)}>
-                          <strong>{comment.displayName}</strong>
-                          <span>@{comment.username} · {relativeTime(comment.createdAt, locale)}</span>
-                        </button>
-                      </p>
-                      <p className="feed-comment-body">{comment.body}</p>
-                    </div>
-                    {comment.mine ? (
-                      <button type="button" className="feed-comment-delete"
-                        disabled={commentBusy}
-                        onClick={() => void handleDeleteComment(comment)}>
-                        {copy.feed.commentDelete}
-                      </button>
-                    ) : (
-                      <span className="safety-actions">
-                        <button type="button" className="safety-action"
-                          onClick={() => setReportTarget({
-                            targetType: 'comment', targetId: comment.id,
-                            snapshot: { body: comment.body, username: comment.username, authorId: comment.authorId },
-                          })}>
-                          {copy.safety.reportComment}
-                        </button>
-                        <button type="button" className="safety-action"
-                          onClick={() => void handleBlockAuthor(comment.authorId)}>
-                          {copy.safety.block}
-                        </button>
-                      </span>
-                    )}
+                  <li key={comment.id} className="feed-comment-group">
+                    {[comment, ...comment.replies].map((item, index) => (
+                      <div key={item.id}
+                        className={index > 0 ? 'feed-comment is-reply' : 'feed-comment'}>
+                        <span className="feed-avatar" aria-hidden="true">
+                          {item.displayName.slice(0, 1).toUpperCase()}
+                        </span>
+                        <div className="feed-comment-main">
+                          <p className="feed-comment-head">
+                            <button type="button" className="feed-comment-author"
+                              aria-label={copy.follow.viewProfile.replace('{name}', item.displayName)}
+                              onClick={() => openAuthor(item.authorId, item.mine)}>
+                              <strong>{item.displayName}</strong>
+                              <span>@{item.username} · {relativeTime(item.createdAt, locale)}</span>
+                            </button>
+                          </p>
+                          <p className="feed-comment-body">{item.body}</p>
+                          <button type="button" className="feed-comment-reply"
+                            onClick={() => setReplyTo(comment)}>
+                            {copy.feed.reply}
+                          </button>
+                        </div>
+                        {item.mine ? (
+                          <button type="button" className="feed-comment-delete"
+                            disabled={commentBusy}
+                            onClick={() => void handleDeleteComment(item)}>
+                            {copy.feed.commentDelete}
+                          </button>
+                        ) : (
+                          <span className="safety-actions">
+                            <button type="button" className="safety-action"
+                              onClick={() => setReportTarget({
+                                targetType: 'comment', targetId: item.id,
+                                snapshot: { body: item.body, username: item.username, authorId: item.authorId },
+                              })}>
+                              {copy.safety.reportComment}
+                            </button>
+                            <button type="button" className="safety-action"
+                              onClick={() => void handleBlockAuthor(item.authorId)}>
+                              {copy.safety.block}
+                            </button>
+                          </span>
+                        )}
+                      </div>
+                    ))}
                   </li>
                 ))}
               </ul>
@@ -618,11 +783,19 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
 
             {!selected.sample && (
               <div className="feed-comment-form">
+                {replyTo && (
+                  <p className="feed-replying-to">
+                    {copy.feed.replyingTo.replace('{name}', replyTo.displayName)}
+                    <button type="button" onClick={() => setReplyTo(null)}>
+                      {copy.feed.cancelReply}
+                    </button>
+                  </p>
+                )}
                 <textarea
                   className="feed-comment-editor"
                   value={commentDraft}
                   maxLength={1000}
-                  placeholder={copy.feed.commentPlaceholder}
+                  placeholder={replyTo ? copy.feed.replyPlaceholder : copy.feed.commentPlaceholder}
                   aria-label={copy.feed.addComment}
                   onChange={(event) => setCommentDraft(event.target.value)}
                 />
@@ -636,11 +809,13 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
           </section>
         ) : composing ? (
           <section className="feed-composer">
-            <button type="button" className="feed-back" onClick={() => setComposing(false)}>
+            <button type="button" className="feed-back" onClick={cancelCompose}>
               ‹ {copy.feed.back}
             </button>
-            <h2>{copy.feed.writeTitle}</h2>
-            <p className="feed-composer-subtitle">{copy.feed.writeSubtitle}</p>
+            <h2>{editingPost ? copy.feed.editTitle : copy.feed.writeTitle}</h2>
+            {!editingPost && (
+              <p className="feed-composer-subtitle">{copy.feed.writeSubtitle}</p>
+            )}
             <textarea
               className="feed-editor"
               value={draft}
@@ -652,6 +827,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
             />
             <p className="feed-char-count">{draft.length}/500</p>
 
+            {!editingPost && (<>
             <p className="feed-field-label">{copy.feed.photoLabel}</p>
             <input
               ref={photoInputRef}
@@ -711,6 +887,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
               {draftVideo ? copy.shorts.changeVideo : copy.shorts.addVideo}
             </button>
             <p className="feed-photo-hint">{copy.shorts.videoHint}</p>
+            </>)}
 
             <p className="feed-field-label">{copy.feed.topicLabel}</p>
             <div className="feed-chips feed-topic-picker">
@@ -751,10 +928,12 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
               onClick={() => void handlePublish()}
             >
               {publishing
-                ? uploadProgress
-                  ? `${copy.shorts.uploading} ${uploadProgress.done}/${uploadProgress.total}`
-                  : copy.feed.publishing
-                : copy.feed.publish}
+                ? editingPost
+                  ? copy.feed.savingChanges
+                  : uploadProgress
+                    ? `${copy.shorts.uploading} ${uploadProgress.done}/${uploadProgress.total}`
+                    : copy.feed.publishing
+                : editingPost ? copy.feed.saveChanges : copy.feed.publish}
             </button>
           </section>
         ) : tab === 'notifications' ? (
@@ -829,13 +1008,37 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                     onToggleLike={(p) => void handleToggleLike(p)} onOpen={openPost}
                     onReport={setReportTarget}
                     onBlock={(p) => void handleBlockAuthor(p.authorId)}
-                    onOpenAuthor={(p) => openAuthor(p.authorId, p.mine)} />
+                    onOpenAuthor={(p) => openAuthor(p.authorId, p.mine)}
+                    onEdit={startEditPost}
+                    onDelete={setDeleteTarget}
+                    onToggleSave={(p) => void handleToggleSave(p)}
+                    onShare={(p) => void handleShare(p)} />
                 ))}
               </div>
             )}
           </>
         )}
       </main>
+
+      {deleteTarget && (
+        <div className="auth-modal-backdrop" role="presentation">
+          <section className="auth-modal" role="alertdialog" aria-modal="true"
+            aria-label={copy.feed.deleteTitle}>
+            <h3>{copy.feed.deleteTitle}</h3>
+            <p>{copy.feed.deleteBody}</p>
+            <div className="auth-modal-actions">
+              <button type="button" className="button" disabled={deleting}
+                onClick={() => setDeleteTarget(null)}>
+                {copy.feed.deleteCancel}
+              </button>
+              <button type="button" className="button button--primary" disabled={deleting}
+                onClick={() => void handleDeletePost()}>
+                {deleting ? copy.feed.deleting : copy.feed.deleteConfirm}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
 
       {reportTarget && (
         <ReportDialog target={reportTarget} onClose={() => setReportTarget(null)} />
