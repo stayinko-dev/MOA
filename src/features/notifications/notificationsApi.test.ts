@@ -52,3 +52,52 @@ describe('mapNotificationRow', () => {
     expect(mapNotificationRow({ id: 'n4', type: 'mention' })).toBeNull();
   });
 });
+
+import {
+  categoryForType, isTypeEnabled, parsePreferences,
+  DEFAULT_NOTIFICATION_PREFERENCES,
+} from './notificationsApi';
+
+describe('notification preferences', () => {
+  it('maps types to settings categories', () => {
+    expect(categoryForType('like')).toBe('social');
+    expect(categoryForType('follow')).toBe('follows');
+    expect(categoryForType('community_approved')).toBe('meetups');
+    expect(categoryForType('challenge_completed')).toBe('challenges');
+  });
+
+  it('defaults everything on and respects disabled categories', () => {
+    expect(parsePreferences(null)).toEqual(DEFAULT_NOTIFICATION_PREFERENCES);
+    const prefs = parsePreferences({ meetups_enabled: false });
+    expect(prefs.meetups).toBe(false);
+    expect(prefs.social).toBe(true);
+    expect(isTypeEnabled('rsvp', prefs)).toBe(false);
+    expect(isTypeEnabled('like', prefs)).toBe(true);
+  });
+
+  it('maps approval and challenge notifications with their targets', () => {
+    const approved = mapNotificationRow({
+      id: 'n5', type: 'community_approved', actor_id: 'a5', post_id: null,
+      comment_id: null, event_id: null, community_id: 'c1', challenge_id: null,
+      read_at: null, created_at: '2026-12-14T00:00:00Z',
+      actor: { username: 'host', display_name: 'Host' },
+      posts: null, community_events: null,
+      communities: { name: 'Yeonnam Readers' }, challenges: null,
+    });
+    expect(approved).toMatchObject({
+      type: 'community_approved', communityId: 'c1',
+      targetLabel: 'Yeonnam Readers',
+    });
+    const completed = mapNotificationRow({
+      id: 'n6', type: 'challenge_completed', actor_id: null, post_id: null,
+      comment_id: null, event_id: null, community_id: null, challenge_id: 'ch1',
+      read_at: null, created_at: '2026-12-14T00:00:00Z',
+      actor: null, posts: null, community_events: null,
+      communities: null, challenges: { title: 'Read daily' },
+    });
+    expect(completed).toMatchObject({
+      type: 'challenge_completed', challengeId: 'ch1',
+      actorName: 'MOA', targetLabel: 'Read daily',
+    });
+  });
+});

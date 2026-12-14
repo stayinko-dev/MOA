@@ -2,8 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { useLocale } from '../../i18n/locale';
 import {
   getNotifications, markAllNotificationsRead, markNotificationRead,
-  type AppNotification,
+  getNotificationPreferences, saveNotificationPreferences,
+  type AppNotification, type NotificationCategory, type NotificationPreferences,
 } from './notificationsApi';
+import { ActivitiesScreen } from '../activities/ActivitiesScreen';
 
 function relativeTime(iso: string, locale: string): string {
   const diff = Date.now() - new Date(iso).getTime();
@@ -15,11 +17,16 @@ function relativeTime(iso: string, locale: string): string {
   return rtf.format(-Math.round(hours / 24), 'day');
 }
 
-export function NotificationsScreen({ onOpen, onUnreadChange }: {
-  /** Navigate to the related post/meetup; follow has no target screen yet. */
+export function NotificationsScreen({ onOpen, onUnreadChange, onOpenMeetup, onOpenChallenge }: {
+  /** Navigate to the related post/meetup/member/challenge. */
   onOpen: (notification: AppNotification) => void;
   onUnreadChange: (unread: number) => void;
+  onOpenMeetup: (meetupId: string) => void;
+  onOpenChallenge: (challengeId: string) => void;
 }) {
+  const [view, setView] = useState<'activity' | 'notifications'>('notifications');
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [prefs, setPrefs] = useState<NotificationPreferences | null>(null);
   const { copy, locale } = useLocale();
   const [items, setItems] = useState<AppNotification[] | null>(null);
   const [unavailable, setUnavailable] = useState(false);
@@ -30,7 +37,10 @@ export function NotificationsScreen({ onOpen, onUnreadChange }: {
   const load = useCallback(async () => {
     setItems(null); setFailed(false);
     try {
-      const result = await getNotifications();
+      const [result, preferences] = await Promise.all([
+        getNotifications(), getNotificationPreferences(),
+      ]);
+      setPrefs(preferences);
       setItems(result.notifications);
       setUnavailable(result.unavailable);
       onUnreadChange(result.notifications.filter((n) => !n.read).length);
@@ -49,6 +59,11 @@ export function NotificationsScreen({ onOpen, onUnreadChange }: {
       comment: copy.notifications.commented,
       follow: copy.notifications.followed,
       rsvp: copy.notifications.rsvped,
+      community_approved: copy.notifications.communityApproved,
+      community_rejected: copy.notifications.communityRejected,
+      challenge_joined: copy.notifications.challengeJoined,
+      challenge_checkin: copy.notifications.challengeCheckin,
+      challenge_completed: copy.notifications.challengeCompleted,
     }[notification.type];
     return template.replace('{name}', notification.actorName);
   }
@@ -83,6 +98,27 @@ export function NotificationsScreen({ onOpen, onUnreadChange }: {
     }
   }
 
+  async function togglePreference(category: NotificationCategory) {
+    if (!prefs) return;
+    const next = { ...prefs, [category]: !prefs[category] };
+    setPrefs(next);
+    try {
+      await saveNotificationPreferences(next);
+      await load();
+    } catch {
+      setActionError(true);
+      setPrefs(prefs);
+    }
+  }
+
+  const settingRows: { category: NotificationCategory; label: string }[] = [
+    { category: 'social', label: copy.notifications.settingSocial },
+    { category: 'follows', label: copy.notifications.settingFollows },
+    { category: 'meetups', label: copy.notifications.settingMeetups },
+    { category: 'challenges', label: copy.notifications.settingChallenges },
+    { category: 'reminders', label: copy.notifications.settingReminders },
+  ];
+
   return (
     <section className="notifications-screen">
       <div className="notifications-head">
@@ -90,13 +126,48 @@ export function NotificationsScreen({ onOpen, onUnreadChange }: {
           <p className="meetup-label">{copy.notifications.eyebrow}</p>
           <h2 className="meetup-title">{copy.notifications.title}</h2>
         </div>
-        {unread > 0 && (
+        <span className="notifications-head-actions">
+          {view === 'notifications' && unread > 0 && (
+            <button type="button" className="notifications-mark-all"
+              disabled={markingAll} onClick={() => void handleMarkAll()}>
+              {copy.notifications.markAllRead}
+            </button>
+          )}
           <button type="button" className="notifications-mark-all"
-            disabled={markingAll} onClick={() => void handleMarkAll()}>
-            {copy.notifications.markAllRead}
+            aria-expanded={settingsOpen}
+            onClick={() => setSettingsOpen((open) => !open)}>
+            {copy.notifications.settings}
           </button>
-        )}
+        </span>
       </div>
+
+      <div className="feed-chips activities-segment" role="tablist"
+        aria-label={copy.activities.title}>
+        {(['activity', 'notifications'] as const).map((value) => (
+          <button key={value} type="button" role="tab" aria-selected={view === value}
+            className={view === value ? 'feed-chip is-on' : 'feed-chip'}
+            onClick={() => setView(value)}>
+            {value === 'activity' ? copy.activities.title : copy.notifications.title}
+          </button>
+        ))}
+      </div>
+
+      {settingsOpen && prefs && (
+        <section className="notification-settings" aria-label={copy.notifications.settings}>
+          <p className="feed-sample-note">{copy.notifications.settingsHint}</p>
+          {settingRows.map(({ category, label }) => (
+            <label key={category} className="notification-setting-row">
+              <span>{label}</span>
+              <input type="checkbox" checked={prefs[category]}
+                onChange={() => void togglePreference(category)} />
+            </label>
+          ))}
+        </section>
+      )}
+
+      {view === 'activity' ? (
+        <ActivitiesScreen onOpenMeetup={onOpenMeetup} onOpenChallenge={onOpenChallenge} />
+      ) : (<>
 
       {actionError && (
         <p className="feed-compose-error" role="alert">{copy.notifications.actionError}</p>
@@ -147,6 +218,7 @@ export function NotificationsScreen({ onOpen, onUnreadChange }: {
           ))}
         </ul>
       )}
+      </>)}
     </section>
   );
 }

@@ -395,8 +395,18 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
       setMemberId(notification.actorId);
       return;
     }
-    if (notification.type === 'rsvp') {
-      setSelectedId(null); setComposing(false); setMemberId(null); setTab('meetups');
+    if (notification.type === 'rsvp'
+      || notification.type === 'community_approved'
+      || notification.type === 'community_rejected') {
+      setSelectedId(null); setComposing(false); setMemberId(null);
+      if (notification.eventId) setMeetupFocusId(notification.eventId);
+      setTab('meetups');
+      return;
+    }
+    if (notification.challengeId) {
+      setSelectedId(null); setComposing(false); setMemberId(null);
+      setChallengeFocusId(notification.challengeId);
+      setTab('challenges');
       return;
     }
     if (notification.postId) {
@@ -954,7 +964,11 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
         ) : tab === 'notifications' ? (
           <NotificationsScreen
             onOpen={(notification) => void openNotification(notification)}
-            onUnreadChange={setUnreadNotifications} />
+            onUnreadChange={setUnreadNotifications}
+            onOpenMeetup={(meetupId) => { setMeetupFocusId(meetupId); setTab('meetups'); }}
+            onOpenChallenge={(challengeId) => {
+              setChallengeFocusId(challengeId); setTab('challenges');
+            }} />
         ) : tab === 'profile' ? (
           <ProfileScreen onLogout={onLogout} />
         ) : tab === 'explore' ? (
