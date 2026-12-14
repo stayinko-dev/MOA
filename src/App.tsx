@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { captureInviteFromUrl } from './features/social/socialApi';
 import { LocaleProvider, useLocale } from './i18n/locale';
 import { AuthProvider, useAuth } from './features/auth/AuthProvider';
 import { AuthScreen } from './features/auth/AuthScreen';
@@ -54,6 +55,9 @@ export function AppContent() {
 }
 
 export default function App() {
+  // Save ?invite=CODE[&community=ID] before auth flows replace the URL;
+  // it is claimed after sign-in (see FeedScreen).
+  useEffect(() => { captureInviteFromUrl(); }, []);
   return <LocaleProvider><AuthProvider><AppContent /><InstallPrompt /></AuthProvider></LocaleProvider>;
 }
 

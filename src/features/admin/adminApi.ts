@@ -23,6 +23,9 @@ export type AdminStats = {
   checkins: number | null;
   notifications: number | null;
   openReports: number | null;
+  conversations: number | null;
+  messages: number | null;
+  referrals: number | null;
 };
 
 /**
@@ -87,7 +90,7 @@ export async function getAdminStats(): Promise<AdminStats> {
   // dashboard: hosts approve requests in-app, admins watch the totals.
   // Full counts need the admin read policies in
   // 20261214_meetups_unit.sql; until then these may under-report.
-  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports] =
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals] =
     await Promise.all([
       count('profiles'),
       count('posts'),
@@ -105,10 +108,20 @@ export async function getAdminStats(): Promise<AdminStats> {
       // notifications are visible and this under-reports.
       count('notifications'),
       count('reports', (q) => q.eq('status', 'open')),
+      // Social & growth unit: conversation/message/referral volume.
+      // Full counts need the admin read policies in
+      // 20261214_social_growth_unit.sql; before it is applied the
+      // tables do not exist and these read as unavailable (null).
+      // Message bodies are reviewed through report snapshots, not
+      // browsed here.
+      count('conversations'),
+      count('messages'),
+      count('referrals'),
     ]);
   return {
     members, posts, meetups, communities, pendingJoinRequests,
     challenges, checkins, notifications, openReports,
+    conversations, messages, referrals,
   };
 }
 
@@ -298,6 +311,7 @@ const CONTENT_TABLES: Record<string, string> = {
   community: 'communities',
   challenge: 'challenges',
   challenge_checkin: 'challenge_checkins',
+  message: 'messages',
 };
 
 /**

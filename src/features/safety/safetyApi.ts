@@ -2,7 +2,8 @@ import { getSupabaseClient } from '../../lib/supabase/client';
 import { assertWithinRateLimit, guardErrorCode } from './contentGuard';
 
 export type ReportTargetType =
-  | 'post' | 'comment' | 'profile' | 'community' | 'challenge' | 'challenge_checkin';
+  | 'post' | 'comment' | 'profile' | 'community' | 'challenge' | 'challenge_checkin'
+  | 'message';
 
 export const REPORT_REASONS = [
   'spam', 'harassment', 'hate', 'sexual', 'violence', 'scam', 'other',

@@ -5,6 +5,7 @@ import {
   type FollowStatus, type MemberProfileResult,
 } from './followApi';
 import { blockMember, unblockMember } from '../safety/safetyApi';
+import { AchievementsList } from '../social/GrowthPanel';
 import { relativeTime } from '../../lib/datetime';
 
 
@@ -14,9 +15,11 @@ import { relativeTime } from '../../lib/datetime';
  * followers-only, or a block in either direction) renders a neutral
  * unavailable state; if I blocked them, unblocking is offered instead.
  */
-export function MemberProfileScreen({ userId, onBack, onFollowChange, onBlocked }: {
+export function MemberProfileScreen({ userId, onBack, onFollowChange, onBlocked, onMessage }: {
   userId: string;
   onBack: () => void;
+  /** Start a 1:1 conversation with this member. */
+  onMessage?: (userId: string) => void;
   /** Fired after a follow/unfollow lands, so the feed filter can refresh. */
   onFollowChange?: () => void;
   /** Fired after blocking, so the feed can drop their posts. */
@@ -219,12 +222,20 @@ export function MemberProfileScreen({ userId, onBack, onFollowChange, onBlocked 
 
       {!result.isMe && (
         <p className="member-actions">
+          {onMessage && (
+            <button type="button" className="feed-chip is-on"
+              onClick={() => onMessage(userId)}>
+              {copy.social.messageButton}
+            </button>
+          )}
           <button type="button" className="safety-action" disabled={followBusy}
             onClick={() => void handleBlock()}>
             {copy.safety.block}
           </button>
         </p>
       )}
+
+      <AchievementsList userId={userId} />
 
       <h3 className="profile-posts-title">{copy.follow.memberPosts}</h3>
       {result.postsFailed ? (

@@ -760,3 +760,46 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* Social & growth unit: messages, group chat, invites, achievements.
+   Ivory luxury tokens only; serif stays on the shared meetup-title. */
+.messages-screen .meetup-title { margin-bottom: 18px; }
+.conversation-list { list-style: none; margin: 0; padding: 0; }
+.conversation-list li { border-bottom: 1px solid var(--border); }
+.conversation-list li:first-child { border-top: 1px solid var(--border); }
+.conversation-row { width: 100%; display: flex; align-items: center; gap: 12px; padding: 14px 10px; border: 0; background: none; font: inherit; text-align: left; color: var(--text); cursor: pointer; box-sizing: border-box; }
+.conversation-row:hover { background: var(--accent-soft); }
+.conversation-row.is-static { cursor: default; }
+.conversation-row.is-static:hover { background: none; }
+.conversation-avatar { width: 46px; height: 46px; object-fit: cover; }
+.conversation-main { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.conversation-main strong { font-size: 15px; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.conversation-main > span { color: var(--text-muted); font-size: 13.5px; line-height: 1.45; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.conversation-main > span.is-unread { color: var(--text); font-weight: 700; }
+.conversation-kind { color: var(--accent-dark); font-size: 12px; font-weight: 700; letter-spacing: .02em; }
+.conversation-meta { flex: none; display: grid; justify-items: end; gap: 6px; color: var(--text-muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.conversation-badge { position: static; }
+.chat-head { display: flex; align-items: center; gap: 12px; padding: 4px 0 16px; border-bottom: 1px solid var(--border); margin-bottom: 18px; }
+.chat-head-main { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.chat-head-main strong { font-size: 16px; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.chat-head-main span { color: var(--text-muted); font-size: 13px; }
+.chat-title-button { display: grid; gap: 2px; padding: 0; border: 0; background: none; font: inherit; text-align: left; color: var(--text); cursor: pointer; }
+.chat-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.chat-row { display: flex; align-items: flex-end; gap: 8px; }
+.chat-row.is-mine { flex-direction: row-reverse; }
+.chat-bubble-wrap { max-width: 78%; display: grid; gap: 3px; }
+.chat-row.is-mine .chat-bubble-wrap { justify-items: end; }
+.chat-sender { color: var(--accent-dark); font-size: 12.5px; font-weight: 700; }
+.chat-bubble { margin: 0; padding: 11px 15px; border: 1px solid var(--border); border-radius: 18px 18px 18px 6px; background: var(--surface); font-size: 15px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-row.is-mine .chat-bubble { border-color: var(--text); border-radius: 18px 18px 6px 18px; background: var(--text); color: var(--bg); }
+.chat-meta { color: var(--text-muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.chat-composer { display: flex; align-items: flex-end; gap: 10px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+.chat-composer textarea { flex: 1; box-sizing: border-box; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); color: var(--text); font: inherit; font-size: 15px; line-height: 1.5; resize: vertical; }
+.chat-composer textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.chat-send { flex: none; margin-top: 0; min-height: 48px; padding-inline: 22px; }
+.growth-section { margin-top: 8px; }
+.growth-subtitle { margin: 18px 0 8px; font-size: 14px; letter-spacing: -.01em; }
+.growth-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: center; }
+.meetup-social-actions { margin-bottom: 20px; }
+.challenge-badge-card.is-locked { background: var(--surface); opacity: .72; }
+.member-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }

@@ -17,8 +17,10 @@ import { compressPhoto, MAX_PHOTO_BYTES } from './photo';
 import { NotificationsScreen } from '../notifications/NotificationsScreen';
 import { ExploreScreen } from '../explore/ExploreScreen';
 import { ChallengesScreen } from '../challenges/ChallengesScreen';
-import {
+import { MessagesScreen, type MessageTarget } from '../social/MessagesScreen';
+import { claimPendingInvite, getUnreadMessageCount } from '../social/socialApi';
 import { relativeTime } from '../../lib/datetime';
+import {
   getNotificationPost, getUnreadNotificationCount, type AppNotification,
 } from '../notifications/notificationsApi';
 
@@ -195,7 +197,9 @@ function guardMessage(copy: any, error: unknown, fallback: string): string {
 
 export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   const { copy, locale } = useLocale();
-  const [tab, setTab] = useState<Tab | 'notifications'>('home');
+  const [tab, setTab] = useState<Tab | 'notifications' | 'messages'>('home');
+  const [unreadMessages, setUnreadMessages] = useState(0);
+  const [messageTarget, setMessageTarget] = useState<MessageTarget | null>(null);
   const [posts, setPosts] = useState<FeedPost[] | null>(null);
   const [isSample, setIsSample] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -382,6 +386,24 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
     } catch {
       // Badge is best-effort; keep the last known count.
     }
+    setUnreadMessages(await getUnreadMessageCount());
+  }, []);
+
+  // Invite link captured before signup: record the referral (and join
+  // the invited community under its join policy) once signed in.
+  useEffect(() => {
+    let cancelled = false;
+    claimPendingInvite()
+      .then((result) => {
+        if (cancelled) return;
+        if (result.joinStatus === 'active') setFeedNote(copy.social.inviteCommunityJoined);
+        else if (result.joinStatus === 'pending') setFeedNote(copy.social.inviteCommunityPending);
+        else if (result.claimed) setFeedNote(copy.social.inviteJoined);
+      })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+    // copy only picks the note language; claiming must run once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => { void refreshUnread(); }, [refreshUnread, tab]);
@@ -677,6 +699,22 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
         <strong className="feed-brand">{copy.brand}</strong>
         <span className="feed-header-actions">
         <button type="button" className="feed-bell-button"
+          aria-label={unreadMessages > 0
+            ? `${copy.social.messagesTitle} · ${copy.social.unread.replace('{count}', String(unreadMessages))}`
+            : copy.social.messagesTitle}
+          aria-current={tab === 'messages' ? 'page' : undefined}
+          onClick={() => { setTab('messages'); setMessageTarget(null); setComposing(false); setSelectedId(null); setMemberId(null); }}>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="m22 2-7 20-4-9-9-4z" />
+            <path d="M22 2 11 13" />
+          </svg>
+          {unreadMessages > 0 && (
+            <span className="feed-bell-badge" aria-hidden="true">
+              {unreadMessages > 99 ? '99+' : unreadMessages}
+            </span>
+          )}
+        </button>
+        <button type="button" className="feed-bell-button"
           aria-label={unreadNotifications > 0
             ? `${copy.header.notifications} · ${copy.notifications.badge.replace('{count}', String(unreadNotifications))}`
             : copy.header.notifications}
@@ -709,6 +747,11 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
             onBack={closeMember}
             onFollowChange={() => setFollowingStale(true)}
             onBlocked={handleMemberBlocked}
+            onMessage={(userId) => {
+              setMemberId(null);
+              setMessageTarget({ kind: 'direct', userId });
+              setTab('messages');
+            }}
           />
         ) : selected ? (
           <section className="feed-detail">
@@ -954,6 +997,11 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                 : editingPost ? copy.feed.saveChanges : copy.feed.publish}
             </button>
           </section>
+        ) : tab === 'messages' ? (
+          <MessagesScreen
+            target={messageTarget}
+            onUnreadChange={setUnreadMessages}
+            onOpenMember={(userId) => setMemberId(userId)} />
         ) : tab === 'notifications' ? (
           <NotificationsScreen
             onOpen={(notification) => void openNotification(notification)}
@@ -963,7 +1011,8 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
               setChallengeFocusId(challengeId); setTab('challenges');
             }} />
         ) : tab === 'profile' ? (
-          <ProfileScreen onLogout={onLogout} />
+          <ProfileScreen onLogout={onLogout}
+            onOpenMember={(userId) => setMemberId(userId)} />
         ) : tab === 'explore' ? (
           <ExploreScreen
             onOpenPost={openExplorePost}
@@ -971,7 +1020,11 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
             onOpenMeetup={(meetup) => { setMeetupFocusId(meetup.id); setTab('meetups'); }}
             onOpenChallenge={(challenge) => { setChallengeFocusId(challenge.id); setTab('challenges'); }} />
         ) : tab === 'meetups' ? (
-          <MeetupsScreen focusMeetupId={meetupFocusId} />
+          <MeetupsScreen focusMeetupId={meetupFocusId}
+            onOpenGroupChat={(communityId) => {
+              setMessageTarget({ kind: 'community', communityId });
+              setTab('messages');
+            }} />
         ) : tab === 'challenges' ? (
           <ChallengesScreen focusChallengeId={challengeFocusId} />
         ) : tab === 'shorts' ? (

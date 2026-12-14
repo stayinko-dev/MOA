@@ -6,12 +6,13 @@ import {
   type MyPost, type MyProfile, type ProfileVisibility,
 } from './profileApi';
 import { DeleteAccountSection } from './DeleteAccountSection';
+import { GrowthPanel } from '../social/GrowthPanel';
 import {
   listBlockedMembers, unblockMember, type BlockedMember,
 } from '../safety/safetyApi';
 import { getFollowCounts } from '../follow/followApi';
-import {
 import { relativeTime } from '../../lib/datetime';
+import {
   getMyChallengeBadges, type ChallengeBadge,
 } from '../challenges/challengesApi';
 
@@ -38,7 +39,11 @@ function toForm(profile: MyProfile): FormState {
   };
 }
 
-export function ProfileScreen({ onLogout }: { onLogout?: () => void }) {
+export function ProfileScreen({ onLogout, onOpenMember }: {
+  onLogout?: () => void;
+  /** Open a recommended member's profile. */
+  onOpenMember?: (userId: string) => void;
+}) {
   const { copy, locale } = useLocale();
   const [profile, setProfile] = useState<MyProfile | null>(null);
   const [posts, setPosts] = useState<MyPost[] | null>(null);
@@ -425,6 +430,8 @@ export function ProfileScreen({ onLogout }: { onLogout?: () => void }) {
               ))}
             </ul>
           )}
+
+          <GrowthPanel userId={profile.id} onOpenMember={onOpenMember} />
 
           <h3 className="profile-posts-title">{copy.safety.blockedTitle}</h3>
           <p className="feed-sample-note">{copy.safety.blockedNote}</p>
