@@ -21,6 +21,7 @@ export type AdminStats = {
   pendingJoinRequests: number | null;
   challenges: number | null;
   checkins: number | null;
+  notifications: number | null;
   openReports: number | null;
 };
 
@@ -85,7 +86,7 @@ export async function getAdminStats(): Promise<AdminStats> {
   // dashboard: hosts approve requests in-app, admins watch the totals.
   // Full counts need the admin read policies in
   // 20261214_meetups_unit.sql; until then these may under-report.
-  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, openReports] =
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports] =
     await Promise.all([
       count('profiles'),
       count('posts'),
@@ -97,10 +98,15 @@ export async function getAdminStats(): Promise<AdminStats> {
       // do not exist and these read as unavailable (null), not zero.
       count('challenges'),
       count('challenge_checkins'),
+      // Notification volume connects the Activities unit to the dashboard.
+      // Full counts need the admin read policy in
+      // 20261214_activities_unit.sql; before it, only the admin's own
+      // notifications are visible and this under-reports.
+      count('notifications'),
       count('reports', (q) => q.eq('status', 'open')),
     ]);
   return {
     members, posts, meetups, communities, pendingJoinRequests,
-    challenges, checkins, openReports,
+    challenges, checkins, notifications, openReports,
   };
 }

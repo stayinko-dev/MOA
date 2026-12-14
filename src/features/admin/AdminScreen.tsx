@@ -72,6 +72,7 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { label: copy.admin.statPendingRequests, value: stats.pendingJoinRequests },
     { label: copy.admin.statChallenges, value: stats.challenges },
     { label: copy.admin.statCheckins, value: stats.checkins },
+    { label: copy.admin.statNotifications, value: stats.notifications },
     { label: copy.admin.statOpenReports, value: stats.openReports },
   ] : [];
 
