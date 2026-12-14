@@ -19,7 +19,8 @@ export function InstallPrompt() {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    const standalone = window.matchMedia('(display-mode: standalone)').matches
+    const standalone = (typeof window.matchMedia === 'function'
+        && window.matchMedia('(display-mode: standalone)').matches)
       || (window.navigator as { standalone?: boolean }).standalone === true;
     if (standalone) return;
     try {

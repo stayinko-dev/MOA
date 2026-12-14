@@ -7,7 +7,7 @@ function meetup(overrides: Partial<Meetup>): Meetup {
   return {
     id: 'm1', communityId: 'c1', communityName: 'Readers', topic: 'Books',
     title: 'Reading', description: '', startsAt: '2026-12-20T10:00:00',
-    timezone: 'Asia/Seoul', location: null, capacity: null, goingCount: 1,
+    timezone: 'Asia/Seoul', location: null, capacity: null, priceKrw: 0, goingCount: 1,
     rsvpedByMe: true, mine: false, member: true, joinPolicy: 'open',
     visibility: 'public', coverUrl: null, myRole: 'member',
     myStatus: 'active', past: false, sample: false, ...overrides,
