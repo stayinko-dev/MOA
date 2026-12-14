@@ -1,5 +1,6 @@
 import { getSupabaseClient } from '../../lib/supabase/client';
 import { POST_TOPICS } from '../feed/feedApi';
+import { compressPhoto } from '../feed/photo';
 
 export { POST_TOPICS as MEETUP_TOPICS };
 
@@ -24,6 +25,11 @@ export type Meetup = {
    * migration is applied); RSVP joins the community first. */
   member: boolean;
   joinPolicy: string;
+  visibility: string;
+  coverUrl: string | null;
+  myRole: 'host' | 'moderator' | 'member' | null;
+  myStatus: 'pending' | 'active' | 'rejected' | null;
+  past: boolean;
   sample: boolean;
 };
 
@@ -43,7 +49,7 @@ function sampleMeetups(): Meetup[] {
       title: 'Saturday morning silent reading',
       description: 'Bring any book. We read quietly for an hour, then share one line that stayed with us over coffee.',
       startsAt: next(3, 10), timezone: 'Asia/Seoul', location: 'Yeonnam Book Lounge, 2F',
-      capacity: 8, goingCount: 7, rsvpedByMe: false, mine: false, member: false, joinPolicy: 'open', sample: true,
+      capacity: 8, goingCount: 7, rsvpedByMe: false, mine: false, member: false, joinPolicy: 'open', visibility: 'public', coverUrl: null, myRole: null, myStatus: null, past: false, sample: true,
     },
     {
       id: 'sample-meetup-2', communityId: 'sample-community-2',
@@ -51,7 +57,7 @@ function sampleMeetups(): Meetup[] {
       title: 'Sunrise 5K, all paces welcome',
       description: 'Easy out-and-back along the river. Coffee after for anyone who wants to stay.',
       startsAt: next(5, 7), timezone: 'Asia/Seoul', location: 'Yeouido Hangang Park, Gate 2',
-      capacity: 20, goingCount: 12, rsvpedByMe: false, mine: false, member: false, joinPolicy: 'open', sample: true,
+      capacity: 20, goingCount: 12, rsvpedByMe: false, mine: false, member: false, joinPolicy: 'open', visibility: 'public', coverUrl: null, myRole: null, myStatus: null, past: false, sample: true,
     },
     {
       id: 'sample-meetup-3', communityId: 'sample-community-3',
@@ -59,7 +65,7 @@ function sampleMeetups(): Meetup[] {
       title: 'One recipe from your hometown',
       description: 'Each person brings one dish and the story behind it. Six dishes last time, zero leftovers.',
       startsAt: next(8, 18), timezone: 'Asia/Seoul', location: 'Seongsu shared kitchen',
-      capacity: 10, goingCount: 10, rsvpedByMe: false, mine: false, member: false, joinPolicy: 'open', sample: true,
+      capacity: 10, goingCount: 10, rsvpedByMe: false, mine: false, member: false, joinPolicy: 'open', visibility: 'public', coverUrl: null, myRole: null, myStatus: null, past: false, sample: true,
     },
   ];
 }
@@ -84,10 +90,9 @@ export async function getMeetups(): Promise<MeetupsResult> {
     const myId = sessionData.session?.user.id ?? null;
     const { data, error } = await supabase
       .from('community_events')
-      .select('id,community_id,created_by,title,starts_at,timezone,location,capacity,communities(name,description,topic,join_policy),event_rsvps(user_id,status)')
-      .gte('starts_at', new Date().toISOString())
-      .order('starts_at', { ascending: true })
-      .limit(50);
+      .select('id,community_id,created_by,title,starts_at,timezone,location,capacity,communities(name,description,topic,join_policy,visibility,cover_path),event_rsvps(user_id,status)')
+      .order('starts_at', { ascending: false })
+      .limit(100);
     if (error) throw error;
     if (!data || data.length === 0) return { meetups: sampleMeetups(), sample: true };
 
@@ -97,18 +102,21 @@ export async function getMeetups(): Promise<MeetupsResult> {
     // (the pre-migration behaviour, where only member meetups are
     // visible) rather than mislabeling meetups as open-to-join.
     let memberCommunityIds: Set<string> | null = null;
+    const myMemberships = new Map<string, any>();
     if (myId) {
       const { data: memberships, error: membershipError } = await supabase
         .from('community_members')
-        .select('community_id')
-        .eq('user_id', myId)
-        .eq('status', 'active');
+        .select('community_id,role,status')
+        .eq('user_id', myId);
       if (!membershipError && memberships) {
-        memberCommunityIds = new Set(memberships.map((r: any) => r.community_id));
+        memberCommunityIds = new Set(
+          memberships.filter((r: any) => r.status === 'active').map((r: any) => r.community_id),
+        );
+        memberships.forEach((r: any) => myMemberships.set(r.community_id, r));
       }
     }
 
-    const meetups = data.map((row: any): Meetup => {
+    const meetups = await Promise.all(data.map(async (row: any): Promise<Meetup> => {
       const community = Array.isArray(row.communities) ? row.communities[0] : row.communities;
       const rsvps = (Array.isArray(row.event_rsvps) ? row.event_rsvps : [])
         .filter((r: any) => r.status === 'going');
@@ -130,9 +138,21 @@ export async function getMeetups(): Promise<MeetupsResult> {
           || memberCommunityIds.has(row.community_id)
           || (!!myId && row.created_by === myId),
         joinPolicy: community?.join_policy || 'open',
+        visibility: community?.visibility || 'public',
+        coverUrl: community?.cover_path
+          ? (await supabase.storage.from('moa-media').createSignedUrl(community.cover_path, 3600)).data?.signedUrl ?? null
+          : null,
+        myRole: myMemberships.get(row.community_id)?.role ?? (myId && row.created_by === myId ? 'host' : null),
+        myStatus: myMemberships.get(row.community_id)?.status ?? (myId && row.created_by === myId ? 'active' : null),
+        past: new Date(row.starts_at).getTime() < Date.now(),
         sample: false,
       };
-    });
+    }));
+    // Upcoming soonest first, then past most recent first (attendance
+    // history / reviews live on past meetups).
+    meetups.sort((a, b) => a.past === b.past
+      ? (a.past ? b.startsAt.localeCompare(a.startsAt) : a.startsAt.localeCompare(b.startsAt))
+      : (a.past ? 1 : -1));
     return { meetups, sample: false };
   } catch {
     return { meetups: sampleMeetups(), sample: true };
@@ -218,6 +238,8 @@ export type CreateMeetupInput = {
   location: string;
   capacity: number | null;
   topic: string;
+  joinPolicy: 'open' | 'approval';
+  coverFile?: File | null;
 };
 
 /**
@@ -236,6 +258,16 @@ export async function createMeetup(input: CreateMeetupInput): Promise<string> {
   if (title.length < 2 || title.length > 100) throw new Error('invalid-title');
   const userId = await requireUserId(supabase);
 
+  // Cover image first (private moa-media, own folder; storage policy
+  // "moa media read visible content" already covers communities.cover_path).
+  let coverPath: string | null = null;
+  if (input.coverFile) {
+    const blob = await compressPhoto(input.coverFile);
+    coverPath = `${userId}/community-cover-${crypto.randomUUID()}.jpg`;
+    const { error: uploadError } = await supabase.storage
+      .from('moa-media').upload(coverPath, blob, { contentType: 'image/jpeg' });
+    if (uploadError) throw uploadError;
+  }
   const { data: community, error: communityError } = await supabase
     .from('communities')
     .insert({
@@ -243,13 +275,17 @@ export async function createMeetup(input: CreateMeetupInput): Promise<string> {
       name: title.slice(0, 80),
       description: input.description.trim(),
       topic: input.topic,
+      cover_path: coverPath,
       visibility: 'public',
-      join_policy: 'open',
+      join_policy: input.joinPolicy,
       status: 'active',
     })
     .select('id')
     .single();
-  if (communityError) throw communityError;
+  if (communityError) {
+    if (coverPath) await supabase.storage.from('moa-media').remove([coverPath]);
+    throw communityError;
+  }
 
   const { data: event, error: eventError } = await supabase
     .from('community_events')
@@ -266,7 +302,266 @@ export async function createMeetup(input: CreateMeetupInput): Promise<string> {
     .single();
   if (eventError) {
     await supabase.from('communities').delete().eq('id', community.id);
+    if (coverPath) await supabase.storage.from('moa-media').remove([coverPath]);
     throw eventError;
   }
   return event.id as string;
+}
+
+/* ------------------------------------------------------------------ */
+/* Community membership, board, attendees, reviews (Meetups unit).     */
+/* Schema already supports these: communities.visibility/join_policy/ */
+/* cover_path, community_members.role/status, community_posts. Only   */
+/* event reviews need the new table in                                 */
+/* supabase/migrations/20261214_meetups_unit.sql.                      */
+/* ------------------------------------------------------------------ */
+
+export type CommunityMember = {
+  userId: string;
+  displayName: string;
+  username: string;
+  avatarUrl: string | null;
+  role: 'host' | 'moderator' | 'member';
+  status: 'pending' | 'active' | 'rejected';
+};
+
+async function avatarUrl(supabase: SupabaseLike, path: string | null): Promise<string | null> {
+  if (!path) return null;
+  const { data } = await supabase.storage.from('moa-media').createSignedUrl(path, 3600);
+  return data?.signedUrl ?? null;
+}
+
+function profileOf(row: any) {
+  return Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
+}
+
+/**
+ * Request to join a community. RLS "request community membership" only
+ * allows status='active' for open communities and 'pending' for approval
+ * communities, so the client mirrors the policy instead of fighting it.
+ */
+export async function requestMembership(meetup: Meetup): Promise<'active' | 'pending'> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  const userId = await requireUserId(supabase);
+  const status = meetup.joinPolicy === 'approval' ? 'pending' : 'active';
+  const { data: existing } = await supabase
+    .from('community_members').select('status')
+    .eq('community_id', meetup.communityId).eq('user_id', userId).maybeSingle();
+  if (existing?.status === 'active') return 'active';
+  if (existing?.status === 'pending') return 'pending';
+  if (existing) {
+    // Rejected row: clear it (own row delete is allowed) and re-request.
+    await supabase.from('community_members').delete()
+      .eq('community_id', meetup.communityId).eq('user_id', userId);
+  }
+  const { error } = await supabase.from('community_members').insert({
+    community_id: meetup.communityId, user_id: userId, role: 'member', status,
+  });
+  if (error) throw error;
+  return status;
+}
+
+/** Members + pending requests. RLS: active members see the whole list;
+ *  non-members only ever see their own row, which is fine for the UI. */
+export async function getCommunityMembers(communityId: string): Promise<CommunityMember[]> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  const { data, error } = await supabase
+    .from('community_members')
+    .select('user_id,role,status,profiles(username,display_name,avatar_path)')
+    .eq('community_id', communityId)
+    .order('created_at', { ascending: true });
+  if (error) throw error;
+  return Promise.all((data ?? []).map(async (row: any): Promise<CommunityMember> => {
+    const profile = profileOf(row);
+    return {
+      userId: row.user_id,
+      displayName: profile?.display_name || profile?.username || '',
+      username: profile?.username || '',
+      avatarUrl: await avatarUrl(supabase, profile?.avatar_path ?? null),
+      role: row.role,
+      status: row.status,
+    };
+  }));
+}
+
+/**
+ * Host/moderator actions: approve or decline a join request, promote or
+ * demote a moderator. RLS "community manager updates membership" gates
+ * this to active host/moderator rows; the UI additionally hides host
+ * rows so the host role cannot be changed from here.
+ */
+export async function updateMembership(
+  communityId: string,
+  userId: string,
+  patch: { status?: 'active' | 'rejected'; role?: 'moderator' | 'member' },
+): Promise<void> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  const { data, error } = await supabase
+    .from('community_members').update(patch)
+    .eq('community_id', communityId).eq('user_id', userId)
+    .select('user_id');
+  if (error) throw error;
+  if (!data || data.length === 0) throw new Error('not-manager');
+}
+
+export type CommunityPost = {
+  id: string;
+  userId: string;
+  displayName: string;
+  username: string;
+  avatarUrl: string | null;
+  body: string;
+  createdAt: string;
+  mine: boolean;
+};
+
+/** Community board. RLS: active members read and write; owner or manager
+ *  deletes. Non-members get an empty list from RLS, not an error. */
+export async function getCommunityPosts(communityId: string): Promise<CommunityPost[]> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  const { data: sessionData } = await supabase.auth.getSession();
+  const myId = sessionData.session?.user.id ?? null;
+  const { data, error } = await supabase
+    .from('community_posts')
+    .select('id,user_id,body,created_at,profiles(username,display_name,avatar_path)')
+    .eq('community_id', communityId)
+    .order('created_at', { ascending: false })
+    .limit(50);
+  if (error) throw error;
+  return Promise.all((data ?? []).map(async (row: any): Promise<CommunityPost> => {
+    const profile = profileOf(row);
+    return {
+      id: row.id,
+      userId: row.user_id,
+      displayName: profile?.display_name || profile?.username || '',
+      username: profile?.username || '',
+      avatarUrl: await avatarUrl(supabase, profile?.avatar_path ?? null),
+      body: row.body ?? '',
+      createdAt: row.created_at,
+      mine: !!myId && row.user_id === myId,
+    };
+  }));
+}
+
+export async function createCommunityPost(communityId: string, body: string): Promise<void> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  const trimmed = body.trim();
+  if (!trimmed) throw new Error('empty-post');
+  const userId = await requireUserId(supabase);
+  const { error } = await supabase.from('community_posts').insert({
+    community_id: communityId, user_id: userId, body: trimmed.slice(0, 5000),
+  });
+  if (error) throw error;
+}
+
+export async function deleteCommunityPost(postId: string): Promise<void> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  const { data, error } = await supabase
+    .from('community_posts').delete().eq('id', postId).select('id');
+  if (error) throw error;
+  if (!data || data.length === 0) throw new Error('not-allowed');
+}
+
+export type Attendee = {
+  userId: string;
+  displayName: string;
+  username: string;
+  avatarUrl: string | null;
+};
+
+/** Going list (attendance record for past meetups). RLS mirrors event
+ *  visibility: members, plus public-open discovery once applied. */
+export async function getAttendees(eventId: string): Promise<Attendee[]> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  const { data, error } = await supabase
+    .from('event_rsvps')
+    .select('user_id,profiles(username,display_name,avatar_path)')
+    .eq('event_id', eventId)
+    .eq('status', 'going')
+    .order('created_at', { ascending: true });
+  if (error) throw error;
+  return Promise.all((data ?? []).map(async (row: any): Promise<Attendee> => {
+    const profile = profileOf(row);
+    return {
+      userId: row.user_id,
+      displayName: profile?.display_name || profile?.username || '',
+      username: profile?.username || '',
+      avatarUrl: await avatarUrl(supabase, profile?.avatar_path ?? null),
+    };
+  }));
+}
+
+export type EventReview = {
+  id: string;
+  userId: string;
+  displayName: string;
+  username: string;
+  rating: number;
+  body: string;
+  createdAt: string;
+  mine: boolean;
+};
+
+export type ReviewsResult = { reviews: EventReview[]; available: boolean };
+
+/**
+ * Reviews live in event_reviews (20261214_meetups_unit.sql). Until that
+ * migration is applied the table does not exist; report available=false
+ * so the UI shows a calm note instead of an error, same pattern as the
+ * notifications fallback.
+ */
+export async function getEventReviews(eventId: string): Promise<ReviewsResult> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return { reviews: [], available: false };
+  const { data: sessionData } = await supabase.auth.getSession();
+  const myId = sessionData.session?.user.id ?? null;
+  const { data, error } = await supabase
+    .from('event_reviews')
+    .select('id,user_id,rating,body,created_at,profiles(username,display_name)')
+    .eq('event_id', eventId)
+    .order('created_at', { ascending: false })
+    .limit(50);
+  if (error) return { reviews: [], available: false };
+  return {
+    available: true,
+    reviews: (data ?? []).map((row: any): EventReview => {
+      const profile = profileOf(row);
+      return {
+        id: row.id,
+        userId: row.user_id,
+        displayName: profile?.display_name || profile?.username || '',
+        username: profile?.username || '',
+        rating: row.rating,
+        body: row.body ?? '',
+        createdAt: row.created_at,
+        mine: !!myId && row.user_id === myId,
+      };
+    }),
+  };
+}
+
+/** One review per attendee per meetup (unique constraint + upsert). RLS
+ *  in the migration requires a 'going' RSVP on a past event. */
+export async function saveEventReview(eventId: string, rating: number, body: string): Promise<void> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) throw new Error('invalid-rating');
+  const userId = await requireUserId(supabase);
+  const { error } = await supabase.from('event_reviews').upsert(
+    { event_id: eventId, user_id: userId, rating, body: body.trim().slice(0, 1000) },
+    { onConflict: 'event_id,user_id' },
+  );
+  if (error) {
+    if (error.code === '42P01' || /event_reviews/.test(error.message ?? '')) {
+      throw new Error('reviews-unavailable');
+    }
+    throw error;
+  }
 }

@@ -17,6 +17,8 @@ export type AdminStats = {
   members: number | null;
   posts: number | null;
   meetups: number | null;
+  communities: number | null;
+  pendingJoinRequests: number | null;
   openReports: number | null;
 };
 
@@ -77,11 +79,18 @@ export async function getAdminStats(): Promise<AdminStats> {
     const { count: value, error } = await query;
     return error ? null : value ?? null;
   }
-  const [members, posts, meetups, openReports] = await Promise.all([
-    count('profiles'),
-    count('posts'),
-    count('community_events'),
-    count('reports', (q) => q.eq('status', 'open')),
-  ]);
-  return { members, posts, meetups, openReports };
+  // Communities + pending join requests connect the Meetups unit to the
+  // dashboard: hosts approve requests in-app, admins watch the totals.
+  // Full counts need the admin read policies in
+  // 20261214_meetups_unit.sql; until then these may under-report.
+  const [members, posts, meetups, communities, pendingJoinRequests, openReports] =
+    await Promise.all([
+      count('profiles'),
+      count('posts'),
+      count('community_events'),
+      count('communities'),
+      count('community_members', (q) => q.eq('status', 'pending')),
+      count('reports', (q) => q.eq('status', 'open')),
+    ]);
+  return { members, posts, meetups, communities, pendingJoinRequests, openReports };
 }
