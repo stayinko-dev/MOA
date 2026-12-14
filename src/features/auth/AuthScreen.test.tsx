@@ -92,6 +92,8 @@ describe('authentication screen', () => {
     vi.mocked(sendPasswordReset).mockResolvedValue({ data: {}, error: null });
     renderSignedOut();
     fireEvent.click(await screen.findByRole('button', { name: /forgot password/i }));
+    expect(screen.getByText(/send you a link to set a new password/i)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/^password$/i)).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'mina@example.com' } });
     fireEvent.submit(screen.getByRole('button', { name: /send reset link/i }).closest('form')!);
     const dialog = await screen.findByRole('dialog');

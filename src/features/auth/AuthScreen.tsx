@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button } from '../../components/ui/Button';
 import { TextField } from '../../components/ui/TextField';
 import { Toast } from '../../components/ui/Toast';
@@ -39,10 +39,23 @@ export function AuthScreen() {
   const [resendBusy, setResendBusy] = useState(false);
   const [noticeMessage, setNoticeMessage] = useState<string | null>(null);
   const [noticeError, setNoticeError] = useState<string | null>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const firstModeRender = useRef(true);
 
   useEffect(() => {
     if (recoveryMode) setMode('reset');
   }, [recoveryMode]);
+
+  // On mobile the story panel sits above the card, so switching mode
+  // (e.g. tapping "Forgot password?") shrinks the card below the fold
+  // and looks like nothing happened. Bring the card into view and put
+  // focus on its first field so the change is unmistakable.
+  useEffect(() => {
+    if (firstModeRender.current) { firstModeRender.current = false; return; }
+    cardRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    const field = cardRef.current?.querySelector<HTMLInputElement>('input[type="email"], input[type="password"]');
+    field?.focus({ preventScroll: true });
+  }, [mode]);
 
   useEffect(() => {
     if (resendCooldown <= 0) return;
@@ -175,10 +188,10 @@ export function AuthScreen() {
         <div className="auth-story-mark" aria-hidden="true">M<span>●</span></div>
       </div>
 
-      <div className="auth-card">
+      <div className="auth-card" ref={cardRef}>
         <span className="eyebrow">{mode === 'login' ? text.eyebrowLogin : mode === 'signup' ? text.eyebrowSignup : text.eyebrowReset}</span>
         <h2 id="auth-title">{title}</h2>
-        <p className="auth-subtitle">{text.subtitle}</p>
+        <p className="auth-subtitle">{mode === 'reset' && !recoveryMode ? text.resetSubtitle : text.subtitle}</p>
 
         {status === 'unavailable' && <Toast>{text.configNotice}</Toast>}
         {status === 'loading' && <Toast kind="success">{text.loading}</Toast>}

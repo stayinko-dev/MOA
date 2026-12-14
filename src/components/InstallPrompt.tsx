@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocale } from '../i18n/locale';
+import { useAuth } from '../features/auth/AuthProvider';
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -15,10 +16,15 @@ const DISMISS_KEY = 'moa-install-dismissed';
  */
 export function InstallPrompt() {
   const { copy } = useLocale();
+  const { status } = useAuth();
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
+    // Never cover the sign-in form (password field, log-in and
+    // forgot-password buttons sit at the bottom of the auth card on
+    // mobile). Offer installation only once the member is signed in.
+    if (status !== 'signedIn') { setVisible(false); return; }
     const standalone = (typeof window.matchMedia === 'function'
         && window.matchMedia('(display-mode: standalone)').matches)
       || (window.navigator as { standalone?: boolean }).standalone === true;
@@ -39,9 +45,9 @@ export function InstallPrompt() {
     };
     window.addEventListener('beforeinstallprompt', onPrompt);
     return () => window.removeEventListener('beforeinstallprompt', onPrompt);
-  }, []);
+  }, [status]);
 
-  if (!visible) return null;
+  if (!visible || status !== 'signedIn') return null;
 
   function dismiss() {
     setVisible(false);
