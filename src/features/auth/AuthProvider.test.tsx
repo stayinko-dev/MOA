@@ -4,8 +4,8 @@ import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import { AuthProvider, useAuth } from './AuthProvider';
 
 function StatusProbe() {
-  const { status, session, recoveryMode, error } = useAuth();
-  return <p>{status}:{session?.user.id ?? 'none'}:{recoveryMode ? 'recovery' : 'normal'}:{error ?? 'no-error'}</p>;
+  const { status, session, recoveryMode, emailConfirmed, error } = useAuth();
+  return <p>{status}:{session?.user.id ?? 'none'}:{recoveryMode ? 'recovery' : 'normal'}:{emailConfirmed ? 'confirmed' : 'unconfirmed'}:{error ?? 'no-error'}</p>;
 }
 
 describe('authentication session state', () => {
@@ -16,7 +16,7 @@ describe('authentication session state', () => {
       onAuthStateChange: vi.fn().mockReturnValue({ data: { subscription: { unsubscribe: vi.fn() } } }),
     } } as unknown as Pick<SupabaseClient, 'auth'>;
     render(<AuthProvider client={client}><StatusProbe /></AuthProvider>);
-    await waitFor(() => expect(screen.getByText('signedIn:user-7:normal:no-error')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('signedIn:user-7:normal:unconfirmed:no-error')).toBeInTheDocument());
   });
 
   it('signs out the current user and updates the session state', async () => {
@@ -62,6 +62,27 @@ describe('authentication session state', () => {
     expect(screen.getByText(/recovery/)).toBeInTheDocument();
     act(() => authListener?.('SIGNED_OUT', null));
     expect(screen.getByText(/normal/)).toBeInTheDocument();
+  });
+
+  it('flags a signup confirmation landing until it is cleared', async () => {
+    window.history.replaceState(null, '', '/#access_token=token-9&type=signup');
+    try {
+      const session = { user: { id: 'user-9' }, access_token: 'token-9' };
+      const client = { auth: {
+        getSession: vi.fn().mockResolvedValue({ data: { session }, error: null }),
+        onAuthStateChange: vi.fn().mockReturnValue({ data: { subscription: { unsubscribe: vi.fn() } } }),
+      } } as unknown as Pick<SupabaseClient, 'auth'>;
+      function Probe() {
+        const auth = useAuth();
+        return <><StatusProbe /><button onClick={auth.clearEmailConfirmed}>OK</button></>;
+      }
+      render(<AuthProvider client={client}><Probe /></AuthProvider>);
+      expect(await screen.findByText(/signedIn:user-9:normal:confirmed/)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'OK' }));
+      expect(await screen.findByText(/unconfirmed/)).toBeInTheDocument();
+    } finally {
+      window.history.replaceState(null, '', '/');
+    }
   });
 
   it('surfaces an expired email-link error from the landing URL', async () => {

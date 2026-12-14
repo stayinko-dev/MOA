@@ -53,6 +53,17 @@ export async function signUpWithEmail(
   return { data, error: null };
 }
 
+export async function resendConfirmationEmail(email: string, client?: AuthClient | null): Promise<AuthResult<unknown>> {
+  const authClient = clientOrDefault(client);
+  if (!authClient) return unavailable();
+  const { data, error } = await authClient.auth.resend({
+    type: 'signup',
+    email: email.trim(),
+    options: { emailRedirectTo: appRedirectUrl() },
+  });
+  return { data: error ? null : data, error };
+}
+
 export async function signInWithEmail(email: string, password: string, client?: AuthClient | null): Promise<AuthResult<AuthResponse['data']>> {
   const authClient = clientOrDefault(client);
   if (!authClient) return unavailable();
