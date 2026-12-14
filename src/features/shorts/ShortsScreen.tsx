@@ -148,7 +148,7 @@ export function ShortsScreen() {
                 onClick={() => togglePlay(short)}
               />
             ) : (
-              <img className="shorts-video" src={short.posterUrl ?? ''} alt="" loading="lazy" />
+              <img className="shorts-video" src={short.posterUrl ?? ''} alt="" loading="lazy" decoding="async" />
             )}
             {short.videoUrl && pausedId === short.id && (
               <span className="shorts-paused" aria-hidden="true">▶</span>

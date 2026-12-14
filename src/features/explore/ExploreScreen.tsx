@@ -4,22 +4,13 @@ import { POST_TOPICS, type FeedPost } from '../feed/feedApi';
 import type { Meetup } from '../meetups/meetupsApi';
 import type { Challenge } from '../challenges/challengesApi';
 import {
+import { formatDateTime } from '../../lib/datetime';
   getPopularTopics, searchChallenges, searchMeetups, searchMembers, searchPosts,
   type ExploreFilters, type ExploreMember, type ExploreSort,
 } from './exploreApi';
 
 type ExploreTab = 'posts' | 'members' | 'meetups' | 'challenges';
 
-function formatWhen(iso: string, timezone: string, locale: string): string {
-  try {
-    return new Intl.DateTimeFormat(locale === 'ko' ? 'ko-KR' : 'en-US', {
-      weekday: 'short', month: 'short', day: 'numeric',
-      hour: 'numeric', minute: '2-digit', timeZone: timezone,
-    }).format(new Date(iso));
-  } catch {
-    return new Date(iso).toLocaleString(locale === 'ko' ? 'ko-KR' : 'en-US');
-  }
-}
 
 /**
  * Explore tab: one search box, four result tabs (posts / people /
@@ -252,7 +243,7 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
               <article key={post.id} className="explore-post-card"
                 onClick={() => onOpenPost(post)}>
                 {post.imageUrls[0] && (
-                  <img className="explore-post-photo" src={post.imageUrls[0]} alt="" loading="lazy" />
+                  <img className="explore-post-photo" src={post.imageUrls[0]} alt="" loading="lazy" decoding="async" />
                 )}
                 <div className="explore-post-main">
                   <p className="explore-post-author">
@@ -285,7 +276,7 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
                   aria-label={copy.follow.viewProfile.replace('{name}', member.displayName)}
                   onClick={() => onOpenMember(member)}>
                   {member.avatarUrl ? (
-                    <img className="explore-member-avatar" src={member.avatarUrl} alt="" loading="lazy" />
+                    <img className="explore-member-avatar" src={member.avatarUrl} alt="" loading="lazy" decoding="async" />
                   ) : (
                     <span className="feed-avatar" aria-hidden="true">
                       {member.displayName.slice(0, 1).toUpperCase()}
@@ -322,7 +313,7 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
                 onClick={() => onOpenChallenge(challenge)}>
                 {challenge.coverUrl && (
                   <img className="meetup-card-cover" src={challenge.coverUrl}
-                    alt="" loading="lazy" />
+                    alt="" loading="lazy" decoding="async" />
                 )}
                 <p className="meetup-label">
                   {topicLabel(challenge.topic)}
@@ -349,7 +340,7 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
             <article key={meetup.id} className="meetup-card"
               onClick={() => onOpenMeetup(meetup)}>
               <p className="meetup-label">
-                {topicLabel(meetup.topic)} · {formatWhen(meetup.startsAt, meetup.timezone, locale)}
+                {topicLabel(meetup.topic)} · {formatDateTime(meetup.startsAt, locale, meetup.timezone)}
                 {meetup.sample && <> · {copy.feed.sampleBadge}</>}
               </p>
               <h3>{meetup.title}</h3>

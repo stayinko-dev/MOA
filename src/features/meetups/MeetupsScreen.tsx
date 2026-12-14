@@ -9,17 +9,8 @@ import {
   type Attendee, type EventReview,
 } from './meetupsApi';
 import { ReportDialog } from '../safety/ReportDialog';
+import { formatDateTime, viewerTimeZone } from '../../lib/datetime';
 
-function formatWhen(iso: string, timezone: string, locale: string): string {
-  try {
-    return new Intl.DateTimeFormat(locale === 'ko' ? 'ko-KR' : 'en-US', {
-      weekday: 'short', month: 'short', day: 'numeric',
-      hour: 'numeric', minute: '2-digit', timeZone: timezone,
-    }).format(new Date(iso));
-  } catch {
-    return new Date(iso).toLocaleString(locale === 'ko' ? 'ko-KR' : 'en-US');
-  }
-}
 
 export function MeetupsScreen({ focusMeetupId }: { focusMeetupId?: string | null } = {}) {
   const { copy, locale } = useLocale();
@@ -164,7 +155,7 @@ export function MeetupsScreen({ focusMeetupId }: { focusMeetupId?: string | null
         title,
         description,
         startsAt: startsAt.toISOString(),
-        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Seoul',
+        timezone: viewerTimeZone(),
         location: place,
         capacity: cap,
         topic: draftTopic,
@@ -290,7 +281,7 @@ export function MeetupsScreen({ focusMeetupId }: { focusMeetupId?: string | null
         </p>
         <h2 className="meetup-title">{selected.title}</h2>
         <dl className="profile-facts meetup-facts">
-          <div><dt>{m.when}</dt><dd>{formatWhen(selected.startsAt, selected.timezone, locale)}</dd></div>
+          <div><dt>{m.when}</dt><dd>{formatDateTime(selected.startsAt, locale, selected.timezone)}</dd></div>
           {selected.location && (
             <div><dt>{m.where}</dt><dd>{selected.location}</dd></div>
           )}
@@ -413,9 +404,9 @@ export function MeetupsScreen({ focusMeetupId }: { focusMeetupId?: string | null
           {visible.map((x) => (
             <article key={x.id} className="meetup-card"
               onClick={() => { setSelectedId(x.id); setRsvpError(null); setJoinNote(null); }}>
-              {x.coverUrl && <img className="meetup-card-cover" src={x.coverUrl} alt="" loading="lazy" />}
+              {x.coverUrl && <img className="meetup-card-cover" src={x.coverUrl} alt="" loading="lazy" decoding="async" />}
               <p className="meetup-label">
-                {topicLabel(x.topic)} · {formatWhen(x.startsAt, x.timezone, locale)}
+                {topicLabel(x.topic)} · {formatDateTime(x.startsAt, locale, x.timezone)}
                 {x.sample && <> · {copy.feed.sampleBadge}</>}
               </p>
               <h3>{x.title}</h3>
@@ -641,7 +632,7 @@ function MeetupCommunitySections({ meetup }: { meetup: Meetup }) {
                 <li key={post.id}>
                   <p className="meetup-review-head">
                     <strong>{post.displayName || post.username}</strong>
-                    <span>{formatWhen(post.createdAt, meetup.timezone, locale)}</span>
+                    <span>{formatDateTime(post.createdAt, locale, meetup.timezone)}</span>
                     {(post.mine || isManager) && (
                       <button type="button" className="safety-action"
                         onClick={() => void handleDeletePost(post.id)}>

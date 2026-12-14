@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useState, type PropsWithChildren } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, type PropsWithChildren } from 'react';
 import { en } from './en';
 import { ko } from './ko';
 
@@ -8,15 +8,21 @@ type LocaleContextValue = { locale: Locale; copy: typeof en; toggleLocale: () =>
 const LocaleContext = createContext<LocaleContextValue | null>(null);
 
 function initialLocale(): Locale {
+  // A manual choice always wins; otherwise follow the browser language,
+  // the same order Instagram/Facebook use on first visit.
   try {
-    return window.localStorage.getItem('moa-locale') === 'ko' ? 'ko' : 'en';
-  } catch {
-    return 'en';
-  }
+    const saved = window.localStorage.getItem('moa-locale');
+    if (saved === 'ko' || saved === 'en') return saved;
+  } catch { /* fall through to browser language */ }
+  const languages = window.navigator.languages?.length
+    ? window.navigator.languages
+    : [window.navigator.language];
+  return languages.some((language) => language?.toLowerCase().startsWith('ko')) ? 'ko' : 'en';
 }
 
 export function LocaleProvider({ children }: PropsWithChildren) {
   const [locale, setLocale] = useState<Locale>(initialLocale);
+  useEffect(() => { document.documentElement.lang = locale; }, [locale]);
   const value = useMemo<LocaleContextValue>(() => ({
     locale,
     copy: dictionaries[locale],

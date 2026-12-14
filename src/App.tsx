@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from './features/auth/AuthProvider';
 import { AuthScreen } from './features/auth/AuthScreen';
 import { supabaseConfig } from './lib/supabase/client';
 import { Toast } from './components/ui/Toast';
+import { InstallPrompt } from './components/InstallPrompt';
 import { FeedScreen } from './features/feed/FeedScreen';
 import { AdminScreen } from './features/admin/AdminScreen';
 
@@ -53,6 +54,6 @@ export function AppContent() {
 }
 
 export default function App() {
-  return <LocaleProvider><AuthProvider><AppContent /></AuthProvider></LocaleProvider>;
+  return <LocaleProvider><AuthProvider><AppContent /><InstallPrompt /></AuthProvider></LocaleProvider>;
 }
 

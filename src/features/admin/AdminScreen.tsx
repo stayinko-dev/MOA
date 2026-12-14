@@ -1,3 +1,4 @@
+import { formatDate, formatDateTime } from '../../lib/datetime';
 import { useCallback, useEffect, useState } from 'react';
 import { useLocale } from '../../i18n/locale';
 import {
@@ -302,7 +303,7 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
                       <span className="admin-report-reason">{report.reason}</span>
                       <span className="admin-report-status">{statusLabel(report.status)}</span>
                       <span className="admin-report-date">
-                        {new Date(report.createdAt).toLocaleDateString(locale)}
+                        {formatDate(report.createdAt, locale)}
                       </span>
                     </button>
                     {selected?.id === report.id && (
@@ -430,7 +431,7 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
                         </span>
                       )}
                       <span className="admin-report-date">
-                        {new Date(member.createdAt).toLocaleDateString(locale)}
+                        {formatDate(member.createdAt, locale)}
                       </span>
                     </button>
                     {memberDetail?.member.id === member.id && (
@@ -440,7 +441,7 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
                           {member.suspendedUntil && (
                             <> · {copy.admin.suspendedUntil.replace(
                               '{date}',
-                              new Date(member.suspendedUntil).toLocaleDateString(locale),
+                              formatDate(member.suspendedUntil, locale),
                             )}</>
                           )}
                         </p>
@@ -451,7 +452,7 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
                             <p key={post.id} className="admin-member-post">
                               {post.body}
                               <span className="admin-report-date">
-                                {' '}{new Date(post.createdAt).toLocaleDateString(locale)}
+                                {' '}{formatDate(post.createdAt, locale)}
                               </span>
                             </p>
                           ))}
@@ -460,7 +461,7 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
                           ? <p className="feed-empty">{copy.admin.empty}</p>
                           : memberDetail.sanctions.map((sanction) => (
                             <p key={sanction.id} className="admin-member-post">
-                              {new Date(sanction.createdAt).toLocaleDateString(locale)}
+                              {formatDate(sanction.createdAt, locale)}
                               {sanction.reason ? ` · ${sanction.reason}` : ''}
                               {sanction.revokedAt ? ` · ${copy.admin.unsuspend}` : ''}
                             </p>
@@ -536,7 +537,7 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
                       {entry.targetType}{entry.targetId ? ` · ${entry.targetId}` : ''}
                     </span>
                     <span className="admin-report-date">
-                      {new Date(entry.createdAt).toLocaleString(locale)}
+                      {formatDateTime(entry.createdAt, locale)}
                     </span>
                   </div>
                 </li>

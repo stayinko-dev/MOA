@@ -1,3 +1,4 @@
+import { formatDay } from '../../lib/datetime';
 import { useCallback, useEffect, useState } from 'react';
 import { useLocale } from '../../i18n/locale';
 import { ReportDialog, type ReportTarget } from '../safety/ReportDialog';
@@ -76,10 +77,7 @@ export function ChallengesScreen({ focusChallengeId }: { focusChallengeId?: stri
 
   const topicLabel = (t: string) =>
     copy.feed.topicLabels[t as keyof typeof copy.feed.topicLabels] ?? t;
-  const formatDate = (value: string) =>
-    new Intl.DateTimeFormat(locale === 'ko' ? 'ko-KR' : 'en-US', {
-      month: 'short', day: 'numeric',
-    }).format(new Date(`${value}T00:00:00`));
+  const formatDate = (value: string) => formatDay(value, locale);
   const phaseLabel = (challenge: Challenge) =>
     challenge.phase === 'upcoming' ? c.phaseUpcoming
       : challenge.phase === 'active' ? c.phaseActive : c.phaseEnded;
@@ -349,7 +347,7 @@ export function ChallengesScreen({ focusChallengeId }: { focusChallengeId?: stri
                     </p>
                     {checkin.photoUrl && (
                       <img className="challenge-checkin-photo" src={checkin.photoUrl}
-                        alt="" loading="lazy" />
+                        alt="" loading="lazy" decoding="async" />
                     )}
                     {checkin.body && <p className="challenge-checkin-body">{checkin.body}</p>}
                   </li>
@@ -422,7 +420,7 @@ export function ChallengesScreen({ focusChallengeId }: { focusChallengeId?: stri
                   onClick={() => setSelectedId(challenge.id)}>
                   {challenge.coverUrl && (
                     <img className="meetup-card-cover" src={challenge.coverUrl}
-                      alt="" loading="lazy" />
+                      alt="" loading="lazy" decoding="async" />
                   )}
                   <p className="meetup-label">
                     {topicLabel(challenge.topic)} · {phaseLabel(challenge)}

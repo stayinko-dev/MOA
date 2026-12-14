@@ -6,16 +6,8 @@ import {
   type AppNotification, type NotificationCategory, type NotificationPreferences,
 } from './notificationsApi';
 import { ActivitiesScreen } from '../activities/ActivitiesScreen';
+import { relativeTime } from '../../lib/datetime';
 
-function relativeTime(iso: string, locale: string): string {
-  const diff = Date.now() - new Date(iso).getTime();
-  const minutes = Math.max(1, Math.round(diff / 60_000));
-  const rtf = new Intl.RelativeTimeFormat(locale === 'ko' ? 'ko' : 'en', { numeric: 'auto' });
-  if (minutes < 60) return rtf.format(-minutes, 'minute');
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return rtf.format(-hours, 'hour');
-  return rtf.format(-Math.round(hours / 24), 'day');
-}
 
 export function NotificationsScreen({ onOpen, onUnreadChange, onOpenMeetup, onOpenChallenge }: {
   /** Navigate to the related post/meetup/member/challenge. */

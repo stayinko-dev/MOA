@@ -1,3 +1,4 @@
+import { formatDateTime } from '../../lib/datetime';
 import { useCallback, useEffect, useState } from 'react';
 import { useLocale } from '../../i18n/locale';
 import {
@@ -7,12 +8,6 @@ import {
   getNotificationPreferences, type NotificationPreferences,
 } from '../notifications/notificationsApi';
 
-function formatDateTime(iso: string, locale: string): string {
-  return new Intl.DateTimeFormat(locale === 'ko' ? 'ko-KR' : 'en-US', {
-    month: 'short', day: 'numeric', weekday: 'short',
-    hour: 'numeric', minute: '2-digit',
-  }).format(new Date(iso));
-}
 
 export function ActivitiesScreen({ onOpenMeetup, onOpenChallenge }: {
   onOpenMeetup: (meetupId: string) => void;
