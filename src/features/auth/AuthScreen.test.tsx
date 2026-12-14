@@ -40,6 +40,17 @@ describe('authentication screen', () => {
     expect(screen.getByRole('button', { name: /log in/i })).toBeDisabled();
   });
 
+  it('toggles password visibility with the eye button', () => {
+    renderAuth();
+    const field = screen.getByLabelText(/^password$/i);
+    expect(field).toHaveAttribute('type', 'password');
+    fireEvent.click(screen.getByRole('button', { name: /show password/i }));
+    expect(field).toHaveAttribute('type', 'text');
+    expect(screen.getByRole('button', { name: /hide password/i })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: /hide password/i }));
+    expect(field).toHaveAttribute('type', 'password');
+  });
+
   it('requires both terms and privacy consent in signup mode', () => {
     renderAuth();
     fireEvent.click(screen.getByRole('button', { name: /create account/i }));

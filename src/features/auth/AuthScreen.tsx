@@ -53,7 +53,7 @@ export function AuthScreen() {
   useEffect(() => {
     if (firstModeRender.current) { firstModeRender.current = false; return; }
     cardRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
-    const field = cardRef.current?.querySelector<HTMLInputElement>('input[type="email"], input[type="password"]');
+    const field = cardRef.current?.querySelector<HTMLInputElement>('input[type="email"], #auth-password');
     field?.focus({ preventScroll: true });
   }, [mode]);
 

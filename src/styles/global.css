@@ -1,7 +1,7 @@
 @import './tokens.css';
 
 * { box-sizing: border-box; }
-html { min-width: 320px; background: var(--paper); scroll-behavior: smooth; }
+html { background: var(--paper); scroll-behavior: smooth; }
 body { margin: 0; color: var(--ink); background: var(--paper); font-family: inherit; }
 .moa-prototype-frame { display: block; width: 100%; height: 100vh; height: 100dvh; border: 0; background: #faf8f5; }
 .cloud-preview { display: flex; width: 100%; height: 100vh; height: 100dvh; flex-direction: column; }
@@ -806,3 +806,45 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 .feed-sponsored-badge { margin-left: auto; padding: 3px 9px; border: 1px solid var(--accent); border-radius: 999px; color: var(--accent-dark); background: var(--accent-soft); font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
 .admin-report-snapshot { margin: 0 2px 10px; color: var(--text-muted); font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
 .admin-report-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 2px 16px; }
+
+/* Password eye toggle + phone-width fit.
+   Root cause of the "screen grew after log-in" report: the sign-in
+   fields were 14px, and iOS Safari auto-zooms the page when a focused
+   input is under 16px. That zoom then carries into the feed, so the
+   whole app looks enlarged until the member pinches back out. Keeping
+   every phone input at 16px stops the zoom at the source; the overflow
+   guards below keep 320-430px screens free of sideways scrolling. */
+.password-input { position: relative; display: block; width: 100%; min-width: 0; }
+.password-input input { width: 100%; padding-right: 52px !important; }
+.password-eye { position: absolute; top: 50%; right: 4px; transform: translateY(-50%);
+  display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+  border: 0; border-radius: 999px; background: none; color: var(--text-muted);
+  cursor: pointer; }
+.password-eye:hover { color: var(--accent-dark); }
+.password-eye:disabled { opacity: .45; cursor: default; }
+
+html, body { max-width: 100%; overflow-x: hidden; overflow-x: clip; }
+#root, .feed-shell, .feed-main, .main-content, .auth-layout { min-width: 0; max-width: 100%; }
+img, video, iframe { max-width: 100%; }
+.feed-header, .feed-filter-bar, .feed-chips, .chat-composer,
+.challenge-date-row > *, .profile-field, .form-field { min-width: 0; }
+.feed-chips { max-width: 100%; }
+.chat-composer textarea { min-width: 0; }
+.feed-bottom-nav button { overflow: hidden; }
+.feed-tab-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+
+@media (max-width: 860px) {
+  /* 16px minimum: anything smaller makes iOS Safari zoom on focus. */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  textarea, select { font-size: 16px !important; }
+}
+@media (max-width: 430px) {
+  .feed-main { padding-inline: 14px; }
+  .feed-header { padding-inline: 14px; gap: 8px; }
+  .main-content { width: calc(100% - 24px); }
+  .challenge-date-row { grid-template-columns: 1fr; }
+  .profile-head { gap: 12px; }
+  .profile-avatar { width: 64px; height: 64px; }
+  .admin-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .explore-region { flex-basis: 100%; max-width: none; }
+}

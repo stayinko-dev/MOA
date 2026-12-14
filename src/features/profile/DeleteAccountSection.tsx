@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { PasswordInput } from '../../components/ui/PasswordInput';
 import { useLocale } from '../../i18n/locale';
 import {
   deleteMyAccount, getAccountDeletionInfo, isDeletionConfirmed,
@@ -109,8 +110,7 @@ export function DeleteAccountSection({ username }: { username: string }) {
           {info?.hasPassword ? (
             <label className="profile-field">
               <span>{text.passwordLabel}</span>
-              <input
-                type="password"
+              <PasswordInput
                 value={password}
                 autoComplete="current-password"
                 disabled={busy}
