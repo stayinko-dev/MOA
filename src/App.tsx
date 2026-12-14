@@ -37,10 +37,13 @@ function AuthenticatedPreview() {
   );
 }
 
-function AppContent() {
-  const { status, session } = useAuth();
+export function AppContent() {
+  const { status, session, recoveryMode } = useAuth();
   const { copy } = useLocale();
   if (status === 'loading') return <main className="auth-layout"><p role="status">{copy.auth.loading}</p></main>;
+  // A password-recovery link creates a real session, so without this gate
+  // the user would land in the feed and never see the new-password form.
+  if (recoveryMode) return <AuthScreen />;
   if (status !== 'signedIn' || !session) return <AuthScreen />;
   if (!supabaseConfig.configured) return <AuthScreen />;
   return <AuthenticatedPreview />;

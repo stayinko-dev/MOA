@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { resolveSupabaseConfig } from '../../lib/supabase/client';
+import { MOA_SUPABASE_URL, resolveSupabaseConfig } from '../../lib/supabase/client';
 import { sendPasswordReset, signInWithEmail, signInWithProvider, signOut, signUpWithEmail, updatePassword } from './authApi';
 
 function authClient(overrides: Record<string, unknown> = {}) {
@@ -19,8 +19,10 @@ function authClient(overrides: Record<string, unknown> = {}) {
 const consent = { termsVersion: '2026-11-01', privacyVersion: '2026-11-01' };
 
 describe('Supabase configuration', () => {
-  it('returns unavailable when credentials are missing', () => {
-    expect(resolveSupabaseConfig({})).toEqual({ configured: false, reason: 'missing-url-or-key' });
+  it('falls back to the pinned moa-development project when env is missing', () => {
+    // PR #29 pinned the production project as the default so a missing or
+    // stale deployment env cannot point the app at the deleted project.
+    expect(resolveSupabaseConfig({})).toMatchObject({ configured: true, url: MOA_SUPABASE_URL });
   });
 });
 
@@ -32,7 +34,7 @@ describe('email and OAuth authentication', () => {
     expect(client.auth.signUp).toHaveBeenCalledWith(expect.objectContaining({
       email: 'mina@example.com',
       password: 'StrongPass!9',
-      options: expect.objectContaining({ data: expect.objectContaining({ terms_version: consent.termsVersion, privacy_version: consent.privacyVersion }) }),
+      options: expect.objectContaining({ emailRedirectTo: `${window.location.origin}/`, data: expect.objectContaining({ terms_version: consent.termsVersion, privacy_version: consent.privacyVersion }) }),
     }));
   });
 
@@ -60,7 +62,9 @@ describe('email and OAuth authentication', () => {
     const client = authClient();
     const result = await sendPasswordReset('mina@example.com', client);
     expect(result.error).toBeNull();
-    expect(client.auth.resetPasswordForEmail).toHaveBeenCalledWith('mina@example.com', expect.objectContaining({ redirectTo: expect.stringContaining('/auth/reset') }));
+    // Must be exactly the app base URL registered in the Supabase redirect
+    // allowlist; there is no /auth/reset route on GitHub Pages.
+    expect(client.auth.resetPasswordForEmail).toHaveBeenCalledWith('mina@example.com', { redirectTo: `${window.location.origin}/` });
   });
 
   it('updates the password after recovery verification', async () => {

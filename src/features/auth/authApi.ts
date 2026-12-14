@@ -14,10 +14,15 @@ function unavailable<T>(): AuthResult<T> {
   return { data: null, error: new Error('Connect Supabase to enable account access.') };
 }
 
-function appRedirectUrl(query?: string): string {
-  const base = new URL(import.meta.env.BASE_URL || '/', window.location.origin);
-  if (query) base.search = query;
-  return base.toString();
+// Email/OAuth links must return to exactly the app base URL
+// (https://stayinko-dev.github.io/MOA/ in production, / locally): that is
+// the single URL registered in the Supabase dashboard Site URL / Redirect
+// URLs allowlist. A query string such as ?auth=recovery is never read by
+// the app and risks missing the allowlist, which silently falls back to
+// the dashboard Site URL. Recovery is detected from the PASSWORD_RECOVERY
+// auth event instead.
+function appRedirectUrl(): string {
+  return new URL(import.meta.env.BASE_URL || '/', window.location.origin).toString();
 }
 
 export async function signUpWithEmail(
@@ -65,7 +70,7 @@ export async function signInWithProvider(provider: SupportedOAuthProvider, clien
 export async function sendPasswordReset(email: string, client?: AuthClient | null): Promise<AuthResult<Record<string, never>>> {
   const authClient = clientOrDefault(client);
   if (!authClient) return unavailable();
-  const { data, error } = await authClient.auth.resetPasswordForEmail(email.trim(), { redirectTo: appRedirectUrl('?auth=recovery') });
+  const { data, error } = await authClient.auth.resetPasswordForEmail(email.trim(), { redirectTo: appRedirectUrl() });
   return { data: error ? null : data, error };
 }
 
