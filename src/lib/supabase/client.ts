@@ -5,8 +5,14 @@ export type SupabaseConfig =
   | { configured: true; url: string; key: string }
   | { configured: false; reason: 'missing-url-or-key' | 'invalid-url' };
 
+// MOA production Supabase project (moa-development). The previous project was deleted;
+// ignore a stale VITE_SUPABASE_URL pointing at it so deploys cannot reconnect to it.
+export const MOA_SUPABASE_URL = 'https://cjqolkchlxkhpwmkneya.supabase.co';
+const DELETED_SUPABASE_HOST = 'nuzmrfhdbopepjghflrf.supabase.co';
+
 export function resolveSupabaseConfig(environment: SupabaseEnvironment): SupabaseConfig {
-  const url = environment.VITE_SUPABASE_URL?.trim();
+  const configuredUrl = environment.VITE_SUPABASE_URL?.trim();
+  const url = !configuredUrl || configuredUrl.includes(DELETED_SUPABASE_HOST) ? MOA_SUPABASE_URL : configuredUrl;
   const key = environment.VITE_SUPABASE_PUBLISHABLE_KEY?.trim() || environment.VITE_SUPABASE_ANON_KEY?.trim();
   if (!url || !key) return { configured: false, reason: 'missing-url-or-key' };
 
