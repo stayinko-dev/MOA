@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocale } from '../../i18n/locale';
-import { POST_TOPICS } from '../feed/feedApi';
+import { POST_TOPICS, getSavedPosts, toggleSave, type FeedPost } from '../feed/feedApi';
 import {
   getMyPosts, getMyProfile, updateMyProfile, uploadAvatar,
   type MyPost, type MyProfile, type ProfileVisibility,
@@ -60,6 +60,9 @@ export function ProfileScreen({ onLogout }: { onLogout?: () => void }) {
   const [blocked, setBlocked] = useState<BlockedMember[] | null>(null);
   const [blockedError, setBlockedError] = useState<string | null>(null);
   const [counts, setCounts] = useState<{ followerCount: number; followingCount: number } | null>(null);
+  const [savedPosts, setSavedPosts] = useState<FeedPost[] | null>(null);
+  const [savedFailed, setSavedFailed] = useState(false);
+  const [savedError, setSavedError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setProfile(null); setLoadFailed(false); setPostsFailed(false);
@@ -74,6 +77,12 @@ export function ProfileScreen({ onLogout }: { onLogout?: () => void }) {
     } catch {
       setPosts([]);
       setPostsFailed(true);
+    }
+    try {
+      setSavedPosts(await getSavedPosts());
+    } catch {
+      setSavedPosts([]);
+      setSavedFailed(true);
     }
   }, []);
 
@@ -93,6 +102,17 @@ export function ProfileScreen({ onLogout }: { onLogout?: () => void }) {
       .catch(() => { if (!cancelled) setCounts(null); });
     return () => { cancelled = true; };
   }, [profile?.id]);
+
+  async function handleUnsave(post: FeedPost) {
+    setSavedError(null);
+    setSavedPosts((prev) => (prev ?? []).filter((item) => item.id !== post.id));
+    try {
+      await toggleSave(post.id, true);
+    } catch {
+      setSavedPosts((prev) => [post, ...(prev ?? [])]);
+      setSavedError(copy.feed.saveError);
+    }
+  }
 
   async function handleUnblock(member: BlockedMember) {
     setBlockedError(null);
@@ -440,6 +460,54 @@ export function ProfileScreen({ onLogout }: { onLogout?: () => void }) {
                   <footer className="feed-meta">
                     <span aria-label={copy.feed.likes}>♡ {post.likeCount}</span>
                     <span aria-label={copy.feed.comments}>💬 {post.commentCount}</span>
+                  </footer>
+                </article>
+              ))}
+            </div>
+          )}
+
+          <h3 className="profile-posts-title">{copy.profile.savedPosts}</h3>
+          {savedError && <p className="feed-compose-error" role="alert">{savedError}</p>}
+          {savedFailed ? (
+            <p className="feed-empty">{copy.profile.savedPostsError}</p>
+          ) : savedPosts === null ? (
+            <p className="feed-empty" role="status">{copy.profile.loading}</p>
+          ) : savedPosts.length === 0 ? (
+            <p className="feed-empty">{copy.profile.noSavedPosts}</p>
+          ) : (
+            <div className="feed-list">
+              {savedPosts.map((post) => (
+                <article key={post.id} className="feed-card">
+                  <header className="feed-card-head">
+                    <span className="feed-avatar" aria-hidden="true">
+                      {post.displayName.slice(0, 1).toUpperCase()}
+                    </span>
+                    <span className="feed-author">
+                      <strong>{post.displayName}</strong>
+                      <span>@{post.username} · {relativeTime(post.createdAt, locale)}</span>
+                    </span>
+                  </header>
+                  {post.imageUrls.length > 0 && (
+                    <div className={post.imageUrls.length > 1 ? 'feed-gallery is-multi' : 'feed-gallery'}>
+                      {post.imageUrls.map((url, index) => (
+                        <img key={`${url}-${index}`} className="feed-photo" src={url} alt="" loading="lazy" />
+                      ))}
+                    </div>
+                  )}
+                  <p className="feed-body">{post.body}</p>
+                  {post.topics.length > 0 && (
+                    <ul className="feed-topics">
+                      {post.topics.map((t) => <li key={t}>{topicLabel(t)}</li>)}
+                    </ul>
+                  )}
+                  <footer className="feed-meta">
+                    <span aria-label={copy.feed.likes}>♡ {post.likeCount}</span>
+                    <span aria-label={copy.feed.comments}>💬 {post.commentCount}</span>
+                    <button type="button" className="feed-like feed-save is-saved"
+                      aria-pressed="true" aria-label={copy.feed.unsavePost}
+                      onClick={() => void handleUnsave(post)}>
+                      🔖
+                    </button>
                   </footer>
                 </article>
               ))}

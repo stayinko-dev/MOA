@@ -15,9 +15,56 @@ export type FeedPost = {
   topics: string[];
   imageUrls: string[];
   sample: boolean;
+  visibility: PostVisibility;
+  savedByMe: boolean;
+  edited: boolean;
 };
 
 export type FeedResult = { posts: FeedPost[]; sample: boolean };
+
+export const POST_SELECT =
+  'id,user_id,body,visibility,created_at,updated_at,profiles(username,display_name),likes(user_id),comments(id),post_topics(topic),post_media(storage_path,media_type,position),saved_posts(user_id)';
+
+type SupabaseClientLike = NonNullable<ReturnType<typeof getSupabaseClient>>;
+
+/** Map one posts row (POST_SELECT shape) to a FeedPost, signing media URLs. */
+export async function mapPostRow(
+  supabase: SupabaseClientLike, row: any, myId: string | null,
+): Promise<FeedPost> {
+  const profile = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
+  const media = (Array.isArray(row.post_media) ? row.post_media : [])
+    .filter((m: any) => m.media_type === 'image' && m.storage_path)
+    .sort((a: any, b: any) => (a.position ?? 0) - (b.position ?? 0))
+    .slice(0, 4);
+  // moa-media is a private bucket; signed URLs are the read path.
+  const imageUrls = (await Promise.all(media.map(async (m: any) => {
+    if (/^https?:\/\//.test(m.storage_path)) return m.storage_path as string;
+    const { data: signed } = await supabase.storage
+      .from('moa-media').createSignedUrl(m.storage_path, 3600);
+    return signed?.signedUrl ?? null;
+  }))).filter((url): url is string => !!url);
+  return {
+    id: row.id,
+    authorId: row.user_id,
+    mine: !!myId && row.user_id === myId,
+    displayName: profile?.display_name || profile?.username || 'MOA member',
+    username: profile?.username || 'member',
+    body: row.body ?? '',
+    createdAt: row.created_at,
+    likeCount: Array.isArray(row.likes) ? row.likes.length : 0,
+    likedByMe: !!myId && Array.isArray(row.likes) && row.likes.some((l: any) => l.user_id === myId),
+    commentCount: Array.isArray(row.comments) ? row.comments.length : 0,
+    topics: (Array.isArray(row.post_topics) ? row.post_topics : []).map((t: any) => t.topic).filter(Boolean),
+    imageUrls,
+    sample: false,
+    visibility: row.visibility === 'followers' ? 'followers' : 'public',
+    // "saved posts private" RLS only exposes my own saved rows.
+    savedByMe: !!myId && Array.isArray(row.saved_posts)
+      && row.saved_posts.some((s: any) => s.user_id === myId),
+    edited: !!row.updated_at && !!row.created_at
+      && new Date(row.updated_at).getTime() - new Date(row.created_at).getTime() > 60_000,
+  };
+}
 
 const SAMPLE_POSTS: FeedPost[] = [
   {
@@ -26,7 +73,7 @@ const SAMPLE_POSTS: FeedPost[] = [
     createdAt: new Date(Date.now() - 2 * 3600_000).toISOString(),
     likeCount: 24, likedByMe: false, commentCount: 6, topics: ['Books', 'Cafes'],
     imageUrls: ['https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1000&q=80'],
-    sample: true,
+    sample: true, visibility: 'public', savedByMe: false, edited: false,
   },
   {
     id: 'sample-2', authorId: '', mine: false, displayName: 'Mina', username: 'mina_runs',
@@ -34,7 +81,7 @@ const SAMPLE_POSTS: FeedPost[] = [
     createdAt: new Date(Date.now() - 5 * 3600_000).toISOString(),
     likeCount: 41, likedByMe: false, commentCount: 12, topics: ['Running'],
     imageUrls: ['https://images.unsplash.com/photo-1552674605-db6ffd4facb5?auto=format&fit=crop&w=1000&q=80'],
-    sample: true,
+    sample: true, visibility: 'public', savedByMe: false, edited: false,
   },
   {
     id: 'sample-3', authorId: '', mine: false, displayName: 'Jae', username: 'jae_cooks',
@@ -42,7 +89,7 @@ const SAMPLE_POSTS: FeedPost[] = [
     createdAt: new Date(Date.now() - 26 * 3600_000).toISOString(),
     likeCount: 18, likedByMe: false, commentCount: 4, topics: ['Cooking'],
     imageUrls: ['https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=1000&q=80'],
-    sample: true,
+    sample: true, visibility: 'public', savedByMe: false, edited: false,
   },
   {
     id: 'sample-4', authorId: '', mine: false, displayName: 'Sora', username: 'sora_shoots',
@@ -50,7 +97,7 @@ const SAMPLE_POSTS: FeedPost[] = [
     createdAt: new Date(Date.now() - 49 * 3600_000).toISOString(),
     likeCount: 33, likedByMe: false, commentCount: 9, topics: ['Photography'],
     imageUrls: ['https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=1000&q=80'],
-    sample: true,
+    sample: true, visibility: 'public', savedByMe: false, edited: false,
   },
 ];
 
@@ -72,7 +119,7 @@ export async function getHomeFeed(followingIds?: string[] | null): Promise<FeedR
     const myId = sessionData.session?.user.id ?? null;
     let query = supabase
       .from('posts')
-      .select('id,user_id,body,created_at,profiles(username,display_name),likes(user_id),comments(id),post_topics(topic),post_media(storage_path,media_type,position)')
+      .select(POST_SELECT)
       .order('created_at', { ascending: false })
       .limit(30);
     if (followingOnly) {
@@ -86,35 +133,7 @@ export async function getHomeFeed(followingIds?: string[] | null): Promise<FeedR
       return followingOnly ? { posts: [], sample: false } : { posts: SAMPLE_POSTS, sample: true };
     }
 
-    const posts = await Promise.all(data.map(async (row: any): Promise<FeedPost> => {
-      const profile = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
-      const media = (Array.isArray(row.post_media) ? row.post_media : [])
-        .filter((m: any) => m.media_type === 'image' && m.storage_path)
-        .sort((a: any, b: any) => (a.position ?? 0) - (b.position ?? 0))
-        .slice(0, 4);
-      // moa-media is a private bucket; signed URLs are the read path.
-      const imageUrls = (await Promise.all(media.map(async (m: any) => {
-        if (/^https?:\/\//.test(m.storage_path)) return m.storage_path as string;
-        const { data: signed } = await supabase.storage
-          .from('moa-media').createSignedUrl(m.storage_path, 3600);
-        return signed?.signedUrl ?? null;
-      }))).filter((url): url is string => !!url);
-      return {
-        id: row.id,
-        authorId: row.user_id,
-        mine: !!myId && row.user_id === myId,
-        displayName: profile?.display_name || profile?.username || 'MOA member',
-        username: profile?.username || 'member',
-        body: row.body ?? '',
-        createdAt: row.created_at,
-        likeCount: Array.isArray(row.likes) ? row.likes.length : 0,
-        likedByMe: !!myId && Array.isArray(row.likes) && row.likes.some((l: any) => l.user_id === myId),
-        commentCount: Array.isArray(row.comments) ? row.comments.length : 0,
-        topics: (Array.isArray(row.post_topics) ? row.post_topics : []).map((t: any) => t.topic).filter(Boolean),
-        imageUrls,
-        sample: false,
-      };
-    }));
+    const posts = await Promise.all(data.map((row: any) => mapPostRow(supabase, row, myId)));
     return { posts, sample: false };
   } catch (error) {
     if (followingOnly) throw error;
@@ -295,11 +314,15 @@ export type PostComment = {
   body: string;
   createdAt: string;
   mine: boolean;
+  parentId: string | null;
+  replies: PostComment[];
 };
 
 /**
- * Comments for one post, oldest first. RLS: "comments visible" allows
- * selecting comments whose post is visible to the viewer.
+ * Comments for one post, oldest first, with one level of replies nested
+ * under their parent (Instagram style; replying to a reply attaches to
+ * the same top-level comment). RLS: "comments visible" allows selecting
+ * comments whose post is visible to the viewer.
  */
 export async function getComments(postId: string): Promise<PostComment[]> {
   const supabase = getSupabaseClient();
@@ -308,31 +331,49 @@ export async function getComments(postId: string): Promise<PostComment[]> {
   const myId = sessionData.session?.user.id ?? null;
   const { data, error } = await supabase
     .from('comments')
-    .select('id,user_id,body,created_at,profiles(username,display_name)')
+    .select('id,user_id,parent_id,body,created_at,profiles(username,display_name)')
     .eq('post_id', postId)
-    .is('parent_id', null)
     .order('created_at', { ascending: true })
-    .limit(200);
+    .limit(400);
   if (error) throw error;
   // Posts are already hidden by RLS when a block exists either way;
   // comments are only gated by post visibility, so hide blocked authors here.
   const blockedIds = await listBlockedIds();
-  return (data ?? []).filter((row: any) => !blockedIds.has(row.user_id)).map((row: any): PostComment => {
-    const profile = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
-    return {
-      id: row.id,
-      authorId: row.user_id,
-      displayName: profile?.display_name || profile?.username || 'MOA member',
-      username: profile?.username || 'member',
-      body: row.body ?? '',
-      createdAt: row.created_at,
-      mine: !!myId && row.user_id === myId,
-    };
-  });
+  const all = (data ?? []).filter((row: any) => !blockedIds.has(row.user_id))
+    .map((row: any): PostComment => {
+      const profile = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
+      return {
+        id: row.id,
+        authorId: row.user_id,
+        displayName: profile?.display_name || profile?.username || 'MOA member',
+        username: profile?.username || 'member',
+        body: row.body ?? '',
+        createdAt: row.created_at,
+        mine: !!myId && row.user_id === myId,
+        parentId: row.parent_id ?? null,
+        replies: [],
+      };
+    });
+  const byId = new Map(all.map((c) => [c.id, c]));
+  const roots: PostComment[] = [];
+  for (const comment of all) {
+    const parent = comment.parentId ? byId.get(comment.parentId) : undefined;
+    // Orphan replies (parent hidden by a block) surface as top-level so
+    // the conversation does not silently lose them.
+    if (parent && parent.parentId === null) parent.replies.push(comment);
+    else if (parent) {
+      const root = byId.get(parent.parentId as string);
+      if (root) root.replies.push(comment);
+      else roots.push(comment);
+    } else roots.push(comment);
+  }
+  return roots;
 }
 
-/** Add a top-level comment. RLS: "comment insert self" (auth.uid() = user_id). */
-export async function addComment(postId: string, body: string): Promise<void> {
+/** Add a comment or reply. RLS: "comment insert self" (auth.uid() = user_id). */
+export async function addComment(
+  postId: string, body: string, parentId?: string | null,
+): Promise<void> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
   const trimmed = body.trim();
@@ -341,7 +382,7 @@ export async function addComment(postId: string, body: string): Promise<void> {
   const user = await requireUser(supabase);
   const { error } = await supabase
     .from('comments')
-    .insert({ post_id: postId, user_id: user.id, body: trimmed });
+    .insert({ post_id: postId, user_id: user.id, body: trimmed, parent_id: parentId ?? null });
   if (error) throw error;
 }
 
@@ -352,4 +393,123 @@ export async function deleteComment(commentId: string): Promise<void> {
   await requireUser(supabase);
   const { error } = await supabase.from('comments').delete().eq('id', commentId);
   if (error) throw error;
+}
+
+/**
+ * Edit my own post (body, topics, visibility). Photos are not editable,
+ * matching Instagram. RLS: "post owner update" and "post topics owner
+ * write" restrict both to the owner. Topics are replaced wholesale; if
+ * the insert fails the previous topics are restored.
+ * Admin link: reports keep their content_snapshot, so an edit never
+ * rewrites what a reporter saw; the dashboard still shows the snapshot.
+ */
+export async function updatePost(
+  postId: string,
+  input: { body: string; topics: string[]; visibility: PostVisibility },
+): Promise<void> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  const body = input.body.trim();
+  if (!body) throw new Error('empty-body');
+  if (body.length > 500) throw new Error('body-too-long');
+  const user = await requireUser(supabase);
+
+  const { data: oldTopics, error: oldError } = await supabase
+    .from('post_topics').select('topic').eq('post_id', postId);
+  if (oldError) throw oldError;
+
+  const { data: updated, error: updateError } = await supabase
+    .from('posts')
+    .update({ body, visibility: input.visibility, updated_at: new Date().toISOString() })
+    .eq('id', postId).eq('user_id', user.id)
+    .select('id');
+  if (updateError) throw updateError;
+  if (!updated || updated.length === 0) throw new Error('post-not-found');
+
+  const topics = [...new Set(input.topics)].slice(0, 3);
+  const { error: deleteError } = await supabase
+    .from('post_topics').delete().eq('post_id', postId);
+  if (deleteError) throw deleteError;
+  if (topics.length > 0) {
+    const { error: insertError } = await supabase
+      .from('post_topics')
+      .insert(topics.map((topic) => ({ post_id: postId, topic })));
+    if (insertError) {
+      const previous = (oldTopics ?? []).map((t: any) => t.topic).filter(Boolean);
+      if (previous.length > 0) {
+        await supabase.from('post_topics')
+          .insert(previous.map((topic: string) => ({ post_id: postId, topic })));
+      }
+      throw insertError;
+    }
+  }
+}
+
+/**
+ * Delete my own post. The row delete cascades to post_media, post_topics,
+ * comments (and their replies), likes, saved_posts and notifications, so
+ * admin stats (live head counts) and other members' saved lists stay
+ * consistent. Report rows are NOT cascaded (target_id has no FK): they
+ * keep their content_snapshot for admin review after deletion, which is
+ * the standard moderation flow. Storage objects are removed after the
+ * row is gone; a storage failure does not resurrect the post.
+ * RLS: "post owner delete" (auth.uid() = user_id).
+ */
+export async function deletePost(postId: string): Promise<void> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  const user = await requireUser(supabase);
+
+  const { data: media, error: mediaError } = await supabase
+    .from('post_media').select('storage_path').eq('post_id', postId);
+  if (mediaError) throw mediaError;
+  const paths = (media ?? [])
+    .map((m: any) => m.storage_path as string)
+    .filter((path: string) => path && !/^https?:\/\//.test(path)
+      && path.startsWith(`${user.id}/`));
+
+  const { data: deleted, error: deleteError } = await supabase
+    .from('posts').delete().eq('id', postId).eq('user_id', user.id).select('id');
+  if (deleteError) throw deleteError;
+  if (!deleted || deleted.length === 0) throw new Error('post-not-found');
+
+  if (paths.length > 0) {
+    await supabase.storage.from('moa-media').remove(paths);
+  }
+}
+
+/** Toggle saving a post. RLS: "saved posts private" (own rows only). */
+export async function toggleSave(postId: string, currentlySaved: boolean): Promise<void> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  const user = await requireUser(supabase);
+  if (currentlySaved) {
+    const { error } = await supabase
+      .from('saved_posts').delete().eq('post_id', postId).eq('user_id', user.id);
+    if (error) throw error;
+  } else {
+    const { error } = await supabase
+      .from('saved_posts').insert({ post_id: postId, user_id: user.id });
+    if (error && error.code !== '23505') throw error;
+  }
+}
+
+/** My saved posts, most recently saved first. Deleted posts cascade away. */
+export async function getSavedPosts(): Promise<FeedPost[]> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  const { data: sessionData } = await supabase.auth.getSession();
+  const myId = sessionData.session?.user.id ?? null;
+  if (!myId) return [];
+  const { data, error } = await supabase
+    .from('saved_posts')
+    .select(`created_at,posts(${POST_SELECT})`)
+    .eq('user_id', myId)
+    .order('created_at', { ascending: false })
+    .limit(30);
+  if (error) throw error;
+  const rows = (data ?? [])
+    .map((row: any) => (Array.isArray(row.posts) ? row.posts[0] : row.posts))
+    .filter(Boolean);
+  return Promise.all(rows.map((row: any) => mapPostRow(supabase, row, myId)));
 }

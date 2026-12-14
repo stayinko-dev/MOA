@@ -1,5 +1,5 @@
 import { getSupabaseClient } from '../../lib/supabase/client';
-import type { FeedPost } from '../feed/feedApi';
+import { mapPostRow, POST_SELECT, type FeedPost } from '../feed/feedApi';
 
 export type NotificationType = 'like' | 'comment' | 'follow' | 'rsvp';
 
@@ -154,37 +154,9 @@ export async function getNotificationPost(postId: string): Promise<FeedPost | nu
   const userId = await myId(supabase);
   const { data, error } = await supabase
     .from('posts')
-    .select('id,user_id,body,created_at,profiles(username,display_name),likes(user_id),comments(id),post_topics(topic),post_media(storage_path,media_type,position)')
+    .select(POST_SELECT)
     .eq('id', postId)
     .maybeSingle();
   if (error || !data) return null;
-  const row: any = data;
-  const profile = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
-  const media = (Array.isArray(row.post_media) ? row.post_media : [])
-    .filter((m: any) => m.media_type === 'image' && m.storage_path)
-    .sort((a: any, b: any) => (a.position ?? 0) - (b.position ?? 0))
-    .slice(0, 4);
-  const imageUrls = (await Promise.all(media.map(async (m: any) => {
-    if (/^https?:\/\//.test(m.storage_path)) return m.storage_path as string;
-    const { data: signed } = await supabase.storage
-      .from('moa-media').createSignedUrl(m.storage_path, 3600);
-    return signed?.signedUrl ?? null;
-  }))).filter((url): url is string => !!url);
-  return {
-    id: row.id,
-    authorId: row.user_id,
-    mine: !!userId && row.user_id === userId,
-    displayName: profile?.display_name || profile?.username || 'MOA member',
-    username: profile?.username || 'member',
-    body: row.body ?? '',
-    createdAt: row.created_at,
-    likeCount: Array.isArray(row.likes) ? row.likes.length : 0,
-    likedByMe: !!userId && Array.isArray(row.likes)
-      && row.likes.some((l: any) => l.user_id === userId),
-    commentCount: Array.isArray(row.comments) ? row.comments.length : 0,
-    topics: (Array.isArray(row.post_topics) ? row.post_topics : [])
-      .map((t: any) => t.topic).filter(Boolean),
-    imageUrls,
-    sample: false,
-  };
+  return mapPostRow(supabase, data, userId);
 }

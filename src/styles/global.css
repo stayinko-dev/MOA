@@ -571,3 +571,20 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .profile-counts { display: flex; gap: 34px; margin: 20px 0 0; }
 .profile-counts dd { margin: 0; font-family: var(--font-display); font-size: 21px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .profile-counts dt { margin-top: 2px; font-size: 10.5px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--accent-dark); }
+
+/* Feed unit: post menu, save/share, replies */
+.feed-edited-badge { color: var(--text-muted); font-size: 11.5px; font-weight: 600; }
+.feed-post-menu-wrap { position: relative; margin-left: auto; }
+.feed-post-menu-button { border: 0; background: none; padding: 6px 8px; color: var(--text-muted); font-size: 18px; font-weight: 800; letter-spacing: 1px; cursor: pointer; }
+.feed-post-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; display: grid; min-width: 168px; padding: 6px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); box-shadow: 0 14px 36px rgba(43, 33, 24, .14); }
+.feed-post-menu button { border: 0; border-radius: 10px; background: none; padding: 11px 12px; color: var(--text); font: inherit; font-size: 14px; font-weight: 650; text-align: left; cursor: pointer; }
+.feed-post-menu button:hover { background: var(--accent-soft); }
+.feed-post-menu button.is-danger { color: #9a3b2e; }
+.feed-save { margin-left: auto; }
+.feed-save.is-saved { color: var(--accent-dark); }
+.feed-comment-group { list-style: none; }
+.feed-comment.is-reply { margin-left: 44px; border-bottom: 0; padding-top: 10px; padding-bottom: 10px; }
+.feed-comment-reply { margin-top: 6px; border: 0; background: none; padding: 2px 0; color: var(--text-muted); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.feed-comment-reply:hover { color: var(--accent-dark); }
+.feed-replying-to { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 10px 13px; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: var(--radius-button); background: var(--surface); color: var(--accent-dark); font-size: 13px; font-weight: 650; }
+.feed-replying-to button { border: 0; background: none; color: var(--text-muted); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
