@@ -16,17 +16,19 @@ import { getMyFollowingIds } from '../follow/followApi';
 import { compressPhoto, MAX_PHOTO_BYTES } from './photo';
 import { NotificationsScreen } from '../notifications/NotificationsScreen';
 import { ExploreScreen } from '../explore/ExploreScreen';
+import { ChallengesScreen } from '../challenges/ChallengesScreen';
 import {
   getNotificationPost, getUnreadNotificationCount, type AppNotification,
 } from '../notifications/notificationsApi';
 
-type Tab = 'home' | 'explore' | 'meetups' | 'shorts' | 'profile';
+type Tab = 'home' | 'explore' | 'meetups' | 'challenges' | 'shorts' | 'profile';
 type FeedScope = 'all' | 'following';
 
 const TAB_ICON_PATHS: Record<Tab, string[]> = {
   home: ['M3 10.5 12 3l9 7.5', 'M5 9.5V21h14V9.5', 'M9.5 21v-6h5v6'],
   explore: ['M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z', 'm20 20-3.8-3.8'],
   meetups: ['M8 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2', 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M3 21v-2a4 4 0 0 1 3-3.9', 'M16.5 3.1a4 4 0 0 1 0 7.8'],
+  challenges: ['M8 21h8', 'M12 17v4', 'M7 4h10v6a5 5 0 0 1-10 0z', 'M7 6H4a2 2 0 0 0 2 4h1', 'M17 6h3a2 2 0 0 1-2 4h-1'],
   shorts: ['M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z', 'm10 8.5 5 3.5-5 3.5z'],
   profile: ['M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1'],
 };
@@ -233,6 +235,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   const pendingSaves = useRef(new Set<string>());
   const [followingStale, setFollowingStale] = useState(false);
   const [meetupFocusId, setMeetupFocusId] = useState<string | null>(null);
+  const [challengeFocusId, setChallengeFocusId] = useState<string | null>(null);
 
   const selected = (posts ?? []).find((p) => p.id === selectedId) ?? null;
 
@@ -660,6 +663,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
     { id: 'home', label: copy.feed.navHome },
     { id: 'explore', label: copy.explore.nav },
     { id: 'meetups', label: copy.feed.navMeetups },
+    { id: 'challenges', label: copy.challenges.nav },
     { id: 'shorts', label: copy.feed.navShorts },
     { id: 'profile', label: copy.feed.navProfile },
   ];
@@ -957,9 +961,12 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
           <ExploreScreen
             onOpenPost={openExplorePost}
             onOpenMember={(member) => openAuthor(member.id, member.mine)}
-            onOpenMeetup={(meetup) => { setMeetupFocusId(meetup.id); setTab('meetups'); }} />
+            onOpenMeetup={(meetup) => { setMeetupFocusId(meetup.id); setTab('meetups'); }}
+            onOpenChallenge={(challenge) => { setChallengeFocusId(challenge.id); setTab('challenges'); }} />
         ) : tab === 'meetups' ? (
           <MeetupsScreen focusMeetupId={meetupFocusId} />
+        ) : tab === 'challenges' ? (
+          <ChallengesScreen focusChallengeId={challengeFocusId} />
         ) : tab === 'shorts' ? (
           <ShortsScreen />
         ) : tab !== 'home' ? (
@@ -1063,7 +1070,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
       <nav className="feed-bottom-nav" aria-label={copy.primaryNavigation}>
         {tabs.map((t) => (
           <button key={t.id} type="button" aria-current={tab === t.id ? 'page' : undefined}
-            className={tab === t.id ? 'is-on' : ''} onClick={() => { setTab(t.id); setComposing(false); setSelectedId(null); setMemberId(null); if (t.id !== 'meetups') setMeetupFocusId(null); }}>
+            className={tab === t.id ? 'is-on' : ''} onClick={() => { setTab(t.id); setComposing(false); setSelectedId(null); setMemberId(null); if (t.id !== 'meetups') setMeetupFocusId(null); if (t.id !== 'challenges') setChallengeFocusId(null); }}>
             <TabIcon tab={t.id} />
             <span className="feed-tab-label">{t.label}</span>
           </button>

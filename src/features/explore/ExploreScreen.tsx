@@ -2,12 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocale } from '../../i18n/locale';
 import { POST_TOPICS, type FeedPost } from '../feed/feedApi';
 import type { Meetup } from '../meetups/meetupsApi';
+import type { Challenge } from '../challenges/challengesApi';
 import {
-  getPopularTopics, searchMeetups, searchMembers, searchPosts,
+  getPopularTopics, searchChallenges, searchMeetups, searchMembers, searchPosts,
   type ExploreFilters, type ExploreMember, type ExploreSort,
 } from './exploreApi';
 
-type ExploreTab = 'posts' | 'members' | 'meetups';
+type ExploreTab = 'posts' | 'members' | 'meetups' | 'challenges';
 
 function formatWhen(iso: string, timezone: string, locale: string): string {
   try {
@@ -21,16 +22,17 @@ function formatWhen(iso: string, timezone: string, locale: string): string {
 }
 
 /**
- * Explore tab: one search box, three result tabs (posts / people /
- * meetups), interest chips, region filter, latest/popular sort — the
- * Instagram Explore + Facebook search pattern. Distance search,
- * challenge search, and personalized recommendations are out of scope
- * for this unit and are not faked on screen.
+ * Explore tab: one search box, four result tabs (posts / people /
+ * meetups / challenges), interest chips, region filter,
+ * latest/popular sort — the Instagram Explore + Facebook search
+ * pattern. Distance search and personalized recommendations are out
+ * of scope and are not faked on screen.
  */
-export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup }: {
+export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenChallenge }: {
   onOpenPost: (post: FeedPost) => void;
   onOpenMember: (member: ExploreMember) => void;
   onOpenMeetup: (meetup: Meetup) => void;
+  onOpenChallenge: (challenge: Challenge) => void;
 }) {
   const { copy, locale } = useLocale();
   const x = copy.explore;
@@ -46,6 +48,7 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup }: {
   const [members, setMembers] = useState<ExploreMember[] | null>(null);
   const [meetups, setMeetups] = useState<Meetup[] | null>(null);
   const [meetupsSample, setMeetupsSample] = useState(false);
+  const [challenges, setChallenges] = useState<Challenge[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [popular, setPopular] = useState<{ topics: string[]; fromData: boolean } | null>(null);
   const requestSeq = useRef(0);
@@ -74,6 +77,7 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup }: {
     if (tab === 'posts') setPosts(null);
     if (tab === 'members') setMembers(null);
     if (tab === 'meetups') setMeetups(null);
+    if (tab === 'challenges') setChallenges(null);
     const filters: ExploreFilters = {
       query: debouncedQuery, topic, region: debouncedRegion, sort,
     };
@@ -84,6 +88,9 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup }: {
       } else if (tab === 'members') {
         const result = await searchMembers(filters);
         if (requestSeq.current === seq) setMembers(result);
+      } else if (tab === 'challenges') {
+        const result = await searchChallenges(filters);
+        if (requestSeq.current === seq) setChallenges(result);
       } else {
         const result = await searchMeetups(filters);
         if (requestSeq.current === seq) {
@@ -104,13 +111,15 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup }: {
   const searching = debouncedQuery.trim() !== '' || topic !== 'all'
     || debouncedRegion.trim() !== '';
   const resultCount = tab === 'posts' ? posts?.length
-    : tab === 'members' ? members?.length : meetups?.length;
+    : tab === 'members' ? members?.length
+      : tab === 'challenges' ? challenges?.length : meetups?.length;
   const loading = !failed && resultCount === undefined;
 
   const tabs: { id: ExploreTab; label: string }[] = [
     { id: 'posts', label: x.tabPosts },
     { id: 'members', label: x.tabMembers },
     { id: 'meetups', label: x.tabMeetups },
+    { id: 'challenges', label: x.tabChallenges },
   ];
 
   return (
@@ -299,6 +308,35 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup }: {
               </li>
             ))}
           </ul>
+        )
+      ) : tab === 'challenges' ? (
+        challenges && challenges.length === 0 ? (
+          <div className="explore-empty">
+            <p className="feed-empty">{x.emptyChallenges}</p>
+            <p>{x.emptyHint}</p>
+          </div>
+        ) : (
+          <div className="meetup-list">
+            {(challenges ?? []).map((challenge) => (
+              <article key={challenge.id} className="meetup-card"
+                onClick={() => onOpenChallenge(challenge)}>
+                {challenge.coverUrl && (
+                  <img className="meetup-card-cover" src={challenge.coverUrl}
+                    alt="" loading="lazy" />
+                )}
+                <p className="meetup-label">
+                  {topicLabel(challenge.topic)}
+                  {' · '}{copy.challenges.days.replace('{count}', String(challenge.totalDays))}
+                </p>
+                <h3>{challenge.title}</h3>
+                <p className="meetup-meta">
+                  {challenge.dailyGoal}
+                  {' · '}{copy.challenges.participants.replace(
+                    '{count}', String(challenge.participantCount))}
+                </p>
+              </article>
+            ))}
+          </div>
         )
       ) : meetups && meetups.length === 0 ? (
         <div className="explore-empty">

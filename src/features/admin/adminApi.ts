@@ -19,6 +19,8 @@ export type AdminStats = {
   meetups: number | null;
   communities: number | null;
   pendingJoinRequests: number | null;
+  challenges: number | null;
+  checkins: number | null;
   openReports: number | null;
 };
 
@@ -83,14 +85,22 @@ export async function getAdminStats(): Promise<AdminStats> {
   // dashboard: hosts approve requests in-app, admins watch the totals.
   // Full counts need the admin read policies in
   // 20261214_meetups_unit.sql; until then these may under-report.
-  const [members, posts, meetups, communities, pendingJoinRequests, openReports] =
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, openReports] =
     await Promise.all([
       count('profiles'),
       count('posts'),
       count('community_events'),
       count('communities'),
       count('community_members', (q) => q.eq('status', 'pending')),
+      // Challenge counts need the admin read policies in
+      // 20261214_challenges_unit.sql; before it is applied the tables
+      // do not exist and these read as unavailable (null), not zero.
+      count('challenges'),
+      count('challenge_checkins'),
       count('reports', (q) => q.eq('status', 'open')),
     ]);
-  return { members, posts, meetups, communities, pendingJoinRequests, openReports };
+  return {
+    members, posts, meetups, communities, pendingJoinRequests,
+    challenges, checkins, openReports,
+  };
 }
