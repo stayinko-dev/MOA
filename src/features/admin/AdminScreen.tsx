@@ -201,6 +201,9 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { label: copy.admin.statCheckins, value: stats.checkins },
     { label: copy.admin.statNotifications, value: stats.notifications },
     { label: copy.admin.statOpenReports, value: stats.openReports },
+    { label: copy.admin.statConversations, value: stats.conversations },
+    { label: copy.admin.statMessages, value: stats.messages },
+    { label: copy.admin.statReferrals, value: stats.referrals },
   ] : [];
 
   const tabs: { id: AdminTab; label: string }[] = [

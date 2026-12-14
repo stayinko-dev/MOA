@@ -9,10 +9,15 @@ import {
   type Attendee, type EventReview,
 } from './meetupsApi';
 import { ReportDialog } from '../safety/ReportDialog';
+import { CommunityInviteButton } from '../social/GrowthPanel';
 import { formatDateTime, viewerTimeZone } from '../../lib/datetime';
 
 
-export function MeetupsScreen({ focusMeetupId }: { focusMeetupId?: string | null } = {}) {
+export function MeetupsScreen({ focusMeetupId, onOpenGroupChat }: {
+  focusMeetupId?: string | null;
+  /** Open the host community's group chat (members only). */
+  onOpenGroupChat?: (communityId: string) => void;
+} = {}) {
   const { copy, locale } = useLocale();
   const m = copy.meetups;
   const [meetups, setMeetups] = useState<Meetup[] | null>(null);
@@ -318,6 +323,20 @@ export function MeetupsScreen({ focusMeetupId }: { focusMeetupId?: string | null
                   ? m.joinAndRsvp
                   : m.rsvp}
           </button>
+        )}
+        {!selected.sample && (
+          <div className="growth-actions meetup-social-actions">
+            {selected.member && onOpenGroupChat && (
+              <button type="button" className="feed-chip is-on"
+                onClick={() => onOpenGroupChat(selected.communityId)}>
+                {copy.social.groupChat}
+              </button>
+            )}
+            <CommunityInviteButton
+              communityId={selected.communityId}
+              communityName={selected.communityName}
+            />
+          </div>
         )}
         {!selected.sample && (
           <MeetupCommunitySections meetup={selected} />

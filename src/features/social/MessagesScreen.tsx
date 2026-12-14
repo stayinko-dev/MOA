@@ -1,0 +1,413 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useLocale } from '../../i18n/locale';
+import { relativeTime } from '../../lib/datetime';
+import {
+  deleteMessage, getMessages, leaveConversation, listConversations,
+  markConversationRead, sendMessage, startCommunityConversation,
+  startDirectConversation,
+  type ChatMessage, type ConversationSummary,
+} from './socialApi';
+import { ReportDialog, type ReportTarget } from '../safety/ReportDialog';
+import { blockMember, unblockMember } from '../safety/safetyApi';
+
+export type MessageTarget =
+  | { kind: 'direct'; userId: string }
+  | { kind: 'community'; communityId: string };
+
+/**
+ * Messages (Instagram DM pattern): conversation list with unread
+ * badges and last-message previews, then a chat thread with read
+ * receipts. Group conversations are the community's shared thread
+ * (Facebook group chat pattern). Blocked members cannot be messaged;
+ * message reports go to the existing admin queue.
+ *
+ * Before the social-growth migration is applied the list shows a
+ * "being prepared" notice instead of an error.
+ */
+export function MessagesScreen({ target, onUnreadChange, onOpenMember }: {
+  /** Open this conversation immediately (member profile / meetup). */
+  target?: MessageTarget | null;
+  onUnreadChange?: (count: number) => void;
+  onOpenMember?: (userId: string) => void;
+}) {
+  const { copy, locale } = useLocale();
+  const s = copy.social;
+  const [conversations, setConversations] = useState<ConversationSummary[] | null>(null);
+  const [available, setAvailable] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [startError, setStartError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setLoadFailed(false);
+    try {
+      const result = await listConversations();
+      setConversations(result.conversations);
+      setAvailable(result.available);
+      onUnreadChange?.(
+        result.conversations.reduce((sum, c) => sum + c.unreadCount, 0),
+      );
+    } catch {
+      setLoadFailed(true);
+    }
+  }, [onUnreadChange]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  // Entry points (member profile "Message", meetup "Group chat") open
+  // the thread directly, creating the conversation if needed.
+  useEffect(() => {
+    if (!target) return;
+    let cancelled = false;
+    setStartError(null);
+    (async () => {
+      try {
+        const id = target.kind === 'direct'
+          ? await startDirectConversation(target.userId)
+          : await startCommunityConversation(target.communityId);
+        if (cancelled) return;
+        await load();
+        if (!cancelled) setOpenId(id);
+      } catch (error) {
+        if (cancelled) return;
+        const message = error instanceof Error ? error.message : '';
+        if (message === 'social-unavailable') setAvailable(false);
+        else if (message === 'blocked') setStartError(s.blockedStart);
+        else if (message === 'not-member') setStartError(s.notMember);
+        else setStartError(s.startError);
+      }
+    })();
+    return () => { cancelled = true; };
+    // s is copy for the current locale; re-running on locale change
+    // would reopen the thread, so only the target drives this effect.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [target, load]);
+
+  const open = (conversations ?? []).find((c) => c.id === openId) ?? null;
+
+  if (open) {
+    return (
+      <ChatThread
+        conversation={open}
+        onBack={() => { setOpenId(null); void load(); }}
+        onOpenMember={onOpenMember}
+      />
+    );
+  }
+
+  return (
+    <section className="messages-screen">
+      <p className="meetup-label">{s.messagesEyebrow}</p>
+      <h2 className="meetup-title">{s.messagesTitle}</h2>
+      {startError && <p className="feed-compose-error" role="alert">{startError}</p>}
+      {!available ? (
+        <p className="feed-empty">{s.unavailable}</p>
+      ) : loadFailed ? (
+        <section className="feed-error" role="alert">
+          <p>{s.loadError}</p>
+          <button type="button" onClick={() => void load()}>{s.retry}</button>
+        </section>
+      ) : conversations === null ? (
+        <div className="feed-skeleton" role="status" aria-label={s.loading}>
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="feed-skeleton-card">
+              <div className="feed-skeleton-line short" />
+              <div className="feed-skeleton-line" />
+            </div>
+          ))}
+        </div>
+      ) : conversations.length === 0 ? (
+        <>
+          <p className="feed-empty">{s.empty}</p>
+          <p className="feed-sample-note">{s.emptyHint}</p>
+        </>
+      ) : (
+        <ul className="conversation-list">
+          {conversations.map((conversation) => (
+            <li key={conversation.id}>
+              <button
+                type="button"
+                className="conversation-row"
+                onClick={() => setOpenId(conversation.id)}
+                aria-label={conversation.unreadCount > 0
+                  ? `${conversation.title} · ${s.unread.replace('{count}', String(conversation.unreadCount))}`
+                  : conversation.title}
+              >
+                {conversation.avatarUrl
+                  ? <img className="feed-avatar conversation-avatar" src={conversation.avatarUrl} alt="" />
+                  : (
+                    <span className="feed-avatar conversation-avatar" aria-hidden="true">
+                      {(conversation.title || 'M').slice(0, 1).toUpperCase()}
+                    </span>
+                  )}
+                <span className="conversation-main">
+                  <strong>
+                    {conversation.title || s.messagesTitle}
+                    {conversation.kind === 'community' && (
+                      <span className="conversation-kind">
+                        {s.groupChat} · {s.groupMembers.replace('{count}', String(conversation.memberCount))}
+                      </span>
+                    )}
+                  </strong>
+                  <span className={conversation.unreadCount > 0 ? 'is-unread' : ''}>
+                    {conversation.lastMessage
+                      ? `${conversation.lastMessageMine ? s.youPrefix : ''}${conversation.lastMessage}`
+                      : s.chatEmpty}
+                  </span>
+                </span>
+                <span className="conversation-meta">
+                  {conversation.lastMessageAt && (
+                    <span>{relativeTime(conversation.lastMessageAt, locale)}</span>
+                  )}
+                  {conversation.unreadCount > 0 && (
+                    <span className="feed-bell-badge conversation-badge" aria-hidden="true">
+                      {conversation.unreadCount > 99 ? '99+' : conversation.unreadCount}
+                    </span>
+                  )}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function ChatThread({ conversation, onBack, onOpenMember }: {
+  conversation: ConversationSummary;
+  onBack: () => void;
+  onOpenMember?: (userId: string) => void;
+}) {
+  const { copy, locale } = useLocale();
+  const s = copy.social;
+  const [messages, setMessages] = useState<ChatMessage[] | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [draft, setDraft] = useState('');
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [blocked, setBlocked] = useState(conversation.blockedByMe);
+  const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
+  const bottomRef = useRef<HTMLDivElement | null>(null);
+
+  const load = useCallback(async () => {
+    setLoadFailed(false);
+    try {
+      const result = await getMessages(conversation.id);
+      setMessages(result.messages);
+      await markConversationRead(conversation.id);
+    } catch {
+      setLoadFailed(true);
+    }
+  }, [conversation.id]);
+
+  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ block: 'end' });
+  }, [messages]);
+
+  async function handleSend() {
+    if (!draft.trim() || sending) return;
+    setSending(true); setSendError(null);
+    try {
+      await sendMessage(conversation.id, draft);
+      setDraft('');
+      await load();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '';
+      setSendError(
+        message === 'cannot-send' ? s.cannotSend
+          : message === 'rate-limited' ? s.rateLimited
+            : message === 'suspended' ? s.suspended
+              : s.sendError,
+      );
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function handleDelete(message: ChatMessage) {
+    setActionError(null);
+    try {
+      await deleteMessage(message.id);
+      setMessages((prev) => (prev ?? []).filter((m) => m.id !== message.id));
+    } catch {
+      setActionError(s.deleteError);
+    }
+  }
+
+  async function handleBlockToggle() {
+    if (!conversation.otherUserId) return;
+    setActionError(null);
+    try {
+      if (blocked) {
+        await unblockMember(conversation.otherUserId);
+        setBlocked(false);
+      } else {
+        await blockMember(conversation.otherUserId);
+        setBlocked(true);
+      }
+    } catch {
+      setActionError(blocked ? copy.safety.unblockError : copy.safety.blockError);
+    }
+  }
+
+  async function handleLeave() {
+    setActionError(null);
+    try {
+      await leaveConversation(conversation.id);
+      onBack();
+    } catch {
+      setActionError(s.leaveError);
+    }
+  }
+
+  return (
+    <section className="messages-screen chat-screen">
+      <button type="button" className="feed-back" onClick={onBack}>
+        ‹ {s.backToList}
+      </button>
+      <header className="chat-head">
+        {conversation.avatarUrl
+          ? <img className="feed-avatar conversation-avatar" src={conversation.avatarUrl} alt="" />
+          : (
+            <span className="feed-avatar conversation-avatar" aria-hidden="true">
+              {(conversation.title || 'M').slice(0, 1).toUpperCase()}
+            </span>
+          )}
+        <div className="chat-head-main">
+          {conversation.kind === 'direct' && conversation.otherUserId && onOpenMember ? (
+            <button
+              type="button"
+              className="chat-title-button"
+              onClick={() => onOpenMember(conversation.otherUserId!)}
+            >
+              <strong>{conversation.title}</strong>
+              {conversation.username && <span>@{conversation.username}</span>}
+            </button>
+          ) : (
+            <>
+              <strong>{conversation.title}</strong>
+              {conversation.kind === 'community' && (
+                <span>
+                  {s.groupChat} · {s.groupMembers.replace('{count}', String(conversation.memberCount))}
+                </span>
+              )}
+            </>
+          )}
+        </div>
+        <span className="safety-actions">
+          {conversation.kind === 'direct' && conversation.otherUserId && (
+            <button type="button" className="safety-action"
+              onClick={() => void handleBlockToggle()}>
+              {blocked ? copy.safety.unblock : copy.safety.block}
+            </button>
+          )}
+          <button type="button" className="safety-action"
+            onClick={() => void handleLeave()}>
+            {s.leave}
+          </button>
+        </span>
+      </header>
+
+      {actionError && <p className="feed-compose-error" role="alert">{actionError}</p>}
+
+      {loadFailed ? (
+        <section className="feed-error" role="alert">
+          <p>{s.loadError}</p>
+          <button type="button" onClick={() => void load()}>{s.retry}</button>
+        </section>
+      ) : messages === null ? (
+        <div className="feed-skeleton" role="status" aria-label={s.loading}>
+          <div className="feed-skeleton-card">
+            <div className="feed-skeleton-line" />
+            <div className="feed-skeleton-line short" />
+          </div>
+        </div>
+      ) : messages.length === 0 ? (
+        <p className="feed-empty">{s.chatEmpty}</p>
+      ) : (
+        <ul className="chat-list">
+          {messages.map((message, index) => {
+            const lastMine = message.mine
+              && !(messages[index + 1]?.mine);
+            return (
+              <li key={message.id} className={message.mine ? 'chat-row is-mine' : 'chat-row'}>
+                <div className="chat-bubble-wrap">
+                  {conversation.kind === 'community' && !message.mine && (
+                    <span className="chat-sender">{message.senderName}</span>
+                  )}
+                  <p className="chat-bubble">{message.body}</p>
+                  <span className="chat-meta">
+                    {relativeTime(message.createdAt, locale)}
+                    {lastMine && message.readByOther && <> · {s.read}</>}
+                  </span>
+                </div>
+                {message.mine ? (
+                  <button type="button" className="safety-action"
+                    onClick={() => void handleDelete(message)}>
+                    {s.deleteMessage}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="safety-action"
+                    onClick={() => setReportTarget({
+                      targetType: 'message',
+                      targetId: message.id,
+                      snapshot: {
+                        body: message.body,
+                        senderId: message.senderId,
+                        senderName: message.senderName,
+                        conversationId: conversation.id,
+                        authorId: message.senderId,
+                      },
+                    })}
+                  >
+                    {copy.safety.reportMessage}
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <div ref={bottomRef} />
+
+      {sendError && <p className="feed-compose-error" role="alert">{sendError}</p>}
+      {blocked ? (
+        <p className="feed-sample-note">{s.blockedNote}</p>
+      ) : (
+        <div className="chat-composer">
+          <textarea
+            value={draft}
+            maxLength={2000}
+            rows={2}
+            placeholder={s.composerPlaceholder}
+            aria-label={s.composerPlaceholder}
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                void handleSend();
+              }
+            }}
+          />
+          <button
+            type="button"
+            className="feed-publish chat-send"
+            disabled={!draft.trim() || sending}
+            onClick={() => void handleSend()}
+          >
+            {sending ? s.sending : s.send}
+          </button>
+        </div>
+      )}
+
+      {reportTarget && (
+        <ReportDialog target={reportTarget} onClose={() => setReportTarget(null)} />
+      )}
+    </section>
+  );
+}
