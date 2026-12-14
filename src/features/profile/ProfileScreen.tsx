@@ -11,18 +11,10 @@ import {
 } from '../safety/safetyApi';
 import { getFollowCounts } from '../follow/followApi';
 import {
+import { relativeTime } from '../../lib/datetime';
   getMyChallengeBadges, type ChallengeBadge,
 } from '../challenges/challengesApi';
 
-function relativeTime(iso: string, locale: string): string {
-  const diff = Date.now() - new Date(iso).getTime();
-  const minutes = Math.max(1, Math.round(diff / 60_000));
-  const rtf = new Intl.RelativeTimeFormat(locale === 'ko' ? 'ko' : 'en', { numeric: 'auto' });
-  if (minutes < 60) return rtf.format(-minutes, 'minute');
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return rtf.format(-hours, 'hour');
-  return rtf.format(-Math.round(hours / 24), 'day');
-}
 
 type FormState = {
   displayName: string;
@@ -477,7 +469,7 @@ export function ProfileScreen({ onLogout }: { onLogout?: () => void }) {
                   {post.imageUrls.length > 0 && (
                     <div className={post.imageUrls.length > 1 ? 'feed-gallery is-multi' : 'feed-gallery'}>
                       {post.imageUrls.map((url, index) => (
-                        <img key={`${url}-${index}`} className="feed-photo" src={url} alt="" loading="lazy" />
+                        <img key={`${url}-${index}`} className="feed-photo" src={url} alt="" loading="lazy" decoding="async" />
                       ))}
                       {post.imageUrls.length > 1 && (
                         <span className="feed-gallery-count">{post.imageUrls.length}</span>
@@ -523,7 +515,7 @@ export function ProfileScreen({ onLogout }: { onLogout?: () => void }) {
                   {post.imageUrls.length > 0 && (
                     <div className={post.imageUrls.length > 1 ? 'feed-gallery is-multi' : 'feed-gallery'}>
                       {post.imageUrls.map((url, index) => (
-                        <img key={`${url}-${index}`} className="feed-photo" src={url} alt="" loading="lazy" />
+                        <img key={`${url}-${index}`} className="feed-photo" src={url} alt="" loading="lazy" decoding="async" />
                       ))}
                     </div>
                   )}

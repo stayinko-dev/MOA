@@ -730,3 +730,33 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .admin-media-img.is-blurred { filter: blur(18px); }
 .admin-media figcaption { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 12.5px; color: var(--text-muted); }
 .admin-audit-head { cursor: default; }
+
+/* Global & mobile unit: accessibility, touch targets, small screens, PWA. */
+/* Darker muted text: #8a7d6b on ivory was ~3.4:1; this passes 4.5:1. */
+:root { --text-muted: #6f6152; }
+:focus-visible { outline: 2px solid var(--accent-dark); outline-offset: 2px; border-radius: 4px; }
+button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+.feed-chip, .explore-popular-chip { min-height: 40px; }
+.feed-bottom-nav button { min-height: 60px; }
+.install-prompt { position: fixed; left: 12px; right: 12px; z-index: 40;
+  bottom: calc(76px + env(safe-area-inset-bottom));
+  display: flex; align-items: center; gap: 10px; padding: 14px 16px;
+  border: 1px solid var(--border); border-radius: var(--radius-card);
+  background: var(--surface); box-shadow: 0 8px 28px rgba(43, 33, 24, .14); }
+.install-prompt-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.install-prompt-text span { color: var(--text-muted); font-size: 13px; line-height: 1.45; }
+.install-prompt-action { flex: none; min-height: 44px; padding: 0 18px; border: 0;
+  border-radius: var(--radius-button); background: var(--text); color: var(--surface);
+  font-weight: 700; cursor: pointer; }
+.install-prompt-dismiss { flex: none; min-height: 44px; padding: 0 8px; border: 0;
+  background: none; color: var(--text-muted); font-weight: 600; cursor: pointer; }
+@media (max-width: 420px) {
+  /* Six bottom tabs at 375/390px: keep labels on one line, icons tappable. */
+  .feed-bottom-nav button { font-size: 10px; padding: 0 1px; white-space: nowrap; }
+  .feed-chips { padding-inline: 2px; scroll-padding-inline: 12px; }
+  .install-prompt { flex-wrap: wrap; }
+  .install-prompt-text { flex-basis: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}

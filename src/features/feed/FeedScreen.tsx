@@ -18,6 +18,7 @@ import { NotificationsScreen } from '../notifications/NotificationsScreen';
 import { ExploreScreen } from '../explore/ExploreScreen';
 import { ChallengesScreen } from '../challenges/ChallengesScreen';
 import {
+import { relativeTime } from '../../lib/datetime';
   getNotificationPost, getUnreadNotificationCount, type AppNotification,
 } from '../notifications/notificationsApi';
 
@@ -42,15 +43,6 @@ function TabIcon({ tab }: { tab: Tab }) {
   );
 }
 
-function relativeTime(iso: string, locale: string): string {
-  const diff = Date.now() - new Date(iso).getTime();
-  const minutes = Math.max(1, Math.round(diff / 60_000));
-  const rtf = new Intl.RelativeTimeFormat(locale === 'ko' ? 'ko' : 'en', { numeric: 'auto' });
-  if (minutes < 60) return rtf.format(-minutes, 'minute');
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return rtf.format(-hours, 'hour');
-  return rtf.format(-Math.round(hours / 24), 'day');
-}
 
 function PostCard({ post, locale, copy, onToggleLike, onOpen, onReport, onBlock, onOpenAuthor,
   onEdit, onDelete, onToggleSave, onShare }: {
@@ -146,7 +138,7 @@ function PostCard({ post, locale, copy, onToggleLike, onOpen, onReport, onBlock,
       {post.imageUrls.length > 0 && (
         <div className={post.imageUrls.length > 1 ? 'feed-gallery is-multi' : 'feed-gallery'}>
           {post.imageUrls.map((url, index) => (
-            <img key={`${url}-${index}`} className="feed-photo" src={url} alt="" loading="lazy"
+            <img key={`${url}-${index}`} className="feed-photo" src={url} alt="" loading="lazy" decoding="async"
               onClick={onOpen ? () => onOpen(post) : undefined} />
           ))}
           {post.imageUrls.length > 1 && (
