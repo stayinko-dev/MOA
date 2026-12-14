@@ -57,7 +57,7 @@ function meetup(overrides: Partial<Meetup> = {}): Meetup {
     topic: 'Books', title: 'Saturday reading', description: '',
     startsAt: '2026-12-20T01:00:00Z', timezone: 'Asia/Seoul', location: null,
     capacity: 8, goingCount: 1, rsvpedByMe: false, mine: false,
-    member: false, joinPolicy: 'open', sample: false, ...overrides,
+    member: false, joinPolicy: 'open', visibility: 'public', coverUrl: null, myRole: null, myStatus: null, past: false, sample: false, ...overrides,
   };
 }
 
@@ -79,7 +79,7 @@ describe('getMeetups public discovery', () => {
 
   it('marks meetups of joined communities as member meetups', async () => {
     state.results.set('community_events.select', { data: [publicEvent], error: null });
-    state.results.set('community_members.select', { data: [{ community_id: 'community-1' }], error: null });
+    state.results.set('community_members.select', { data: [{ community_id: 'community-1', role: 'member', status: 'active' }], error: null });
     const result = await getMeetups();
     expect(result.meetups[0].member).toBe(true);
   });
@@ -124,5 +124,25 @@ describe('toggleRsvp join-then-rsvp', () => {
     await expect(toggleRsvp(meetup({ joinPolicy: 'approval' }), false))
       .rejects.toThrow('membership-required');
     expect(state.calls.some((c) => c.startsWith('community_members.insert'))).toBe(false);
+  });
+});
+
+describe('meetups unit', () => {
+  it('requests approval membership as pending', async () => {
+    const { requestMembership } = await import('./meetupsApi');
+    state.results.set('community_members.select.maybeSingle', { data: null, error: null });
+    const status = await requestMembership(meetup({ joinPolicy: 'approval' }));
+    expect(status).toBe('pending');
+    const insert = state.calls.find((c) => c.startsWith('community_members.insert'));
+    expect(insert).toContain('"status":"pending"');
+  });
+
+  it('reports reviews unavailable before the migration is applied', async () => {
+    const { getEventReviews } = await import('./meetupsApi');
+    state.results.set('event_reviews.select', {
+      data: null, error: { code: '42P01', message: 'relation does not exist' },
+    });
+    const result = await getEventReviews('event-1');
+    expect(result).toEqual({ reviews: [], available: false });
   });
 });

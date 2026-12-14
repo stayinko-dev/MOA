@@ -75,7 +75,7 @@ function meetup(overrides: Partial<Meetup> = {}): Meetup {
     title: 'Reading', description: '', startsAt: '2026-12-20T01:00:00Z',
     timezone: 'Asia/Seoul', location: 'Yeonnam, Seoul', capacity: 8,
     goingCount: 1, rsvpedByMe: false, mine: false, member: false,
-    joinPolicy: 'open', sample: false, ...overrides,
+    joinPolicy: 'open', visibility: 'public', coverUrl: null, myRole: null, myStatus: null, past: false, sample: false, ...overrides,
   };
 }
 

@@ -68,6 +68,8 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { label: copy.admin.statMembers, value: stats.members },
     { label: copy.admin.statPosts, value: stats.posts },
     { label: copy.admin.statMeetups, value: stats.meetups },
+    { label: copy.admin.statCommunities, value: stats.communities },
+    { label: copy.admin.statPendingRequests, value: stats.pendingJoinRequests },
     { label: copy.admin.statOpenReports, value: stats.openReports },
   ] : [];
 

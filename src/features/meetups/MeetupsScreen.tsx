@@ -1,8 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale } from '../../i18n/locale';
 import {
-  getMeetups, toggleRsvp, createMeetup, MEETUP_TOPICS, type Meetup,
+  getMeetups, toggleRsvp, createMeetup, requestMembership,
+  getCommunityMembers, updateMembership, getCommunityPosts,
+  createCommunityPost, deleteCommunityPost, getAttendees,
+  getEventReviews, saveEventReview, MEETUP_TOPICS,
+  type Meetup, type CommunityMember, type CommunityPost,
+  type Attendee, type EventReview,
 } from './meetupsApi';
+import { ReportDialog } from '../safety/ReportDialog';
 
 function formatWhen(iso: string, timezone: string, locale: string): string {
   try {
@@ -22,6 +28,9 @@ export function MeetupsScreen({ focusMeetupId }: { focusMeetupId?: string | null
   const [isSample, setIsSample] = useState(false);
   const [failed, setFailed] = useState(false);
   const [topic, setTopic] = useState<string>('all');
+  const [whenTab, setWhenTab] = useState<'upcoming' | 'past'>('upcoming');
+  const [reportOpen, setReportOpen] = useState(false);
+  const [joinNote, setJoinNote] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [rsvpError, setRsvpError] = useState<string | null>(null);
   const pendingRsvps = useRef(new Set<string>());
@@ -33,6 +42,9 @@ export function MeetupsScreen({ focusMeetupId }: { focusMeetupId?: string | null
   const [place, setPlace] = useState('');
   const [capacity, setCapacity] = useState('');
   const [draftTopic, setDraftTopic] = useState<string>(MEETUP_TOPICS[0]);
+  const [joinPolicy, setJoinPolicy] = useState<'open' | 'approval'>('open');
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [coverPreview, setCoverPreview] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
 
@@ -64,8 +76,11 @@ export function MeetupsScreen({ focusMeetupId }: { focusMeetupId?: string | null
   }, [meetups]);
 
   const visible = useMemo(
-    () => (meetups ?? []).filter((x) => topic === 'all' || x.topic === topic),
-    [meetups, topic],
+    () => (meetups ?? []).filter(
+      (x) => (topic === 'all' || x.topic === topic)
+        && (whenTab === 'past' ? x.past : !x.past),
+    ),
+    [meetups, topic, whenTab],
   );
 
   const topicLabel = (t: string) =>
@@ -116,6 +131,21 @@ export function MeetupsScreen({ focusMeetupId }: { focusMeetupId?: string | null
     }
   }
 
+  async function handleRequestJoin(meetup: Meetup) {
+    setRsvpError(null); setJoinNote(null);
+    try {
+      const status = await requestMembership(meetup);
+      setMeetups((prev) => (prev ?? []).map((x) => (
+        x.communityId === meetup.communityId
+          ? { ...x, myStatus: status, member: status === 'active' ? true : x.member }
+          : x
+      )));
+      setJoinNote(status === 'pending' ? m.requestSent : null);
+    } catch {
+      setRsvpError(m.requestError);
+    }
+  }
+
   async function handleCreate() {
     if (saving) return;
     const startsAt = when ? new Date(when) : null;
@@ -138,8 +168,11 @@ export function MeetupsScreen({ focusMeetupId }: { focusMeetupId?: string | null
         location: place,
         capacity: cap,
         topic: draftTopic,
+        joinPolicy,
+        coverFile,
       });
       setTitle(''); setDescription(''); setWhen(''); setPlace(''); setCapacity('');
+      setJoinPolicy('open'); setCoverFile(null); setCoverPreview(null);
       setCreating(false); setTopic('all');
       await load();
     } catch (error) {
@@ -191,6 +224,33 @@ export function MeetupsScreen({ focusMeetupId }: { focusMeetupId?: string | null
             onChange={(e) => setCapacity(e.target.value.replace(/[^0-9]/g, ''))} />
         </label>
 
+        <label className="profile-field">
+          <span>{m.cover}</span>
+          <input type="file" accept="image/*"
+            onChange={(e) => {
+              const file = e.target.files?.[0] ?? null;
+              setCoverFile(file);
+              setCoverPreview(file ? URL.createObjectURL(file) : null);
+            }} />
+        </label>
+        {coverPreview
+          ? <img className="meetup-cover-preview" src={coverPreview} alt="" />
+          : <p className="meetup-field-hint">{m.coverHint}</p>}
+
+        <p className="feed-field-label">{m.joinPolicy}</p>
+        <div className="feed-chips feed-topic-picker" role="radiogroup" aria-label={m.joinPolicy}>
+          {(['open', 'approval'] as const).map((policy) => (
+            <button key={policy} type="button" role="radio" aria-checked={joinPolicy === policy}
+              className={joinPolicy === policy ? 'feed-chip is-on' : 'feed-chip'}
+              onClick={() => setJoinPolicy(policy)}>
+              {policy === 'open' ? m.joinOpen : m.joinApproval}
+            </button>
+          ))}
+        </div>
+        <p className="meetup-field-hint">
+          {joinPolicy === 'open' ? m.joinOpenNote : m.joinApprovalNote}
+        </p>
+
         <p className="feed-field-label">{m.fieldTopic}</p>
         <div className="feed-chips feed-topic-picker">
           {MEETUP_TOPICS.map((t) => (
@@ -219,9 +279,13 @@ export function MeetupsScreen({ focusMeetupId }: { focusMeetupId?: string | null
         <button type="button" className="feed-back" onClick={() => setSelectedId(null)}>
           ‹ {copy.feed.back}
         </button>
+        {selected.coverUrl && (
+          <img className="meetup-cover" src={selected.coverUrl} alt="" />
+        )}
         <p className="meetup-label">
           {topicLabel(selected.topic)} · {selected.communityName}
-          {!selected.member && !selected.sample && <> · {m.openBadge}</>}
+          {!selected.member && !selected.sample && selected.joinPolicy === 'open' && <> · {m.openBadge}</>}
+          {!selected.member && !selected.sample && selected.joinPolicy === 'approval' && <> · {m.approvalBadge}</>}
           {selected.sample && <> · {copy.feed.sampleBadge}</>}
         </p>
         <h2 className="meetup-title">{selected.title}</h2>
@@ -234,21 +298,59 @@ export function MeetupsScreen({ focusMeetupId }: { focusMeetupId?: string | null
         </dl>
         {selected.description && <p className="profile-bio">{selected.description}</p>}
         {selected.sample && <p className="feed-sample-note">{m.sampleNote}</p>}
-        {!selected.member && !selected.sample && !selected.rsvpedByMe && (
+        {!selected.member && !selected.sample && !selected.rsvpedByMe && selected.joinPolicy === 'open' && (
           <p className="meetup-join-note">{m.joinNote}</p>
         )}
+        {joinNote && <p className="meetup-join-note" role="status">{joinNote}</p>}
         {rsvpError && <p className="feed-compose-error" role="alert">{rsvpError}</p>}
-        <button type="button" className="feed-publish"
-          disabled={!selected.rsvpedByMe && full}
-          onClick={() => void handleToggleRsvp(selected)}>
-          {selected.rsvpedByMe
-            ? m.cancelRsvp
-            : full
-              ? m.full
-              : !selected.member && !selected.sample
-                ? m.joinAndRsvp
-                : m.rsvp}
-        </button>
+        {selected.past ? (
+          selected.rsvpedByMe && <p className="meetup-join-note">{m.attended}</p>
+        ) : !selected.member && !selected.sample && selected.joinPolicy === 'approval' ? (
+          <button type="button" className="feed-publish"
+            disabled={selected.myStatus === 'pending'}
+            onClick={() => void handleRequestJoin(selected)}>
+            {selected.myStatus === 'pending'
+              ? m.requestPending
+              : selected.myStatus === 'rejected'
+                ? m.requestJoin
+                : m.requestJoin}
+          </button>
+        ) : (
+          <button type="button" className="feed-publish"
+            disabled={!selected.rsvpedByMe && full}
+            onClick={() => void handleToggleRsvp(selected)}>
+            {selected.rsvpedByMe
+              ? m.cancelRsvp
+              : full
+                ? m.full
+                : !selected.member && !selected.sample
+                  ? m.joinAndRsvp
+                  : m.rsvp}
+          </button>
+        )}
+        {!selected.sample && (
+          <MeetupCommunitySections meetup={selected} />
+        )}
+        {!selected.sample && !selected.mine && (
+          <button type="button" className="safety-action meetup-report"
+            onClick={() => setReportOpen(true)}>
+            {m.reportMeetup}
+          </button>
+        )}
+        {reportOpen && (
+          <ReportDialog
+            target={{
+              targetType: 'community',
+              targetId: selected.communityId,
+              snapshot: {
+                meetupId: selected.id, title: selected.title,
+                communityName: selected.communityName,
+                startsAt: selected.startsAt, location: selected.location,
+              },
+            }}
+            onClose={() => setReportOpen(false)}
+          />
+        )}
       </section>
     );
   }
@@ -266,6 +368,16 @@ export function MeetupsScreen({ focusMeetupId }: { focusMeetupId?: string | null
       </div>
 
       <div className="feed-chips" role="tablist" aria-label={m.title}>
+        {(['upcoming', 'past'] as const).map((tab) => (
+          <button key={tab} type="button" role="tab" aria-selected={whenTab === tab}
+            className={whenTab === tab ? 'feed-chip is-on' : 'feed-chip'}
+            onClick={() => setWhenTab(tab)}>
+            {tab === 'upcoming' ? m.upcoming : m.past}
+          </button>
+        ))}
+      </div>
+
+      <div className="feed-chips" role="tablist" aria-label={m.fieldTopic}>
         <button type="button" role="tab" aria-selected={topic === 'all'}
           className={topic === 'all' ? 'feed-chip is-on' : 'feed-chip'}
           onClick={() => setTopic('all')}>{copy.feed.allTopics}</button>
@@ -300,7 +412,8 @@ export function MeetupsScreen({ focusMeetupId }: { focusMeetupId?: string | null
         <div className="meetup-list">
           {visible.map((x) => (
             <article key={x.id} className="meetup-card"
-              onClick={() => { setSelectedId(x.id); setRsvpError(null); }}>
+              onClick={() => { setSelectedId(x.id); setRsvpError(null); setJoinNote(null); }}>
+              {x.coverUrl && <img className="meetup-card-cover" src={x.coverUrl} alt="" loading="lazy" />}
               <p className="meetup-label">
                 {topicLabel(x.topic)} · {formatWhen(x.startsAt, x.timezone, locale)}
                 {x.sample && <> · {copy.feed.sampleBadge}</>}
@@ -311,7 +424,9 @@ export function MeetupsScreen({ focusMeetupId }: { focusMeetupId?: string | null
                 {x.location && <> · {x.location}</>}
                 {' · '}{seatsLabel(x)}
                 {!x.member && !x.sample && (
-                  <> · <span className="meetup-open-badge">{m.openBadge}</span></>
+                  <> · <span className="meetup-open-badge">
+                    {x.joinPolicy === 'approval' ? m.approvalBadge : m.openBadge}
+                  </span></>
                 )}
                 {x.rsvpedByMe && <> · {m.youAreGoing}</>}
               </p>
@@ -320,5 +435,284 @@ export function MeetupsScreen({ focusMeetupId }: { focusMeetupId?: string | null
         </div>
       )}
     </section>
+  );
+}
+
+/**
+ * Members (with host approval / moderator controls), community board,
+ * attendees, and past-meetup reviews. Facebook group/event flow: the
+ * group lives under the event, managers moderate from the member list.
+ * Sections load independently so one failure does not blank the detail.
+ */
+function MeetupCommunitySections({ meetup }: { meetup: Meetup }) {
+  const { copy, locale } = useLocale();
+  const m = copy.meetups;
+  const isManager = meetup.myRole === 'host' || meetup.myRole === 'moderator';
+  const [members, setMembers] = useState<CommunityMember[] | null>(null);
+  const [membersFailed, setMembersFailed] = useState(false);
+  const [posts, setPosts] = useState<CommunityPost[] | null>(null);
+  const [postsFailed, setPostsFailed] = useState(false);
+  const [draft, setDraft] = useState('');
+  const [posting, setPosting] = useState(false);
+  const [attendees, setAttendees] = useState<Attendee[] | null>(null);
+  const [reviews, setReviews] = useState<EventReview[] | null>(null);
+  const [reviewsAvailable, setReviewsAvailable] = useState(true);
+  const [rating, setRating] = useState(5);
+  const [reviewBody, setReviewBody] = useState('');
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const loadMembers = useCallback(async () => {
+    try {
+      setMembers(await getCommunityMembers(meetup.communityId));
+      setMembersFailed(false);
+    } catch {
+      setMembersFailed(true);
+    }
+  }, [meetup.communityId]);
+
+  const loadPosts = useCallback(async () => {
+    try {
+      setPosts(await getCommunityPosts(meetup.communityId));
+      setPostsFailed(false);
+    } catch {
+      setPostsFailed(true);
+    }
+  }, [meetup.communityId]);
+
+  useEffect(() => {
+    void loadMembers();
+    if (meetup.member) void loadPosts();
+    getAttendees(meetup.id).then(setAttendees).catch(() => setAttendees([]));
+    if (meetup.past) {
+      getEventReviews(meetup.id)
+        .then((result) => {
+          setReviews(result.reviews);
+          setReviewsAvailable(result.available);
+        })
+        .catch(() => { setReviews([]); setReviewsAvailable(false); });
+    }
+  }, [loadMembers, loadPosts, meetup.id, meetup.member, meetup.past]);
+
+  async function handleMembership(
+    userId: string,
+    patch: { status?: 'active' | 'rejected'; role?: 'moderator' | 'member' },
+  ) {
+    setActionError(null);
+    try {
+      await updateMembership(meetup.communityId, userId, patch);
+      await loadMembers();
+    } catch {
+      setActionError(m.actionError);
+    }
+  }
+
+  async function handlePost() {
+    if (posting || !draft.trim()) return;
+    setPosting(true); setActionError(null);
+    try {
+      await createCommunityPost(meetup.communityId, draft);
+      setDraft('');
+      await loadPosts();
+    } catch {
+      setActionError(m.boardPostError);
+    } finally {
+      setPosting(false);
+    }
+  }
+
+  async function handleDeletePost(postId: string) {
+    setActionError(null);
+    try {
+      await deleteCommunityPost(postId);
+      await loadPosts();
+    } catch {
+      setActionError(m.actionError);
+    }
+  }
+
+  async function handleReview() {
+    setActionError(null);
+    try {
+      await saveEventReview(meetup.id, rating, reviewBody);
+      setReviewBody('');
+      const result = await getEventReviews(meetup.id);
+      setReviews(result.reviews);
+      setReviewsAvailable(result.available);
+    } catch (error) {
+      setActionError(
+        error instanceof Error && error.message === 'reviews-unavailable'
+          ? m.reviewsUnavailable
+          : m.reviewError,
+      );
+    }
+  }
+
+  const pending = (members ?? []).filter((x) => x.status === 'pending');
+  const active = (members ?? []).filter((x) => x.status === 'active');
+  const roleLabel = (role: CommunityMember['role']) =>
+    role === 'host' ? m.roleHost : role === 'moderator' ? m.roleModerator : m.roleMember;
+  const stars = (value: number) => '★'.repeat(value) + '☆'.repeat(5 - value);
+
+  return (
+    <div className="meetup-sections">
+      {actionError && <p className="feed-compose-error" role="alert">{actionError}</p>}
+
+      {attendees && attendees.length > 0 && (
+        <section className="meetup-section">
+          <h3>{m.attendees} · {attendees.length}</h3>
+          <ul className="meetup-people">
+            {attendees.map((person) => (
+              <li key={person.userId}>
+                {person.avatarUrl
+                  ? <img src={person.avatarUrl} alt="" />
+                  : <span className="meetup-avatar-fallback">{(person.displayName || '?').slice(0, 1)}</span>}
+                <span>{person.displayName || person.username}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {meetup.past && (
+        <section className="meetup-section">
+          <h3>{m.reviews}</h3>
+          {!reviewsAvailable ? (
+            <p className="feed-empty">{m.reviewsUnavailable}</p>
+          ) : reviews === null ? (
+            <p className="feed-empty" role="status">{m.loadingSection}</p>
+          ) : reviews.length === 0 ? (
+            <p className="feed-empty">{m.reviewEmpty}</p>
+          ) : (
+            <ul className="meetup-reviews">
+              {reviews.map((review) => (
+                <li key={review.id}>
+                  <p className="meetup-review-head">
+                    <strong>{review.displayName || review.username}</strong>
+                    <span aria-label={`${m.rating} ${review.rating}`}>{stars(review.rating)}</span>
+                  </p>
+                  {review.body && <p>{review.body}</p>}
+                </li>
+              ))}
+            </ul>
+          )}
+          {reviewsAvailable && meetup.rsvpedByMe && (
+            <div className="meetup-review-form">
+              <div className="meetup-stars" role="radiogroup" aria-label={m.rating}>
+                {[1, 2, 3, 4, 5].map((value) => (
+                  <button key={value} type="button" role="radio" aria-checked={rating === value}
+                    className={value <= rating ? 'is-on' : ''}
+                    onClick={() => setRating(value)}>
+                    ★
+                  </button>
+                ))}
+              </div>
+              <textarea value={reviewBody} rows={3} maxLength={1000}
+                placeholder={m.reviewPlaceholder}
+                onChange={(e) => setReviewBody(e.target.value)} />
+              <button type="button" className="feed-publish" onClick={() => void handleReview()}>
+                {m.reviewSubmit}
+              </button>
+            </div>
+          )}
+        </section>
+      )}
+
+      {meetup.member && (
+        <section className="meetup-section">
+          <h3>{m.board}</h3>
+          <div className="meetup-board-form">
+            <textarea value={draft} rows={3} maxLength={5000}
+              placeholder={m.boardPlaceholder}
+              onChange={(e) => setDraft(e.target.value)} />
+            <button type="button" className="feed-publish" disabled={posting || !draft.trim()}
+              onClick={() => void handlePost()}>
+              {m.boardPost}
+            </button>
+          </div>
+          {postsFailed ? (
+            <p className="feed-empty" role="alert">{m.boardError}</p>
+          ) : posts === null ? (
+            <p className="feed-empty" role="status">{m.loadingSection}</p>
+          ) : posts.length === 0 ? (
+            <p className="feed-empty">{m.boardEmpty}</p>
+          ) : (
+            <ul className="meetup-board">
+              {posts.map((post) => (
+                <li key={post.id}>
+                  <p className="meetup-review-head">
+                    <strong>{post.displayName || post.username}</strong>
+                    <span>{formatWhen(post.createdAt, meetup.timezone, locale)}</span>
+                    {(post.mine || isManager) && (
+                      <button type="button" className="safety-action"
+                        onClick={() => void handleDeletePost(post.id)}>
+                        {m.deletePost}
+                      </button>
+                    )}
+                  </p>
+                  <p>{post.body}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      <section className="meetup-section">
+        <h3>{m.members}{active.length > 0 && <> · {active.length}</>}</h3>
+        {membersFailed ? (
+          <p className="feed-empty" role="alert">{m.membersError}</p>
+        ) : members === null ? (
+          <p className="feed-empty" role="status">{m.loadingSection}</p>
+        ) : (
+          <>
+            {isManager && pending.length > 0 && (
+              <>
+                <p className="meetup-label">{m.pendingRequests} · {pending.length}</p>
+                <ul className="meetup-members">
+                  {pending.map((person) => (
+                    <li key={person.userId}>
+                      <span className="meetup-member-name">
+                        {person.displayName || person.username}
+                        {person.username && <small>@{person.username}</small>}
+                      </span>
+                      <span className="meetup-member-actions">
+                        <button type="button" className="feed-chip is-on"
+                          onClick={() => void handleMembership(person.userId, { status: 'active' })}>
+                          {m.approve}
+                        </button>
+                        <button type="button" className="feed-chip"
+                          onClick={() => void handleMembership(person.userId, { status: 'rejected' })}>
+                          {m.reject}
+                        </button>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            <ul className="meetup-members">
+              {active.map((person) => (
+                <li key={person.userId}>
+                  <span className="meetup-member-name">
+                    {person.avatarUrl && <img src={person.avatarUrl} alt="" />}
+                    {person.displayName || person.username}
+                    {person.username && <small>@{person.username}</small>}
+                    <span className="meetup-open-badge">{roleLabel(person.role)}</span>
+                  </span>
+                  {meetup.myRole === 'host' && person.role !== 'host' && (
+                    <button type="button" className="safety-action"
+                      onClick={() => void handleMembership(person.userId, {
+                        role: person.role === 'moderator' ? 'member' : 'moderator',
+                      })}>
+                      {person.role === 'moderator' ? m.removeModerator : m.makeModerator}
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
+    </div>
   );
 }
