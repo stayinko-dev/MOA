@@ -138,7 +138,7 @@ export function AuthScreen() {
         {mode !== 'reset' && <div className="auth-divider"><span>{locale === 'en' ? 'or with email' : '또는 이메일로'}</span></div>}
 
         <form className="auth-form" onSubmit={(event) => void submit(event)}>
-          <TextField id="auth-email" label={text.email} type="email" value={email} autoComplete="email" required onChange={(event) => setEmail(event.target.value)} />
+          {!recoveryMode && <TextField id="auth-email" label={text.email} type="email" value={email} autoComplete="email" required onChange={(event) => setEmail(event.target.value)} />}
           {(mode === 'login' || mode === 'signup' || recoveryMode) && <TextField id="auth-password" label={recoveryMode ? text.resetTitle : text.password} type="password" value={password} minLength={mode === 'signup' || recoveryMode ? 8 : undefined} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required onChange={(event) => setPassword(event.target.value)} />}
           {(mode === 'signup' || recoveryMode) && <TextField id="auth-confirm-password" label={text.confirmPassword} type="password" value={confirmPassword} minLength={8} autoComplete="new-password" required onChange={(event) => setConfirmPassword(event.target.value)} />}
 
@@ -158,9 +158,9 @@ export function AuthScreen() {
         </form>
 
         {mode === 'login' && <Button variant="text" type="button" className="forgot-link" onClick={() => { setMode('reset'); setErrorMessage(null); setSuccessMessage(null); }}>{text.forgotPassword}</Button>}
-        <div className="auth-switch">
+        {!recoveryMode && <div className="auth-switch">
           {mode === 'login' ? <><span>{text.noAccount}</span><Button variant="text" type="button" onClick={() => { setMode('signup'); setErrorMessage(null); }}>{text.signup}</Button></> : <><span>{text.hasAccount}</span><Button variant="text" type="button" onClick={() => { setMode('login'); setErrorMessage(null); }}>{text.backToLogin}</Button></>}
-        </div>
+        </div>}
       </div>
     </section>
   );

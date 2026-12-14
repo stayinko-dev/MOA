@@ -11,7 +11,7 @@ function renderAuth() {
 describe('authentication screen', () => {
   it('shows setup guidance and disables sign-in when Supabase is missing', () => {
     renderAuth();
-    expect(screen.getByRole('alert')).toHaveTextContent(/connect supabase/i);
+    expect(screen.getByRole('alert')).toHaveTextContent(/supabase is not configured/i);
     expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /log in/i })).toBeDisabled();
   });
@@ -36,6 +36,7 @@ describe('authentication screen', () => {
     await waitFor(() => expect(authListener).toBeDefined());
     act(() => authListener?.('PASSWORD_RECOVERY', session));
     expect(screen.getByLabelText(/confirm password/i)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/email/i)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /save new password/i })).toBeInTheDocument();
   });
 });

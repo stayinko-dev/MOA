@@ -1,11 +1,11 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import { AuthProvider, useAuth } from './AuthProvider';
 
 function StatusProbe() {
-  const { status, session } = useAuth();
-  return <p>{status}:{session?.user.id ?? 'none'}</p>;
+  const { status, session, recoveryMode, error } = useAuth();
+  return <p>{status}:{session?.user.id ?? 'none'}:{recoveryMode ? 'recovery' : 'normal'}:{error ?? 'no-error'}</p>;
 }
 
 describe('authentication session state', () => {
@@ -16,7 +16,7 @@ describe('authentication session state', () => {
       onAuthStateChange: vi.fn().mockReturnValue({ data: { subscription: { unsubscribe: vi.fn() } } }),
     } } as unknown as Pick<SupabaseClient, 'auth'>;
     render(<AuthProvider client={client}><StatusProbe /></AuthProvider>);
-    await waitFor(() => expect(screen.getByText('signedIn:user-7')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('signedIn:user-7:normal:no-error')).toBeInTheDocument());
   });
 
   it('signs out the current user and updates the session state', async () => {
@@ -43,5 +43,38 @@ describe('authentication session state', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Log out' }));
     await waitFor(() => expect(screen.getByText('signedOut')).toBeInTheDocument());
     expect(signOut).toHaveBeenCalledOnce();
+  });
+  it('keeps recovery mode through token refresh until sign-out', async () => {
+    const session = { access_token: 'recovery', user: { id: 'user-10' } } as Session;
+    let authListener: ((event: string, session: unknown) => void) | undefined;
+    const client = { auth: {
+      getSession: vi.fn().mockResolvedValue({ data: { session }, error: null }),
+      onAuthStateChange: vi.fn((listener: (event: string, session: unknown) => void) => {
+        authListener = listener;
+        return { data: { subscription: { unsubscribe: vi.fn() } } };
+      }),
+    } } as unknown as Pick<SupabaseClient, 'auth'>;
+    render(<AuthProvider client={client}><StatusProbe /></AuthProvider>);
+    await waitFor(() => expect(authListener).toBeDefined());
+    act(() => authListener?.('PASSWORD_RECOVERY', session));
+    expect(screen.getByText(/recovery/)).toBeInTheDocument();
+    act(() => authListener?.('TOKEN_REFRESHED', session));
+    expect(screen.getByText(/recovery/)).toBeInTheDocument();
+    act(() => authListener?.('SIGNED_OUT', null));
+    expect(screen.getByText(/normal/)).toBeInTheDocument();
+  });
+
+  it('surfaces an expired email-link error from the landing URL', async () => {
+    window.history.replaceState(null, '', '/#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired');
+    try {
+      const client = { auth: {
+        getSession: vi.fn().mockResolvedValue({ data: { session: null }, error: null }),
+        onAuthStateChange: vi.fn().mockReturnValue({ data: { subscription: { unsubscribe: vi.fn() } } }),
+      } } as unknown as Pick<SupabaseClient, 'auth'>;
+      render(<AuthProvider client={client}><StatusProbe /></AuthProvider>);
+      expect(await screen.findByText(/Email link is invalid or has expired/)).toBeInTheDocument();
+    } finally {
+      window.history.replaceState(null, '', '/');
+    }
   });
 });
