@@ -21,6 +21,22 @@ import {
 type Tab = 'home' | 'meetups' | 'shorts' | 'profile';
 type FeedScope = 'all' | 'following';
 
+const TAB_ICON_PATHS: Record<Tab, string[]> = {
+  home: ['M3 10.5 12 3l9 7.5', 'M5 9.5V21h14V9.5', 'M9.5 21v-6h5v6'],
+  meetups: ['M8 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2', 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M3 21v-2a4 4 0 0 1 3-3.9', 'M16.5 3.1a4 4 0 0 1 0 7.8'],
+  shorts: ['M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z', 'm10 8.5 5 3.5-5 3.5z'],
+  profile: ['M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1'],
+};
+
+function TabIcon({ tab }: { tab: Tab }) {
+  return (
+    <svg className="feed-tab-icon" viewBox="0 0 24 24" width="22" height="22" fill="none"
+      stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {TAB_ICON_PATHS[tab].map((d) => <path key={d} d={d} />)}
+    </svg>
+  );
+}
+
 function relativeTime(iso: string, locale: string): string {
   const diff = Date.now() - new Date(iso).getTime();
   const minutes = Math.max(1, Math.round(diff / 60_000));
@@ -490,12 +506,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
     <div className="feed-shell">
       <header className="feed-header">
         <strong className="feed-brand">{copy.brand}</strong>
-        <span className="feed-header-title">{copy.feed.title}</span>
-        <button type="button" className="feed-post-button"
-          onClick={() => { setComposing(true); setMemberId(null); setSelectedId(null); }}>
-          {copy.feed.post}
-        </button>
-        <button type="button" className="feed-logout" onClick={onLogout}>{copy.header.logout}</button>
+        <span className="feed-header-actions">
         <button type="button" className="feed-bell-button"
           aria-label={unreadNotifications > 0
             ? `${copy.header.notifications} · ${copy.notifications.badge.replace('{count}', String(unreadNotifications))}`
@@ -512,6 +523,11 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
             </span>
           )}
         </button>
+        <button type="button" className="feed-post-button"
+          onClick={() => { setComposing(true); setMemberId(null); setSelectedId(null); }}>
+          {copy.feed.post}
+        </button>
+        </span>
       </header>
 
       <main className="feed-main">
@@ -746,7 +762,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
             onOpen={(notification) => void openNotification(notification)}
             onUnreadChange={setUnreadNotifications} />
         ) : tab === 'profile' ? (
-          <ProfileScreen />
+          <ProfileScreen onLogout={onLogout} />
         ) : tab === 'meetups' ? (
           <MeetupsScreen />
         ) : tab === 'shorts' ? (
@@ -758,24 +774,27 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
           </section>
         ) : (
           <>
-            <div className="feed-chips feed-scope" role="group" aria-label={copy.follow.scopeFollowing}>
-              {(['all', 'following'] as const).map((value) => (
-                <button key={value} type="button" aria-pressed={scope === value}
-                  className={scope === value ? 'feed-chip is-on' : 'feed-chip'}
-                  onClick={() => handleScope(value)}>
-                  {value === 'all' ? copy.follow.scopeAll : copy.follow.scopeFollowing}
-                </button>
-              ))}
-            </div>
-            <div className="feed-chips" role="tablist" aria-label={copy.feed.title}>
-              <button type="button" role="tab" aria-selected={topic === 'all'}
-                className={topic === 'all' ? 'feed-chip is-on' : 'feed-chip'}
-                onClick={() => setTopic('all')}>{copy.feed.allTopics}</button>
-              {topics.map((t) => (
-                <button key={t} type="button" role="tab" aria-selected={topic === t}
-                  className={topic === t ? 'feed-chip is-on' : 'feed-chip'}
-                  onClick={() => setTopic(t)}>{topicLabel(t)}</button>
-              ))}
+            <div className="feed-filter-bar">
+              <div className="feed-chips feed-scope" role="group" aria-label={copy.follow.scopeFollowing}>
+                {(['all', 'following'] as const).map((value) => (
+                  <button key={value} type="button" aria-pressed={scope === value}
+                    className={scope === value ? 'feed-chip is-on' : 'feed-chip'}
+                    onClick={() => handleScope(value)}>
+                    {value === 'all' ? copy.follow.scopeAll : copy.follow.scopeFollowing}
+                  </button>
+                ))}
+              </div>
+              <span className="feed-filter-divider" aria-hidden="true" />
+              <div className="feed-chips feed-topics-row" role="tablist" aria-label={copy.feed.title}>
+                <button type="button" role="tab" aria-selected={topic === 'all'}
+                  className={topic === 'all' ? 'feed-chip is-on' : 'feed-chip'}
+                  onClick={() => setTopic('all')}>{copy.feed.allTopics}</button>
+                {topics.map((t) => (
+                  <button key={t} type="button" role="tab" aria-selected={topic === t}
+                    className={topic === t ? 'feed-chip is-on' : 'feed-chip'}
+                    onClick={() => setTopic(t)}>{topicLabel(t)}</button>
+                ))}
+              </div>
             </div>
 
             {isSample && posts && <p className="feed-sample-note">{copy.feed.sampleNote}</p>}
@@ -826,7 +845,8 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
         {tabs.map((t) => (
           <button key={t.id} type="button" aria-current={tab === t.id ? 'page' : undefined}
             className={tab === t.id ? 'is-on' : ''} onClick={() => { setTab(t.id); setComposing(false); setSelectedId(null); setMemberId(null); }}>
-            {t.label}
+            <TabIcon tab={t.id} />
+            <span className="feed-tab-label">{t.label}</span>
           </button>
         ))}
       </nav>
