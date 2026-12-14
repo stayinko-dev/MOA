@@ -215,12 +215,14 @@ export async function getNotifications(): Promise<NotificationsResult> {
     .order('created_at', { ascending: false })
     .limit(50);
   if (error && isNotificationsUnavailable(error)) {
-    ({ data, error } = await supabase
+    const fallback = await supabase
       .from('notifications')
       .select(baseSelect)
       .eq('user_id', userId)
       .order('created_at', { ascending: false })
-      .limit(50));
+      .limit(50);
+    data = fallback.data as typeof data;
+    error = fallback.error;
   }
   if (error) {
     if (isNotificationsUnavailable(error)) return { notifications: [], unavailable: true };
