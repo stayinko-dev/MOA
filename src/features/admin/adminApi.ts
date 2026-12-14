@@ -66,6 +66,7 @@ export async function updateReportStatus(id: string, status: ReportStatus): Prom
   // No row updated means RLS blocked it: the admin update policy from
   // 20261213_admin_reports.sql has not been applied yet.
   if (!data || data.length === 0) throw new Error('admin-policy-missing');
+  await recordAudit('report.status', 'report', id, { status });
 }
 
 /**
@@ -109,4 +110,278 @@ export async function getAdminStats(): Promise<AdminStats> {
     members, posts, meetups, communities, pendingJoinRequests,
     challenges, checkins, notifications, openReports,
   };
+}
+
+// ------------------------------------------------------------ admin safety
+// Everything below needs supabase/migrations/20261214_admin_safety_unit.sql
+// (member_sanctions, admin_audit_log, post_media.moderation_status, admin
+// delete policies). Before it is applied these calls fail with a missing
+// table/column error, which the screen turns into a migration notice
+// instead of a broken dashboard. Every mutating action writes an audit
+// row so the dashboard shows who did what, Instagram/Facebook-style.
+
+export type AdminMember = {
+  id: string;
+  username: string;
+  displayName: string;
+  city: string;
+  visibility: string;
+  createdAt: string;
+  suspendedUntil: string | null;
+  suspended: boolean;
+};
+
+export type MemberDetail = {
+  member: AdminMember;
+  posts: { id: string; body: string; createdAt: string }[];
+  reportsAgainst: number;
+  sanctions: {
+    id: string; reason: string; createdAt: string;
+    suspendedUntil: string | null; revokedAt: string | null;
+  }[];
+};
+
+export type AuditEntry = {
+  id: string;
+  adminId: string;
+  action: string;
+  targetType: string;
+  targetId: string | null;
+  detail: Record<string, unknown>;
+  createdAt: string;
+};
+
+export type ReportMedia = {
+  id: string;
+  url: string | null;
+  moderationStatus: string;
+};
+
+function isMissingSchema(error: unknown): boolean {
+  const code = (error as { code?: string })?.code;
+  const message = error instanceof Error ? error.message : String(error ?? '');
+  return code === '42P01' || code === '42703' || code === 'PGRST205' || code === 'PGRST204'
+    || /does not exist|schema cache/.test(message);
+}
+
+async function requireAdminId(): Promise<string> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  const { data: { user }, error } = await supabase.auth.getUser();
+  if (error) throw error;
+  if (!user) throw new Error('not-signed-in');
+  return user.id;
+}
+
+async function recordAudit(
+  action: string, targetType: string, targetId: string | null,
+  detail: Record<string, unknown> = {},
+): Promise<void> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return;
+  try {
+    const adminId = await requireAdminId();
+    await supabase.from('admin_audit_log').insert({
+      admin_id: adminId, action, target_type: targetType,
+      target_id: targetId, detail,
+    });
+  } catch {
+    // Audit is best-effort before the migration is applied; the action
+    // itself already succeeded or failed on its own merits.
+  }
+}
+
+function mapMember(row: any, sanctions: any[]): AdminMember {
+  const active = sanctions.find((s) => s.user_id === row.id && !s.revoked_at
+    && (!s.suspended_until || new Date(s.suspended_until).getTime() > Date.now()));
+  return {
+    id: row.id,
+    username: row.username ?? '',
+    displayName: row.display_name ?? '',
+    city: row.city ?? '',
+    visibility: row.visibility ?? 'public',
+    createdAt: row.created_at,
+    suspendedUntil: active?.suspended_until ?? null,
+    suspended: !!active,
+  };
+}
+
+/** Member list/search for the dashboard. Admin read policy required. */
+export async function listMembers(search: string): Promise<AdminMember[]> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  let query = supabase
+    .from('profiles')
+    .select('id,username,display_name,city,visibility,created_at')
+    .order('created_at', { ascending: false })
+    .limit(100);
+  const term = search.trim().replace(/[%_,()]/g, '');
+  if (term) query = query.or(`username.ilike.%${term}%,display_name.ilike.%${term}%`);
+  const { data, error } = await query;
+  if (error) throw error;
+  const { data: sanctions } = await supabase
+    .from('member_sanctions')
+    .select('user_id,suspended_until,revoked_at')
+    .is('revoked_at', null);
+  return (data ?? []).map((row: any) => mapMember(row, sanctions ?? []));
+}
+
+export async function getMemberDetail(memberId: string): Promise<MemberDetail> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  const [profile, posts, sanctions] = await Promise.all([
+    supabase.from('profiles')
+      .select('id,username,display_name,city,visibility,created_at')
+      .eq('id', memberId).single(),
+    supabase.from('posts')
+      .select('id,body,created_at').eq('user_id', memberId)
+      .order('created_at', { ascending: false }).limit(20),
+    supabase.from('member_sanctions')
+      .select('id,reason,created_at,suspended_until,revoked_at')
+      .eq('user_id', memberId).order('created_at', { ascending: false }),
+  ]);
+  if (profile.error) throw profile.error;
+  const { count } = await supabase
+    .from('reports').select('id', { count: 'exact', head: true })
+    .eq('target_type', 'profile').eq('target_id', memberId);
+  const sanctionRows = (sanctions.data ?? []).map((s: any) => ({
+    id: s.id, reason: s.reason ?? '', createdAt: s.created_at,
+    suspendedUntil: s.suspended_until, revokedAt: s.revoked_at,
+  }));
+  return {
+    member: mapMember(profile.data, (sanctions.data ?? []).map((s: any) => ({
+      ...s, user_id: memberId,
+    }))),
+    posts: (posts.data ?? []).map((p: any) => ({
+      id: p.id, body: p.body ?? '', createdAt: p.created_at,
+    })),
+    reportsAgainst: count ?? 0,
+    sanctions: sanctionRows,
+  };
+}
+
+/** Suspend a member for N days (null = until lifted). Audited. */
+export async function suspendMember(
+  memberId: string, days: number | null, reason: string, reportId?: string,
+): Promise<void> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  const adminId = await requireAdminId();
+  const suspendedUntil = days === null
+    ? null
+    : new Date(Date.now() + days * 86_400_000).toISOString();
+  const { error } = await supabase.from('member_sanctions').insert({
+    user_id: memberId, admin_id: adminId, reason: reason.slice(0, 1000),
+    report_id: reportId ?? null, suspended_until: suspendedUntil,
+  });
+  if (error) throw isMissingSchema(error) ? new Error('admin-safety-migration-missing') : error;
+  await recordAudit('member.suspend', 'profile', memberId, { days, reason, reportId });
+}
+
+export async function unsuspendMember(memberId: string): Promise<void> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  const adminId = await requireAdminId();
+  const { data, error } = await supabase
+    .from('member_sanctions')
+    .update({ revoked_at: new Date().toISOString(), revoked_by: adminId })
+    .eq('user_id', memberId).is('revoked_at', null)
+    .select('id');
+  if (error) throw isMissingSchema(error) ? new Error('admin-safety-migration-missing') : error;
+  if (!data || data.length === 0) throw new Error('admin-policy-missing');
+  await recordAudit('member.unsuspend', 'profile', memberId);
+}
+
+const CONTENT_TABLES: Record<string, string> = {
+  post: 'posts',
+  comment: 'comments',
+  community: 'communities',
+  challenge: 'challenges',
+  challenge_checkin: 'challenge_checkins',
+};
+
+/**
+ * Delete reported content from the report detail. The report row and its
+ * content_snapshot survive (no FK), so the decision stays reviewable.
+ * Communities are not deletable here: removing a whole community from a
+ * single report is too destructive; suspend the host instead.
+ */
+export async function deleteReportedContent(report: AdminReport): Promise<void> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  const table = CONTENT_TABLES[report.targetType];
+  if (!table || report.targetType === 'community' || report.targetType === 'profile') {
+    throw new Error('not-deletable');
+  }
+  const { data, error } = await supabase
+    .from(table).delete().eq('id', report.targetId).select('id');
+  if (error) throw error;
+  if (!data || data.length === 0) throw new Error('admin-policy-missing');
+  await recordAudit('content.delete', report.targetType, report.targetId, {
+    reportId: report.id,
+  });
+}
+
+/** Images attached to a reported post, for admin review. */
+export async function getReportMedia(postId: string): Promise<ReportMedia[]> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  const { data, error } = await supabase
+    .from('post_media')
+    .select('id,storage_path,moderation_status,position')
+    .eq('post_id', postId).eq('media_type', 'image')
+    .order('position', { ascending: true });
+  if (error) {
+    if (isMissingSchema(error)) throw new Error('admin-safety-migration-missing');
+    throw error;
+  }
+  return Promise.all((data ?? []).map(async (row: any): Promise<ReportMedia> => {
+    const { data: signed } = await supabase.storage
+      .from('moa-media').createSignedUrl(row.storage_path, 3600);
+    return {
+      id: row.id,
+      url: signed?.signedUrl ?? null,
+      moderationStatus: row.moderation_status ?? 'visible',
+    };
+  }));
+}
+
+/** Blur (hide from everyone but owner/admin) or restore one image. */
+export async function setMediaModeration(
+  mediaId: string, status: 'visible' | 'blurred' | 'removed', reportId?: string,
+): Promise<void> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  const { data, error } = await supabase
+    .from('post_media').update({ moderation_status: status })
+    .eq('id', mediaId).select('id');
+  if (error) throw isMissingSchema(error) ? new Error('admin-safety-migration-missing') : error;
+  if (!data || data.length === 0) throw new Error('admin-policy-missing');
+  await recordAudit(`media.${status}`, 'post_media', mediaId, { reportId });
+}
+
+export async function listAuditLog(): Promise<AuditEntry[]> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  const { data, error } = await supabase
+    .from('admin_audit_log')
+    .select('id,admin_id,action,target_type,target_id,detail,created_at')
+    .order('created_at', { ascending: false }).limit(100);
+  if (error) {
+    if (isMissingSchema(error)) throw new Error('admin-safety-migration-missing');
+    throw error;
+  }
+  return (data ?? []).map((row: any): AuditEntry => ({
+    id: row.id, adminId: row.admin_id, action: row.action,
+    targetType: row.target_type ?? '', targetId: row.target_id,
+    detail: (row.detail ?? {}) as Record<string, unknown>,
+    createdAt: row.created_at,
+  }));
+}
+
+/** Author id behind a report, when the snapshot carries one. */
+export function reportAuthorId(report: AdminReport): string | null {
+  if (report.targetType === 'profile') return report.targetId;
+  const authorId = report.snapshot?.authorId;
+  return typeof authorId === 'string' && authorId ? authorId : null;
 }

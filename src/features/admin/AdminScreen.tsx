@@ -1,22 +1,30 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useLocale } from '../../i18n/locale';
 import {
-  getAdminStats, listReports, updateReportStatus,
-  type AdminReport, type AdminStats, type ReportStatus,
+  deleteReportedContent, getAdminStats, getMemberDetail, getReportMedia,
+  listAuditLog, listMembers, listReports, reportAuthorId, setMediaModeration,
+  suspendMember, unsuspendMember, updateReportStatus,
+  type AdminMember, type AdminReport, type AdminStats, type AuditEntry,
+  type MemberDetail, type ReportMedia, type ReportStatus,
 } from './adminApi';
 
 const STATUS_FILTERS: (ReportStatus | 'all')[] = [
   'all', 'open', 'reviewing', 'resolved', 'dismissed',
 ];
 const NEXT_STATUSES: ReportStatus[] = ['reviewing', 'resolved', 'dismissed'];
+type AdminTab = 'reports' | 'members' | 'audit';
 
 /**
  * Real admin dashboard replacing the admin-demo.html iframe.
- * Access is gated in App.tsx by app_metadata.role === 'admin', and the
- * database enforces it again through RLS ("admin read reports").
+ * Access is gated in App.tsx by app_metadata.role === 'admin' (there is
+ * no separate admin login: an admin signs in like any member and lands
+ * here), and the database enforces it again through RLS.
+ * Tabs: report queue with enforcement actions, member management with
+ * suspensions, and the audit log of every admin action.
  */
 export function AdminScreen({ email, onLogout }: { email: string; onLogout: () => void }) {
   const { copy, locale } = useLocale();
+  const [tab, setTab] = useState<AdminTab>('reports');
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [filter, setFilter] = useState<ReportStatus | 'all'>('open');
   const [reports, setReports] = useState<AdminReport[] | null>(null);
@@ -24,6 +32,15 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [media, setMedia] = useState<ReportMedia[]>([]);
+
+  const [memberSearch, setMemberSearch] = useState('');
+  const [members, setMembers] = useState<AdminMember[] | null>(null);
+  const [memberDetail, setMemberDetail] = useState<MemberDetail | null>(null);
+  const [sanctionReason, setSanctionReason] = useState('');
+  const [audit, setAudit] = useState<AuditEntry[] | null>(null);
+  const [auditMissing, setAuditMissing] = useState(false);
 
   const load = useCallback(async (status: ReportStatus | 'all') => {
     setReports(null); setFailed(false);
@@ -41,26 +58,135 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
 
   useEffect(() => { void load(filter); }, [load, filter]);
 
+  const loadMembers = useCallback(async (search: string) => {
+    setMembers(null);
+    try {
+      setMembers(await listMembers(search));
+    } catch {
+      setMembers([]);
+      setActionError(copy.admin.loadError);
+    }
+  }, [copy.admin.loadError]);
+
+  useEffect(() => {
+    if (tab !== 'members') return;
+    const timer = setTimeout(() => void loadMembers(memberSearch), 300);
+    return () => clearTimeout(timer);
+  }, [tab, memberSearch, loadMembers]);
+
+  useEffect(() => {
+    if (tab !== 'audit') return;
+    setAudit(null); setAuditMissing(false);
+    listAuditLog()
+      .then(setAudit)
+      .catch((error) => {
+        if (error instanceof Error && error.message === 'admin-safety-migration-missing') {
+          setAuditMissing(true);
+        }
+        setAudit([]);
+      });
+  }, [tab]);
+
   const selected = (reports ?? []).find((r) => r.id === selectedId) ?? null;
 
-  async function handleStatus(report: AdminReport, status: ReportStatus) {
+  useEffect(() => {
+    setMedia([]);
+    if (!selected || selected.targetType !== 'post') return;
+    let cancelled = false;
+    getReportMedia(selected.targetId)
+      .then((rows) => { if (!cancelled) setMedia(rows); })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [selected]);
+
+  function describeError(error: unknown): string {
+    if (error instanceof Error && error.message === 'admin-safety-migration-missing') {
+      return copy.admin.migrationMissing;
+    }
+    if (error instanceof Error && error.message === 'admin-policy-missing') {
+      return copy.admin.policyMissing;
+    }
+    return copy.admin.actionError;
+  }
+
+  async function runAction(id: string, action: () => Promise<void>, done?: string) {
     if (busyId) return;
-    setBusyId(report.id); setActionError(null);
+    setBusyId(id); setActionError(null); setNotice(null);
     try {
+      await action();
+      if (done) setNotice(done);
+      void getAdminStats().then(setStats).catch(() => undefined);
+    } catch (error) {
+      setActionError(describeError(error));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleStatus(report: AdminReport, status: ReportStatus) {
+    await runAction(report.id, async () => {
       await updateReportStatus(report.id, status);
       setReports((prev) => (prev ?? []).map((r) => (
         r.id === report.id ? { ...r, status } : r
       )));
-      void getAdminStats().then(setStats).catch(() => undefined);
+    });
+  }
+
+  async function handleDeleteContent(report: AdminReport) {
+    if (!window.confirm(copy.admin.confirmAction)) return;
+    await runAction(report.id, async () => {
+      await deleteReportedContent(report);
+      await updateReportStatus(report.id, 'resolved').catch(() => undefined);
+      setReports((prev) => (prev ?? []).map((r) => (
+        r.id === report.id ? { ...r, status: 'resolved' as ReportStatus } : r
+      )));
+      setMedia([]);
+    }, copy.admin.contentDeleted);
+  }
+
+  async function handleSuspendAuthor(report: AdminReport) {
+    const authorId = reportAuthorId(report);
+    if (!authorId || !window.confirm(copy.admin.confirmAction)) return;
+    await runAction(report.id, async () => {
+      await suspendMember(authorId, 7, report.reason, report.id);
+    }, copy.admin.authorSuspended);
+  }
+
+  async function handleMedia(item: ReportMedia) {
+    const next = item.moderationStatus === 'blurred' ? 'visible' : 'blurred';
+    await runAction(item.id, async () => {
+      await setMediaModeration(item.id, next, selected?.id);
+      setMedia((prev) => prev.map((m) => (
+        m.id === item.id ? { ...m, moderationStatus: next } : m
+      )));
+    });
+  }
+
+  async function openMember(member: AdminMember) {
+    setMemberDetail(null);
+    try {
+      setMemberDetail(await getMemberDetail(member.id));
     } catch (error) {
-      setActionError(
-        error instanceof Error && error.message === 'admin-policy-missing'
-          ? copy.admin.policyMissing
-          : copy.admin.actionError,
-      );
-    } finally {
-      setBusyId(null);
+      setActionError(describeError(error));
     }
+  }
+
+  async function handleSuspend(member: AdminMember, days: number | null) {
+    if (!window.confirm(copy.admin.confirmAction)) return;
+    await runAction(member.id, async () => {
+      await suspendMember(member.id, days, sanctionReason);
+      setSanctionReason('');
+      await loadMembers(memberSearch);
+      setMemberDetail(await getMemberDetail(member.id));
+    }, copy.admin.authorSuspended);
+  }
+
+  async function handleUnsuspend(member: AdminMember) {
+    await runAction(member.id, async () => {
+      await unsuspendMember(member.id);
+      await loadMembers(memberSearch);
+      setMemberDetail(await getMemberDetail(member.id));
+    });
   }
 
   const statusLabel = (status: ReportStatus | 'all') => copy.admin.status[status];
@@ -75,6 +201,12 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { label: copy.admin.statNotifications, value: stats.notifications },
     { label: copy.admin.statOpenReports, value: stats.openReports },
   ] : [];
+
+  const tabs: { id: AdminTab; label: string }[] = [
+    { id: 'reports', label: copy.admin.tabReports },
+    { id: 'members', label: copy.admin.tabMembers },
+    { id: 'audit', label: copy.admin.tabAudit },
+  ];
 
   return (
     <div className="feed-shell admin-shell">
@@ -102,87 +234,315 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
           </div>
         )}
 
-        <div className="feed-chips admin-filters" role="tablist" aria-label={copy.admin.reports}>
-          {STATUS_FILTERS.map((status) => (
+        <div className="feed-chips admin-filters" role="tablist" aria-label={copy.admin.title}>
+          {tabs.map((item) => (
             <button
-              key={status}
+              key={item.id}
               type="button"
               role="tab"
-              aria-selected={filter === status}
-              className={filter === status ? 'feed-chip is-on' : 'feed-chip'}
-              onClick={() => { setFilter(status); setSelectedId(null); }}
+              aria-selected={tab === item.id}
+              className={tab === item.id ? 'feed-chip is-on' : 'feed-chip'}
+              onClick={() => setTab(item.id)}
             >
-              {statusLabel(status)}
+              {item.label}
             </button>
           ))}
         </div>
 
         {actionError && <p className="feed-compose-error" role="alert">{actionError}</p>}
+        {notice && <p className="report-done" role="status">{notice}</p>}
 
-        {failed ? (
-          <section className="feed-error" role="alert">
-            <p>{copy.admin.loadError}</p>
-            <button type="button" onClick={() => void load(filter)}>{copy.admin.retry}</button>
-          </section>
-        ) : reports === null ? (
-          <div className="feed-skeleton" role="status" aria-label={copy.admin.loading}>
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="feed-skeleton-card">
-                <div className="feed-skeleton-line short" />
-                <div className="feed-skeleton-line" />
-              </div>
-            ))}
-          </div>
-        ) : reports.length === 0 ? (
-          <p className="feed-empty">{copy.admin.empty}</p>
-        ) : (
-          <ul className="admin-report-list">
-            {reports.map((report) => (
-              <li key={report.id} className="admin-report">
+        {tab === 'reports' && (
+          <>
+            <div className="feed-chips admin-filters" role="tablist" aria-label={copy.admin.reports}>
+              {STATUS_FILTERS.map((status) => (
                 <button
+                  key={status}
                   type="button"
-                  className="admin-report-head"
-                  aria-expanded={selectedId === report.id}
-                  onClick={() => setSelectedId(selectedId === report.id ? null : report.id)}
+                  role="tab"
+                  aria-selected={filter === status}
+                  className={filter === status ? 'feed-chip is-on' : 'feed-chip'}
+                  onClick={() => { setFilter(status); setSelectedId(null); }}
                 >
-                  <span className="admin-report-type">
-                    {copy.admin.targetType[report.targetType as keyof typeof copy.admin.targetType]
-                      ?? report.targetType}
-                  </span>
-                  <span className="admin-report-reason">{report.reason}</span>
-                  <span className="admin-report-status">{statusLabel(report.status)}</span>
-                  <span className="admin-report-date">
-                    {new Date(report.createdAt).toLocaleDateString(locale)}
-                  </span>
+                  {statusLabel(status)}
                 </button>
-                {selected?.id === report.id && (
-                  <div className="admin-report-detail">
-                    <p className="admin-detail-label">{copy.admin.snapshot}</p>
-                    <pre className="admin-snapshot">
-                      {JSON.stringify(report.snapshot, null, 2)}
-                    </pre>
-                    <p className="admin-detail-meta">
-                      {copy.admin.targetId}: {report.targetId}
-                      {' · '}{copy.admin.reporterId}: {report.reporterId}
-                    </p>
-                    <div className="admin-actions">
-                      {NEXT_STATUSES.filter((s) => s !== report.status).map((status) => (
-                        <button
-                          key={status}
-                          type="button"
-                          className="feed-chip"
-                          disabled={busyId === report.id}
-                          onClick={() => void handleStatus(report, status)}
-                        >
-                          {copy.admin.markAs.replace('{status}', statusLabel(status))}
-                        </button>
-                      ))}
-                    </div>
+              ))}
+            </div>
+
+            {failed ? (
+              <section className="feed-error" role="alert">
+                <p>{copy.admin.loadError}</p>
+                <button type="button" onClick={() => void load(filter)}>{copy.admin.retry}</button>
+              </section>
+            ) : reports === null ? (
+              <div className="feed-skeleton" role="status" aria-label={copy.admin.loading}>
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="feed-skeleton-card">
+                    <div className="feed-skeleton-line short" />
+                    <div className="feed-skeleton-line" />
                   </div>
-                )}
-              </li>
-            ))}
-          </ul>
+                ))}
+              </div>
+            ) : reports.length === 0 ? (
+              <p className="feed-empty">{copy.admin.empty}</p>
+            ) : (
+              <ul className="admin-report-list">
+                {reports.map((report) => (
+                  <li key={report.id} className="admin-report">
+                    <button
+                      type="button"
+                      className="admin-report-head"
+                      aria-expanded={selectedId === report.id}
+                      onClick={() => setSelectedId(selectedId === report.id ? null : report.id)}
+                    >
+                      <span className="admin-report-type">
+                        {copy.admin.targetType[report.targetType as keyof typeof copy.admin.targetType]
+                          ?? report.targetType}
+                      </span>
+                      <span className="admin-report-reason">{report.reason}</span>
+                      <span className="admin-report-status">{statusLabel(report.status)}</span>
+                      <span className="admin-report-date">
+                        {new Date(report.createdAt).toLocaleDateString(locale)}
+                      </span>
+                    </button>
+                    {selected?.id === report.id && (
+                      <div className="admin-report-detail">
+                        <p className="admin-detail-label">{copy.admin.snapshot}</p>
+                        <pre className="admin-snapshot">
+                          {JSON.stringify(report.snapshot, null, 2)}
+                        </pre>
+                        <p className="admin-detail-meta">
+                          {copy.admin.targetId}: {report.targetId}
+                          {' · '}{copy.admin.reporterId}: {report.reporterId}
+                        </p>
+                        {media.length > 0 && (
+                          <>
+                            <p className="admin-detail-label">{copy.admin.mediaTitle}</p>
+                            <div className="admin-media-grid">
+                              {media.map((item) => (
+                                <figure key={item.id} className="admin-media">
+                                  {item.url && (
+                                    <img
+                                      src={item.url}
+                                      alt=""
+                                      className={item.moderationStatus === 'blurred'
+                                        ? 'admin-media-img is-blurred' : 'admin-media-img'}
+                                    />
+                                  )}
+                                  <figcaption>
+                                    {item.moderationStatus === 'blurred'
+                                      ? copy.admin.mediaBlurred : copy.admin.mediaVisible}
+                                    <button
+                                      type="button"
+                                      className="feed-chip"
+                                      disabled={busyId === item.id}
+                                      onClick={() => void handleMedia(item)}
+                                    >
+                                      {item.moderationStatus === 'blurred'
+                                        ? copy.admin.mediaRestore : copy.admin.mediaBlur}
+                                    </button>
+                                  </figcaption>
+                                </figure>
+                              ))}
+                            </div>
+                          </>
+                        )}
+                        <div className="admin-actions">
+                          {NEXT_STATUSES.filter((s) => s !== report.status).map((status) => (
+                            <button
+                              key={status}
+                              type="button"
+                              className="feed-chip"
+                              disabled={busyId === report.id}
+                              onClick={() => void handleStatus(report, status)}
+                            >
+                              {copy.admin.markAs.replace('{status}', statusLabel(status))}
+                            </button>
+                          ))}
+                          {report.targetType !== 'profile' && report.targetType !== 'community' && (
+                            <button
+                              type="button"
+                              className="feed-chip admin-danger"
+                              disabled={busyId === report.id}
+                              onClick={() => void handleDeleteContent(report)}
+                            >
+                              {copy.admin.deleteContent}
+                            </button>
+                          )}
+                          {reportAuthorId(report) && (
+                            <button
+                              type="button"
+                              className="feed-chip admin-danger"
+                              disabled={busyId === report.id}
+                              onClick={() => void handleSuspendAuthor(report)}
+                            >
+                              {copy.admin.suspendAuthor}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+
+        {tab === 'members' && (
+          <>
+            <input
+              className="admin-search"
+              type="search"
+              value={memberSearch}
+              placeholder={copy.admin.memberSearch}
+              aria-label={copy.admin.memberSearch}
+              onChange={(event) => setMemberSearch(event.target.value)}
+            />
+            {members === null ? (
+              <div className="feed-skeleton" role="status" aria-label={copy.admin.loading}>
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="feed-skeleton-card">
+                    <div className="feed-skeleton-line short" />
+                    <div className="feed-skeleton-line" />
+                  </div>
+                ))}
+              </div>
+            ) : members.length === 0 ? (
+              <p className="feed-empty">{copy.admin.membersEmpty}</p>
+            ) : (
+              <ul className="admin-report-list">
+                {members.map((member) => (
+                  <li key={member.id} className="admin-report">
+                    <button
+                      type="button"
+                      className="admin-report-head"
+                      aria-expanded={memberDetail?.member.id === member.id}
+                      onClick={() => void openMember(member)}
+                    >
+                      <span className="admin-report-reason">
+                        {member.displayName || member.username} @{member.username}
+                        {member.city ? ` · ${member.city}` : ''}
+                      </span>
+                      {member.suspended && (
+                        <span className="admin-report-status admin-danger-text">
+                          {copy.admin.suspended}
+                        </span>
+                      )}
+                      <span className="admin-report-date">
+                        {new Date(member.createdAt).toLocaleDateString(locale)}
+                      </span>
+                    </button>
+                    {memberDetail?.member.id === member.id && (
+                      <div className="admin-report-detail">
+                        <p className="admin-detail-meta">
+                          {copy.admin.memberReports}: {memberDetail.reportsAgainst}
+                          {member.suspendedUntil && (
+                            <> · {copy.admin.suspendedUntil.replace(
+                              '{date}',
+                              new Date(member.suspendedUntil).toLocaleDateString(locale),
+                            )}</>
+                          )}
+                        </p>
+                        <p className="admin-detail-label">{copy.admin.memberPosts}</p>
+                        {memberDetail.posts.length === 0
+                          ? <p className="feed-empty">{copy.admin.empty}</p>
+                          : memberDetail.posts.map((post) => (
+                            <p key={post.id} className="admin-member-post">
+                              {post.body}
+                              <span className="admin-report-date">
+                                {' '}{new Date(post.createdAt).toLocaleDateString(locale)}
+                              </span>
+                            </p>
+                          ))}
+                        <p className="admin-detail-label">{copy.admin.memberSanctions}</p>
+                        {memberDetail.sanctions.length === 0
+                          ? <p className="feed-empty">{copy.admin.empty}</p>
+                          : memberDetail.sanctions.map((sanction) => (
+                            <p key={sanction.id} className="admin-member-post">
+                              {new Date(sanction.createdAt).toLocaleDateString(locale)}
+                              {sanction.reason ? ` · ${sanction.reason}` : ''}
+                              {sanction.revokedAt ? ` · ${copy.admin.unsuspend}` : ''}
+                            </p>
+                          ))}
+                        <input
+                          className="admin-search"
+                          type="text"
+                          value={sanctionReason}
+                          placeholder={copy.admin.sanctionReason}
+                          aria-label={copy.admin.sanctionReason}
+                          onChange={(event) => setSanctionReason(event.target.value)}
+                        />
+                        <div className="admin-actions">
+                          {member.suspended ? (
+                            <button
+                              type="button"
+                              className="feed-chip"
+                              disabled={busyId === member.id}
+                              onClick={() => void handleUnsuspend(member)}
+                            >
+                              {copy.admin.unsuspend}
+                            </button>
+                          ) : (
+                            <>
+                              <button type="button" className="feed-chip admin-danger"
+                                disabled={busyId === member.id}
+                                onClick={() => void handleSuspend(member, 7)}>
+                                {copy.admin.suspend7}
+                              </button>
+                              <button type="button" className="feed-chip admin-danger"
+                                disabled={busyId === member.id}
+                                onClick={() => void handleSuspend(member, 30)}>
+                                {copy.admin.suspend30}
+                              </button>
+                              <button type="button" className="feed-chip admin-danger"
+                                disabled={busyId === member.id}
+                                onClick={() => void handleSuspend(member, null)}>
+                                {copy.admin.suspendPermanent}
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+
+        {tab === 'audit' && (
+          audit === null ? (
+            <div className="feed-skeleton" role="status" aria-label={copy.admin.loading}>
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="feed-skeleton-card">
+                  <div className="feed-skeleton-line short" />
+                  <div className="feed-skeleton-line" />
+                </div>
+              ))}
+            </div>
+          ) : auditMissing ? (
+            <p className="feed-empty">{copy.admin.migrationMissing}</p>
+          ) : audit.length === 0 ? (
+            <p className="feed-empty">{copy.admin.auditEmpty}</p>
+          ) : (
+            <ul className="admin-report-list">
+              {audit.map((entry) => (
+                <li key={entry.id} className="admin-report">
+                  <div className="admin-report-head admin-audit-head">
+                    <span className="admin-report-type">{entry.action}</span>
+                    <span className="admin-report-reason">
+                      {entry.targetType}{entry.targetId ? ` · ${entry.targetId}` : ''}
+                    </span>
+                    <span className="admin-report-date">
+                      {new Date(entry.createdAt).toLocaleString(locale)}
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )
         )}
       </main>
     </div>

@@ -22,15 +22,17 @@ export function ReportDialog({ target, onClose }: {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [duplicate, setDuplicate] = useState(false);
 
   async function handleSubmit() {
     if (busy) return;
-    setBusy(true); setFailed(false);
+    setBusy(true); setFailed(false); setDuplicate(false);
     try {
       await submitReport({ ...target, reason, detail });
       setDone(true);
-    } catch {
-      setFailed(true);
+    } catch (error) {
+      if (error instanceof Error && error.message === 'duplicate-report') setDuplicate(true);
+      else setFailed(true);
     } finally {
       setBusy(false);
     }
@@ -73,6 +75,7 @@ export function ReportDialog({ target, onClose }: {
               onChange={(event) => setDetail(event.target.value)}
             />
             {failed && <p className="feed-compose-error" role="alert">{copy.safety.reportError}</p>}
+            {duplicate && <p className="report-done" role="status">{copy.safety.duplicateReport}</p>}
             <div className="report-actions">
               <button type="button" className="profile-cancel" disabled={busy} onClick={onClose}>
                 {copy.safety.cancel}

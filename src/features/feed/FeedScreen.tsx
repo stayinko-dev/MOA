@@ -192,6 +192,15 @@ function PostCard({ post, locale, copy, onToggleLike, onOpen, onReport, onBlock,
   );
 }
 
+function guardMessage(copy: any, error: unknown, fallback: string): string {
+  const message = error instanceof Error ? error.message : '';
+  if (message === 'profile-missing') return copy.feed.profileMissing;
+  if (message === 'personal-data' || message.includes('personal data')) return copy.feed.personalDataError;
+  if (message === 'rate-limited' || message.includes('rate limit')) return copy.feed.rateLimitError;
+  if (message.includes('suspended')) return copy.feed.suspendedError;
+  return fallback;
+}
+
 export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   const { copy, locale } = useLocale();
   const [tab, setTab] = useState<Tab | 'notifications'>('home');
@@ -270,11 +279,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
       adjustCommentCount(selected.id, 1);
       await loadComments(selected.id);
     } catch (error) {
-      setCommentError(
-        error instanceof Error && error.message === 'profile-missing'
-          ? copy.feed.profileMissing
-          : copy.feed.commentError,
-      );
+      setCommentError(guardMessage(copy, error, copy.feed.commentError));
     } finally {
       setCommentBusy(false);
     }
@@ -656,11 +661,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
       setComposing(false); setTopic('all'); setTab('home'); setScope('all');
       await load('all');
     } catch (error) {
-      setComposeError(
-        error instanceof Error && error.message === 'profile-missing'
-          ? copy.feed.profileMissing
-          : copy.feed.publishError,
-      );
+      setComposeError(guardMessage(copy, error, copy.feed.publishError));
     } finally {
       setPublishing(false);
       setUploadProgress(null);
