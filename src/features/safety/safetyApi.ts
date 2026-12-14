@@ -1,4 +1,5 @@
 import { getSupabaseClient } from '../../lib/supabase/client';
+import { assertWithinRateLimit, guardErrorCode } from './contentGuard';
 
 export type ReportTargetType =
   | 'post' | 'comment' | 'profile' | 'community' | 'challenge' | 'challenge_checkin';
@@ -33,6 +34,17 @@ export async function submitReport(input: {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
   const reporterId = await requireUserId();
+  assertWithinRateLimit('report');
+  // One open report per target (also enforced by a DB trigger): a second
+  // report of the same content adds noise, not signal.
+  const { data: existing } = await supabase
+    .from('reports').select('id')
+    .eq('reporter_id', reporterId)
+    .eq('target_type', input.targetType)
+    .eq('target_id', input.targetId)
+    .in('status', ['open', 'reviewing'])
+    .limit(1);
+  if (existing && existing.length > 0) throw new Error('duplicate-report');
   const detail = input.detail.trim().slice(0, 900);
   const reason = detail ? `${input.reason}: ${detail}` : input.reason;
   const { error } = await supabase.from('reports').insert({
@@ -42,7 +54,10 @@ export async function submitReport(input: {
     reason,
     content_snapshot: input.snapshot,
   });
-  if (error) throw error;
+  if (error) {
+    const code = guardErrorCode(error);
+    throw code ? new Error(code) : error;
+  }
 }
 
 /**

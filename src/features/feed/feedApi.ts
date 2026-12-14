@@ -1,5 +1,6 @@
 import { getSupabaseClient } from '../../lib/supabase/client';
 import { listBlockedIds } from '../safety/safetyApi';
+import { assertNoPersonalData, assertWithinRateLimit } from '../safety/contentGuard';
 
 export type FeedPost = {
   id: string;
@@ -216,6 +217,8 @@ export async function publishPost(input: {
   const body = input.body.trim();
   if (!body) throw new Error('empty-body');
   if (body.length > 500) throw new Error('body-too-long');
+  assertNoPersonalData(body);
+  assertWithinRateLimit('post');
   const photos = (input.photos ?? []).slice(0, MAX_POST_PHOTOS);
   const video = input.video ?? null;
   const totalUploads = photos.length + (video ? 1 : 0);
@@ -379,6 +382,8 @@ export async function addComment(
   const trimmed = body.trim();
   if (!trimmed) throw new Error('empty-body');
   if (trimmed.length > 1000) throw new Error('body-too-long');
+  assertNoPersonalData(trimmed);
+  assertWithinRateLimit('comment');
   const user = await requireUser(supabase);
   const { error } = await supabase
     .from('comments')
@@ -412,6 +417,7 @@ export async function updatePost(
   const body = input.body.trim();
   if (!body) throw new Error('empty-body');
   if (body.length > 500) throw new Error('body-too-long');
+  assertNoPersonalData(body);
   const user = await requireUser(supabase);
 
   const { data: oldTopics, error: oldError } = await supabase
