@@ -15,15 +15,17 @@ import { MemberProfileScreen } from '../follow/MemberProfileScreen';
 import { getMyFollowingIds } from '../follow/followApi';
 import { compressPhoto, MAX_PHOTO_BYTES } from './photo';
 import { NotificationsScreen } from '../notifications/NotificationsScreen';
+import { ExploreScreen } from '../explore/ExploreScreen';
 import {
   getNotificationPost, getUnreadNotificationCount, type AppNotification,
 } from '../notifications/notificationsApi';
 
-type Tab = 'home' | 'meetups' | 'shorts' | 'profile';
+type Tab = 'home' | 'explore' | 'meetups' | 'shorts' | 'profile';
 type FeedScope = 'all' | 'following';
 
 const TAB_ICON_PATHS: Record<Tab, string[]> = {
   home: ['M3 10.5 12 3l9 7.5', 'M5 9.5V21h14V9.5', 'M9.5 21v-6h5v6'],
+  explore: ['M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z', 'm20 20-3.8-3.8'],
   meetups: ['M8 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2', 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M3 21v-2a4 4 0 0 1 3-3.9', 'M16.5 3.1a4 4 0 0 1 0 7.8'],
   shorts: ['M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z', 'm10 8.5 5 3.5-5 3.5z'],
   profile: ['M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1'],
@@ -230,6 +232,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   const [replyTo, setReplyTo] = useState<PostComment | null>(null);
   const pendingSaves = useRef(new Set<string>());
   const [followingStale, setFollowingStale] = useState(false);
+  const [meetupFocusId, setMeetupFocusId] = useState<string | null>(null);
 
   const selected = (posts ?? []).find((p) => p.id === selectedId) ?? null;
 
@@ -326,6 +329,13 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
     if (nextScope === scope) return;
     setScope(nextScope);
     void load(nextScope);
+  }
+
+  function openExplorePost(post: FeedPost) {
+    setPosts((prev) => ((prev ?? []).some((p) => p.id === post.id)
+      ? prev : [post, ...(prev ?? [])]));
+    setTab('home');
+    openPost(post);
   }
 
   function openAuthor(authorId: string, mine: boolean) {
@@ -648,6 +658,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
 
   const tabs: { id: Tab; label: string }[] = [
     { id: 'home', label: copy.feed.navHome },
+    { id: 'explore', label: copy.explore.nav },
     { id: 'meetups', label: copy.feed.navMeetups },
     { id: 'shorts', label: copy.feed.navShorts },
     { id: 'profile', label: copy.feed.navProfile },
@@ -942,8 +953,13 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
             onUnreadChange={setUnreadNotifications} />
         ) : tab === 'profile' ? (
           <ProfileScreen onLogout={onLogout} />
+        ) : tab === 'explore' ? (
+          <ExploreScreen
+            onOpenPost={openExplorePost}
+            onOpenMember={(member) => openAuthor(member.id, member.mine)}
+            onOpenMeetup={(meetup) => { setMeetupFocusId(meetup.id); setTab('meetups'); }} />
         ) : tab === 'meetups' ? (
-          <MeetupsScreen />
+          <MeetupsScreen focusMeetupId={meetupFocusId} />
         ) : tab === 'shorts' ? (
           <ShortsScreen />
         ) : tab !== 'home' ? (
@@ -1047,7 +1063,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
       <nav className="feed-bottom-nav" aria-label={copy.primaryNavigation}>
         {tabs.map((t) => (
           <button key={t.id} type="button" aria-current={tab === t.id ? 'page' : undefined}
-            className={tab === t.id ? 'is-on' : ''} onClick={() => { setTab(t.id); setComposing(false); setSelectedId(null); setMemberId(null); }}>
+            className={tab === t.id ? 'is-on' : ''} onClick={() => { setTab(t.id); setComposing(false); setSelectedId(null); setMemberId(null); if (t.id !== 'meetups') setMeetupFocusId(null); }}>
             <TabIcon tab={t.id} />
             <span className="feed-tab-label">{t.label}</span>
           </button>
