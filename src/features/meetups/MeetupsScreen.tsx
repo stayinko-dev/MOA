@@ -11,6 +11,7 @@ import {
 import { ReportDialog } from '../safety/ReportDialog';
 import { CommunityInviteButton } from '../social/GrowthPanel';
 import { formatDateTime, viewerTimeZone } from '../../lib/datetime';
+import { formatPriceKrw, isPaidMeetup } from '../monetization/monetizationApi';
 
 
 export function MeetupsScreen({ focusMeetupId, onOpenGroupChat }: {
@@ -37,6 +38,7 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat }: {
   const [when, setWhen] = useState('');
   const [place, setPlace] = useState('');
   const [capacity, setCapacity] = useState('');
+  const [price, setPrice] = useState('');
   const [draftTopic, setDraftTopic] = useState<string>(MEETUP_TOPICS[0]);
   const [joinPolicy, setJoinPolicy] = useState<'open' | 'approval'>('open');
   const [coverFile, setCoverFile] = useState<File | null>(null);
@@ -119,8 +121,9 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat }: {
       setRsvpError(
         code === 'meetup-full' ? m.fullError
           : code === 'membership-required' ? m.membershipError
-            : code === 'profile-missing' ? copy.feed.profileMissing
-              : m.rsvpError,
+            : code === 'payment-preparing' ? m.paymentPreparing
+              : code === 'profile-missing' ? copy.feed.profileMissing
+                : m.rsvpError,
       );
     } finally {
       pendingRsvps.current.delete(meetup.id);
@@ -154,6 +157,11 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat }: {
       setCreateError(m.createInvalid);
       return;
     }
+    const priceKrw = price.trim() ? Number(price) : 0;
+    if (!Number.isInteger(priceKrw) || priceKrw < 0 || priceKrw > 10000000) {
+      setCreateError(m.priceInvalid);
+      return;
+    }
     setSaving(true); setCreateError(null);
     try {
       await createMeetup({
@@ -163,11 +171,12 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat }: {
         timezone: viewerTimeZone(),
         location: place,
         capacity: cap,
+        priceKrw,
         topic: draftTopic,
         joinPolicy,
         coverFile,
       });
-      setTitle(''); setDescription(''); setWhen(''); setPlace(''); setCapacity('');
+      setTitle(''); setDescription(''); setWhen(''); setPlace(''); setCapacity(''); setPrice('');
       setJoinPolicy('open'); setCoverFile(null); setCoverPreview(null);
       setCreating(false); setTopic('all');
       await load();
@@ -175,7 +184,9 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat }: {
       setCreateError(
         error instanceof Error && error.message === 'profile-missing'
           ? copy.feed.profileMissing
-          : m.createError,
+          : error instanceof Error && error.message === 'payment-preparing'
+            ? m.paymentPreparing
+            : m.createError,
       );
     } finally {
       setSaving(false);
@@ -219,6 +230,13 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat }: {
           <input value={capacity} inputMode="numeric" placeholder={m.capacityPlaceholder}
             onChange={(e) => setCapacity(e.target.value.replace(/[^0-9]/g, ''))} />
         </label>
+
+        <label className="profile-field">
+          <span>{m.fieldPrice}</span>
+          <input value={price} inputMode="numeric" placeholder={m.pricePlaceholder}
+            onChange={(e) => setPrice(e.target.value.replace(/[^0-9]/g, ''))} />
+        </label>
+        {Number(price || 0) > 0 && <p className="meetup-field-hint">{m.pricePaidNote}</p>}
 
         <label className="profile-field">
           <span>{m.cover}</span>
@@ -291,8 +309,12 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat }: {
             <div><dt>{m.where}</dt><dd>{selected.location}</dd></div>
           )}
           <div><dt>{m.seatsLabel}</dt><dd>{seatsLabel(selected)}</dd></div>
+          <div><dt>{m.fieldPrice}</dt><dd>{isPaidMeetup(selected.priceKrw) ? formatPriceKrw(selected.priceKrw, locale) : m.priceFree}</dd></div>
         </dl>
         {selected.description && <p className="profile-bio">{selected.description}</p>}
+        {isPaidMeetup(selected.priceKrw) && !selected.rsvpedByMe && (
+          <p className="meetup-join-note">{m.pricePaidNote}</p>
+        )}
         {selected.sample && <p className="feed-sample-note">{m.sampleNote}</p>}
         {!selected.member && !selected.sample && !selected.rsvpedByMe && selected.joinPolicy === 'open' && (
           <p className="meetup-join-note">{m.joinNote}</p>
@@ -433,6 +455,7 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat }: {
                 {x.communityName}
                 {x.location && <> · {x.location}</>}
                 {' · '}{seatsLabel(x)}
+                {' · '}{isPaidMeetup(x.priceKrw) ? formatPriceKrw(x.priceKrw, locale) : m.priceFree}
                 {!x.member && !x.sample && (
                   <> · <span className="meetup-open-badge">
                     {x.joinPolicy === 'approval' ? m.approvalBadge : m.openBadge}

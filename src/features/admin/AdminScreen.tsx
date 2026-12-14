@@ -8,12 +8,16 @@ import {
   type AdminMember, type AdminReport, type AdminStats, type AuditEntry,
   type MemberDetail, type ReportMedia, type ReportStatus,
 } from './adminApi';
+import {
+  decideSponsored, formatPriceKrw, getRevenueSummary, listSponsoredRequests,
+  type RevenueSummary, type SponsoredRequest,
+} from '../monetization/monetizationApi';
 
 const STATUS_FILTERS: (ReportStatus | 'all')[] = [
   'all', 'open', 'reviewing', 'resolved', 'dismissed',
 ];
 const NEXT_STATUSES: ReportStatus[] = ['reviewing', 'resolved', 'dismissed'];
-type AdminTab = 'reports' | 'members' | 'audit';
+type AdminTab = 'reports' | 'members' | 'revenue' | 'audit';
 
 /**
  * Real admin dashboard replacing the admin-demo.html iframe.
@@ -42,6 +46,8 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
   const [sanctionReason, setSanctionReason] = useState('');
   const [audit, setAudit] = useState<AuditEntry[] | null>(null);
   const [auditMissing, setAuditMissing] = useState(false);
+  const [revenue, setRevenue] = useState<RevenueSummary | null>(null);
+  const [sponsored, setSponsored] = useState<SponsoredRequest[] | null>(null);
 
   const load = useCallback(async (status: ReportStatus | 'all') => {
     setReports(null); setFailed(false);
@@ -86,6 +92,13 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
         }
         setAudit([]);
       });
+  }, [tab]);
+
+  useEffect(() => {
+    if (tab !== 'revenue') return;
+    setRevenue(null); setSponsored(null);
+    void getRevenueSummary().then(setRevenue).catch(() => undefined);
+    void listSponsoredRequests().then(setSponsored).catch(() => setSponsored(null));
   }, [tab]);
 
   const selected = (reports ?? []).find((r) => r.id === selectedId) ?? null;
@@ -209,6 +222,7 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
   const tabs: { id: AdminTab; label: string }[] = [
     { id: 'reports', label: copy.admin.tabReports },
     { id: 'members', label: copy.admin.tabMembers },
+    { id: 'revenue', label: copy.admin.tabRevenue },
     { id: 'audit', label: copy.admin.tabAudit },
   ];
 
@@ -514,6 +528,97 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
               </ul>
             )}
           </>
+        )}
+
+        {tab === 'revenue' && (
+          revenue === null || sponsored === null ? (
+            <div className="feed-skeleton" role="status" aria-label={copy.admin.loading}>
+              {[0, 1].map((i) => (
+                <div key={i} className="feed-skeleton-card">
+                  <div className="feed-skeleton-line short" />
+                  <div className="feed-skeleton-line" />
+                </div>
+              ))}
+            </div>
+          ) : !revenue.available ? (
+            <p className="feed-empty">{copy.admin.revenuePreparing}</p>
+          ) : (
+            <>
+              <div className="admin-stats">
+                <div className="admin-stat">
+                  <strong>{formatPriceKrw(revenue.paidTotalKrw, locale)}</strong>
+                  <span>{copy.admin.statRevenue}</span>
+                </div>
+                <div className="admin-stat">
+                  <strong>{revenue.paidCount.toLocaleString(locale)}</strong>
+                  <span>{copy.admin.statPaidOrders}</span>
+                </div>
+                <div className="admin-stat">
+                  <strong>{revenue.activeSubscriptions.toLocaleString(locale)}</strong>
+                  <span>{copy.admin.statActiveSubscriptions}</span>
+                </div>
+                <div className="admin-stat">
+                  <strong>{revenue.pendingSponsored.toLocaleString(locale)}</strong>
+                  <span>{copy.admin.statPendingSponsored}</span>
+                </div>
+              </div>
+              <h3 className="feed-comments-title">{copy.admin.sponsoredQueue}</h3>
+              {sponsored.length === 0 ? (
+                <p className="feed-empty">{copy.admin.sponsoredEmpty}</p>
+              ) : (
+                <ul className="admin-report-list">
+                  {sponsored.map((item) => (
+                    <li key={item.id} className="admin-report">
+                      <div className="admin-report-head">
+                        <span className="admin-report-type">
+                          {copy.admin.sponsoredStatus[item.status]}
+                        </span>
+                        <span className="admin-report-reason">@{item.username}</span>
+                        <span className="admin-report-date">
+                          {formatDateTime(item.createdAt, locale)}
+                        </span>
+                      </div>
+                      <p className="admin-report-snapshot">{item.postBody}</p>
+                      <div className="admin-report-actions">
+                        {item.status === 'pending' && (
+                          <>
+                            <button type="button" className="feed-chip is-on"
+                              disabled={busyId === item.id}
+                              onClick={() => void runAction(item.id, async () => {
+                                await decideSponsored(item.id, 'approved');
+                                setSponsored(await listSponsoredRequests());
+                                setRevenue(await getRevenueSummary());
+                              })}>
+                              {copy.admin.sponsoredApprove}
+                            </button>
+                            <button type="button" className="feed-chip"
+                              disabled={busyId === item.id}
+                              onClick={() => void runAction(item.id, async () => {
+                                await decideSponsored(item.id, 'rejected');
+                                setSponsored(await listSponsoredRequests());
+                                setRevenue(await getRevenueSummary());
+                              })}>
+                              {copy.admin.sponsoredReject}
+                            </button>
+                          </>
+                        )}
+                        {item.status === 'approved' && (
+                          <button type="button" className="feed-chip"
+                            disabled={busyId === item.id}
+                            onClick={() => void runAction(item.id, async () => {
+                              await decideSponsored(item.id, 'ended');
+                              setSponsored(await listSponsoredRequests());
+                            })}>
+                            {copy.admin.sponsoredEnd}
+                          </button>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
+          )
         )}
 
         {tab === 'audit' && (

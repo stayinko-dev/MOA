@@ -22,7 +22,7 @@ function builder(table: string) {
     state.calls.push(`${table}.${name}${args.length ? `:${JSON.stringify(args[0])}` : ''}`);
     return b;
   };
-  for (const name of ['select', 'eq', 'gte', 'order', 'limit', 'insert', 'delete', 'upsert', 'update']) {
+  for (const name of ['select', 'eq', 'gte', 'in', 'order', 'limit', 'insert', 'delete', 'upsert', 'update']) {
     b[name] = chain(name);
   }
   b.maybeSingle = () => Promise.resolve(resultFor(`${table}.${op}.maybeSingle`));
@@ -56,7 +56,7 @@ function meetup(overrides: Partial<Meetup> = {}): Meetup {
     id: 'event-1', communityId: 'community-1', communityName: 'Yeonnam Readers',
     topic: 'Books', title: 'Saturday reading', description: '',
     startsAt: '2026-12-20T01:00:00Z', timezone: 'Asia/Seoul', location: null,
-    capacity: 8, goingCount: 1, rsvpedByMe: false, mine: false,
+    capacity: 8, priceKrw: 0, goingCount: 1, rsvpedByMe: false, mine: false,
     member: false, joinPolicy: 'open', visibility: 'public', coverUrl: null, myRole: null, myStatus: null, past: false, sample: false, ...overrides,
   };
 }

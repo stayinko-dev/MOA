@@ -20,6 +20,7 @@ import { ChallengesScreen } from '../challenges/ChallengesScreen';
 import { MessagesScreen, type MessageTarget } from '../social/MessagesScreen';
 import { claimPendingInvite, getUnreadMessageCount } from '../social/socialApi';
 import { relativeTime } from '../../lib/datetime';
+import { getSponsoredPostIds } from '../monetization/monetizationApi';
 import {
   getNotificationPost, getUnreadNotificationCount, type AppNotification,
 } from '../notifications/notificationsApi';
@@ -46,8 +47,9 @@ function TabIcon({ tab }: { tab: Tab }) {
 }
 
 
-function PostCard({ post, locale, copy, onToggleLike, onOpen, onReport, onBlock, onOpenAuthor,
+function PostCard({ post, locale, copy, sponsored, onToggleLike, onOpen, onReport, onBlock, onOpenAuthor,
   onEdit, onDelete, onToggleSave, onShare }: {
+  sponsored?: boolean;
   post: FeedPost;
   locale: string;
   copy: ReturnType<typeof useLocale>['copy'];
@@ -85,6 +87,9 @@ function PostCard({ post, locale, copy, onToggleLike, onOpen, onReport, onBlock,
           </button>
         ) : author}
         {post.sample && <span className="feed-sample-badge">{copy.feed.sampleBadge}</span>}
+        {sponsored && !post.sample && (
+          <span className="feed-sponsored-badge">{copy.feed.sponsoredBadge}</span>
+        )}
         {post.edited && !post.sample && (
           <span className="feed-edited-badge">{copy.feed.edited}</span>
         )}
@@ -201,6 +206,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   const [unreadMessages, setUnreadMessages] = useState(0);
   const [messageTarget, setMessageTarget] = useState<MessageTarget | null>(null);
   const [posts, setPosts] = useState<FeedPost[] | null>(null);
+  const [sponsoredIds, setSponsoredIds] = useState<Set<string>>(new Set());
   const [isSample, setIsSample] = useState(false);
   const [failed, setFailed] = useState(false);
   const [topic, setTopic] = useState<string>('all');
@@ -322,6 +328,10 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
         ? await getHomeFeed(await getMyFollowingIds())
         : await getHomeFeed();
       setPosts(result.posts); setIsSample(result.sample);
+      // Sponsored disclosure labels; empty until the monetization
+      // migration is applied and an admin approves a request.
+      void getSponsoredPostIds(result.posts.filter((p) => !p.sample).map((p) => p.id))
+        .then(setSponsoredIds).catch(() => undefined);
     } catch {
       setFailed(true);
     }
@@ -758,7 +768,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
             <button type="button" className="feed-back" onClick={() => setSelectedId(null)}>
               ‹ {copy.feed.back}
             </button>
-            <PostCard post={selected} locale={locale} copy={copy}
+            <PostCard post={selected} locale={locale} copy={copy} sponsored={sponsoredIds.has(selected.id)}
               onToggleLike={(p) => void handleToggleLike(p)}
               onReport={setReportTarget}
               onBlock={(p) => void handleBlockAuthor(p.authorId)}
@@ -1087,7 +1097,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
             ) : (
               <div className="feed-list">
                 {visible.map((post) => (
-                  <PostCard key={post.id} post={post} locale={locale} copy={copy}
+                  <PostCard key={post.id} post={post} locale={locale} copy={copy} sponsored={sponsoredIds.has(post.id)}
                     onToggleLike={(p) => void handleToggleLike(p)} onOpen={openPost}
                     onReport={setReportTarget}
                     onBlock={(p) => void handleBlockAuthor(p.authorId)}
