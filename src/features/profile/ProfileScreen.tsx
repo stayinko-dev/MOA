@@ -10,6 +10,9 @@ import {
   listBlockedMembers, unblockMember, type BlockedMember,
 } from '../safety/safetyApi';
 import { getFollowCounts } from '../follow/followApi';
+import {
+  getMyChallengeBadges, type ChallengeBadge,
+} from '../challenges/challengesApi';
 
 function relativeTime(iso: string, locale: string): string {
   const diff = Date.now() - new Date(iso).getTime();
@@ -63,6 +66,7 @@ export function ProfileScreen({ onLogout }: { onLogout?: () => void }) {
   const [savedPosts, setSavedPosts] = useState<FeedPost[] | null>(null);
   const [savedFailed, setSavedFailed] = useState(false);
   const [savedError, setSavedError] = useState<string | null>(null);
+  const [badges, setBadges] = useState<ChallengeBadge[] | null>(null);
 
   const load = useCallback(async () => {
     setProfile(null); setLoadFailed(false); setPostsFailed(false);
@@ -90,6 +94,12 @@ export function ProfileScreen({ onLogout }: { onLogout?: () => void }) {
 
   useEffect(() => {
     listBlockedMembers().then(setBlocked).catch(() => setBlocked([]));
+  }, []);
+
+  // Completion badges are derived from check-in rows; before the
+  // challenges migration this resolves to an empty list.
+  useEffect(() => {
+    getMyChallengeBadges().then(setBadges).catch(() => setBadges([]));
   }, []);
 
   // My own counts are exact under the "follows read" policy. A failure
@@ -398,6 +408,29 @@ export function ProfileScreen({ onLogout }: { onLogout?: () => void }) {
           {profile.interests.length > 0 && (
             <ul className="feed-topics profile-interests">
               {profile.interests.map((topic) => <li key={topic}>{topicLabel(topic)}</li>)}
+            </ul>
+          )}
+
+          <h3 className="profile-posts-title">{copy.challenges.badgesTitle}</h3>
+          {badges === null ? (
+            <p className="feed-empty" role="status">{copy.profile.loading}</p>
+          ) : badges.length === 0 ? (
+            <p className="feed-empty">{copy.challenges.badgesEmpty}</p>
+          ) : (
+            <ul className="challenge-badges">
+              {badges.map((badge) => (
+                <li key={badge.challengeId} className="challenge-badge-card">
+                  <span aria-hidden="true">🏆</span>
+                  <span>
+                    <strong>{badge.title}</strong>
+                    <small>
+                      {topicLabel(badge.topic)}
+                      {' · '}{copy.challenges.badgeDays.replace(
+                        '{count}', String(badge.totalDays))}
+                    </small>
+                  </span>
+                </li>
+              ))}
             </ul>
           )}
 

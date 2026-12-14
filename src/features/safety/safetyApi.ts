@@ -1,6 +1,7 @@
 import { getSupabaseClient } from '../../lib/supabase/client';
 
-export type ReportTargetType = 'post' | 'comment' | 'profile' | 'community';
+export type ReportTargetType =
+  | 'post' | 'comment' | 'profile' | 'community' | 'challenge' | 'challenge_checkin';
 
 export const REPORT_REASONS = [
   'spam', 'harassment', 'hate', 'sexual', 'violence', 'scam', 'other',

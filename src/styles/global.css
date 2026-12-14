@@ -662,3 +662,37 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .meetup-stars button { border: 0; background: none; padding: 2px; font-size: 24px; line-height: 1; color: var(--border); cursor: pointer; }
 .meetup-stars button.is-on { color: var(--accent); }
 .admin-stats { grid-template-columns: repeat(3, 1fr); }
+
+/* Challenges unit (ivory luxury tokens, shared meetup/feed rhythm). */
+.challenges-screen .feed-publish { margin-top: 22px; }
+.challenge-create-button { margin-top: 18px; }
+.challenge-goal { margin: 6px 0 0; font-size: 15px; font-weight: 650; line-height: 1.5; }
+.challenge-description { margin: 14px 0 0; font-size: 15px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.challenge-date-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.challenge-date-row .profile-field input[type="date"] { min-height: 50px; }
+.challenge-progress { margin-top: 20px; }
+.challenge-progress p { margin: 8px 0 0; color: var(--text-muted); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.challenge-progress-bar { height: 6px; margin-top: 12px; border-radius: 999px; background: var(--accent-soft); overflow: hidden; }
+.challenge-progress-bar span { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
+.meetup-card .challenge-progress-bar { margin-top: 12px; }
+.challenge-badge { color: var(--accent-dark); font-weight: 800; }
+.challenge-checkin-form { margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--border); }
+.challenge-checkin-form h3 { margin: 0 0 12px; font-family: var(--font-display); font-weight: 600; font-size: 20px; }
+.challenge-checkin-form textarea { width: 100%; box-sizing: border-box; padding: 13px 14px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); color: var(--text); font: inherit; font-size: 15px; line-height: 1.55; resize: vertical; }
+.challenge-checkin-form textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.challenge-photo-label { display: grid; gap: 8px; margin-top: 14px; font-size: 13px; font-weight: 700; }
+.challenge-checkins { list-style: none; margin: 0; padding: 0; }
+.challenge-checkins li { padding: 16px 2px; border-bottom: 1px solid var(--border); }
+.challenge-checkin-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin: 0; font-size: 14.5px; }
+.challenge-checkin-head span { color: var(--text-muted); font-size: 13px; }
+.challenge-checkin-head .safety-action { margin-left: auto; }
+.challenge-checkin-photo { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-card); margin-top: 12px; display: block; }
+.challenge-checkin-body { margin: 10px 0 0; font-size: 15px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.challenge-badges { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.challenge-badge-card { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--accent-soft); }
+.challenge-badge-card > span:first-child { font-size: 22px; }
+.challenge-badge-card strong { display: block; font-size: 15px; }
+.challenge-badge-card small { display: block; margin-top: 2px; color: var(--text-muted); font-size: 12.5px; }
+.feed-bottom-nav button { min-width: 0; padding: 0 2px; }
+.feed-tab-label { white-space: nowrap; }
+@media (max-width: 420px) { .feed-bottom-nav button { font-size: 10.5px; } }

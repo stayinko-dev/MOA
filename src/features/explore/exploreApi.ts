@@ -4,6 +4,7 @@ import {
 } from '../feed/feedApi';
 import { getMeetups, type Meetup } from '../meetups/meetupsApi';
 import { listBlockedIds } from '../safety/safetyApi';
+import { getChallenges, type Challenge } from '../challenges/challengesApi';
 
 /**
  * Explore / search (Instagram Explore + Facebook search tabs pattern).
@@ -24,10 +25,11 @@ import { listBlockedIds } from '../safety/safetyApi';
  *   + retention/privacy decision; until then "popular" below is
  *   derived from real post_topics counts, never invented numbers.
  *
- * Out of scope for this unit: distance-based search (no coordinates in
- * the schema), challenge search (no challenges table yet), and
- * personalized recommendations (no signal model). The UI does not fake
- * any of those.
+ * Challenges reuse getChallenges(), whose RLS hides blocked creators;
+ * before the challenges migration is applied it returns an empty set.
+ *
+ * Out of scope: distance-based search (no coordinates in the schema)
+ * and personalized recommendations (no signal model).
  */
 
 export type ExploreSort = 'latest' | 'popular';
@@ -276,4 +278,34 @@ export async function searchMeetups(filters: ExploreFilters): Promise<ExploreMee
   // Block hiding for meetups is enforced by the public-meetups RLS
   // policies inside getMeetups(); rows carry no host id to filter on.
   return { meetups: sortMeetups(visible, filters.sort), sample };
+}
+
+export function sortChallenges(challenges: Challenge[], sort: ExploreSort): Challenge[] {
+  const copy = [...challenges];
+  if (sort === 'popular') {
+    copy.sort((a, b) => b.participantCount - a.participantCount
+      || a.startsOn.localeCompare(b.startsOn));
+  } else {
+    copy.sort((a, b) => a.startsOn.localeCompare(b.startsOn));
+  }
+  return copy;
+}
+
+/**
+ * Challenge search over the same RLS-scoped set as the Challenges tab.
+ * Region does not apply (challenges have no location), so it is ignored
+ * rather than faked. Before the challenges migration this is empty.
+ */
+export async function searchChallenges(filters: ExploreFilters): Promise<Challenge[]> {
+  const query = sanitizeSearchTerm(filters.query).toLowerCase();
+  const { challenges } = await getChallenges();
+  const visible = challenges.filter((challenge) => {
+    if (filters.topic !== 'all' && challenge.topic !== filters.topic) return false;
+    if (!query) return true;
+    const haystack = [
+      challenge.title, challenge.description, challenge.dailyGoal, challenge.topic,
+    ].join(' ').toLowerCase();
+    return haystack.includes(query);
+  });
+  return sortChallenges(visible, filters.sort);
 }
