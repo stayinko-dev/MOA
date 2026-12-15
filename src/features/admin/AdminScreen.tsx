@@ -240,6 +240,10 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { label: copy.challengeTools.adminReviewPending, value: stats.checkinsPendingReview },
     { label: copy.challengeTools.adminReviewApproved, value: stats.checkinsApproved },
     { label: copy.challengeTools.adminReviewRejected, value: stats.checkinsRejected },
+    { label: copy.groupTools.adminArchived, value: stats.archivedGroups },
+    { label: copy.groupTools.adminPinned, value: stats.pinnedAnnouncements },
+    { label: copy.groupTools.adminGroupMembers, value: stats.groupMembers },
+    { label: copy.groupTools.adminGroupPosts, value: stats.groupPosts },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {

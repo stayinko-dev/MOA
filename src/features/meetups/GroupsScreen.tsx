@@ -3,13 +3,18 @@ import { useLocale } from '../../i18n/locale';
 import {
   getGroups, createGroup, createGroupMeetup, getMeetups, requestMembership,
   getCommunityMembers, updateMembership, getCommunityPosts,
-  createCommunityPost, deleteCommunityPost, MEETUP_TOPICS,
+  createCommunityPost, deleteCommunityPost, removeCommunityMember,
+  setCommunityPostPinned, duplicateGroup, setGroupArchived, MEETUP_TOPICS,
   type Group, type Meetup, type CommunityMember, type CommunityPost,
 } from './meetupsApi';
 import { ReportDialog } from '../safety/ReportDialog';
 import { EmptyState } from '../../components/EmptyState';
 import { CommunityInviteButton } from '../social/GrowthPanel';
 import { formatDateTime, viewerTimeZone } from '../../lib/datetime';
+import {
+  canAdministerGroup, canChangeMemberRole, canRemoveMember,
+  duplicateGroupName, isArchivedGroup, sortAnnouncements, summarizeGroup,
+} from './groupTools';
 
 /**
  * Groups are the persistent space; meetups are dated events inside a
@@ -26,6 +31,7 @@ export function GroupsScreen({ focusGroupId, startCreating = false, onOpenMeetup
   const { copy, locale } = useLocale();
   const g = copy.groups;
   const m = copy.meetups;
+  const gt = copy.groupTools;
   const [groups, setGroups] = useState<Group[] | null>(null);
   const [isSample, setIsSample] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -192,12 +198,16 @@ export function GroupsScreen({ focusGroupId, startCreating = false, onOpenMeetup
         <p className="meetup-label">
           {topicLabel(selected.topic)}
           {selected.member && <> · {g.joinedBadge}</>}
-          {!selected.member && !selected.sample && (
+          {!selected.member && !selected.sample && !isArchivedGroup(selected.status) && (
             <> · {selected.joinPolicy === 'approval' ? m.approvalBadge : m.openBadge}</>
           )}
           {selected.sample && <> · {copy.feed.sampleBadge}</>}
+          {isArchivedGroup(selected.status) && <> · {gt.archivedBadge}</>}
         </p>
         <h2 className="meetup-title">{selected.name}</h2>
+        {isArchivedGroup(selected.status) && (
+          <p className="feed-sample-note">{gt.archivedNote}</p>
+        )}
         <p className="meetup-meta">
           {selected.memberCount !== null && selected.memberCount > 0 && (
             <>{g.membersCount.replace('{count}', String(selected.memberCount))} · </>
@@ -235,6 +245,17 @@ export function GroupsScreen({ focusGroupId, startCreating = false, onOpenMeetup
             group={selected}
             onOpenMeetup={onOpenMeetup}
             onMeetupCreated={() => { setNote(g.meetupCreated); void load(); }}
+            onDuplicated={(id) => {
+              setNote(gt.duplicated);
+              void load().then(() => setSelectedId(id));
+            }}
+            onArchiveChanged={(archived) => {
+              setGroups((prev) => (prev ?? []).map((x) => (
+                x.id === selected.id
+                  ? { ...x, status: archived ? 'archived' as const : 'active' as const }
+                  : x
+              )));
+            }}
           />
         )}
         {!selected.sample && !selected.mine && (
@@ -325,6 +346,7 @@ export function GroupsScreen({ focusGroupId, startCreating = false, onOpenMeetup
                 {topicLabel(x.topic)}
                 {x.member && <> · {g.joinedBadge}</>}
                 {(x.sample || x.seed) && <> · {copy.feed.sampleBadge}</>}
+                {isArchivedGroup(x.status) && <> · {gt.archivedBadge}</>}
               </p>
               <h3>{x.name}</h3>
               {x.description && <p className="meetup-meta">{x.description}</p>}
@@ -349,15 +371,21 @@ export function GroupsScreen({ focusGroupId, startCreating = false, onOpenMeetup
  * reviews), announcements, board, and members with manager controls.
  * Managers create the next meetup here, optionally as a weekly series.
  */
-function GroupSections({ group, onOpenMeetup, onMeetupCreated }: {
+function GroupSections({ group, onOpenMeetup, onMeetupCreated, onDuplicated, onArchiveChanged }: {
   group: Group;
   onOpenMeetup?: (meetupId: string) => void;
   onMeetupCreated: () => void;
+  onDuplicated: (groupId: string) => void;
+  onArchiveChanged: (archived: boolean) => void;
 }) {
   const { copy, locale } = useLocale();
   const g = copy.groups;
   const m = copy.meetups;
+  const gt = copy.groupTools;
   const isManager = group.myRole === 'host' || group.myRole === 'moderator';
+  const isHost = canAdministerGroup(group.myRole);
+  const archived = isArchivedGroup(group.status);
+  const [toolBusy, setToolBusy] = useState(false);
   const [meetups, setMeetups] = useState<Meetup[] | null>(null);
   const [members, setMembers] = useState<CommunityMember[] | null>(null);
   const [membersFailed, setMembersFailed] = useState(false);
@@ -453,6 +481,59 @@ function GroupSections({ group, onOpenMeetup, onMeetupCreated }: {
     }
   }
 
+  async function handlePin(post: CommunityPost) {
+    setActionError(null);
+    try {
+      await setCommunityPostPinned(post.id, !post.pinnedAt);
+      await loadPosts();
+    } catch (error) {
+      setActionError(
+        error instanceof Error && error.message === 'pin-unavailable'
+          ? gt.pinUnavailable
+          : gt.pinError,
+      );
+    }
+  }
+
+  async function handleRemoveMember(person: CommunityMember) {
+    const name = person.displayName || person.username;
+    if (!window.confirm(gt.removeConfirm.replace('{name}', name))) return;
+    setActionError(null);
+    try {
+      await removeCommunityMember(group.id, person.userId);
+      await loadMembers();
+    } catch {
+      setActionError(gt.removeError);
+    }
+  }
+
+  async function handleDuplicate() {
+    if (toolBusy) return;
+    setToolBusy(true); setActionError(null);
+    try {
+      const id = await duplicateGroup(group, duplicateGroupName(group.name, gt.duplicateSuffix));
+      onDuplicated(id);
+    } catch {
+      setActionError(gt.duplicateError);
+    } finally {
+      setToolBusy(false);
+    }
+  }
+
+  async function handleArchiveToggle() {
+    if (toolBusy) return;
+    if (!archived && !window.confirm(gt.archiveConfirm)) return;
+    setToolBusy(true); setActionError(null);
+    try {
+      await setGroupArchived(group.id, !archived);
+      onArchiveChanged(!archived);
+    } catch {
+      setActionError(gt.archiveError);
+    } finally {
+      setToolBusy(false);
+    }
+  }
+
   async function handleCreateMeetup() {
     if (savingMeetup) return;
     const startsAt = when ? new Date(when) : null;
@@ -495,7 +576,12 @@ function GroupSections({ group, onOpenMeetup, onMeetupCreated }: {
 
   const upcoming = (meetups ?? []).filter((x) => !x.past);
   const past = (meetups ?? []).filter((x) => x.past);
-  const announcements = (posts ?? []).filter((x) => x.kind === 'announcement');
+  const announcements = sortAnnouncements(
+    (posts ?? []).filter((x) => x.kind === 'announcement'),
+  );
+  const stats = summarizeGroup({
+    members: members ?? [], meetups: meetups ?? [], posts: posts ?? [],
+  });
   const boardPosts = (posts ?? []).filter((x) => x.kind !== 'announcement');
   const pending = (members ?? []).filter((x) => x.status === 'pending');
   const active = (members ?? []).filter((x) => x.status === 'active');
@@ -527,7 +613,16 @@ function GroupSections({ group, onOpenMeetup, onMeetupCreated }: {
         {post.kind === 'announcement' && (
           <span className="meetup-open-badge">{g.announcementBadge}</span>
         )}
+        {post.pinnedAt && (
+          <span className="meetup-open-badge">{gt.pinnedBadge}</span>
+        )}
         <span>{formatDateTime(post.createdAt, locale, viewerTimeZone())}</span>
+        {isManager && post.kind === 'announcement' && !archived && (
+          <button type="button" className="safety-action"
+            onClick={() => void handlePin(post)}>
+            {post.pinnedAt ? gt.unpin : gt.pin}
+          </button>
+        )}
         {(post.mine || isManager) && (
           <button type="button" className="safety-action"
             onClick={() => void handleDeletePost(post.id)}>
@@ -543,6 +638,29 @@ function GroupSections({ group, onOpenMeetup, onMeetupCreated }: {
     <div className="meetup-sections">
       {actionError && <p className="feed-compose-error" role="alert">{actionError}</p>}
 
+      {group.member && (
+        <section className="meetup-section">
+          <h3>{gt.stats}</h3>
+          <div className="group-stats">
+            {([
+              [gt.statMembers, stats.activeMembers],
+              [gt.statPending, stats.pendingMembers],
+              [gt.statModerators, stats.moderators],
+              [gt.statUpcoming, stats.upcomingMeetups],
+              [gt.statPast, stats.pastMeetups],
+              [gt.statBoardPosts, stats.boardPosts],
+              [gt.statAnnouncements, stats.announcements],
+              [gt.statPinned, stats.pinnedAnnouncements],
+            ] as const).map(([label, value]) => (
+              <div key={label} className="group-stat">
+                <strong>{value}</strong>
+                <span>{label}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       <section className="meetup-section">
         <h3>{g.upcomingMeetups}</h3>
         {meetups === null ? (
@@ -552,13 +670,13 @@ function GroupSections({ group, onOpenMeetup, onMeetupCreated }: {
         ) : (
           <ul className="group-meetup-list">{upcoming.map(meetupRow)}</ul>
         )}
-        {isManager && !creatingMeetup && (
+        {isManager && !archived && !creatingMeetup && (
           <button type="button" className="feed-publish"
             onClick={() => setCreatingMeetup(true)}>
             {g.createMeetup}
           </button>
         )}
-        {isManager && creatingMeetup && (
+        {isManager && !archived && creatingMeetup && (
           <div className="group-meetup-form">
             <h4>{g.createMeetupTitle}</h4>
             <label className="profile-field">
@@ -625,7 +743,7 @@ function GroupSections({ group, onOpenMeetup, onMeetupCreated }: {
       {group.member && (
         <section className="meetup-section">
           <h3>{g.announcements}</h3>
-          {isManager && (
+          {isManager && !archived && (
             <div className="meetup-board-form">
               <textarea value={announcementDraft} rows={3} maxLength={5000}
                 placeholder={g.announcementPlaceholder}
@@ -652,6 +770,7 @@ function GroupSections({ group, onOpenMeetup, onMeetupCreated }: {
       {group.member && (
         <section className="meetup-section">
           <h3>{m.board}</h3>
+          {!archived && (
           <div className="meetup-board-form">
             <textarea value={draft} rows={3} maxLength={5000}
               placeholder={m.boardPlaceholder}
@@ -661,6 +780,7 @@ function GroupSections({ group, onOpenMeetup, onMeetupCreated }: {
               {m.boardPost}
             </button>
           </div>
+          )}
           {postsFailed ? (
             <p className="feed-empty" role="alert">{m.boardError}</p>
           ) : posts === null ? (
@@ -715,20 +835,52 @@ function GroupSections({ group, onOpenMeetup, onMeetupCreated }: {
                     {person.username && <small>@{person.username}</small>}
                     <span className="meetup-open-badge">{roleLabel(person.role)}</span>
                   </span>
-                  {group.myRole === 'host' && person.role !== 'host' && (
-                    <button type="button" className="safety-action"
-                      onClick={() => void handleMembership(person.userId, {
-                        role: person.role === 'moderator' ? 'member' : 'moderator',
-                      })}>
-                      {person.role === 'moderator' ? m.removeModerator : m.makeModerator}
-                    </button>
-                  )}
+                  <span className="meetup-member-actions">
+                    {canChangeMemberRole(group.myRole, person.role) && (
+                      <button type="button" className="safety-action"
+                        onClick={() => void handleMembership(person.userId, {
+                          role: person.role === 'moderator' ? 'member' : 'moderator',
+                        })}>
+                        {person.role === 'moderator' ? m.removeModerator : m.makeModerator}
+                      </button>
+                    )}
+                    {canRemoveMember(group.myRole, person.role, person.mine ?? false) && (
+                      <button type="button" className="safety-action"
+                        onClick={() => void handleRemoveMember(person)}>
+                        {gt.removeMember}
+                      </button>
+                    )}
+                  </span>
                 </li>
               ))}
             </ul>
           </>
         )}
       </section>
+
+      {group.member && (
+        <section className="meetup-section">
+          <h3>{gt.title}</h3>
+          <p className="meetup-label">{gt.permissions}</p>
+          <ul className="group-permissions">
+            <li>{gt.hostPowers}</li>
+            <li>{gt.moderatorPowers}</li>
+            <li>{gt.memberPowers}</li>
+          </ul>
+          {isHost && (
+            <div className="growth-actions meetup-social-actions">
+              <button type="button" className="feed-chip" disabled={toolBusy}
+                onClick={() => void handleDuplicate()}>
+                {gt.duplicate}
+              </button>
+              <button type="button" className="feed-chip" disabled={toolBusy}
+                onClick={() => void handleArchiveToggle()}>
+                {archived ? gt.restore : gt.archive}
+              </button>
+            </div>
+          )}
+        </section>
+      )}
     </div>
   );
 }

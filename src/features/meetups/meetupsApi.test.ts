@@ -270,3 +270,79 @@ describe('host tools unit', () => {
       .rejects.toThrow('host-tools-unavailable');
   });
 });
+
+describe('group tools unit', () => {
+  it('hides archived groups from non-members but keeps them for members', async () => {
+    const { getGroups } = await import('./meetupsApi');
+    state.results.set('communities.select', {
+      data: [
+        {
+          id: 'community-open', created_by: 'host-1', name: 'Open Readers',
+          description: '', topic: 'Books', cover_path: null,
+          visibility: 'public', join_policy: 'open', status: 'active',
+        },
+        {
+          id: 'community-archived-mine', created_by: 'me', name: 'Old Readers',
+          description: '', topic: 'Books', cover_path: null,
+          visibility: 'public', join_policy: 'open', status: 'archived',
+        },
+        {
+          id: 'community-archived-theirs', created_by: 'host-2', name: 'Gone Readers',
+          description: '', topic: 'Books', cover_path: null,
+          visibility: 'public', join_policy: 'open', status: 'archived',
+        },
+      ],
+      error: null,
+    });
+    state.results.set('community_members.select', {
+      data: [{ community_id: 'community-archived-mine', role: 'host', status: 'active' }],
+      error: null,
+    });
+    state.results.set('community_events.select', { data: [], error: null });
+    const result = await getGroups();
+    expect(result.groups.map((g) => g.id)).toEqual([
+      'community-open', 'community-archived-mine',
+    ]);
+    expect(result.groups[1]).toMatchObject({ status: 'archived', member: true });
+  });
+
+  it('removes a member and reports a blocked removal', async () => {
+    const { removeCommunityMember } = await import('./meetupsApi');
+    state.results.set('community_members.delete', {
+      data: [{ user_id: 'user-2' }], error: null,
+    });
+    await expect(removeCommunityMember('community-1', 'user-2')).resolves.toBeUndefined();
+    expect(state.calls.some((c) => c.startsWith('community_members.delete'))).toBe(true);
+    state.results.set('community_members.delete', { data: [], error: null });
+    await expect(removeCommunityMember('community-1', 'user-3'))
+      .rejects.toThrow('not-manager');
+  });
+
+  it('reports pinning unavailable before the migration', async () => {
+    const { setCommunityPostPinned } = await import('./meetupsApi');
+    state.results.set('community_posts.update', {
+      data: null, error: { code: '42703', message: 'column pinned_at does not exist' },
+    });
+    await expect(setCommunityPostPinned('post-1', true))
+      .rejects.toThrow('pin-unavailable');
+  });
+
+  it('duplicates a group with the same settings and archives by status', async () => {
+    const { duplicateGroup, setGroupArchived } = await import('./meetupsApi');
+    state.results.set('communities.insert.single', { data: { id: 'community-copy' }, error: null });
+    const id = await duplicateGroup({
+      description: 'Quiet reading', topic: 'Books', joinPolicy: 'approval',
+      visibility: 'public', coverPath: 'me/cover.jpg',
+    }, 'Yeonnam Readers copy');
+    expect(id).toBe('community-copy');
+    const insert = state.calls.find((c) => c.startsWith('communities.insert'));
+    expect(insert).toContain('"join_policy":"approval"');
+    expect(insert).toContain('"cover_path":"me/cover.jpg"');
+    expect(insert).toContain('"status":"active"');
+
+    state.results.set('communities.update', { data: [{ id: 'community-1' }], error: null });
+    await expect(setGroupArchived('community-1', true)).resolves.toBeUndefined();
+    const update = state.calls.find((c) => c.startsWith('communities.update'));
+    expect(update).toContain('"status":"archived"');
+  });
+});

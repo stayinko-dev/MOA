@@ -460,7 +460,9 @@ export async function getExploreHome(): Promise<ExploreHome> {
   const upcoming = sortMeetups(
     meetupResult.meetups.filter((meetup) => !meetup.past), 'latest').slice(0, 3);
   const popular = sortChallenges(challengeResult.challenges, 'popular').slice(0, 3);
-  const newest = dedupeById(groupResult.groups)
+  // Archived groups leave discovery (group tools unit), even for
+  // their own members; they restore from the group detail.
+  const newest = dedupeById(groupResult.groups.filter((g) => g.status !== 'archived'))
     .sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
     .slice(0, 3);
   return {

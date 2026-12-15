@@ -435,6 +435,9 @@ export type CommunityMember = {
   avatarUrl: string | null;
   role: 'host' | 'moderator' | 'member';
   status: 'pending' | 'active' | 'rejected';
+  /** Group tools unit: marks my own row so manager actions never
+   *  target myself. Optional for older fixtures. */
+  mine?: boolean;
 };
 
 async function avatarUrl(supabase: SupabaseLike, path: string | null): Promise<string | null> {
@@ -481,6 +484,8 @@ export async function requestMembership(
 export async function getCommunityMembers(communityId: string): Promise<CommunityMember[]> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
+  const { data: sessionData } = await supabase.auth.getSession();
+  const myId = sessionData.session?.user.id ?? null;
   const { data, error } = await supabase
     .from('community_members')
     .select('user_id,role,status,profiles(username,display_name,avatar_path)')
@@ -496,6 +501,7 @@ export async function getCommunityMembers(communityId: string): Promise<Communit
       avatarUrl: await avatarUrl(supabase, profile?.avatar_path ?? null),
       role: row.role,
       status: row.status,
+      mine: !!myId && row.user_id === myId,
     };
   }));
 }
@@ -521,6 +527,27 @@ export async function updateMembership(
   if (!data || data.length === 0) throw new Error('not-manager');
 }
 
+/**
+ * Remove a member from the group (group tools unit). RLS "leave
+ * community or manager remove" already allows a manager delete; the
+ * guard trigger in 20261215_group_tools_unit.sql additionally stops
+ * moderators removing moderators/host and anyone removing the host.
+ * The removed member can re-request to join under the join policy.
+ */
+export async function removeCommunityMember(
+  communityId: string,
+  userId: string,
+): Promise<void> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  const { data, error } = await supabase
+    .from('community_members').delete()
+    .eq('community_id', communityId).eq('user_id', userId)
+    .select('user_id');
+  if (error) throw error;
+  if (!data || data.length === 0) throw new Error('not-manager');
+}
+
 export type CommunityPost = {
   id: string;
   userId: string;
@@ -534,6 +561,9 @@ export type CommunityPost = {
    *  arrives with 20261215_groups_meetups_unit.sql; before that every
    *  post reads as a plain board post. */
   kind: 'post' | 'announcement';
+  /** Group tools unit: pinned announcements sort first. The column
+   *  arrives with 20261215_group_tools_unit.sql; null before that. */
+  pinnedAt: string | null;
 };
 
 /** Community board. RLS: active members read and write; owner or manager
@@ -550,13 +580,27 @@ export async function getCommunityPosts(communityId: string): Promise<CommunityP
     .order('created_at', { ascending: false })
     .limit(50);
   if (error) throw error;
-  // Announcement kind is a separate read until the groups migration is
-  // applied everywhere; missing column simply means no announcements.
+  // Announcement kind (groups unit) and pinned_at (group tools unit)
+  // are separate reads until their migrations are applied everywhere;
+  // a missing pinned_at column falls back to kind only, and a missing
+  // kind column simply means no announcements.
   const kindByPost = new Map<string, string>();
-  const { data: kindRows } = await supabase
-    .from('community_posts').select('id,kind')
-    .in('id', (data ?? []).map((row: any) => row.id));
-  (kindRows ?? []).forEach((row: any) => kindByPost.set(row.id, row.kind));
+  const pinnedByPost = new Map<string, string | null>();
+  const postIds = (data ?? []).map((row: any) => row.id);
+  const { data: pinnedRows, error: pinnedError } = await supabase
+    .from('community_posts').select('id,kind,pinned_at')
+    .in('id', postIds);
+  if (!pinnedError && pinnedRows) {
+    pinnedRows.forEach((row: any) => {
+      kindByPost.set(row.id, row.kind);
+      pinnedByPost.set(row.id, row.pinned_at ?? null);
+    });
+  } else {
+    const { data: kindRows } = await supabase
+      .from('community_posts').select('id,kind')
+      .in('id', postIds);
+    (kindRows ?? []).forEach((row: any) => kindByPost.set(row.id, row.kind));
+  }
   return Promise.all((data ?? []).map(async (row: any): Promise<CommunityPost> => {
     const profile = profileOf(row);
     return {
@@ -569,6 +613,7 @@ export async function getCommunityPosts(communityId: string): Promise<CommunityP
       createdAt: row.created_at,
       mine: !!myId && row.user_id === myId,
       kind: kindByPost.get(row.id) === 'announcement' ? 'announcement' : 'post',
+      pinnedAt: pinnedByPost.get(row.id) ?? null,
     };
   }));
 }
@@ -609,6 +654,31 @@ export async function deleteCommunityPost(postId: string): Promise<void> {
     .from('community_posts').delete().eq('id', postId).select('id');
   if (error) throw error;
   if (!data || data.length === 0) throw new Error('not-allowed');
+}
+
+/**
+ * Pin or unpin an announcement (group tools unit, managers only).
+ * Before 20261215_group_tools_unit.sql there is no pinned_at column;
+ * surface that as 'pin-unavailable' instead of a raw database error.
+ */
+export async function setCommunityPostPinned(
+  postId: string,
+  pinned: boolean,
+): Promise<void> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  const { data, error } = await supabase
+    .from('community_posts')
+    .update({ pinned_at: pinned ? new Date().toISOString() : null })
+    .eq('id', postId)
+    .select('id');
+  if (error) {
+    if (error.code === '42703' || /pinned_at/.test(error.message ?? '')) {
+      throw new Error('pin-unavailable');
+    }
+    throw error;
+  }
+  if (!data || data.length === 0) throw new Error('not-manager');
 }
 
 export type Attendee = {
@@ -740,6 +810,12 @@ export type Group = {
   /** Real group created by the admin seed tool, labeled as a sample. */
   seed?: boolean;
   createdAt?: string;
+  /** Group tools unit: 'archived' groups are hidden from discovery
+   *  and shown only to their members, who can restore them (host).
+   *  The status column is core schema, so this works pre-migration. */
+  status?: 'active' | 'archived';
+  /** Storage path of the cover, kept so a duplicate can reuse it. */
+  coverPath?: string | null;
 };
 
 export type GroupsResult = { groups: Group[]; sample: boolean };
@@ -762,6 +838,8 @@ function sampleGroups(): Group[] {
     myRole: null,
     myStatus: null,
     sample: true,
+    status: 'active' as const,
+    coverPath: null,
   }));
 }
 
@@ -780,7 +858,6 @@ export async function getGroups(): Promise<GroupsResult> {
     const { data, error } = await supabase
       .from('communities')
       .select('id,created_by,name,description,topic,cover_path,visibility,join_policy,status,created_at')
-      .eq('status', 'active')
       .order('created_at', { ascending: false })
       .limit(100);
     if (error) throw error;
@@ -867,16 +944,27 @@ export async function getGroups(): Promise<GroupsResult> {
         sample: false,
         seed: seedGroupIds.has(row.id),
         createdAt: row.created_at ?? '',
+        status: row.status === 'archived' ? 'archived' as const : 'active' as const,
+        coverPath: row.cover_path ?? null,
       };
     }));
-    groups.sort((a, b) => {
+    // Archived groups leave discovery: only their members still see
+    // them (to restore from the detail). Everyone else never does.
+    const visibleGroups = groups.filter(
+      (group) => group.status !== 'archived' || group.member,
+    );
+    if (visibleGroups.length === 0) return { groups: sampleGroups(), sample: true };
+    visibleGroups.sort((a, b) => {
+      if ((a.status === 'archived') !== (b.status === 'archived')) {
+        return a.status === 'archived' ? 1 : -1;
+      }
       if (a.member !== b.member) return a.member ? -1 : 1;
       if (a.nextStartsAt && b.nextStartsAt) return a.nextStartsAt.localeCompare(b.nextStartsAt);
       if (a.nextStartsAt) return -1;
       if (b.nextStartsAt) return 1;
       return b.upcomingCount - a.upcomingCount;
     });
-    return { groups, sample: false };
+    return { groups: visibleGroups, sample: false };
   } catch {
     return { groups: sampleGroups(), sample: true };
   }
@@ -928,6 +1016,64 @@ export async function createGroup(input: CreateGroupInput): Promise<string> {
   }
   if (input.isSeed) await markSeed(supabase, 'communities', data.id);
   return data.id as string;
+}
+
+/**
+ * Duplicate a group with the same settings (group tools unit, host
+ * only in the UI). Members, board, and meetups do not carry over: the
+ * copy starts as a fresh space the host can shape, same as Facebook
+ * group duplication. The cover storage path is shared with the
+ * original; replacing one cover later uploads a new path.
+ */
+export async function duplicateGroup(
+  source: Pick<Group, 'description' | 'topic' | 'joinPolicy' | 'visibility' | 'coverPath'>,
+  name: string,
+): Promise<string> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  const trimmed = name.trim();
+  if (trimmed.length < 2 || trimmed.length > 80) throw new Error('invalid-name');
+  const userId = await requireUserId(supabase);
+  const { data, error } = await supabase
+    .from('communities')
+    .insert({
+      created_by: userId,
+      name: trimmed,
+      description: source.description.slice(0, 1000),
+      topic: source.topic,
+      cover_path: source.coverPath ?? null,
+      visibility: source.visibility || 'public',
+      join_policy: source.joinPolicy || 'open',
+      status: 'active',
+    })
+    .select('id')
+    .single();
+  if (error) throw error;
+  return data.id as string;
+}
+
+/**
+ * Archive or restore a group (group tools unit, host only in the UI;
+ * the guard trigger enforces host-only status changes in the
+ * database). Archived groups leave discovery and the explore home,
+ * members keep read access, and nothing is deleted.
+ */
+export async function setGroupArchived(
+  groupId: string,
+  archived: boolean,
+): Promise<void> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  const { data, error } = await supabase
+    .from('communities')
+    .update({
+      status: archived ? 'archived' : 'active',
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', groupId)
+    .select('id');
+  if (error) throw error;
+  if (!data || data.length === 0) throw new Error('not-manager');
 }
 
 /** Weekly occurrence start times, first occurrence included. Count is
