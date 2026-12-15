@@ -586,6 +586,15 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'pendingJoinRequestsTotal', label: copy.batch35Tools.adminPendingJoinRequestsTotal, value: stats.pendingJoinRequestsTotal },
     { key: 'pendingJoinGroups', label: copy.batch35Tools.adminPendingJoinGroups, value: stats.pendingJoinGroups },
     { key: 'pendingJoinOver7d', label: copy.batch35Tools.adminPendingJoinOver7d, value: stats.pendingJoinOver7d },
+    { key: 'todayPicksToday', label: copy.batch36Tools.adminTodayPicksToday, value: stats.todayPicksToday },
+    { key: 'todayPicksGoing', label: copy.batch36Tools.adminTodayPicksGoing, value: stats.todayPicksGoing },
+    { key: 'todayPicksTomorrow', label: copy.batch36Tools.adminTodayPicksTomorrow, value: stats.todayPicksTomorrow },
+    { key: 'categoryPopularCategories', label: copy.batch36Tools.adminCategoryPopularCategories, value: stats.categoryPopularCategories },
+    { key: 'categoryPopularGroups', label: copy.batch36Tools.adminCategoryPopularGroups, value: stats.categoryPopularGroups },
+    { key: 'categoryPopularMeetups', label: copy.batch36Tools.adminCategoryPopularMeetups, value: stats.categoryPopularMeetups },
+    { key: 'weeklyBestPosts7d', label: copy.batch36Tools.adminWeeklyBestPosts7d, value: stats.weeklyBestPosts7d },
+    { key: 'weeklyBestReactions7d', label: copy.batch36Tools.adminWeeklyBestReactions7d, value: stats.weeklyBestReactions7d },
+    { key: 'weeklyBestMeetups7d', label: copy.batch36Tools.adminWeeklyBestMeetups7d, value: stats.weeklyBestMeetups7d },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {

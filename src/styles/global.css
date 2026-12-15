@@ -1557,3 +1557,16 @@ button.profile-follow-row { cursor: pointer; }
 .batch35-month-bar { display: block; width: 100%; min-height: 4px; background: var(--accent); border-radius: 3px 3px 0 0; }
 .batch35-month small { color: var(--text-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
 .batch35-steps { margin: 0 0 12px; padding-left: 20px; color: var(--text-muted); font-size: 13.5px; line-height: 1.6; }
+
+/* Batch unit 36: today picks, category populars, weekly best. */
+.batch36-note { margin: 0 0 12px; color: var(--text-muted); font-size: 13.5px; line-height: 1.55; }
+.batch36-categories { display: grid; gap: 12px; margin: 12px 0; padding: 0; list-style: none; }
+.batch36-category { border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); padding: 14px; color: var(--text); }
+.batch36-category-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 0 8px; }
+.batch36-category-name { border: 0; background: transparent; padding: 0; color: var(--text); font: inherit; font-family: var(--font-display); font-size: 18px; font-weight: 600; cursor: pointer; min-height: 44px; }
+.batch36-category-counts { color: var(--text-muted); font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.batch36-category-row { display: grid; gap: 2px; width: 100%; min-height: 52px; padding: 8px 2px; border: 0; border-top: 1px solid var(--border); background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.batch36-category-row strong { font-size: 15px; }
+.batch36-category-row span:last-child { color: var(--text-muted); font-size: 13px; line-height: 1.5; }
+.batch36-category-kicker { color: var(--accent-dark); font-size: 11.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.batch36-weekly-highlights { margin-top: 12px; }

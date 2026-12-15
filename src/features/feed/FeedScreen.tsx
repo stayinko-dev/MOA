@@ -103,6 +103,9 @@ import { WeeklyHighlightsPanel } from '../batch/Batch16Panels';
 import { FollowerActivityCard } from '../batch/Batch18Panels';
 import { TopicCollectionsPanel } from '../batch/Batch19Panels';
 import { InterestDigestPanel, WeekStripPanel } from '../batch/Batch33Panels';
+import {
+  TodayMeetupPicksPanel, WeeklyBestPanel,
+} from '../batch/Batch36Panels';
 import { isEditableTarget, matchShortcut, shortcutFor } from '../batch/batch28Tools';
 import { ShortcutList } from '../batch/Batch28Panels';
 import { findMemberIdByUsername } from '../profile/profileApi';
@@ -2488,6 +2491,20 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
             </div>
             {communitySub === 'overview' ? (
               <div className="home-dashboard community-overview">
+                <WeeklyBestPanel
+                  posts={posts}
+                  meetups={homeMeetups}
+                  challenges={homeChallenges}
+                  onOpenPost={openPost}
+                  onOpenMeetup={(meetupId) => {
+                    setMeetupFocusId(meetupId);
+                    selectCommunitySub('meetups');
+                  }}
+                  onOpenChallenge={(challengeId) => {
+                    setChallengeFocusId(challengeId);
+                    selectCommunitySub('challenges');
+                  }}
+                />
                 <section className="home-section" aria-label={copy.communityTools.myGroups}>
                   <div className="home-section-head">
                     <h2 className="home-section-title">{copy.communityTools.myGroups}</h2>
@@ -2949,6 +2966,17 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
               }}
               onOpenChallenge={(challengeId) => {
                 setChallengeFocusId(challengeId); goCommunity('challenges');
+              }}
+            />
+            <TodayMeetupPicksPanel
+              meetups={homeMeetups}
+              interests={homeInterests}
+              city={homeCity}
+              activityWeights={activityWeights}
+              topicLabel={topicLabel}
+              onOpenMeetup={(meetupId) => {
+                recordSearchQualityEvent('recommendation-click');
+                setMeetupFocusId(meetupId); goCommunity('meetups');
               }}
             />
             <WeekStripPanel
