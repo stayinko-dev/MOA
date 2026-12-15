@@ -3,7 +3,7 @@ import { assertWithinRateLimit, guardErrorCode } from './contentGuard';
 
 export type ReportTargetType =
   | 'post' | 'comment' | 'profile' | 'community' | 'challenge' | 'challenge_checkin'
-  | 'message';
+  | 'challenge_checkin_comment' | 'message';
 
 export const REPORT_REASONS = [
   'spam', 'harassment', 'hate', 'sexual', 'violence', 'scam', 'other',

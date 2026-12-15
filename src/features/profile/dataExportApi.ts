@@ -63,6 +63,7 @@ export async function collectMyDataExport(): Promise<MoaDataExport> {
     profile, posts, comments, createdMeetups, meetupRsvps,
     createdGroups, groupMemberships, groupPosts,
     createdChallenges, challengeParticipations, challengeCheckins,
+    challengeCheerComments,
     sentMessages, conversationParticipations,
     following, followers, blocks, likes, savedPosts, eventReviews,
   ] = await Promise.all([
@@ -92,6 +93,10 @@ export async function collectMyDataExport(): Promise<MoaDataExport> {
       'challenge_id,user_id,joined_at', 'user_id', user.id, 'joined_at'),
     section(supabase, 'challenge_checkins',
       'id,challenge_id,user_id,checkin_date,body,photo_path,created_at', 'user_id', user.id),
+    // Own cheer comments; unavailable until the challenge detail
+    // migration is applied, never an empty fake section.
+    section(supabase, 'challenge_checkin_comments',
+      'id,checkin_id,challenge_id,user_id,body,created_at', 'user_id', user.id),
     // Metadata columns only: the body column is never selected.
     section(supabase, 'messages',
       'id,conversation_id,sender_id,created_at', 'sender_id', user.id),
@@ -143,6 +148,7 @@ export async function collectMyDataExport(): Promise<MoaDataExport> {
       challengeParticipations,
       challengesJoined: joinedChallenges,
       challengeCheckins,
+      challengeCheerComments,
       messagesSentMetadata: {
         ...sentMessages,
         rows: messageMetadata(sentMessages.rows),

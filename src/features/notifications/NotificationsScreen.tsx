@@ -84,6 +84,7 @@ export function NotificationsScreen({ onOpen, onUnreadChange, onOpenMeetup, onOp
       challenge_announcement: copy.challengeTools.notifAnnouncement,
       challenge_checkin_approved: copy.challengeTools.notifApproved,
       challenge_checkin_rejected: copy.challengeTools.notifRejected,
+      challenge_checkin_comment: copy.challengeDetail.notifCheer,
     }[notification.type];
     return template.replace('{name}', notification.actorName);
   }
