@@ -72,6 +72,9 @@ export function NotificationsScreen({ onOpen, onUnreadChange, onOpenMeetup, onOp
       waitlist_promoted: copy.hostTools.notifWaitlistPromoted,
       meetup_rescheduled: copy.hostTools.notifRescheduled,
       review_request: copy.hostTools.notifReviewRequest,
+      challenge_announcement: copy.challengeTools.notifAnnouncement,
+      challenge_checkin_approved: copy.challengeTools.notifApproved,
+      challenge_checkin_rejected: copy.challengeTools.notifRejected,
     }[notification.type];
     return template.replace('{name}', notification.actorName);
   }

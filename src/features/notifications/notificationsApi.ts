@@ -7,7 +7,9 @@ export type NotificationType =
   | 'challenge_joined' | 'challenge_checkin' | 'challenge_completed'
   | 'meetup_reminder' | 'challenge_reminder'
   | 'meetup_announcement' | 'waitlist_promoted'
-  | 'meetup_rescheduled' | 'review_request';
+  | 'meetup_rescheduled' | 'review_request'
+  | 'challenge_announcement' | 'challenge_checkin_approved'
+  | 'challenge_checkin_rejected';
 
 /** Settings groups, mirroring Instagram/Facebook notification controls. */
 export type NotificationCategory =
@@ -106,6 +108,8 @@ const NOTIFICATION_TYPES: NotificationType[] = [
   'meetup_reminder', 'challenge_reminder',
   'meetup_announcement', 'waitlist_promoted',
   'meetup_rescheduled', 'review_request',
+  'challenge_announcement', 'challenge_checkin_approved',
+  'challenge_checkin_rejected',
 ];
 
 /** PostgREST/Postgres errors that mean the table (or its columns) is absent. */
