@@ -121,14 +121,23 @@ describe('OnboardingScreen chips and actions', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('explains a missing profile instead of a generic save error', async () => {
+  it('enters home with local picks when the server save fails', async () => {
     const user = userEvent.setup();
     vi.mocked(completeOnboarding).mockRejectedValue(new Error('profile-not-found'));
-    renderScreen();
+    const onDone = renderScreen();
 
     await user.click(screen.getByRole('button', { name: '독서' }));
+    await user.click(screen.getByRole('button', { name: '서울' }));
     await user.click(screen.getByRole('button', { name: '맞는 모임 보기' }));
 
-    expect(screen.getByRole('alert')).toHaveTextContent('프로필이 아직 준비되지 않아');
+    // Local-first: never trapped on setup; picks are kept for retry.
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(onDone.mock.calls[0][0].interests).toEqual(['Books']);
+    expect(onDone.mock.calls[0][0].city).toBe('Seoul');
+    expect(onDone.mock.calls[0][0].onboardingCompletedAt).toBeTruthy();
+    expect(JSON.parse(window.localStorage.getItem('moa-onboarding-pending-user-1') ?? '{}'))
+      .toEqual({ interests: ['Books'], city: 'Seoul', skipped: false });
+    expect(window.localStorage.getItem('moa-onboarding-done-user-1')).toBe('1');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

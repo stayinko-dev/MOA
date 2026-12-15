@@ -1,7 +1,7 @@
 /* MOA service worker: app-shell cache + offline fallback.
    API and auth traffic (Supabase) is never cached, so members always see
    live data and no private response is stored on the device. */
-const CACHE = 'moa-shell-v2';
+const CACHE = 'moa-shell-v3';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './offline.html'];
 
 self.addEventListener('install', (event) => {

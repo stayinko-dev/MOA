@@ -24,11 +24,12 @@ import { relativeTime } from '../../lib/datetime';
 import { getSponsoredPostIds } from '../monetization/monetizationApi';
 import { getMeetups, type Meetup } from '../meetups/meetupsApi';
 import { getChallenges, type Challenge } from '../challenges/challengesApi';
-import { getFirstActivity, getMyProfile, type FirstActivityState, type MyProfile } from '../profile/profileApi';
+import { completeOnboarding, getFirstActivity, getMyProfile, type FirstActivityState, type MyProfile } from '../profile/profileApi';
 import { OnboardingScreen } from '../onboarding/OnboardingScreen';
 import { EmptyState } from '../../components/EmptyState';
 import {
   checklistComplete, firstConnectionChecklist, needsOnboarding,
+  parsePendingOnboarding, pendingOnboardingKey,
 } from '../onboarding/onboarding';
 import { formatDateTime, formatDay } from '../../lib/datetime';
 import {
@@ -328,6 +329,21 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
       try {
         setOnboardingDoneLocally(
           localStorage.getItem(`moa-onboarding-done-${profile.id}`) === '1');
+        // Local-first onboarding retry: picks saved on this device
+        // after a server failure apply immediately and sync quietly.
+        const pending = parsePendingOnboarding(
+          localStorage.getItem(pendingOnboardingKey(profile.id)));
+        if (pending) {
+          setOnboardingDoneLocally(true);
+          setHomeInterests(pending.interests); setHomeCity(pending.city);
+          completeOnboarding(pending).then((saved) => {
+            try { localStorage.removeItem(pendingOnboardingKey(profile.id)); } catch { /* ignore */ }
+            if (!cancelled) {
+              setMyProfile(saved);
+              setHomeInterests(saved.interests); setHomeCity(saved.city);
+            }
+          }).catch(() => undefined); // keep pending for the next load
+        }
       } catch { /* private mode: profile state still gates */ }
     }).catch(() => { if (!cancelled) setHomeInterests([]); });
     getFirstActivity().then((activity) => {

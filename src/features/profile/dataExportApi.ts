@@ -24,7 +24,7 @@ async function section(
   if (orderColumn) query = query.order(orderColumn, { ascending: false });
   const { data, error } = await query.limit(DATA_EXPORT_LIMIT + 1);
   if (error) return makeExportSection(null);
-  return makeExportSection((data ?? []) as Row[]);
+  return makeExportSection((data ?? []) as unknown as Row[]);
 }
 
 async function sectionByIds(
@@ -38,7 +38,7 @@ async function sectionByIds(
     .from(table).select(columns).in('id', ids.slice(0, DATA_EXPORT_LIMIT))
     .limit(DATA_EXPORT_LIMIT + 1);
   if (error) return makeExportSection(null);
-  return makeExportSection((data ?? []) as Row[]);
+  return makeExportSection((data ?? []) as unknown as Row[]);
 }
 
 function idsOf(sectionValue: ExportSection, key: string): string[] {

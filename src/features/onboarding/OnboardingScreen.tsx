@@ -2,7 +2,10 @@ import { useState } from 'react';
 import { useLocale } from '../../i18n/locale';
 import { POST_TOPICS } from '../feed/feedApi';
 import { completeOnboarding, type MyProfile } from '../profile/profileApi';
-import { MAX_ONBOARDING_INTERESTS, ONBOARDING_CITIES, toggleInterest } from './onboarding';
+import {
+  MAX_ONBOARDING_INTERESTS, ONBOARDING_CITIES, pendingOnboardingKey,
+  serializePendingOnboarding, toggleInterest,
+} from './onboarding';
 
 /**
  * First-login onboarding: pick interests (up to 10) and a region, or
@@ -26,39 +29,39 @@ export function OnboardingScreen({ profile, onDone }: {
   const cityLabel = (value: string) =>
     c.cities[value as keyof typeof c.cities] ?? value;
 
-  function saveErrorMessage(error: unknown): string {
-    const e = error as { code?: string; message?: string } | null;
-    const message = e?.message ?? '';
-    if (message === 'profile-not-found' || message === 'profile-missing') return c.profileMissingError;
-    if (message === 'not-signed-in' || /jwt|session|auth/i.test(message)) return c.sessionError;
-    if (e?.code === '42501' || /row-level security|permission denied/i.test(message)) return c.permissionError;
-    if (/load failed|failed to fetch|network/i.test(message)) return c.networkError;
-    return c.saveError;
-  }
-
   async function finish(skipped: boolean) {
     if (busy) return;
     if (!skipped && interests.length === 0 && !city.trim()) {
       setError(c.emptySelection);
       return;
     }
+    const picked = {
+      interests: skipped ? profile.interests : interests,
+      city: skipped ? profile.city : city,
+      skipped,
+    };
     setBusy(true); setError(null);
     try {
-      const saved = await completeOnboarding({
-        interests: skipped ? profile.interests : interests,
-        city: skipped ? profile.city : city,
-        skipped,
-      });
+      const saved = await completeOnboarding(picked);
       onDone(saved);
-    } catch (error) {
-      if (skipped) {
-        // Skipping must never trap the member on this screen: remember
-        // the skip on this device and move on even if saving failed.
-        try { localStorage.setItem(`moa-onboarding-done-${profile.id}`, '1'); } catch { /* ignore */ }
-        onDone({ ...profile, onboardingSkippedAt: new Date().toISOString() });
-        return;
-      }
-      setError(saveErrorMessage(error));
+    } catch {
+      // Local-first: a server save failure (network, RLS, missing
+      // profile row) must never trap a signed-in member here. Keep
+      // the picks on this device, enter home now, and let the feed
+      // retry the server save in the background on next load.
+      const now = new Date().toISOString();
+      try {
+        localStorage.setItem(pendingOnboardingKey(profile.id),
+          serializePendingOnboarding(picked));
+        localStorage.setItem(`moa-onboarding-done-${profile.id}`, '1');
+      } catch { /* private mode: this session still moves on */ }
+      onDone({
+        ...profile,
+        interests: picked.interests,
+        city: picked.city,
+        onboardingCompletedAt: skipped ? profile.onboardingCompletedAt : now,
+        onboardingSkippedAt: skipped ? now : profile.onboardingSkippedAt,
+      });
     } finally {
       // Always release the buttons: if saving succeeded but the parent
       // keeps this screen mounted, a stuck busy flag would leave both
