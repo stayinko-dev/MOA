@@ -9,6 +9,7 @@ import { StreakCalendarPanel } from '../batch/Batch12Panels';
 import { ChallengePhotoCollection } from '../batch/Batch14Panels';
 import { ChallengeOpsStatsPanel } from '../batch/Batch15Panels';
 import { ChallengeInvitePanel } from '../batch/Batch17Panels';
+import { ChallengeProjectionPanel } from '../batch/Batch18Panels';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale } from '../../i18n/locale';
 import { ReportDialog, type ReportTarget } from '../safety/ReportDialog';
@@ -575,6 +576,7 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
           aria-valuenow={timeline.periodProgress}>
           <span style={{ width: `${timeline.periodProgress}%` }} />
         </div>
+        <ChallengeProjectionPanel challenge={selected} />
         <ChallengeInvitePanel
           challenge={selected}
           dateRangeText={c.dateRange

@@ -77,6 +77,10 @@ import {
   BATCH17_ADMIN_UNAVAILABLE, summarizeBatch17AdminMetrics,
   type Batch17AdminMetrics,
 } from '../batch/batch17Tools';
+import {
+  BATCH18_ADMIN_UNAVAILABLE, summarizeBatch18AdminMetrics,
+  type Batch18AdminMetrics,
+} from '../batch/batch18Tools';
 import { regionOfLocation } from '../explore/exploreBrowse';
 import { EXPLORE_CATEGORIES } from '../explore/exploreApi';
 import { evaluateAchievements } from '../social/socialApi';
@@ -499,6 +503,18 @@ export type AdminStats = {
   challengeInviteable: number | null;
   challengeInviteParticipants: number | null;
   challengeNearMilestone: number | null;
+  /** Batch unit 18: follower activity, meetup places, and
+   *  challenge goal projection aggregates from existing
+   *  follows / posts / community_events / challenges rows.
+   *  Device-only place favorites are never reported. */
+  followerActivityPosts7d: number | null;
+  followerActiveAuthors7d: number | null;
+  membersWithFollowers: number | null;
+  meetupsWithPlaceUpcoming: number | null;
+  meetupPlacesUpcoming: number | null;
+  challengeOnTrackMembers: number | null;
+  challengeAtRiskMembers: number | null;
+  challengeNoPaceMembers: number | null;
 };
 
 /**
@@ -2089,6 +2105,130 @@ async function getBatch17Metrics(
   });
 }
 
+async function getBatch18Metrics(
+  supabase: NonNullable<ReturnType<typeof getSupabaseClient>>,
+): Promise<Batch18AdminMetrics> {
+  const now = Date.now();
+  const weekAgo = new Date(now - 7 * 24 * 3600_000).toISOString();
+  const today = localDateString();
+  const [followRows, postRows, eventRows, challengeRows,
+    participantRows, checkinRows] = await Promise.all([
+    supabase.from('follows')
+      .select('follower_id,followed_id')
+      .eq('status', 'active')
+      .limit(10000),
+    supabase.from('posts')
+      .select('user_id,created_at')
+      .gte('created_at', weekAgo)
+      .limit(10000),
+    (async () => {
+      let query = await supabase.from('community_events')
+        .select('location,is_seed')
+        .gte('starts_at', new Date(now).toISOString())
+        .limit(10000);
+      if (query.error) {
+        query = await supabase.from('community_events')
+          .select('location')
+          .gte('starts_at', new Date(now).toISOString())
+          .limit(10000) as typeof query;
+      }
+      return query;
+    })(),
+    (async () => {
+      let query = await supabase.from('challenges')
+        .select('id,starts_on,ends_on,is_seed')
+        .lte('starts_on', today)
+        .gte('ends_on', today)
+        .limit(10000);
+      if (query.error) {
+        query = await supabase.from('challenges')
+          .select('id,starts_on,ends_on')
+          .lte('starts_on', today)
+          .gte('ends_on', today)
+          .limit(10000) as typeof query;
+      }
+      return query;
+    })(),
+    supabase.from('challenge_participants')
+      .select('challenge_id,user_id')
+      .limit(10000),
+    (async () => {
+      let query = await supabase.from('challenge_checkins')
+        .select('challenge_id,user_id,checkin_date,review_status')
+        .limit(10000);
+      if (query.error) {
+        query = await supabase.from('challenge_checkins')
+          .select('challenge_id,user_id,checkin_date')
+          .limit(10000) as typeof query;
+      }
+      return query;
+    })(),
+  ]);
+  if (followRows.error && eventRows.error && challengeRows.error) {
+    return BATCH18_ADMIN_UNAVAILABLE;
+  }
+  const participantsByChallenge = new Map<string, string[]>();
+  if (!participantRows.error && participantRows.data) {
+    for (const row of participantRows.data as any[]) {
+      const list = participantsByChallenge.get(row.challenge_id) ?? [];
+      list.push(row.user_id);
+      participantsByChallenge.set(row.challenge_id, list);
+    }
+  }
+  const checkinsByMember = new Map<string, { count: number; today: boolean }>();
+  if (!checkinRows.error && checkinRows.data) {
+    for (const row of checkinRows.data as any[]) {
+      if (row.review_status === 'rejected') continue;
+      const key = `${row.challenge_id}:${row.user_id}`;
+      const entry = checkinsByMember.get(key) ?? { count: 0, today: false };
+      entry.count += 1;
+      if (row.checkin_date === today) entry.today = true;
+      checkinsByMember.set(key, entry);
+    }
+  }
+  const challengeDataReady = !challengeRows.error && challengeRows.data
+    && !participantRows.error && !checkinRows.error;
+  return summarizeBatch18AdminMetrics({
+    follows: followRows.error || !followRows.data ? null
+      : (followRows.data as any[]).map((row) => ({
+        followerId: row.follower_id ?? '',
+        followedId: row.followed_id ?? '',
+      })),
+    posts7d: postRows.error || !postRows.data ? null
+      : (postRows.data as any[]).map((row) => ({
+        authorId: row.user_id ?? '',
+        createdAt: row.created_at ?? '',
+      })),
+    upcomingMeetups: eventRows.error || !eventRows.data ? null
+      : (eventRows.data as any[]).map((row) => ({
+        location: row.location ?? null,
+        seed: Boolean(row.is_seed),
+      })),
+    activeChallenges: !challengeDataReady ? null
+      : (challengeRows.data as any[]).map((row) => {
+        const startsMs = Date.parse(`${row.starts_on}T00:00:00Z`);
+        const endsMs = Date.parse(`${row.ends_on}T00:00:00Z`);
+        return {
+          startsOn: row.starts_on ?? '',
+          endsOn: row.ends_on ?? '',
+          totalDays: Number.isNaN(startsMs) || Number.isNaN(endsMs)
+            ? 1
+            : Math.max(1, Math.round((endsMs - startsMs) / 86400000) + 1),
+          seed: Boolean(row.is_seed),
+          participants: (participantsByChallenge.get(row.id) ?? [])
+            .map((userId) => {
+              const entry = checkinsByMember.get(`${row.id}:${userId}`);
+              return {
+                checkinCount: entry?.count ?? 0,
+                checkedInToday: entry?.today ?? false,
+              };
+            }),
+        };
+      }),
+    today,
+  });
+}
+
 export async function getAdminStats(): Promise<AdminStats> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
@@ -2109,7 +2249,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       `${titleColumn}.ilike.[Sample]%,${titleColumn}.ilike.[샘플]%`,
     ));
   }
-  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics, achievementMetrics, safetyMetrics, onboardingMetrics, batchMetrics, batch2Metrics, batch3Metrics, batch4Metrics, batch5Metrics, batch6Metrics, batch7Metrics, batch8Metrics, batch9Metrics, batch10Metrics, batch11Metrics, batch12Metrics, batch13Metrics, batch14Metrics, batch15Metrics, batch16Metrics, batch17Metrics] =
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics, achievementMetrics, safetyMetrics, onboardingMetrics, batchMetrics, batch2Metrics, batch3Metrics, batch4Metrics, batch5Metrics, batch6Metrics, batch7Metrics, batch8Metrics, batch9Metrics, batch10Metrics, batch11Metrics, batch12Metrics, batch13Metrics, batch14Metrics, batch15Metrics, batch16Metrics, batch17Metrics, batch18Metrics] =
     await Promise.all([
       count('profiles'),
       count('posts'),
@@ -2268,6 +2408,8 @@ export async function getAdminStats(): Promise<AdminStats> {
       getBatch16Metrics(supabase),
       // Batch unit 17: review prompt/group popular/challenge invite.
       getBatch17Metrics(supabase),
+      // Batch unit 18: follower activity/places/challenge projection.
+      getBatch18Metrics(supabase),
     ]);
   return {
     members, posts, meetups, communities, pendingJoinRequests,
@@ -2477,6 +2619,14 @@ export async function getAdminStats(): Promise<AdminStats> {
     challengeInviteParticipants:
       batch17Metrics.challengeInviteParticipants,
     challengeNearMilestone: batch17Metrics.challengeNearMilestone,
+    followerActivityPosts7d: batch18Metrics.followerActivityPosts7d,
+    followerActiveAuthors7d: batch18Metrics.followerActiveAuthors7d,
+    membersWithFollowers: batch18Metrics.membersWithFollowers,
+    meetupsWithPlaceUpcoming: batch18Metrics.meetupsWithPlaceUpcoming,
+    meetupPlacesUpcoming: batch18Metrics.meetupPlacesUpcoming,
+    challengeOnTrackMembers: batch18Metrics.challengeOnTrackMembers,
+    challengeAtRiskMembers: batch18Metrics.challengeAtRiskMembers,
+    challengeNoPaceMembers: batch18Metrics.challengeNoPaceMembers,
   };
 }
 

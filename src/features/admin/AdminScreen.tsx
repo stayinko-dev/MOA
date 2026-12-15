@@ -501,6 +501,14 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'challengeInviteable', label: copy.batch17Tools.adminChallengeInviteable, value: stats.challengeInviteable },
     { key: 'challengeInviteParticipants', label: copy.batch17Tools.adminChallengeInviteParticipants, value: stats.challengeInviteParticipants },
     { key: 'challengeNearMilestone', label: copy.batch17Tools.adminChallengeNearMilestone, value: stats.challengeNearMilestone },
+    { key: 'followerActivityPosts7d', label: copy.batch18Tools.adminFollowerActivityPosts7d, value: stats.followerActivityPosts7d },
+    { key: 'followerActiveAuthors7d', label: copy.batch18Tools.adminFollowerActiveAuthors7d, value: stats.followerActiveAuthors7d },
+    { key: 'membersWithFollowers', label: copy.batch18Tools.adminMembersWithFollowers, value: stats.membersWithFollowers },
+    { key: 'meetupsWithPlaceUpcoming', label: copy.batch18Tools.adminMeetupsWithPlaceUpcoming, value: stats.meetupsWithPlaceUpcoming },
+    { key: 'meetupPlacesUpcoming', label: copy.batch18Tools.adminMeetupPlacesUpcoming, value: stats.meetupPlacesUpcoming },
+    { key: 'challengeOnTrackMembers', label: copy.batch18Tools.adminChallengeOnTrackMembers, value: stats.challengeOnTrackMembers },
+    { key: 'challengeAtRiskMembers', label: copy.batch18Tools.adminChallengeAtRiskMembers, value: stats.challengeAtRiskMembers },
+    { key: 'challengeNoPaceMembers', label: copy.batch18Tools.adminChallengeNoPaceMembers, value: stats.challengeNoPaceMembers },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {

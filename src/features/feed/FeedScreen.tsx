@@ -91,6 +91,7 @@ import {
 import { ChallengeReminderCard } from '../batch/Batch6Panels';
 import { DailyQuestionCard } from '../batch/Batch13Panels';
 import { WeeklyHighlightsPanel } from '../batch/Batch16Panels';
+import { FollowerActivityCard } from '../batch/Batch18Panels';
 import { findMemberIdByUsername } from '../profile/profileApi';
 
 type Tab = 'home' | 'explore' | 'community' | 'profile';
@@ -2866,6 +2867,10 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
               onOpenChallenge={(challengeId) => {
                 setChallengeFocusId(challengeId); goCommunity('challenges');
               }} />
+            <FollowerActivityCard
+              posts={posts}
+              onOpenPost={(postId) => void openPostById(postId)}
+            />
             <WeeklyHighlightsPanel
               posts={posts}
               meetups={homeMeetups}
