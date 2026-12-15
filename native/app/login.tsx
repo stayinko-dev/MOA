@@ -19,7 +19,7 @@ export default function LoginScreen() {
     try {
       const result = mode === 'login'
         ? await supabase.auth.signInWithPassword({ email: email.trim(), password })
-        : await supabase.auth.signUp({ email: email.trim(), password, options: { data: { terms_version: '2026-12-13', privacy_version: '2026-12-13' } } });
+        : await supabase.auth.signUp({ email: email.trim(), password, options: { data: { terms_version: '2026-12-15', privacy_version: '2026-12-15', community_policy_version: '2026-12-15' } } });
       if (result.error) throw result.error;
       if (mode === 'signup' && !result.data.session) Alert.alert('Verify your email', 'Check your inbox for a verification link before signing in.');
       else { Alert.alert(mode === 'login' ? 'Welcome back' : 'Account created', mode === 'login' ? 'You are now signed in.' : 'Your account is ready.'); router.replace('/(tabs)'); }
