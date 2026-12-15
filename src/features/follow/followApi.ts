@@ -1,5 +1,12 @@
 import { getSupabaseClient } from '../../lib/supabase/client';
 import type { MyPost, ProfileVisibility } from '../profile/profileApi';
+import {
+  normalizePrimaryInterest, shapeFollowList, sortChallengeActivity,
+  sortMeetupActivity, type FollowListEntry, type MemberChallengeActivity,
+  type MemberMeetupActivity,
+} from '../profile/profileUnit';
+
+export type { FollowListEntry, MemberChallengeActivity, MemberMeetupActivity };
 
 /**
  * Member profiles and following against public.profiles / public.follows.
@@ -37,6 +44,7 @@ export type MemberProfile = {
   bio: string;
   city: string;
   interests: string[];
+  primaryInterest: string | null;
   visibility: ProfileVisibility;
 };
 
@@ -50,12 +58,32 @@ export type MemberProfileResult = {
   followingCount: number;
   posts: MyPost[];
   postsFailed: boolean;
+  meetups: MemberMeetupActivity[];
+  challenges: MemberChallengeActivity[];
+  activityFailed: boolean;
 };
 
 type SupabaseLike = NonNullable<ReturnType<typeof getSupabaseClient>>;
 
 const PROFILE_COLUMNS =
   'id,username,display_name,avatar_path,bio,city,interests,visibility';
+const PROFILE_COLUMNS_FULL = `${PROFILE_COLUMNS},primary_interest`;
+
+function isMissingPrimaryInterestColumn(error: unknown): boolean {
+  const e = error as { code?: string; message?: string } | null;
+  return e?.code === '42703' || e?.code === 'PGRST204'
+    || /primary_interest/.test(e?.message ?? '');
+}
+
+async function selectProfile(supabase: SupabaseLike, userId: string) {
+  let result = await supabase
+    .from('profiles').select(PROFILE_COLUMNS_FULL).eq('id', userId).maybeSingle();
+  if (result.error && isMissingPrimaryInterestColumn(result.error)) {
+    result = await supabase
+      .from('profiles').select(PROFILE_COLUMNS).eq('id', userId).maybeSingle();
+  }
+  return result;
+}
 
 async function signedUrl(supabase: SupabaseLike, path: string | null): Promise<string | null> {
   if (!path) return null;
@@ -154,7 +182,7 @@ export async function getMemberProfile(userId: string): Promise<MemberProfileRes
   const isMe = myId === userId;
 
   const [profileRes, followRes, blockRes, counts] = await Promise.all([
-    supabase.from('profiles').select(PROFILE_COLUMNS).eq('id', userId).maybeSingle(),
+    selectProfile(supabase, userId),
     isMe
       ? Promise.resolve({ data: null, error: null })
       : supabase.from('follows').select('status')
@@ -179,6 +207,10 @@ export async function getMemberProfile(userId: string): Promise<MemberProfileRes
       bio: row.bio ?? '',
       city: row.city ?? '',
       interests: Array.isArray(row.interests) ? row.interests.filter(Boolean) : [],
+      primaryInterest: normalizePrimaryInterest(
+        row.primary_interest ?? null,
+        Array.isArray(row.interests) ? row.interests.filter(Boolean) : [],
+      ),
       visibility: ['public', 'followers', 'private'].includes(row.visibility)
         ? row.visibility
         : 'public',
@@ -187,11 +219,19 @@ export async function getMemberProfile(userId: string): Promise<MemberProfileRes
 
   let posts: MyPost[] = [];
   let postsFailed = false;
+  let meetups: MemberMeetupActivity[] = [];
+  let challenges: MemberChallengeActivity[] = [];
+  let activityFailed = false;
   if (profile) {
     try {
       posts = await getMemberPosts(supabase, userId);
     } catch {
       postsFailed = true;
+    }
+    try {
+      ({ meetups, challenges } = await getMemberActivity(supabase, userId));
+    } catch {
+      activityFailed = true;
     }
   }
 
@@ -205,7 +245,143 @@ export async function getMemberProfile(userId: string): Promise<MemberProfileRes
     followingCount: counts.followingCount,
     posts,
     postsFailed,
+    meetups,
+    challenges,
+    activityFailed,
   };
+}
+
+/**
+ * Meetup/challenge activity for the member profile tabs. RLS decides
+ * what is visible (public meetups, joined rows); hosted/created rows
+ * merge with joined ones and dedupe in the sort helpers. A missing
+ * challenges table (pre-migration) reads as an empty tab, not a
+ * failure of the whole profile.
+ */
+async function getMemberActivity(
+  supabase: SupabaseLike, userId: string,
+): Promise<{ meetups: MemberMeetupActivity[]; challenges: MemberChallengeActivity[] }> {
+  const [rsvps, hosted, joined, created] = await Promise.all([
+    supabase.from('event_rsvps')
+      .select('status,community_events(id,title,starts_at,location)')
+      .eq('user_id', userId).in('status', ['going', 'waitlisted']).limit(30),
+    supabase.from('community_events')
+      .select('id,title,starts_at,location')
+      .eq('created_by', userId)
+      .order('starts_at', { ascending: false }).limit(30),
+    supabase.from('challenge_participants')
+      .select('challenges(id,title,topic,starts_on,ends_on)')
+      .eq('user_id', userId).limit(30),
+    supabase.from('challenges')
+      .select('id,title,topic,starts_on,ends_on')
+      .eq('created_by', userId)
+      .order('ends_on', { ascending: false }).limit(30),
+  ]);
+  if (rsvps.error) throw rsvps.error;
+  if (hosted.error) throw hosted.error;
+
+  const meetups: MemberMeetupActivity[] = [];
+  for (const row of (hosted.data ?? []) as any[]) {
+    meetups.push({
+      id: row.id, title: row.title ?? '', startsAt: row.starts_at,
+      location: row.location ?? '', role: 'host',
+    });
+  }
+  for (const row of (rsvps.data ?? []) as any[]) {
+    const event = row.community_events;
+    if (!event?.id) continue;
+    meetups.push({
+      id: event.id, title: event.title ?? '', startsAt: event.starts_at,
+      location: event.location ?? '',
+      role: row.status === 'waitlisted' ? 'waitlisted' : 'going',
+    });
+  }
+
+  const challenges: MemberChallengeActivity[] = [];
+  if (!created.error) {
+    for (const row of (created.data ?? []) as any[]) {
+      challenges.push({
+        id: row.id, title: row.title ?? '', topic: row.topic ?? '',
+        startsOn: row.starts_on, endsOn: row.ends_on, role: 'creator',
+      });
+    }
+  }
+  if (!joined.error) {
+    for (const row of (joined.data ?? []) as any[]) {
+      const challenge = row.challenges;
+      if (!challenge?.id) continue;
+      challenges.push({
+        id: challenge.id, title: challenge.title ?? '',
+        topic: challenge.topic ?? '', startsOn: challenge.starts_on,
+        endsOn: challenge.ends_on, role: 'participant',
+      });
+    }
+  }
+  return {
+    meetups: sortMeetupActivity(meetups).slice(0, 20),
+    challenges: sortChallengeActivity(challenges).slice(0, 20),
+  };
+}
+
+/**
+ * Follower/following list for one member. "follows read" only exposes
+ * rows touching me, so my own lists are exact and another member's
+ * list only ever contains my own relation until that policy relaxes;
+ * the queries are written to become exact if it does. Profiles hidden
+ * by RLS (private/blocked) drop out of the list.
+ */
+export async function getFollowList(
+  userId: string,
+  kind: 'followers' | 'following',
+): Promise<FollowListEntry[]> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  const myId = await requireUserId(supabase);
+  const idColumn = kind === 'followers' ? 'follower_id' : 'followed_id';
+  const matchColumn = kind === 'followers' ? 'followed_id' : 'follower_id';
+  const { data, error } = await supabase
+    .from('follows')
+    .select(idColumn)
+    .eq(matchColumn, userId)
+    .eq('status', 'active')
+    .order('created_at', { ascending: false })
+    .limit(100);
+  if (error) throw error;
+  const ids = [...new Set((data ?? []).map((row: any) => row[idColumn] as string))];
+  if (ids.length === 0) return [];
+
+  const [profilesRes, myFollowing] = await Promise.all([
+    (async () => {
+      let result: { data: any[] | null; error: any } = await supabase.from('profiles')
+        .select(PROFILE_COLUMNS_FULL).in('id', ids);
+      if (result.error && isMissingPrimaryInterestColumn(result.error)) {
+        result = await supabase.from('profiles')
+          .select(PROFILE_COLUMNS).in('id', ids);
+      }
+      return result;
+    })(),
+    getMyFollowingIds().catch(() => [] as string[]),
+  ]);
+  if (profilesRes.error) throw profilesRes.error;
+  const byId = new Map((profilesRes.data ?? []).map((row: any) => [row.id, row]));
+  const followingSet = new Set(myFollowing);
+  const entries = await Promise.all(ids.map(async (id): Promise<FollowListEntry | null> => {
+    const row: any = byId.get(id);
+    if (!row) return null;
+    const interests = Array.isArray(row.interests)
+      ? row.interests.filter(Boolean) : [];
+    return {
+      id: row.id,
+      username: row.username ?? '',
+      displayName: row.display_name ?? '',
+      avatarUrl: await signedUrl(supabase, row.avatar_path ?? null),
+      primaryInterest: normalizePrimaryInterest(
+        row.primary_interest ?? null, interests),
+      following: followingSet.has(row.id),
+      isMe: row.id === myId,
+    };
+  }));
+  return shapeFollowList(entries);
 }
 
 /**

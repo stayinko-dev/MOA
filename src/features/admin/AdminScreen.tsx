@@ -250,6 +250,9 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { label: copy.notificationTools.adminUnread, value: stats.notificationsUnread },
     { label: copy.notificationTools.adminLast7d, value: stats.notifications7d },
     { label: copy.notificationTools.adminPreferenceRows, value: stats.notificationPreferenceRows },
+    { label: copy.profileTools.adminCompleteProfiles, value: stats.completeProfiles },
+    { label: copy.profileTools.adminAverageCompleteness, value: stats.averageCompleteness },
+    { label: copy.profileTools.adminWithPrimary, value: stats.profilesWithPrimary },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {

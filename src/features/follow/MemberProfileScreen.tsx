@@ -7,7 +7,9 @@ import {
 import { blockMember, unblockMember } from '../safety/safetyApi';
 import { AchievementsList } from '../social/GrowthPanel';
 import { TrustPanel } from '../trust/TrustPanel';
-import { relativeTime } from '../../lib/datetime';
+import { formatDate, formatDateTime, relativeTime } from '../../lib/datetime';
+import { FollowListPanel, InterestChips } from '../profile/ProfileTools';
+import type { MemberActivityTab } from '../profile/profileUnit';
 
 
 /**
@@ -16,9 +18,11 @@ import { relativeTime } from '../../lib/datetime';
  * followers-only, or a block in either direction) renders a neutral
  * unavailable state; if I blocked them, unblocking is offered instead.
  */
-export function MemberProfileScreen({ userId, onBack, onFollowChange, onBlocked, onMessage }: {
+export function MemberProfileScreen({ userId, onBack, onFollowChange, onBlocked, onMessage, onOpenMember }: {
   userId: string;
   onBack: () => void;
+  /** Open another member from the follower/following list. */
+  onOpenMember?: (userId: string) => void;
   /** Start a 1:1 conversation with this member. */
   onMessage?: (userId: string) => void;
   /** Fired after a follow/unfollow lands, so the feed filter can refresh. */
@@ -31,6 +35,8 @@ export function MemberProfileScreen({ userId, onBack, onFollowChange, onBlocked,
   const [loadFailed, setLoadFailed] = useState(false);
   const [followBusy, setFollowBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [followList, setFollowList] = useState<'followers' | 'following' | null>(null);
+  const [activityTab, setActivityTab] = useState<MemberActivityTab>('posts');
 
   const load = useCallback(async () => {
     setResult(null); setLoadFailed(false); setActionError(null);
@@ -204,22 +210,45 @@ export function MemberProfileScreen({ userId, onBack, onFollowChange, onBlocked,
           <div><dt>{copy.profile.city}</dt><dd>{profile.city}</dd></div>
         </dl>
       )}
-      {profile.interests.length > 0 && (
-        <ul className="feed-topics profile-interests">
-          {profile.interests.map((topic) => <li key={topic}>{topicLabel(topic)}</li>)}
-        </ul>
-      )}
+      <InterestChips
+        interests={profile.interests}
+        primaryInterest={profile.primaryInterest}
+      />
 
       <dl className="profile-counts">
         <div>
-          <dd>{result.followerCount}</dd>
+          <dd>
+            <button
+              type="button"
+              className="profile-count-button"
+              aria-pressed={followList === 'followers'}
+              onClick={() => setFollowList(
+                followList === 'followers' ? null : 'followers')}
+            >
+              {result.followerCount}
+            </button>
+          </dd>
           <dt>{copy.follow.followers}</dt>
         </div>
         <div>
-          <dd>{result.followingCount}</dd>
+          <dd>
+            <button
+              type="button"
+              className="profile-count-button"
+              aria-pressed={followList === 'following'}
+              onClick={() => setFollowList(
+                followList === 'following' ? null : 'following')}
+            >
+              {result.followingCount}
+            </button>
+          </dd>
           <dt>{copy.follow.followingLabel}</dt>
         </div>
       </dl>
+
+      {followList && (
+        <FollowListPanel userId={userId} kind={followList} onOpenMember={onOpenMember} />
+      )}
 
       {!result.isMe && (
         <p className="member-actions">
@@ -240,8 +269,80 @@ export function MemberProfileScreen({ userId, onBack, onFollowChange, onBlocked,
 
       <AchievementsList userId={userId} />
 
-      <h3 className="profile-posts-title">{copy.follow.memberPosts}</h3>
-      {result.postsFailed ? (
+      <h3 className="profile-posts-title">{copy.profileTools.activityTitle}</h3>
+      <div className="feed-chips" role="tablist" aria-label={copy.profileTools.activityTitle}>
+        {([
+          ['posts', copy.profileTools.activityPosts],
+          ['meetups', copy.profileTools.activityMeetups],
+          ['challenges', copy.profileTools.activityChallenges],
+        ] as [MemberActivityTab, string][]).map(([tab, label]) => (
+          <button
+            key={tab}
+            type="button"
+            role="tab"
+            aria-selected={activityTab === tab}
+            className={activityTab === tab ? 'feed-chip is-on' : 'feed-chip'}
+            onClick={() => setActivityTab(tab)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {activityTab === 'meetups' ? (
+        result.activityFailed ? (
+          <p className="feed-empty">{copy.profileTools.activityError}</p>
+        ) : result.meetups.length === 0 ? (
+          <p className="feed-empty">{copy.profileTools.activityMeetupsEmpty}</p>
+        ) : (
+          <ul className="profile-activity-rows">
+            {result.meetups.map((meetup) => (
+              <li key={meetup.id} className="profile-activity-row">
+                <span>
+                  <strong>{meetup.title}</strong>
+                  <span>
+                    {formatDateTime(meetup.startsAt, locale)}
+                    {meetup.location ? ` · ${meetup.location}` : ''}
+                  </span>
+                </span>
+                <span className="profile-follow-state">
+                  {meetup.role === 'host'
+                    ? copy.profileTools.roleHost
+                    : meetup.role === 'waitlisted'
+                      ? copy.profileTools.roleWaitlisted
+                      : copy.profileTools.roleGoing}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )
+      ) : activityTab === 'challenges' ? (
+        result.activityFailed ? (
+          <p className="feed-empty">{copy.profileTools.activityError}</p>
+        ) : result.challenges.length === 0 ? (
+          <p className="feed-empty">{copy.profileTools.activityChallengesEmpty}</p>
+        ) : (
+          <ul className="profile-activity-rows">
+            {result.challenges.map((challenge) => (
+              <li key={challenge.id} className="profile-activity-row">
+                <span>
+                  <strong>{challenge.title}</strong>
+                  <span>
+                    {topicLabel(challenge.topic)}
+                    {' · '}{formatDate(challenge.startsOn, locale)}
+                    {' – '}{formatDate(challenge.endsOn, locale)}
+                  </span>
+                </span>
+                <span className="profile-follow-state">
+                  {challenge.role === 'creator'
+                    ? copy.profileTools.roleCreator
+                    : copy.profileTools.roleParticipant}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )
+      ) : result.postsFailed ? (
         <p className="feed-empty">{copy.follow.postsError}</p>
       ) : result.posts.length === 0 ? (
         <p className="feed-empty">{copy.follow.noMemberPosts}</p>

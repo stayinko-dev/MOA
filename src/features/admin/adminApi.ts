@@ -1,4 +1,5 @@
 import { getSupabaseClient } from '../../lib/supabase/client';
+import { summarizeProfileCompleteness } from '../profile/profileUnit';
 import {
   computeFirstConnectionMetrics,
   type ConnectionEvent, type FirstConnectionMetrics,
@@ -80,6 +81,13 @@ export type AdminStats = {
   notificationsUnread: number | null;
   notifications7d: number | null;
   notificationPreferenceRows: number | null;
+  /** Profile unit: completeness aggregates over readable profile
+   * rows (admin read policy). Average stays null (preparing) with no
+   * rows; featured-interest adoption stays null until
+   * 20261215_profile_unit.sql adds the column. */
+  completeProfiles: number | null;
+  averageCompleteness: number | null;
+  profilesWithPrimary: number | null;
 };
 
 /**
@@ -131,6 +139,41 @@ export async function updateReportStatus(id: string, status: ReportStatus): Prom
  * 20261213_admin_reports.sql are applied, counts only cover rows the
  * admin account can already see, so each count may under-report.
  */
+async function getProfileCompletenessStats(
+  supabase: NonNullable<ReturnType<typeof getSupabaseClient>>,
+): Promise<{
+  completeProfiles: number | null;
+  averageCompleteness: number | null;
+  profilesWithPrimary: number | null;
+}> {
+  const base = 'avatar_path,display_name,bio,city,interests';
+  let { data, error }: { data: any[] | null; error: any } = await supabase
+    .from('profiles').select(`${base},primary_interest`).limit(1000);
+  const withPrimaryColumn = !error;
+  if (error) {
+    ({ data, error } = await supabase
+      .from('profiles').select(base).limit(1000));
+  }
+  if (error || !data) {
+    return {
+      completeProfiles: null, averageCompleteness: null, profilesWithPrimary: null,
+    };
+  }
+  const summary = summarizeProfileCompleteness((data as any[]).map((row) => ({
+    avatarPath: row.avatar_path ?? null,
+    displayName: row.display_name ?? '',
+    bio: row.bio ?? '',
+    city: row.city ?? '',
+    interests: Array.isArray(row.interests) ? row.interests.filter(Boolean) : [],
+    primaryInterest: row.primary_interest ?? null,
+  })));
+  return {
+    completeProfiles: summary.complete,
+    averageCompleteness: summary.averagePercent,
+    profilesWithPrimary: withPrimaryColumn ? summary.withPrimary : null,
+  };
+}
+
 export async function getAdminStats(): Promise<AdminStats> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
@@ -151,7 +194,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       `${titleColumn}.ilike.[Sample]%,${titleColumn}.ilike.[샘플]%`,
     ));
   }
-  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows] =
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats] =
     await Promise.all([
       count('profiles'),
       count('posts'),
@@ -239,6 +282,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       count('notifications', (q) => q.gte(
         'created_at', new Date(Date.now() - 7 * 24 * 3600_000).toISOString())),
       count('notification_preferences'),
+      getProfileCompletenessStats(supabase),
     ]);
   return {
     members, posts, meetups, communities, pendingJoinRequests,
@@ -253,6 +297,9 @@ export async function getAdminStats(): Promise<AdminStats> {
     archivedGroups, pinnedAnnouncements, groupMembers, groupPosts,
     pinnedMessages, messageReplies, groupChatAnnouncements,
     notificationsUnread, notifications7d, notificationPreferenceRows,
+    completeProfiles: profileStats.completeProfiles,
+    averageCompleteness: profileStats.averageCompleteness,
+    profilesWithPrimary: profileStats.profilesWithPrimary,
   };
 }
 

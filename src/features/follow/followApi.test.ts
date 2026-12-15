@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getSupabaseClient } from '../../lib/supabase/client';
 import {
-  followMember, getFollowCounts, getMemberProfile, getMyFollowingIds, unfollowMember,
+  followMember, getFollowCounts, getFollowList, getMemberProfile, getMyFollowingIds, unfollowMember,
 } from './followApi';
 
 vi.mock('../../lib/supabase/client', () => ({ getSupabaseClient: vi.fn() }));
@@ -145,5 +145,35 @@ describe('getMemberProfile', () => {
     expect(result.followerCount).toBe(1);
     expect(result.posts).toHaveLength(1);
     expect(result.posts[0].likeCount).toBe(1);
+  });
+});
+
+describe('getFollowList', () => {
+  it('maps visible followers and marks who I already follow', async () => {
+    fakeClient((table, calls) => {
+      if (table === 'follows') {
+        const selects = calls.filter((c) => c[0] === 'select').map((c) => c[1]);
+        // My following ids query selects followed_id for follower me.
+        const mine = calls.some((c) => c[0] === 'eq' && c[1] === 'follower_id' && c[2] === 'me');
+        if (mine && selects.includes('followed_id')) {
+          return ok([{ followed_id: 'u2' }]);
+        }
+        return ok([{ follower_id: 'u2' }, { follower_id: 'u3' }, { follower_id: 'u2' }]);
+      }
+      if (table === 'profiles') {
+        return ok([{
+          id: 'u2', username: 'mina', display_name: 'Mina', avatar_path: null,
+          bio: '', city: 'Seoul', interests: ['Running'],
+          primary_interest: 'Running', visibility: 'public',
+        }]);
+      }
+      return ok(null);
+    });
+    const list = await getFollowList('me', 'followers');
+    // u3 is hidden by RLS and drops out; u2 appears once.
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({
+      id: 'u2', username: 'mina', primaryInterest: 'Running', following: true,
+    });
   });
 });

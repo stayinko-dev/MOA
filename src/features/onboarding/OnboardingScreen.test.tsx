@@ -19,6 +19,7 @@ const profile: MyProfile = {
   city: '',
   language: 'ko',
   interests: [],
+  primaryInterest: null,
   visibility: 'public',
   onboardingCompletedAt: null,
   onboardingSkippedAt: null,
