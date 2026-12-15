@@ -37,6 +37,10 @@ import {
   BATCH7_ADMIN_UNAVAILABLE, summarizeBatch7AdminMetrics,
   type Batch7AdminMetrics,
 } from '../batch/batch7Tools';
+import {
+  BATCH8_ADMIN_UNAVAILABLE, summarizeBatch8AdminMetrics,
+  type Batch8AdminMetrics,
+} from '../batch/batch8Tools';
 import { EXPLORE_CATEGORIES } from '../explore/exploreApi';
 import { evaluateAchievements } from '../social/socialApi';
 import { localDateString } from '../challenges/challengesApi';
@@ -333,6 +337,20 @@ export type AdminStats = {
   discoverableCities: number | null;
   greetableMeetupsUpcoming: number | null;
   goingMembersUpcoming: number | null;
+  /** Batch unit 8: my-photo gallery supply, board photo reviews,
+   *  and Shorts supply from post_media / community_posts rows
+   *  (no new schema). Counts only; paths and member ids are
+   *  never exposed. Review-photo metrics stay preparing until
+   *  the group-detail category/photo columns are applied. */
+  photoPosts: number | null;
+  photosTotal: number | null;
+  photoAuthors: number | null;
+  reviewPhotoPosts: number | null;
+  reviewPhotoGroups: number | null;
+  reviewPhotos30d: number | null;
+  shortsTotal: number | null;
+  shortsAuthors: number | null;
+  shorts30d: number | null;
 };
 
 /**
@@ -1291,6 +1309,39 @@ async function getBatch7Metrics(
   });
 }
 
+async function getBatch8Metrics(
+  supabase: NonNullable<ReturnType<typeof getSupabaseClient>>,
+): Promise<Batch8AdminMetrics> {
+  const [media, board] = await Promise.all([
+    supabase.from('post_media')
+      .select('post_id,user_id,media_type,created_at')
+      .order('created_at', { ascending: false }).limit(5000),
+    // category/photo_path arrive with the group detail migration;
+    // before it this read errors and the review-photo metrics
+    // stay preparing instead of showing a fake 0.
+    supabase.from('community_posts')
+      .select('community_id,category,photo_path,created_at')
+      .order('created_at', { ascending: false }).limit(5000),
+  ]);
+  if (media.error && board.error) return BATCH8_ADMIN_UNAVAILABLE;
+  return summarizeBatch8AdminMetrics({
+    media: media.error || !media.data ? null
+      : (media.data as any[]).map((row) => ({
+        postId: row.post_id,
+        userId: row.user_id ?? null,
+        mediaType: row.media_type,
+        createdAt: row.created_at,
+      })),
+    board: board.error || !board.data ? null
+      : (board.data as any[]).map((row) => ({
+        communityId: row.community_id,
+        category: row.category ?? null,
+        hasPhoto: !!row.photo_path,
+        createdAt: row.created_at,
+      })),
+  });
+}
+
 export async function getAdminStats(): Promise<AdminStats> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
@@ -1311,7 +1362,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       `${titleColumn}.ilike.[Sample]%,${titleColumn}.ilike.[샘플]%`,
     ));
   }
-  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics, achievementMetrics, safetyMetrics, onboardingMetrics, batchMetrics, batch2Metrics, batch3Metrics, batch4Metrics, batch5Metrics, batch6Metrics, batch7Metrics] =
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics, achievementMetrics, safetyMetrics, onboardingMetrics, batchMetrics, batch2Metrics, batch3Metrics, batch4Metrics, batch5Metrics, batch6Metrics, batch7Metrics, batch8Metrics] =
     await Promise.all([
       count('profiles'),
       count('posts'),
@@ -1450,6 +1501,8 @@ export async function getAdminStats(): Promise<AdminStats> {
       getBatch6Metrics(supabase),
       // Batch unit 7: hashtags/discovery/greetings, no migration.
       getBatch7Metrics(supabase),
+      // Batch unit 8: photos/review photos/Shorts, no migration.
+      getBatch8Metrics(supabase),
     ]);
   return {
     members, posts, meetups, communities, pendingJoinRequests,
@@ -1570,6 +1623,15 @@ export async function getAdminStats(): Promise<AdminStats> {
     discoverableCities: batch7Metrics.discoverableCities,
     greetableMeetupsUpcoming: batch7Metrics.greetableMeetupsUpcoming,
     goingMembersUpcoming: batch7Metrics.goingMembersUpcoming,
+    photoPosts: batch8Metrics.photoPosts,
+    photosTotal: batch8Metrics.photosTotal,
+    photoAuthors: batch8Metrics.photoAuthors,
+    reviewPhotoPosts: batch8Metrics.reviewPhotoPosts,
+    reviewPhotoGroups: batch8Metrics.reviewPhotoGroups,
+    reviewPhotos30d: batch8Metrics.reviewPhotos30d,
+    shortsTotal: batch8Metrics.shortsTotal,
+    shortsAuthors: batch8Metrics.shortsAuthors,
+    shorts30d: batch8Metrics.shorts30d,
   };
 }
 

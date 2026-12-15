@@ -34,6 +34,7 @@ import type { ActivityItem, RecentItem } from '../batch/batch2Tools';
 import { ReviewCollectionPanel } from '../batch/Batch3Panels';
 import { ProfileShareCard } from '../batch/Batch4Panels';
 import { ChallengeReminderCard } from '../batch/Batch6Panels';
+import { MyMediaPanels } from '../batch/Batch8Panels';
 
 
 type FormState = {
@@ -595,6 +596,8 @@ export function ProfileScreen({
           />
 
           <GrowthPanel userId={profile.id} onOpenMember={onOpenMember} />
+
+          <MyMediaPanels />
 
           <h3 className="profile-posts-title">{copy.profile.myPosts}</h3>
           {pinError && <p className="feed-compose-error" role="alert">{pinError}</p>}

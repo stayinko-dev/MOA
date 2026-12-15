@@ -419,6 +419,15 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'discoverableCities', label: copy.batch7Tools.adminDiscoverableCities, value: stats.discoverableCities },
     { key: 'greetableMeetupsUpcoming', label: copy.batch7Tools.adminGreetableMeetups, value: stats.greetableMeetupsUpcoming },
     { key: 'goingMembersUpcoming', label: copy.batch7Tools.adminGoingMembersUpcoming, value: stats.goingMembersUpcoming },
+    { key: 'photoPosts', label: copy.batch8Tools.adminPhotoPosts, value: stats.photoPosts },
+    { key: 'photosTotal', label: copy.batch8Tools.adminPhotosTotal, value: stats.photosTotal },
+    { key: 'photoAuthors', label: copy.batch8Tools.adminPhotoAuthors, value: stats.photoAuthors },
+    { key: 'reviewPhotoPosts', label: copy.batch8Tools.adminReviewPhotoPosts, value: stats.reviewPhotoPosts },
+    { key: 'reviewPhotoGroups', label: copy.batch8Tools.adminReviewPhotoGroups, value: stats.reviewPhotoGroups },
+    { key: 'reviewPhotos30d', label: copy.batch8Tools.adminReviewPhotos30d, value: stats.reviewPhotos30d },
+    { key: 'shortsTotal', label: copy.batch8Tools.adminShortsTotal, value: stats.shortsTotal },
+    { key: 'shortsAuthors', label: copy.batch8Tools.adminShortsAuthors, value: stats.shortsAuthors },
+    { key: 'shorts30d', label: copy.batch8Tools.adminShorts30d, value: stats.shorts30d },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {
