@@ -737,20 +737,20 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 /* Darker muted text: #8a7d6b on ivory was ~3.4:1; this passes 4.5:1. */
 :root { --text-muted: #6f6152; }
 :focus-visible { outline: 2px solid var(--accent-dark); outline-offset: 2px; border-radius: 4px; }
-button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .feed-chip, .explore-popular-chip { min-height: 40px; }
 .feed-bottom-nav button { min-height: 60px; }
-.install-prompt { position: fixed; left: 12px; right: 12px; z-index: 40;
+.install-prompt { position: fixed; left: 12px; right: 12px; z-index: 40; pointer-events: none;
   bottom: calc(76px + env(safe-area-inset-bottom));
   display: flex; align-items: center; gap: 10px; padding: 14px 16px;
   border: 1px solid var(--border); border-radius: var(--radius-card);
   background: var(--surface); box-shadow: 0 8px 28px rgba(43, 33, 24, .14); }
 .install-prompt-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .install-prompt-text span { color: var(--text-muted); font-size: 13px; line-height: 1.45; }
-.install-prompt-action { flex: none; min-height: 44px; padding: 0 18px; border: 0;
+.install-prompt-action { pointer-events: auto; flex: none; min-height: 44px; padding: 0 18px; border: 0;
   border-radius: var(--radius-button); background: var(--text); color: var(--surface);
   font-weight: 700; cursor: pointer; }
-.install-prompt-dismiss { flex: none; min-height: 44px; padding: 0 8px; border: 0;
+.install-prompt-dismiss { pointer-events: auto; flex: none; min-height: 44px; padding: 0 8px; border: 0;
   background: none; color: var(--text-muted); font-weight: 600; cursor: pointer; }
 @media (max-width: 420px) {
   /* Six bottom tabs at 375/390px: keep labels on one line, icons tappable. */
@@ -911,7 +911,8 @@ img, video, iframe { max-width: 100%; }
 .group-meetup-form h4 { margin: 0 0 8px; font-family: var(--font-display); font-weight: 600; font-size: 17px; }
 
 /* Onboarding + first-connection checklist (ivory luxury tokens) */
-.onboarding { display: flex; flex-direction: column; gap: 22px; min-width: 0; padding: 8px 2px 24px; }
+.onboarding { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 22px; min-width: 0; padding: 8px 2px 24px; pointer-events: auto; }
+.onboarding-chips button, .onboarding-actions button { pointer-events: auto; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
 .onboarding-eyebrow { margin: 0; color: var(--accent-dark); font-size: 11px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; }
 .onboarding-title { margin: 0; font-family: Georgia, 'Noto Serif KR', serif; font-size: 30px; font-weight: 600; color: var(--text); }
 .onboarding-body { margin: 0; color: var(--text-muted); font-size: 14.5px; line-height: 1.65; }

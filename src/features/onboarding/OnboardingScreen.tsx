@@ -38,12 +38,16 @@ export function OnboardingScreen({ profile, onDone }: {
       onDone(saved);
     } catch {
       setError(c.saveError);
+    } finally {
+      // Always release the buttons: if saving succeeded but the parent
+      // keeps this screen mounted, a stuck busy flag would leave both
+      // actions dead with no visible reason.
       setBusy(false);
     }
   }
 
   return (
-    <main className="onboarding">
+    <section className="onboarding">
       <p className="onboarding-eyebrow">{c.eyebrow}</p>
       <h1 className="onboarding-title">{c.title}</h1>
       <p className="onboarding-body">{c.body}</p>
@@ -73,7 +77,7 @@ export function OnboardingScreen({ profile, onDone }: {
             <button key={value} type="button"
               aria-pressed={city === value}
               className={city === value ? 'feed-chip is-on' : 'feed-chip'}
-              onClick={() => setCity(city === value ? '' : value)}>
+              onClick={() => setCity((prev) => (prev === value ? '' : value))}>
               {cityLabel(value)}
             </button>
           ))}
@@ -89,12 +93,12 @@ export function OnboardingScreen({ profile, onDone }: {
           onClick={() => void finish(false)}>
           {busy ? c.saving : c.start}
         </button>
-        <button type="button" className="button" disabled={busy}
+        <button type="button" className="button button--secondary" disabled={busy}
           onClick={() => void finish(true)}>
           {c.skip}
         </button>
       </div>
       <p className="onboarding-hint">{c.skipHint}</p>
-    </main>
+    </section>
   );
 }
