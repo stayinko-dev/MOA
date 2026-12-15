@@ -31,11 +31,11 @@ describe('install prompt', () => {
     renderPrompt(null);
     // Give the auth provider a tick to settle into signedOut.
     await act(async () => {});
-    expect(screen.queryByRole('dialog', { name: /install moa/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /install moa/i })).not.toBeInTheDocument();
   });
 
   it('appears after sign-in', async () => {
     renderPrompt({ user: { id: 'user-1' }, access_token: 'token-1' });
-    expect(await screen.findByRole('dialog', { name: /install moa/i })).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: /install moa/i })).toBeInTheDocument();
   });
 });

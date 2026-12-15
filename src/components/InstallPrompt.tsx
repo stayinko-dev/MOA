@@ -62,7 +62,7 @@ export function InstallPrompt() {
   }
 
   return (
-    <div className="install-prompt" role="dialog" aria-label={copy.pwa.installTitle}>
+    <div className="install-prompt" role="region" aria-label={copy.pwa.installTitle}>
       <div className="install-prompt-text">
         <strong>{copy.pwa.installTitle}</strong>
         <span>{deferred ? copy.pwa.installBody : copy.pwa.iosHint}</span>

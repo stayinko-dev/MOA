@@ -11,9 +11,10 @@ export default defineConfig({
     // with `npm run bundle:check` after a build (docs/performance.md).
     rollupOptions: {
       output: {
-        manualChunks: {
-          react: ['react', 'react-dom'],
-          supabase: ['@supabase/supabase-js'],
+        manualChunks: (id: string) => {
+          if (id.includes('node_modules/react') || id.includes('node_modules/react-dom')) return 'react';
+          if (id.includes('node_modules/@supabase')) return 'supabase';
+          return undefined;
         },
       },
     },

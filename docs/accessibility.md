@@ -1,0 +1,43 @@
+# MOA accessibility
+
+Target: WCAG 2.2 AA for the web app. Ivory-luxury tokens stay; the
+muted text token was darkened so small text passes AA on every ground.
+
+## Enforced in code
+
+- Skip link to `#main-content` on every screen (auth, feed, admin).
+- Visible focus: 3px espresso-gold outline on `:focus-visible`,
+  stronger under `prefers-contrast: more`, `Highlight` in
+  forced-colors mode.
+- Modal focus trap (`useFocusTrap`): focus moves in on open, Tab
+  cycles inside, Escape closes, focus returns to the opener. Applied
+  to the email-notice and email-confirmed popups, the report dialog,
+  the delete-post confirm and the create sheet.
+- Touch targets at least 44px: chips, text buttons, like/back,
+  bell, inputs, consent rows, policy links.
+- Contrast: `--text` #2b2118, `--text-muted` #6f604c and
+  `--accent-dark` #85622a are all ≥ 4.5:1 on ivory, surface and
+  accent-soft (locked by `accessibility.test.ts`).
+- Text scaling: root font size respects the browser setting,
+  `text-size-adjust: 100%`, no fixed heights that clip at 200%,
+  modals scroll within the viewport.
+- Form errors: `TextField` links hint and error together via
+  `aria-describedby`, sets `aria-invalid` only on error, and the
+  error itself is `role="alert"`.
+- The install banner is a `region`, not a dialog — it never traps
+  focus or blocks the form behind it.
+- `prefers-reduced-motion` disables animation and smooth scroll.
+
+## Manual audit (admin → Operations)
+
+Recorded on the admin device like the smoke check. Before marking
+done, check on the live app:
+
+1. Keyboard only: Tab through sign-in, feed, create sheet, report.
+2. Screen reader (VoiceOver/TalkBack): labels on icon buttons,
+   dialog titles, form errors announced.
+3. Text at 200%: no clipped buttons or overlapping nav labels.
+4. Touch: chips, like, bell easy to hit one-handed.
+
+Known limits: photo alt text comes from post context only; Shorts
+video has no captions yet; native app parity is a later unit.

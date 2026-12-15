@@ -311,7 +311,7 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
         </button>
       </header>
 
-      <main className="feed-main admin-main">
+      <main id="main-content" tabIndex={-1} className="feed-main admin-main">
         <p className="meetup-label">{copy.admin.eyebrow}</p>
         <h2 className="meetup-title">{copy.admin.title}</h2>
 

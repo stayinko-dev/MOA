@@ -68,16 +68,17 @@ function AuthenticatedPreview() {
 export function AppContent() {
   const { status, session, recoveryMode, emailConfirmed } = useAuth();
   const { copy } = useLocale();
-  if (status === 'loading') return <main className="auth-layout"><p role="status">{copy.auth.loading}</p></main>;
+  const skipLink = <a className="skip-link" href="#main-content">{copy.accessibility.skipToContent}</a>;
+  if (status === 'loading') return <>{skipLink}<main id="main-content" tabIndex={-1} className="auth-layout"><p role="status">{copy.auth.loading}</p></main></>;
   // A password-recovery link creates a real session, so without this gate
   // the user would land in the feed and never see the new-password form.
-  if (recoveryMode) return <AuthScreen />;
+  if (recoveryMode) return <>{skipLink}<AuthScreen /></>;
   // Same gate for a signup confirmation link: show the confirmed popup
   // first; its confirm button leads to the feed (session) or sign-in.
-  if (emailConfirmed) return <AuthScreen />;
-  if (status !== 'signedIn' || !session) return <AuthScreen />;
-  if (!supabaseConfig.configured) return <AuthScreen />;
-  return <AuthenticatedPreview />;
+  if (emailConfirmed) return <>{skipLink}<AuthScreen /></>;
+  if (status !== 'signedIn' || !session) return <>{skipLink}<AuthScreen /></>;
+  if (!supabaseConfig.configured) return <>{skipLink}<AuthScreen /></>;
+  return <>{skipLink}<AuthenticatedPreview /></>;
 }
 
 export default function App() {
