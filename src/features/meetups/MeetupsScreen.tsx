@@ -22,6 +22,7 @@ import { formatPriceKrw, isPaidMeetup } from '../monetization/monetizationApi';
 import { TrustPanel } from '../trust/TrustPanel';
 import { getAttendance, markAttendance } from '../trust/trustApi';
 import type { AttendanceStatus } from '../trust/trust';
+import { recordRecentView } from '../batch/batch2Api';
 
 
 export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onOpenMember, startCreating = false }: {
@@ -82,6 +83,15 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onO
       setSelectedId(focusMeetupId);
     }
   }, [focusMeetupId, meetups]);
+
+  // Recently viewed is a device copy only; samples/seeds never record.
+  useEffect(() => {
+    if (!selected || selected.sample || selected.seed) return;
+    void recordRecentView({
+      kind: 'meetup', id: selected.id, title: selected.title,
+      detail: selected.communityName,
+    }).catch(() => undefined);
+  }, [selected?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const topics = useMemo(() => {
     const set = new Set<string>();

@@ -11,6 +11,8 @@ import {
   type FeedPost, type PostVisibility, type PostComment,
 } from './feedApi';
 import { ProfileScreen } from '../profile/ProfileScreen';
+import { getPostById, recordRecentView } from '../batch/batch2Api';
+import type { ActivityItem, RecentItem } from '../batch/batch2Tools';
 import { ReportDialog, type ReportTarget } from '../safety/ReportDialog';
 import { blockMember } from '../safety/safetyApi';
 import { MeetupsScreen } from '../meetups/MeetupsScreen';
@@ -734,8 +736,50 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   function openPost(post: FeedPost) {
     setSelectedId(post.id);
     setCommentDraft(''); setCommentError(null); setReplyTo(null);
-    if (!post.sample) void loadComments(post.id);
-    else setComments([]);
+    if (!post.sample) {
+      void loadComments(post.id);
+      // Recently viewed lives on this device only (batch unit 2).
+      void recordRecentView({
+        kind: 'post', id: post.id,
+        title: post.body.slice(0, 120) || post.displayName,
+        detail: `@${post.username}`,
+      }).catch(() => undefined);
+    } else setComments([]);
+  }
+
+  async function openPostById(postId: string) {
+    const loaded = (posts ?? []).find((post) => post.id === postId);
+    if (loaded) {
+      openExplorePost(loaded);
+      return;
+    }
+    try {
+      const post = await getPostById(postId);
+      if (post) openExplorePost(post);
+      else setFeedNote(copy.batchTools.loadError);
+    } catch {
+      setFeedNote(copy.batchTools.loadError);
+    }
+  }
+
+  function openRecent(item: RecentItem) {
+    if (item.kind === 'post') void openPostById(item.id);
+    else if (item.kind === 'meetup') {
+      setMeetupFocusId(item.id); goCommunity('meetups');
+    } else {
+      setGroupFocusId(item.id); goCommunity('groups');
+    }
+  }
+
+  function openActivity(item: ActivityItem) {
+    if (item.kind === 'post') void openPostById(item.id);
+    else if (item.kind === 'meetup') {
+      setMeetupFocusId(item.id); goCommunity('meetups');
+    } else if (item.kind === 'group') {
+      setGroupFocusId(item.id); goCommunity('groups');
+    } else {
+      setChallengeFocusId(item.id); goCommunity('challenges');
+    }
   }
 
   function adjustCommentCount(postId: string, delta: number) {
@@ -2133,6 +2177,9 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
         ) : tab === 'profile' ? (
           <ProfileScreen onLogout={onLogout}
             onOpenMember={(userId) => setMemberId(userId)}
+            onOpenRecent={openRecent}
+            onOpenSavedPost={openExplorePost}
+            onOpenActivity={openActivity}
             onOpenNotifications={() => {
               setTab('notifications'); setComposing(false);
               setSelectedId(null); setMemberId(null);

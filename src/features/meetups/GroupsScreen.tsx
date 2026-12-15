@@ -22,6 +22,7 @@ import {
   type BoardCategoryFilter,
 } from './groupDetail';
 import { useFocusTrap } from '../../components/ui/useFocusTrap';
+import { recordRecentView } from '../batch/batch2Api';
 
 /**
  * Full-screen group photo viewer: swipe or arrow buttons/keys to
@@ -141,6 +142,15 @@ export function GroupsScreen({ focusGroupId, startCreating = false, onOpenMeetup
       setSelectedId(focusGroupId);
     }
   }, [focusGroupId, groups]);
+
+  // Recently viewed is a device copy only; samples/seeds never record.
+  useEffect(() => {
+    if (!selected || selected.sample || selected.seed) return;
+    void recordRecentView({
+      kind: 'group', id: selected.id, title: selected.name,
+      detail: topicLabel(selected.topic),
+    }).catch(() => undefined);
+  }, [selected?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const topics = useMemo(() => {
     const set = new Set<string>();
