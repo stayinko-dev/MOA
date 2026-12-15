@@ -8,6 +8,7 @@ import { HallOfFamePanel } from '../batch/Batch10Panels';
 import { StreakCalendarPanel } from '../batch/Batch12Panels';
 import { ChallengePhotoCollection } from '../batch/Batch14Panels';
 import { ChallengeOpsStatsPanel } from '../batch/Batch15Panels';
+import { ChallengeInvitePanel } from '../batch/Batch17Panels';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale } from '../../i18n/locale';
 import { ReportDialog, type ReportTarget } from '../safety/ReportDialog';
@@ -24,7 +25,6 @@ import {
   summarizeChallengeResult, type ParticipantProgress,
 } from './challengeTools';
 import { shareLink } from '../social/socialApi';
-import { InviteShareButton } from '../social/GrowthPanel';
 import {
   challengeTimeline, createCheerComment, deleteCheerComment,
   getCheerComments, myRank, photoCheckins, rankParticipants,
@@ -575,19 +575,12 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
           aria-valuenow={timeline.periodProgress}>
           <span style={{ width: `${timeline.periodProgress}%` }} />
         </div>
-        <div className="growth-actions">
-          <InviteShareButton
-            kind="challenge"
-            sample={Boolean(selected.seed)}
-            details={{
-              name: selected.title,
-              when: c.dateRange
-                .replace('{start}', formatDate(selected.startsOn))
-                .replace('{end}', formatDate(selected.endsOn)),
-              topic: topicLabel(selected.topic),
-            }}
-          />
-        </div>
+        <ChallengeInvitePanel
+          challenge={selected}
+          dateRangeText={c.dateRange
+            .replace('{start}', formatDate(selected.startsOn))
+            .replace('{end}', formatDate(selected.endsOn))}
+        />
 
         {announcements.length > 0 && (
           <section className="challenge-announcements" aria-label={t.announcement}>

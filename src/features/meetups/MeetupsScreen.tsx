@@ -30,6 +30,8 @@ import { AttendeeCommonInterestsPanel } from '../batch/Batch14Panels';
 import { sharedInterestsWithMe } from '../batch/batch14Tools';
 import { getMyInterests } from '../batch/batch14Api';
 import { MyHostingStatsPanel } from '../batch/Batch15Panels';
+import { ReviewPromptPanel } from '../batch/Batch17Panels';
+import { appendReviewPhrase } from '../batch/batch17Tools';
 
 
 export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onOpenMember, onMessageMember, startCreating = false }: {
@@ -1169,6 +1171,18 @@ function MeetupCommunitySections({ meetup, onOpenMember, onMessageMember, onMeet
       {meetup.past && (
         <section className="meetup-section">
           <h3>{m.reviews}</h3>
+          {reviewsAvailable && (
+            <ReviewPromptPanel
+              meetup={meetup}
+              attendees={attendees}
+              reviews={reviews}
+              myUserId={(members ?? [])
+                .find((member) => member.mine)?.userId ?? null}
+              onPickPhrase={(phrase) => setReviewBody(
+                (current) => appendReviewPhrase(current, phrase))}
+              onMessageMember={onMessageMember}
+            />
+          )}
           {!reviewsAvailable ? (
             <p className="feed-empty">{m.reviewsUnavailable}</p>
           ) : reviews === null ? (
