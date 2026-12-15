@@ -120,7 +120,7 @@ describe('connection checklist', () => {
     const operations = groups.find((g) => g.key === 'operations');
     const social = groups.find((g) => g.key === 'social');
     expect(operations).toMatchObject({
-      ready: 9, total: 11, preparing: ['pushSubscriptions', 'supportOpen'],
+      ready: 15, total: 17, preparing: ['pushSubscriptions', 'supportOpen'],
     });
     expect(social?.preparing).toEqual(['hiddenPosts']);
     expect(groups.find((g) => g.key === 'core')).toMatchObject({ ready: 8, total: 8 });

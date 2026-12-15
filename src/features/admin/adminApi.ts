@@ -93,6 +93,10 @@ import {
   BATCH29_ADMIN_UNAVAILABLE, summarizeBatch29AdminMetrics,
   type Batch29AdminMetrics,
 } from '../batch/batch29Tools';
+import {
+  BATCH30_ADMIN_UNAVAILABLE, summarizeBatch30AdminMetrics,
+  type Batch30AdminMetrics,
+} from '../batch/batch30Tools';
 import { regionOfLocation } from '../explore/exploreBrowse';
 import { EXPLORE_CATEGORIES } from '../explore/exploreApi';
 import { evaluateAchievements } from '../social/socialApi';
@@ -564,6 +568,16 @@ export type AdminStats = {
   challengeStreakAtRiskMembers: number | null;
   challengeRestEligibleMembers: number | null;
   challengeLongStreakMembers: number | null;
+  /** Batch unit 30: backup exports / profile visibility.
+   *  Counts only; device backup stamps and sessions are
+   *  never reported. Export counts stay null until the
+   *  data-export migration is applied. */
+  backupExportMembers30d: number | null;
+  backupExports90d: number | null;
+  backupRepeatExporters90d: number | null;
+  profilesPublic: number | null;
+  profilesFollowersOnly: number | null;
+  profilesPrivate: number | null;
 };
 
 /**
@@ -2540,6 +2554,36 @@ async function getBatch29Metrics(
   });
 }
 
+async function getBatch30Metrics(
+  supabase: NonNullable<ReturnType<typeof getSupabaseClient>>,
+): Promise<Batch30AdminMetrics> {
+  const now = Date.now();
+  const ninetyAgo = new Date(now - 90 * 24 * 3600_000).toISOString();
+  const [exportRows, profileRows] = await Promise.all([
+    // data_export_events arrives with the data-export
+    // migration; before that export metrics stay null.
+    supabase.from('data_export_events')
+      .select('user_id,created_at')
+      .gte('created_at', ninetyAgo)
+      .limit(10000),
+    supabase.from('profiles')
+      .select('visibility')
+      .limit(10000),
+  ]);
+  if (exportRows.error && profileRows.error) {
+    return BATCH30_ADMIN_UNAVAILABLE;
+  }
+  return summarizeBatch30AdminMetrics({
+    exportEvents90d: exportRows.error || !exportRows.data ? null
+      : (exportRows.data as any[]).map((row) => ({
+        userId: row.user_id ?? '',
+        createdAt: row.created_at ?? '',
+      })),
+    profileVisibilities: profileRows.error || !profileRows.data ? null
+      : (profileRows.data as any[]).map((row) => row.visibility ?? ''),
+  });
+}
+
 export async function getAdminStats(): Promise<AdminStats> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
@@ -2560,7 +2604,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       `${titleColumn}.ilike.[Sample]%,${titleColumn}.ilike.[샘플]%`,
     ));
   }
-  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics, achievementMetrics, safetyMetrics, onboardingMetrics, batchMetrics, batch2Metrics, batch3Metrics, batch4Metrics, batch5Metrics, batch6Metrics, batch7Metrics, batch8Metrics, batch9Metrics, batch10Metrics, batch11Metrics, batch12Metrics, batch13Metrics, batch14Metrics, batch15Metrics, batch16Metrics, batch17Metrics, batch18Metrics, batch19Metrics, batch20Metrics, batch29Metrics] =
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics, achievementMetrics, safetyMetrics, onboardingMetrics, batchMetrics, batch2Metrics, batch3Metrics, batch4Metrics, batch5Metrics, batch6Metrics, batch7Metrics, batch8Metrics, batch9Metrics, batch10Metrics, batch11Metrics, batch12Metrics, batch13Metrics, batch14Metrics, batch15Metrics, batch16Metrics, batch17Metrics, batch18Metrics, batch19Metrics, batch20Metrics, batch29Metrics, batch30Metrics] =
     await Promise.all([
       count('profiles'),
       count('posts'),
@@ -2727,6 +2771,8 @@ export async function getAdminStats(): Promise<AdminStats> {
       getBatch20Metrics(supabase),
       // Batch unit 29: roster/announcement/streak-rest counts.
       getBatch29Metrics(supabase),
+      // Batch unit 30: backup export / visibility counts.
+      getBatch30Metrics(supabase),
     ]);
   return {
     members, posts, meetups, communities, pendingJoinRequests,
@@ -2977,6 +3023,12 @@ export async function getAdminStats(): Promise<AdminStats> {
       batch29Metrics.challengeRestEligibleMembers,
     challengeLongStreakMembers:
       batch29Metrics.challengeLongStreakMembers,
+    backupExportMembers30d: batch30Metrics.backupExportMembers30d,
+    backupExports90d: batch30Metrics.backupExports90d,
+    backupRepeatExporters90d: batch30Metrics.backupRepeatExporters90d,
+    profilesPublic: batch30Metrics.profilesPublic,
+    profilesFollowersOnly: batch30Metrics.profilesFollowersOnly,
+    profilesPrivate: batch30Metrics.profilesPrivate,
   };
 }
 

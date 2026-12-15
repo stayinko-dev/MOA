@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useLocale } from '../../i18n/locale';
 import { downloadMyData } from './dataExportApi';
+import { BACKUP_STAMP_KEY } from '../batch/Batch30Panels';
 
 /**
  * Privacy rights in MY: download my data, read what the export holds,
@@ -19,6 +20,8 @@ export function DataRightsSection() {
     setBusy(true); setNote(null); setFailed(false);
     try {
       const { recorded } = await downloadMyData();
+      // Device-only backup stamp for the batch30 guide panel.
+      try { localStorage.setItem(BACKUP_STAMP_KEY, new Date().toISOString()); } catch { /* private mode */ }
       setNote(recorded ? text.done : text.doneUnrecorded);
     } catch {
       setFailed(true);

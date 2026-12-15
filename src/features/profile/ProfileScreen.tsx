@@ -8,6 +8,7 @@ import {
 } from './profileApi';
 import { DeleteAccountSection } from './DeleteAccountSection';
 import { DataRightsSection } from './DataRightsSection';
+import { AccountSecurityPanel, BackupGuidePanel } from '../batch/Batch30Panels';
 import { GrowthPanel } from '../social/GrowthPanel';
 import {
   listBlockedMembers, unblockMember, type BlockedMember,
@@ -715,6 +716,8 @@ export function ProfileScreen({
           />
 
           <DataRightsSection />
+          <BackupGuidePanel />
+          <AccountSecurityPanel visibility={profile.visibility} />
 
           {onLogout && (
             <button type="button" className="profile-logout" onClick={onLogout}>

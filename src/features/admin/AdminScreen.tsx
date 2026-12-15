@@ -537,6 +537,12 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'challengeStreakAtRiskMembers', label: copy.batch29Tools.adminChallengeStreakAtRiskMembers, value: stats.challengeStreakAtRiskMembers },
     { key: 'challengeRestEligibleMembers', label: copy.batch29Tools.adminChallengeRestEligibleMembers, value: stats.challengeRestEligibleMembers },
     { key: 'challengeLongStreakMembers', label: copy.batch29Tools.adminChallengeLongStreakMembers, value: stats.challengeLongStreakMembers },
+    { key: 'backupExportMembers30d', label: copy.batch30Tools.adminBackupExportMembers30d, value: stats.backupExportMembers30d },
+    { key: 'backupExports90d', label: copy.batch30Tools.adminBackupExports90d, value: stats.backupExports90d },
+    { key: 'backupRepeatExporters90d', label: copy.batch30Tools.adminBackupRepeatExporters90d, value: stats.backupRepeatExporters90d },
+    { key: 'profilesPublic', label: copy.batch30Tools.adminProfilesPublic, value: stats.profilesPublic },
+    { key: 'profilesFollowersOnly', label: copy.batch30Tools.adminProfilesFollowersOnly, value: stats.profilesFollowersOnly },
+    { key: 'profilesPrivate', label: copy.batch30Tools.adminProfilesPrivate, value: stats.profilesPrivate },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {
