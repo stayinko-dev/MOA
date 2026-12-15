@@ -79,6 +79,7 @@ import {
   newGroupRecommendations, parseCommunitySub, popularPosts,
   type CommunitySub, type NewGroupReason,
 } from './communityTools';
+import { sortComments, type CommentSortMode } from '../batch/batchTools';
 
 type Tab = 'home' | 'explore' | 'community' | 'profile';
 type FeedScope = 'all' | 'following';
@@ -422,6 +423,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   const [commentDraft, setCommentDraft] = useState('');
   const [commentBusy, setCommentBusy] = useState(false);
   const [commentError, setCommentError] = useState<string | null>(null);
+  const [commentSort, setCommentSort] = useState<CommentSortMode>('oldest');
   const [unreadNotifications, setUnreadNotifications] = useState(0);
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
   const [safetyNote, setSafetyNote] = useState<string | null>(null);
@@ -1723,6 +1725,22 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                       onOpenMention={openMention} />
 
             <h3 className="feed-comments-title">{copy.feed.comments}</h3>
+            {!selected.sample && comments !== null && comments.length > 1 && (
+              <div className="feed-chips" role="tablist" aria-label={copy.feed.comments}>
+                {([
+                  ['oldest', copy.batchTools.sortOldest],
+                  ['newest', copy.batchTools.sortNewest],
+                  ['discussed', copy.batchTools.sortDiscussed],
+                ] as [CommentSortMode, string][]).map(([mode, label]) => (
+                  <button key={mode} type="button" role="tab"
+                    aria-selected={commentSort === mode}
+                    className={commentSort === mode ? 'feed-chip is-on' : 'feed-chip'}
+                    onClick={() => setCommentSort(mode)}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
             {selected.sample ? (
               <p className="feed-sample-note">{copy.feed.sampleCommentNote}</p>
             ) : commentsFailed ? (
@@ -1743,7 +1761,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
               <p className="feed-empty">{copy.feed.commentEmpty}</p>
             ) : (
               <ul className="feed-comment-list">
-                {comments.map((comment) => (
+                {sortComments(comments, commentSort).map((comment) => (
                   <li key={comment.id} className="feed-comment-group">
                     {[comment, ...comment.replies].map((item, index) => (
                       <div key={item.id}

@@ -1420,3 +1420,14 @@ button.profile-follow-row { cursor: pointer; }
 .safety-report-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 2px; border-bottom: 1px solid var(--border); font-size: 14.5px; }
 .safety-report-row span span { color: var(--text-muted); }
 .safety-report-status { flex: none; padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--accent-soft); color: var(--accent-dark); font-size: 12.5px; font-weight: 650; }
+
+/* Batch unit 1: my comments / member suggestions / my schedule */
+.batch-list { display: grid; gap: 8px; margin: 10px 0 18px; padding: 0; list-style: none; }
+.batch-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+.batch-row-main { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.batch-row-main strong { color: var(--text); font-size: 14.5px; overflow-wrap: anywhere; }
+.batch-row-main small { color: var(--text-muted); font-size: 12.5px; overflow-wrap: anywhere; }
+.batch-row-name { display: flex; align-items: baseline; gap: 6px; padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; min-height: 44px; }
+.batch-follow { flex: none; min-height: 44px; padding: 0 16px; border: 1px solid var(--accent); border-radius: 12px; background: var(--accent); color: var(--surface); font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+.batch-follow.is-on { background: var(--accent-soft); color: var(--accent-dark); }
+.batch-follow:disabled { opacity: .55; cursor: default; }

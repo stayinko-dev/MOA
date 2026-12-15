@@ -24,6 +24,9 @@ import {
 } from './ProfileTools';
 import { normalizePrimaryInterest } from './profileUnit';
 import { HelpSupportSection, MyActivitySummary, MyMenu } from './MyTools';
+import {
+  MemberRecommendPanel, MyCommentsPanel, MySchedulePanel,
+} from '../batch/BatchPanels';
 
 
 type FormState = {
@@ -545,6 +548,12 @@ export function ProfileScreen({ onLogout, onOpenMember, onOpenNotifications }: {
               ))}
             </ul>
           )}
+
+          <MySchedulePanel />
+
+          <MemberRecommendPanel onOpenMember={onOpenMember} />
+
+          <MyCommentsPanel />
 
           <GrowthPanel userId={profile.id} onOpenMember={onOpenMember} />
 
