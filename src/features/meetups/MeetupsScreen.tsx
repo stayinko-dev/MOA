@@ -10,6 +10,10 @@ import {
   type Attendee, type EventReview, type RosterEntry,
 } from './meetupsApi';
 import { buildRosterCsv, rosterFileName } from './hostTools';
+import {
+  buildMeetupIcs, daysUntil, googleCalendarUrl, groupAttendees, mapLinks,
+  meetupIcsFileName, seatsLeft, summarizeReviews,
+} from './meetupDetail';
 import { ReportDialog } from '../safety/ReportDialog';
 import { EmptyState } from '../../components/EmptyState';
 import { CommunityInviteButton } from '../social/GrowthPanel';
@@ -20,8 +24,10 @@ import { getAttendance, markAttendance } from '../trust/trustApi';
 import type { AttendanceStatus } from '../trust/trust';
 
 
-export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, startCreating = false }: {
+export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onOpenMember, startCreating = false }: {
   focusMeetupId?: string | null;
+  /** Open an attendee's member profile from the detail list. */
+  onOpenMember?: (userId: string) => void;
   /** Open straight into the create form (center Create menu). */
   startCreating?: boolean;
   /** Open the host community's group chat (members only). */
@@ -332,14 +338,10 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, sta
           {selected.sample && <> · {copy.feed.sampleBadge}</>}
         </p>
         <h2 className="meetup-title">{selected.title}</h2>
-        <dl className="profile-facts meetup-facts">
-          <div><dt>{m.when}</dt><dd>{formatDateTime(selected.startsAt, locale, selected.timezone)}</dd></div>
-          {selected.location && (
-            <div><dt>{m.where}</dt><dd>{selected.location}</dd></div>
-          )}
-          <div><dt>{m.seatsLabel}</dt><dd>{seatsLabel(selected)}</dd></div>
-          <div><dt>{m.fieldPrice}</dt><dd>{isPaidMeetup(selected.priceKrw) ? formatPriceKrw(selected.priceKrw, locale) : m.priceFree}</dd></div>
-        </dl>
+        <MeetupDetailFacts meetup={selected} seatsText={seatsLabel(selected)} />
+        {!selected.sample && (
+          <MeetupDetailActions meetup={selected} />
+        )}
         {selected.description && <p className="profile-bio">{selected.description}</p>}
         {!selected.past && <p className="meetup-join-note">{copy.trust.cancelPolicy}</p>}
         {isPaidMeetup(selected.priceKrw) && (
@@ -413,7 +415,7 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, sta
           </div>
         )}
         {!selected.sample && (
-          <MeetupCommunitySections meetup={selected} onMeetupChanged={() => void load()} />
+          <MeetupCommunitySections meetup={selected} onOpenMember={onOpenMember} onMeetupChanged={() => void load()} />
         )}
         {!selected.sample && !selected.mine && (
           <button type="button" className="safety-action meetup-report"
@@ -535,13 +537,126 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, sta
 }
 
 /**
+ * Detail info block: when (with D-day), where, seats (with seats
+ * left), price, join policy, and host group in one glance — the
+ * Facebook event header pattern.
+ */
+function MeetupDetailFacts({ meetup, seatsText }: {
+  meetup: Meetup;
+  seatsText: string;
+}) {
+  const { copy, locale } = useLocale();
+  const m = copy.meetups;
+  const d = copy.meetupDetail;
+  const days = daysUntil(meetup.startsAt);
+  const left = seatsLeft(meetup.capacity, meetup.goingCount);
+  const dDayLabel = days === null
+    ? null
+    : days === 0 ? d.today
+      : days === 1 ? d.tomorrow
+        : days > 1 ? d.dDay.replace('{days}', String(days))
+          : d.daysAgo.replace('{days}', String(-days));
+  return (
+    <dl className="profile-facts meetup-facts">
+      <div>
+        <dt>{m.when}</dt>
+        <dd>
+          {formatDateTime(meetup.startsAt, locale, meetup.timezone)}
+          {dDayLabel && <> <span className="meetup-open-badge">{dDayLabel}</span></>}
+        </dd>
+      </div>
+      {meetup.location && (
+        <div><dt>{m.where}</dt><dd>{meetup.location}</dd></div>
+      )}
+      <div>
+        <dt>{m.seatsLabel}</dt>
+        <dd>
+          {seatsText}
+          {!meetup.past && left !== null && left > 0 && (
+            <> · {left === 1 ? d.lastSeat : d.seatsLeft.replace('{count}', String(left))}</>
+          )}
+          {left === null && <> · {d.unlimited}</>}
+          {meetup.waitlistCount > 0 && (
+            <> · {copy.hostTools.waitlistCount.replace('{count}', String(meetup.waitlistCount))}</>
+          )}
+        </dd>
+      </div>
+      <div><dt>{m.fieldPrice}</dt><dd>{isPaidMeetup(meetup.priceKrw) ? formatPriceKrw(meetup.priceKrw, locale) : m.priceFree}</dd></div>
+      <div>
+        <dt>{d.joinPolicyLabel}</dt>
+        <dd>{meetup.joinPolicy === 'approval' ? m.approvalBadge : m.openBadge}</dd>
+      </div>
+      <div><dt>{d.hostLabel}</dt><dd>{meetup.communityName}</dd></div>
+    </dl>
+  );
+}
+
+/**
+ * Map search links (keyless) and calendar export for a real meetup.
+ * Sample meetups never get these: their place/time are illustrative.
+ */
+function MeetupDetailActions({ meetup }: { meetup: Meetup }) {
+  const { copy } = useLocale();
+  const d = copy.meetupDetail;
+  const links = mapLinks(meetup.location);
+  const googleUrl = meetup.past ? null : googleCalendarUrl(meetup);
+  const mapLabel = (provider: string) =>
+    provider === 'naver' ? d.mapNaver
+      : provider === 'kakao' ? d.mapKakao : d.mapGoogle;
+
+  function downloadIcs() {
+    const ics = buildMeetupIcs(meetup);
+    if (!ics) return;
+    const url = URL.createObjectURL(
+      new Blob([ics], { type: 'text/calendar;charset=utf-8' }),
+    );
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = meetupIcsFileName(meetup.title);
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  if (links.length === 0 && !googleUrl) return null;
+  return (
+    <div className="meetup-detail-actions">
+      {links.length > 0 && (
+        <div className="meetup-detail-action-row">
+          <span className="meetup-detail-action-label">{d.mapTitle}</span>
+          {links.map((link) => (
+            <a key={link.provider} className="feed-chip meetup-detail-link"
+              href={link.url} target="_blank" rel="noreferrer">
+              {mapLabel(link.provider)}
+            </a>
+          ))}
+        </div>
+      )}
+      {googleUrl && (
+        <div className="meetup-detail-action-row">
+          <span className="meetup-detail-action-label">{d.calendarTitle}</span>
+          <a className="feed-chip meetup-detail-link"
+            href={googleUrl} target="_blank" rel="noreferrer">
+            {d.calendarGoogle}
+          </a>
+          <button type="button" className="feed-chip" onClick={downloadIcs}>
+            {d.calendarIcs}
+          </button>
+          <span className="meetup-detail-action-note">{d.calendarNote}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
  * Members (with host approval / moderator controls), community board,
  * attendees, and past-meetup reviews. Facebook group/event flow: the
  * group lives under the event, managers moderate from the member list.
  * Sections load independently so one failure does not blank the detail.
  */
-function MeetupCommunitySections({ meetup, onMeetupChanged }: {
+function MeetupCommunitySections({ meetup, onOpenMember, onMeetupChanged }: {
   meetup: Meetup;
+  onOpenMember?: (userId: string) => void;
   onMeetupChanged?: () => void;
 }) {
   const { copy, locale } = useLocale();
@@ -762,11 +877,19 @@ function MeetupCommunitySections({ meetup, onMeetupChanged }: {
   const announcements = (posts ?? []).filter((x) => x.kind === 'announcement');
   const boardPosts = (posts ?? []).filter((x) => x.kind !== 'announcement');
   const waitlist = (roster ?? []).filter((x) => x.status === 'waitlisted');
+  const attendeeGroups = groupAttendees({
+    attendees: attendees ?? [],
+    members: members ?? [],
+    waitlist,
+  });
   const pending = (members ?? []).filter((x) => x.status === 'pending');
   const active = (members ?? []).filter((x) => x.status === 'active');
   const roleLabel = (role: CommunityMember['role']) =>
     role === 'host' ? m.roleHost : role === 'moderator' ? m.roleModerator : m.roleMember;
   const stars = (value: number) => '★'.repeat(value) + '☆'.repeat(5 - value);
+  const reviewSummary = summarizeReviews(reviews ?? []);
+  const sortedReviews = [...(reviews ?? [])]
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
   return (
     <div className="meetup-sections">
@@ -844,75 +967,83 @@ function MeetupCommunitySections({ meetup, onMeetupChanged }: {
         </section>
       )}
 
-      {waitlist.length > 0 && (
-        <section className="meetup-section">
-          <h3>{copy.hostTools.waitlist} · {waitlist.length}</h3>
-          <ul className="meetup-members">
-            {waitlist.map((person, index) => (
-              <li key={person.userId}>
-                <span className="meetup-member-name">
-                  <span className="meetup-open-badge">{index + 1}</span>
-                  {person.displayName || person.username}
-                  {person.username && <small>@{person.username}</small>}
-                </span>
-                {isManager && !meetup.past
-                  && (meetup.capacity === null || meetup.goingCount < meetup.capacity) && (
-                  <button type="button" className="feed-chip is-on"
-                    onClick={() => void handlePromote(person.userId)}>
-                    {copy.hostTools.promote}
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {attendees && attendees.length > 0 && (
-        <section className="meetup-section">
-          <h3>{m.attendees} · {attendees.length}</h3>
-          {meetup.past && isManager && (
-            <p className="meetup-field-hint">
-              {attendanceAvailable ? copy.trust.attendanceHint : copy.trust.attendanceUnavailable}
+      <section className="meetup-section">
+        <h3>{copy.meetupDetail.attendeesTitle}</h3>
+        {meetup.past && isManager && (
+          <p className="meetup-field-hint">
+            {attendanceAvailable ? copy.trust.attendanceHint : copy.trust.attendanceUnavailable}
+          </p>
+        )}
+        {attendees === null ? (
+          <p className="feed-empty" role="status">{m.loadingSection}</p>
+        ) : attendeeGroups.length === 0 ? (
+          <p className="feed-empty">{copy.meetupDetail.attendeesEmpty}</p>
+        ) : attendeeGroups.map(({ group, people }) => (
+          <div key={group} className="meetup-attendee-group">
+            <p className="meetup-label">
+              {group === 'host' ? copy.meetupDetail.groupHost
+                : group === 'moderator' ? copy.meetupDetail.groupModerator
+                  : group === 'going' ? copy.meetupDetail.groupGoing
+                    : copy.meetupDetail.groupWaitlisted}
+              {' · '}{people.length}
             </p>
-          )}
-          <ul className={meetup.past && isManager ? 'meetup-members' : 'meetup-people'}>
-            {attendees.map((person) => (
-              <li key={person.userId}>
-                <span className="meetup-member-name">
-                  {person.avatarUrl
-                    ? <img src={person.avatarUrl} alt="" />
-                    : <span className="meetup-avatar-fallback">{(person.displayName || '?').slice(0, 1)}</span>}
-                  <span>{person.displayName || person.username}</span>
-                  {attendance[person.userId] && (
-                    <span className="meetup-open-badge">
-                      {attendance[person.userId] === 'no_show'
-                        ? copy.trust.markNoShow
-                        : copy.trust.markAttended}
+            <ul className="meetup-members">
+              {people.map((person, index) => (
+                <li key={person.userId}>
+                  <span className="meetup-member-name">
+                    {group === 'waitlisted' && (
+                      <span className="meetup-open-badge">{index + 1}</span>
+                    )}
+                    {person.avatarUrl
+                      ? <img src={person.avatarUrl} alt="" />
+                      : <span className="meetup-avatar-fallback">{(person.displayName || '?').slice(0, 1)}</span>}
+                    {onOpenMember ? (
+                      <button type="button" className="meetup-person-link"
+                        aria-label={copy.meetupDetail.viewProfile.replace('{name}', person.displayName || person.username)}
+                        onClick={() => onOpenMember(person.userId)}>
+                        {person.displayName || person.username}
+                      </button>
+                    ) : (
+                      <span>{person.displayName || person.username}</span>
+                    )}
+                    {person.username && <small>@{person.username}</small>}
+                    {attendance[person.userId] && (
+                      <span className="meetup-open-badge">
+                        {attendance[person.userId] === 'no_show'
+                          ? copy.trust.markNoShow
+                          : copy.trust.markAttended}
+                      </span>
+                    )}
+                  </span>
+                  {group === 'waitlisted' && isManager && !meetup.past
+                    && (meetup.capacity === null || meetup.goingCount < meetup.capacity) && (
+                    <button type="button" className="feed-chip is-on"
+                      onClick={() => void handlePromote(person.userId)}>
+                      {copy.hostTools.promote}
+                    </button>
+                  )}
+                  {group !== 'waitlisted' && meetup.past && isManager && attendanceAvailable && (
+                    <span className="meetup-member-actions" role="group" aria-label={copy.trust.attendance}>
+                      <button type="button"
+                        aria-pressed={attendance[person.userId] === 'attended'}
+                        className={attendance[person.userId] === 'attended' ? 'feed-chip is-on' : 'feed-chip'}
+                        onClick={() => void handleAttendance(person.userId, 'attended')}>
+                        {copy.trust.markAttended}
+                      </button>
+                      <button type="button"
+                        aria-pressed={attendance[person.userId] === 'no_show'}
+                        className={attendance[person.userId] === 'no_show' ? 'feed-chip is-on' : 'feed-chip'}
+                        onClick={() => void handleAttendance(person.userId, 'no_show')}>
+                        {copy.trust.markNoShow}
+                      </button>
                     </span>
                   )}
-                </span>
-                {meetup.past && isManager && attendanceAvailable && (
-                  <span className="meetup-member-actions" role="group" aria-label={copy.trust.attendance}>
-                    <button type="button"
-                      aria-pressed={attendance[person.userId] === 'attended'}
-                      className={attendance[person.userId] === 'attended' ? 'feed-chip is-on' : 'feed-chip'}
-                      onClick={() => void handleAttendance(person.userId, 'attended')}>
-                      {copy.trust.markAttended}
-                    </button>
-                    <button type="button"
-                      aria-pressed={attendance[person.userId] === 'no_show'}
-                      className={attendance[person.userId] === 'no_show' ? 'feed-chip is-on' : 'feed-chip'}
-                      onClick={() => void handleAttendance(person.userId, 'no_show')}>
-                      {copy.trust.markNoShow}
-                    </button>
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </section>
 
       {meetup.past && (
         <section className="meetup-section">
@@ -924,20 +1055,52 @@ function MeetupCommunitySections({ meetup, onMeetupChanged }: {
           ) : reviews.length === 0 ? (
             <p className="feed-empty">{m.reviewEmpty}</p>
           ) : (
-            <ul className="meetup-reviews">
-              {reviews.map((review) => (
-                <li key={review.id}>
-                  <p className="meetup-review-head">
-                    <strong>{review.displayName || review.username}</strong>
-                    <span aria-label={`${m.rating} ${review.rating}`}>{stars(review.rating)}</span>
+            <>
+              {reviewSummary.average !== null && (
+                <div className="meetup-review-summary">
+                  <p className="meetup-review-average">
+                    <span aria-hidden="true">★</span>{' '}
+                    {copy.meetupDetail.reviewAverage
+                      .replace('{average}', reviewSummary.average.toFixed(1))
+                      .replace('{count}', String(reviewSummary.count))}
                   </p>
-                  {review.body && <p>{review.body}</p>}
-                </li>
-              ))}
-            </ul>
+                  <ul className="meetup-review-distribution"
+                    aria-label={copy.meetupDetail.reviewDistribution}>
+                    {reviewSummary.distribution.map((row) => (
+                      <li key={row.stars}>
+                        <span>{row.stars}★</span>
+                        <span className="meetup-review-bar" aria-hidden="true">
+                          <span style={{
+                            width: reviewSummary.count > 0
+                              ? `${(row.count / reviewSummary.count) * 100}%` : '0%',
+                          }} />
+                        </span>
+                        <span>{row.count}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              <ul className="meetup-reviews">
+                {sortedReviews.map((review) => (
+                  <li key={review.id}>
+                    <p className="meetup-review-head">
+                      <strong>{review.displayName || review.username}</strong>
+                      <span aria-label={`${m.rating} ${review.rating}`}>{stars(review.rating)}</span>
+                      {review.mine && (
+                        <span className="meetup-open-badge">{copy.meetupDetail.myReview}</span>
+                      )}
+                      <span>{formatDateTime(review.createdAt, locale, meetup.timezone)}</span>
+                    </p>
+                    {review.body && <p>{review.body}</p>}
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
           {reviewsAvailable && meetup.rsvpedByMe && (
             <div className="meetup-review-form">
+              <p className="meetup-field-hint">{copy.meetupDetail.reviewPrompt}</p>
               <div className="meetup-stars" role="radiogroup" aria-label={m.rating}>
                 {[1, 2, 3, 4, 5].map((value) => (
                   <button key={value} type="button" role="radio" aria-checked={rating === value}

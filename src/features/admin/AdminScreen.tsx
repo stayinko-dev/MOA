@@ -320,6 +320,10 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'shortsLikes', label: copy.shorts.adminShortsLikes, value: stats.shortsLikes },
     { key: 'shortsComments', label: copy.shorts.adminShortsComments, value: stats.shortsComments },
     { key: 'shortsOpenReports', label: copy.shorts.adminShortsOpenReports, value: stats.shortsOpenReports },
+    { key: 'meetupUpcoming30d', label: copy.meetupDetail.adminUpcoming30d, value: stats.meetupUpcoming30d },
+    { key: 'meetupFillRate', label: copy.meetupDetail.adminFillRate, value: stats.meetupFillRate },
+    { key: 'meetupFullUpcoming', label: copy.meetupDetail.adminFullUpcoming, value: stats.meetupFullUpcoming },
+    { key: 'meetupReviewAverage', label: copy.meetupDetail.adminReviewAverage, value: stats.meetupReviewAverage },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {
