@@ -372,6 +372,13 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'onboardingWithCity', label: copy.onboardingTools.adminWithCity, value: stats.onboardingWithCity },
     { key: 'onboardingCompleted7d', label: copy.onboardingTools.adminCompleted7d, value: stats.onboardingCompleted7d },
     { key: 'onboardingNotStarted', label: copy.onboardingTools.adminNotStarted, value: stats.onboardingNotStarted },
+    { key: 'batchComments7d', label: copy.batchTools.adminComments7d, value: stats.batchComments7d },
+    { key: 'batchCommentReplies', label: copy.batchTools.adminCommentReplies, value: stats.batchCommentReplies },
+    { key: 'batchCommentAuthors7d', label: copy.batchTools.adminCommentAuthors7d, value: stats.batchCommentAuthors7d },
+    { key: 'batchFollows7d', label: copy.batchTools.adminFollows7d, value: stats.batchFollows7d },
+    { key: 'batchDistinctFollowers', label: copy.batchTools.adminDistinctFollowers, value: stats.batchDistinctFollowers },
+    { key: 'batchScheduleMeetups', label: copy.batchTools.adminScheduleMeetups, value: stats.batchScheduleMeetups },
+    { key: 'batchScheduleChallengeMembers', label: copy.batchTools.adminScheduleChallengeMembers, value: stats.batchScheduleChallengeMembers },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {
