@@ -5,6 +5,10 @@ import {
   getOpsStatus, listClientErrors,
   type ClientErrorRow, type OpsStatus,
 } from './opsApi';
+import {
+  LAST_SMOKE_KEY, SMOKE_TARGETS, evaluateSmoke, parseLastSmokeCheck,
+  summarizeSmoke, type LastSmokeCheck, type SmokeObservation,
+} from './smokeChecks';
 
 /**
  * Admin operations checklist: deploy version, migration probes, seed
@@ -17,6 +21,36 @@ export function OpsPanel() {
   const [status, setStatus] = useState<OpsStatus | null>(null);
   const [errors, setErrors] = useState<ClientErrorRow[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [smoke, setSmoke] = useState<LastSmokeCheck | null>(() => {
+    try { return parseLastSmokeCheck(window.localStorage.getItem(LAST_SMOKE_KEY)); }
+    catch { return null; }
+  });
+  const [smokeRunning, setSmokeRunning] = useState(false);
+
+  const runSmoke = async () => {
+    setSmokeRunning(true);
+    const observations: SmokeObservation[] = await Promise.all(
+      SMOKE_TARGETS.map(async (target) => {
+        try {
+          const response = await fetch(`${import.meta.env.BASE_URL}${target.path}`);
+          return { id: target.id, status: response.status, body: await response.text() };
+        } catch {
+          return { id: target.id, status: null, body: '' };
+        }
+      }),
+    );
+    const summary = summarizeSmoke(evaluateSmoke(observations));
+    const record: LastSmokeCheck = {
+      at: new Date().toISOString(),
+      passed: summary.passed,
+      total: summary.total,
+      failed: summary.failed,
+    };
+    try { window.localStorage.setItem(LAST_SMOKE_KEY, JSON.stringify(record)); }
+    catch { /* private mode: result still shows for this visit */ }
+    setSmoke(record);
+    setSmokeRunning(false);
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -100,6 +134,28 @@ export function OpsPanel() {
         </ul>
       )}
       <p className="feed-sample-note">{copy.ops.backupNote}</p>
+
+      <h4 className="home-section-title">{copy.ops.smokeTitle}</h4>
+      <p className="feed-sample-note">{copy.ops.smokeBody}</p>
+      <p className="feed-sample-note" role="status">
+        {smoke === null
+          ? copy.ops.smokeNever
+          : copy.ops.smokeLast
+            .replace('{date}', formatDateTime(smoke.at, locale))
+            .replace('{passed}', String(smoke.passed))
+            .replace('{total}', String(smoke.total))
+            + (smoke.failed.length > 0
+              ? ` ${copy.ops.smokeFailed.replace('{pages}', smoke.failed.join(', '))}`
+              : '')}
+      </p>
+      <button
+        type="button"
+        className="seed-card-button"
+        onClick={() => { void runSmoke(); }}
+        disabled={smokeRunning}
+      >
+        {smokeRunning ? copy.ops.smokeRunning : copy.ops.smokeRun}
+      </button>
     </section>
   );
 }
