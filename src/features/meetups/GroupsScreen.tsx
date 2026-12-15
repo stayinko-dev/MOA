@@ -333,7 +333,22 @@ export function GroupsScreen({ focusGroupId, startCreating = false, onOpenMeetup
                 {copy.social.groupChat}
               </button>
             )}
-            <CommunityInviteButton communityId={selected.id} communityName={selected.name} />
+            <CommunityInviteButton
+              kind="group"
+              communityId={selected.id}
+              communityName={selected.name}
+              sample={selected.sample || Boolean(selected.seed)}
+              details={{
+                name: selected.name,
+                topic: topicLabel(selected.topic),
+                when: selected.nextStartsAt
+                  ? copy.communityTools.nextMeetup.replace(
+                    '{date}',
+                    formatDateTime(selected.nextStartsAt, locale, viewerTimeZone()),
+                  )
+                  : null,
+              }}
+            />
           </div>
         )}
         {!selected.sample && (

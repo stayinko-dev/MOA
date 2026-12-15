@@ -885,6 +885,8 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; t
 .growth-section { margin-top: 8px; }
 .growth-subtitle { margin: 18px 0 8px; font-size: 14px; letter-spacing: -.01em; }
 .growth-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: center; }
+.invite-history-facts { margin-top: 4px; }
+.invite-history-facts dd { font-variant-numeric: tabular-nums; }
 .meetup-social-actions { margin-bottom: 20px; }
 .challenge-badge-card.is-locked { background: var(--surface); opacity: .72; }
 .member-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }

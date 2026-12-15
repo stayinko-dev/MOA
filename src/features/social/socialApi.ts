@@ -3,6 +3,17 @@ import { listBlockedIds } from '../safety/safetyApi';
 import { getMyChallengeBadges } from '../challenges/challengesApi';
 import { dedupeById } from '../explore/searchQuality';
 import { countReadBy } from './messagesUnit';
+import {
+  recentInviteRows, summarizeInviteHistory,
+  type InviteHistorySummary,
+} from './inviteTools';
+
+export {
+  fillInviteShareText, recentInviteRows, summarizeAdminInviteMetrics,
+  summarizeInviteHistory,
+  type AdminInviteMetrics, type InviteHistorySummary, type InviteShareDetails,
+  type InviteShareKind,
+} from './inviteTools';
 
 export {
   countReadBy, filterConversations, findMessageMatches, pinnedMessages,
@@ -643,42 +654,114 @@ export async function claimPendingInvite(): Promise<ClaimInviteResult> {
   return result;
 }
 
+export type RecentInvite = {
+  userId: string;
+  displayName: string;
+  username: string;
+  avatarUrl: string | null;
+  joinedAt: string;
+  /** True when they joined through a meetup/group invite link. */
+  viaCommunity: boolean;
+};
+
 export type MyInvite = {
   code: string | null;
   link: string | null;
   invitedCount: number | null;
   available: boolean;
+  /** Invite unit: totals/windows/link-kind from my referral rows.
+   *  Null when the rows could not be read (never a fake zero). */
+  history: InviteHistorySummary | null;
+  /** Invite unit: latest friends who joined through my link. Only I
+   *  can read these rows ("referrals involved read" RLS). */
+  recent: RecentInvite[];
+  /** True when history covers only the latest 1,000 joins. */
+  historyTruncated: boolean;
 };
 
-/** My invite code + link + how many members joined through it. */
+const MY_INVITE_UNAVAILABLE: MyInvite = {
+  code: null, link: null, invitedCount: null, available: false,
+  history: null, recent: [], historyTruncated: false,
+};
+
+/** My invite code + link + who joined through it, and when. */
 export async function getMyInvite(): Promise<MyInvite> {
   const supabase = getSupabaseClient();
-  if (!supabase) return { code: null, link: null, invitedCount: null, available: false };
+  if (!supabase) return MY_INVITE_UNAVAILABLE;
   try {
     const me = await requireUserId();
     const { data: code, error } = await supabase.rpc('ensure_my_invite_code');
     if (error) throw error;
-    const { count } = await supabase
-      .from('referrals')
-      .select('referred_id', { count: 'exact', head: true })
-      .eq('referrer_id', me);
     const base = `${window.location.origin}${window.location.pathname}`;
+    const link = buildInviteLink(base, code as string);
+    const HISTORY_CAP = 1000;
+    const { data: rows, error: rowsError } = await supabase
+      .from('referrals')
+      .select('referred_id,community_id,created_at')
+      .eq('referrer_id', me)
+      .order('created_at', { ascending: false })
+      .limit(HISTORY_CAP);
+    if (rowsError || !rows) {
+      // The link itself works; only the history is unreadable.
+      return {
+        code: code as string, link, invitedCount: null, available: true,
+        history: null, recent: [], historyTruncated: false,
+      };
+    }
+    const inviteRows = (rows as any[]).map((row) => ({
+      referredId: row.referred_id as string,
+      communityId: (row.community_id ?? null) as string | null,
+      createdAt: row.created_at as string,
+    }));
+    const recentRows = recentInviteRows(inviteRows, 5);
+    let recent: RecentInvite[] = recentRows.map((row) => ({
+      userId: row.referredId, displayName: '', username: '',
+      avatarUrl: null, joinedAt: row.createdAt,
+      viaCommunity: Boolean(row.communityId),
+    }));
+    if (recentRows.length > 0) {
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select('id,username,display_name,avatar_path')
+        .in('id', recentRows.map((row) => row.referredId));
+      const byId = new Map(
+        ((profiles ?? []) as any[]).map((row) => [row.id as string, row]),
+      );
+      recent = await Promise.all(recent.map(async (entry) => {
+        const profile = byId.get(entry.userId);
+        return {
+          ...entry,
+          displayName: profile?.display_name ?? '',
+          username: profile?.username ?? '',
+          avatarUrl: await avatarUrl(profile?.avatar_path),
+        };
+      }));
+    }
     return {
       code: code as string,
-      link: buildInviteLink(base, code as string),
-      invitedCount: count ?? null,
+      link,
+      invitedCount: inviteRows.length,
       available: true,
+      history: summarizeInviteHistory(inviteRows),
+      recent,
+      historyTruncated: inviteRows.length >= HISTORY_CAP,
     };
   } catch (error) {
-    if (isSocialUnavailable(error)) {
-      return { code: null, link: null, invitedCount: null, available: false };
-    }
+    if (isSocialUnavailable(error)) return MY_INVITE_UNAVAILABLE;
     throw error;
   }
 }
 
-/** Invite link into a specific community, carrying my referral code. */
-export async function getCommunityInviteLink(communityId: string): Promise<string> {
+/**
+ * Invite link carrying my referral code. With a community id the
+ * invitee also joins that community under its join policy after
+ * signup (meetup/group invites); without one it is the plain friend
+ * link (challenge invites share their details in the copy, since
+ * referrals has no challenge column to auto-join through).
+ */
+export async function getInviteLink(
+  communityId?: string | null,
+): Promise<string> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
   const { data: code, error } = await supabase.rpc('ensure_my_invite_code');
@@ -688,6 +771,11 @@ export async function getCommunityInviteLink(communityId: string): Promise<strin
   }
   const base = `${window.location.origin}${window.location.pathname}`;
   return buildInviteLink(base, code as string, communityId);
+}
+
+/** Invite link into a specific community, carrying my referral code. */
+export async function getCommunityInviteLink(communityId: string): Promise<string> {
+  return getInviteLink(communityId);
 }
 
 /**

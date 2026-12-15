@@ -5,6 +5,7 @@ import { summarizeMeetupDetailMetrics } from '../meetups/meetupDetail';
 import { summarizeChallengeDetailMetrics } from '../challenges/challengeDetail';
 import { summarizeGroupDetailMetrics } from '../meetups/groupDetail';
 import { summarizeCommunityAdminMetrics } from '../feed/communityTools';
+import { summarizeAdminInviteMetrics } from '../social/inviteTools';
 import { localDateString } from '../challenges/challengesApi';
 import { summarizeProfileCompleteness } from '../profile/profileUnit';
 import {
@@ -191,6 +192,15 @@ export type AdminStats = {
   communityNewGroups30d: number | null;
   communityPopularReactions7d: number | null;
   communityBoardPosts7d: number | null;
+  /** Invite & share unit: invite-join windows, meetup/group vs friend
+   *  link split, and distinct inviters derived from referrals rows
+   *  (admin read policy, no new schema). Counts only — who invited
+   *  whom is never exposed. Null when rows cannot be read. */
+  invites7d: number | null;
+  invites30d: number | null;
+  inviteCommunityJoins: number | null;
+  inviteFriendJoins: number | null;
+  distinctInviters: number | null;
 };
 
 /**
@@ -679,6 +689,39 @@ async function getCommunityMetrics(
   };
 }
 
+async function getInviteMetrics(
+  supabase: NonNullable<ReturnType<typeof getSupabaseClient>>,
+): Promise<{
+  invites7d: number | null;
+  invites30d: number | null;
+  inviteCommunityJoins: number | null;
+  inviteFriendJoins: number | null;
+  distinctInviters: number | null;
+}> {
+  const unavailable = {
+    invites7d: null, invites30d: null, inviteCommunityJoins: null,
+    inviteFriendJoins: null, distinctInviters: null,
+  };
+  const { data, error } = await supabase
+    .from('referrals')
+    .select('referrer_id,community_id,created_at')
+    .order('created_at', { ascending: false })
+    .limit(5000);
+  if (error || !data) return unavailable;
+  const metrics = summarizeAdminInviteMetrics((data as any[]).map((row) => ({
+    referrerId: row.referrer_id as string,
+    communityId: (row.community_id ?? null) as string | null,
+    createdAt: row.created_at as string,
+  })));
+  return {
+    invites7d: metrics.last7d,
+    invites30d: metrics.last30d,
+    inviteCommunityJoins: metrics.communityLinked,
+    inviteFriendJoins: metrics.friendOnly,
+    distinctInviters: metrics.distinctInviters,
+  };
+}
+
 export async function getAdminStats(): Promise<AdminStats> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
@@ -699,7 +742,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       `${titleColumn}.ilike.[Sample]%,${titleColumn}.ilike.[샘플]%`,
     ));
   }
-  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics] =
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics] =
     await Promise.all([
       count('profiles'),
       count('posts'),
@@ -817,6 +860,8 @@ export async function getAdminStats(): Promise<AdminStats> {
       getComposeMetrics(supabase),
       // Community tab unit: derived from core rows, no migration.
       getCommunityMetrics(supabase),
+      // Invite & share unit: derived from referrals rows, no migration.
+      getInviteMetrics(supabase),
     ]);
   return {
     members, posts, meetups, communities, pendingJoinRequests,
@@ -871,6 +916,11 @@ export async function getAdminStats(): Promise<AdminStats> {
     communityNewGroups30d: communityMetrics.communityNewGroups30d,
     communityPopularReactions7d: communityMetrics.communityPopularReactions7d,
     communityBoardPosts7d: communityMetrics.communityBoardPosts7d,
+    invites7d: inviteMetrics.invites7d,
+    invites30d: inviteMetrics.invites30d,
+    inviteCommunityJoins: inviteMetrics.inviteCommunityJoins,
+    inviteFriendJoins: inviteMetrics.inviteFriendJoins,
+    distinctInviters: inviteMetrics.distinctInviters,
   };
 }
 

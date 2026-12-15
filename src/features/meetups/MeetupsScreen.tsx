@@ -409,8 +409,15 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onO
               </button>
             )}
             <CommunityInviteButton
+              kind="meetup"
               communityId={selected.communityId}
               communityName={selected.communityName}
+              details={{
+                name: selected.title,
+                when: formatDateTime(selected.startsAt, locale, selected.timezone),
+                where: selected.location,
+                topic: topicLabel(selected.topic),
+              }}
             />
           </div>
         )}

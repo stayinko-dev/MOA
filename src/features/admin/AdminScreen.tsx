@@ -353,6 +353,11 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'communityNewGroups30d', label: copy.communityTools.adminNewGroups30d, value: stats.communityNewGroups30d },
     { key: 'communityPopularReactions7d', label: copy.communityTools.adminPopularReactions7d, value: stats.communityPopularReactions7d },
     { key: 'communityBoardPosts7d', label: copy.communityTools.adminBoardPosts7d, value: stats.communityBoardPosts7d },
+    { key: 'invites7d', label: copy.inviteTools.adminInvites7d, value: stats.invites7d },
+    { key: 'invites30d', label: copy.inviteTools.adminInvites30d, value: stats.invites30d },
+    { key: 'inviteCommunityJoins', label: copy.inviteTools.adminInviteCommunity, value: stats.inviteCommunityJoins },
+    { key: 'inviteFriendJoins', label: copy.inviteTools.adminInviteFriend, value: stats.inviteFriendJoins },
+    { key: 'distinctInviters', label: copy.inviteTools.adminInviters, value: stats.distinctInviters },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {
