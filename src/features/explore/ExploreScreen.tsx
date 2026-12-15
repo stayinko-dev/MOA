@@ -23,12 +23,14 @@ type ExploreTab = 'posts' | 'members' | 'meetups' | 'challenges';
  * pattern. Distance search and personalized recommendations are out
  * of scope and are not faked on screen.
  */
-export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenChallenge, onOpenGroup }: {
+export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenChallenge, onOpenGroup, onCreate }: {
   onOpenPost: (post: FeedPost) => void;
   onOpenMember: (member: ExploreMember) => void;
   onOpenMeetup: (meetup: Meetup) => void;
   onOpenChallenge: (challenge: Challenge) => void;
   onOpenGroup?: (group: Group) => void;
+  /** Empty-section next action: create the first group/meetup/challenge. */
+  onCreate?: (kind: 'group' | 'meetup' | 'challenge') => void;
 }) {
   const { copy, locale } = useLocale();
   const x = copy.explore;
@@ -328,7 +330,7 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
                   onClick={() => onOpenMeetup(meetup)}>
                   <p className="meetup-label">
                     {topicLabel(meetup.topic)} · {formatDateTime(meetup.startsAt, locale, meetup.timezone)}
-                    {meetup.sample && <> · {copy.feed.sampleBadge}</>}
+                    {(meetup.sample || meetup.seed) && <> · {copy.feed.sampleBadge}</>}
                   </p>
                   <h3>{meetup.title}</h3>
                   <p className="meetup-meta">
@@ -341,7 +343,14 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
                 </article>
               ))}
             </div>
-          ) : <p className="explore-home-empty">{x.homeEmpty}</p>}
+          ) : (
+            <p className="explore-home-empty">{x.homeEmpty}{' '}
+              {onCreate && (
+                <button type="button" className="home-inline-link"
+                  onClick={() => onCreate('meetup')}>{copy.meetups.create}</button>
+              )}
+            </p>
+          )}
 
           <h3>{x.popularChallenges}</h3>
           {home && home.challenges.length > 0 ? (
@@ -358,7 +367,14 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
                 </article>
               ))}
             </div>
-          ) : <p className="explore-home-empty">{x.homeEmpty}</p>}
+          ) : (
+            <p className="explore-home-empty">{x.homeEmpty}{' '}
+              {onCreate && (
+                <button type="button" className="home-inline-link"
+                  onClick={() => onCreate('challenge')}>{copy.challenges.create}</button>
+              )}
+            </p>
+          )}
 
           <h3>{x.newGroups}</h3>
           {home && home.groups.length > 0 ? (
@@ -368,14 +384,21 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
                   onClick={() => onOpenGroup?.(group)}>
                   <p className="meetup-label">
                     {topicLabel(group.topic)}
-                    {group.sample && <> · {copy.feed.sampleBadge}</>}
+                    {(group.sample || group.seed) && <> · {copy.feed.sampleBadge}</>}
                   </p>
                   <h3>{group.name}</h3>
                   <p className="meetup-meta">{group.description}</p>
                 </article>
               ))}
             </div>
-          ) : <p className="explore-home-empty">{x.homeEmpty}</p>}
+          ) : (
+            <p className="explore-home-empty">{x.homeEmpty}{' '}
+              {onCreate && (
+                <button type="button" className="home-inline-link"
+                  onClick={() => onCreate('group')}>{copy.groups.create}</button>
+              )}
+            </p>
+          )}
         </div>
       )}
 

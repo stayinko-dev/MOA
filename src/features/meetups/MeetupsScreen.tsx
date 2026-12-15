@@ -9,6 +9,7 @@ import {
   type Attendee, type EventReview,
 } from './meetupsApi';
 import { ReportDialog } from '../safety/ReportDialog';
+import { EmptyState } from '../../components/EmptyState';
 import { CommunityInviteButton } from '../social/GrowthPanel';
 import { formatDateTime, viewerTimeZone } from '../../lib/datetime';
 import { formatPriceKrw, isPaidMeetup } from '../monetization/monetizationApi';
@@ -447,7 +448,13 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, sta
         ))}
       </div>
 
-      {isSample && meetups && <p className="feed-sample-note">{m.sampleNote}</p>}
+      {isSample && meetups && (
+        <p className="feed-sample-note">{m.sampleNote}{' '}
+          {copy.emptyState.sampleCta}{' '}
+          <button type="button" className="home-inline-link"
+            onClick={() => setCreating(true)}>{m.create}</button>
+        </p>
+      )}
       {rsvpError && <p className="feed-compose-error" role="alert">{rsvpError}</p>}
 
       {failed ? (
@@ -466,7 +473,12 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, sta
           ))}
         </div>
       ) : visible.length === 0 ? (
-        <p className="feed-empty">{m.empty}</p>
+        <EmptyState
+          title={copy.emptyState.meetupsTitle}
+          body={copy.emptyState.meetupsBody}
+          actionLabel={m.create}
+          onAction={() => setCreating(true)}
+        />
       ) : (
         <div className="meetup-list">
           {visible.map((x) => (
@@ -475,7 +487,7 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, sta
               {x.coverUrl && <img className="meetup-card-cover" src={x.coverUrl} alt="" loading="lazy" decoding="async" />}
               <p className="meetup-label">
                 {topicLabel(x.topic)} · {formatDateTime(x.startsAt, locale, x.timezone)}
-                {x.sample && <> · {copy.feed.sampleBadge}</>}
+                {(x.sample || x.seed) && <> · {copy.feed.sampleBadge}</>}
               </p>
               <h3>{x.title}</h3>
               <p className="meetup-meta">

@@ -37,6 +37,12 @@ export type AdminStats = {
   onboardingSkipped: number | null;
   /** Trust unit: no-show marks in 90 days; null until its migration. */
   noShows90d: number | null;
+  /** Seed unit: labeled sample rows, split from member-created totals
+   *  so growth stats are never inflated. Counted by is_seed once the
+   *  seed migration is applied, by [Sample] title prefix before. */
+  seedCommunities: number | null;
+  seedMeetups: number | null;
+  seedChallenges: number | null;
 };
 
 /**
@@ -101,7 +107,14 @@ export async function getAdminStats(): Promise<AdminStats> {
   // dashboard: hosts approve requests in-app, admins watch the totals.
   // Full counts need the admin read policies in
   // 20261214_meetups_unit.sql; until then these may under-report.
-  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d] =
+  async function seedCount(table: string, titleColumn: string): Promise<number | null> {
+    const marked = await count(table, (q) => q.eq('is_seed', true));
+    if (marked !== null) return marked;
+    return count(table, (q) => q.or(
+      `${titleColumn}.ilike.[Sample]%,${titleColumn}.ilike.[샘플]%`,
+    ));
+  }
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges] =
     await Promise.all([
       count('profiles'),
       count('posts'),
@@ -138,12 +151,16 @@ export async function getAdminStats(): Promise<AdminStats> {
       count('event_attendance', (q) => q
         .eq('status', 'no_show')
         .gte('created_at', new Date(Date.now() - 90 * 24 * 3600_000).toISOString())),
+      seedCount('communities', 'name'),
+      seedCount('community_events', 'title'),
+      seedCount('challenges', 'title'),
     ]);
   return {
     members, posts, meetups, communities, pendingJoinRequests,
     challenges, checkins, notifications, openReports,
     conversations, messages, referrals,
     onboardingCompleted, onboardingSkipped, noShows90d,
+    seedCommunities, seedMeetups, seedChallenges,
   };
 }
 
@@ -278,7 +295,8 @@ async function requireAdminId(): Promise<string> {
   return user.id;
 }
 
-async function recordAudit(
+/** Best-effort admin audit row; exported for the seed panel. */
+export async function recordAudit(
   action: string, targetType: string, targetId: string | null,
   detail: Record<string, unknown> = {},
 ): Promise<void> {

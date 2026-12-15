@@ -34,6 +34,10 @@ export type Meetup = {
   myStatus: 'pending' | 'active' | 'rejected' | null;
   past: boolean;
   sample: boolean;
+  /** Real row created by the admin seed tool, labeled as a sample.
+   *  Distinct from `sample`, the client-side fallback shown when no
+   *  real meetups exist yet. */
+  seed?: boolean;
   /** Set when this meetup is one occurrence of a weekly series created
    *  inside a group (20261215_groups_meetups_unit.sql). */
   seriesId?: string | null;
@@ -143,6 +147,16 @@ export async function getMeetups(): Promise<MeetupsResult> {
       description: row.description ?? '', seriesId: row.series_id ?? null,
     }));
 
+    // Seed flag (seed unit migration), read separately like prices.
+    // Before it is applied the [Sample] title prefix is the label.
+    const seedEventIds = new Set<string>();
+    const { data: seedRows } = await supabase
+      .from('community_events').select('id,is_seed')
+      .in('id', data.map((row: any) => row.id));
+    (seedRows ?? []).forEach((row: any) => {
+      if (row.is_seed) seedEventIds.add(row.id);
+    });
+
     const meetups = await Promise.all(data.map(async (row: any): Promise<Meetup> => {
       const community = Array.isArray(row.communities) ? row.communities[0] : row.communities;
       const rsvps = (Array.isArray(row.event_rsvps) ? row.event_rsvps : [])
@@ -176,6 +190,7 @@ export async function getMeetups(): Promise<MeetupsResult> {
         myStatus: myMemberships.get(row.community_id)?.status ?? (myId && row.created_by === myId ? 'active' : null),
         past: new Date(row.starts_at).getTime() < Date.now(),
         sample: false,
+        seed: seedEventIds.has(row.id),
       };
     }));
     // Upcoming soonest first, then past most recent first (attendance
@@ -190,6 +205,17 @@ export async function getMeetups(): Promise<MeetupsResult> {
 }
 
 type SupabaseLike = NonNullable<ReturnType<typeof getSupabaseClient>>;
+
+/**
+ * Flag a row as admin seed data. Separate update like price/description:
+ * before 20261215_seed_empty_states_unit.sql the column does not exist
+ * and the [Sample] title prefix carries the label, so a failed mark
+ * must not fail the create. The migration's guard trigger restricts
+ * marking to admins.
+ */
+async function markSeed(supabase: SupabaseLike, table: string, id: string): Promise<void> {
+  await supabase.from(table).update({ is_seed: true }).eq('id', id);
+}
 
 async function requireUserId(supabase: SupabaseLike): Promise<string> {
   const { data: { user }, error } = await supabase.auth.getUser();
@@ -279,6 +305,8 @@ export type CreateMeetupInput = {
   topic: string;
   joinPolicy: 'open' | 'approval';
   coverFile?: File | null;
+  /** Admin seed tool only: label host group + event as sample data. */
+  isSeed?: boolean;
 };
 
 /**
@@ -343,6 +371,10 @@ export async function createMeetup(input: CreateMeetupInput): Promise<string> {
     await supabase.from('communities').delete().eq('id', community.id);
     if (coverPath) await supabase.storage.from('moa-media').remove([coverPath]);
     throw eventError;
+  }
+  if (input.isSeed) {
+    await markSeed(supabase, 'communities', community.id);
+    await markSeed(supabase, 'community_events', event.id);
   }
   const priceKrw = input.priceKrw ?? 0;
   if (priceKrw > 0) {
@@ -676,6 +708,8 @@ export type Group = {
   myRole: 'host' | 'moderator' | 'member' | null;
   myStatus: 'pending' | 'active' | 'rejected' | null;
   sample: boolean;
+  /** Real group created by the admin seed tool, labeled as a sample. */
+  seed?: boolean;
   createdAt?: string;
 };
 
@@ -770,6 +804,16 @@ export async function getGroups(): Promise<GroupsResult> {
       });
     }
 
+    // Seed flag (seed unit migration), read separately like meetup
+    // prices; the [Sample] name prefix labels groups before it lands.
+    const seedGroupIds = new Set<string>();
+    const { data: seedRows } = await supabase
+      .from('communities').select('id,is_seed')
+      .in('id', data.map((row: any) => row.id));
+    (seedRows ?? []).forEach((row: any) => {
+      if (row.is_seed) seedGroupIds.add(row.id);
+    });
+
     const groups = await Promise.all(data.map(async (row: any): Promise<Group> => {
       const membership = myMemberships.get(row.id);
       const counts = eventsByGroup.get(row.id);
@@ -792,6 +836,7 @@ export async function getGroups(): Promise<GroupsResult> {
         myRole: membership?.role ?? (myId && row.created_by === myId ? 'host' : null),
         myStatus: membership?.status ?? (myId && row.created_by === myId ? 'active' : null),
         sample: false,
+        seed: seedGroupIds.has(row.id),
         createdAt: row.created_at ?? '',
       };
     }));
@@ -814,6 +859,8 @@ export type CreateGroupInput = {
   topic: string;
   joinPolicy: 'open' | 'approval';
   coverFile?: File | null;
+  /** Admin seed tool only: label the group as sample data. */
+  isSeed?: boolean;
 };
 
 /** Create a persistent group with no meetup yet. The host trigger adds
@@ -850,6 +897,7 @@ export async function createGroup(input: CreateGroupInput): Promise<string> {
     if (coverPath) await supabase.storage.from('moa-media').remove([coverPath]);
     throw error;
   }
+  if (input.isSeed) await markSeed(supabase, 'communities', data.id);
   return data.id as string;
 }
 
@@ -872,6 +920,8 @@ export type CreateGroupMeetupInput = {
   capacity: number | null;
   /** Weekly occurrences including the first (1 = one-off). */
   repeatWeeks: number;
+  /** Admin seed tool only: label the event(s) as sample data. */
+  isSeed?: boolean;
 };
 
 /**
@@ -916,6 +966,7 @@ export async function createGroupMeetup(
       throw error;
     }
     ids.push(event.id as string);
+    if (input.isSeed) await markSeed(supabase, 'community_events', event.id);
     // Description/series columns arrive with the groups migration.
     // Before that the meetup still exists; the group description shows.
     const description = input.description.trim().slice(0, 1000);

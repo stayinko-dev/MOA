@@ -26,6 +26,7 @@ import { getMeetups, type Meetup } from '../meetups/meetupsApi';
 import { getChallenges, type Challenge } from '../challenges/challengesApi';
 import { getFirstActivity, getMyProfile, type FirstActivityState, type MyProfile } from '../profile/profileApi';
 import { OnboardingScreen } from '../onboarding/OnboardingScreen';
+import { EmptyState } from '../../components/EmptyState';
 import {
   checklistComplete, firstConnectionChecklist, needsOnboarding,
 } from '../onboarding/onboarding';
@@ -275,6 +276,24 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   const [myProfile, setMyProfile] = useState<MyProfile | null>(null);
   const [firstActivity, setFirstActivity] = useState<FirstActivityState | null>(null);
   const [onboardingDoneLocally, setOnboardingDoneLocally] = useState(false);
+  // First-visitor welcome card on home; dismissing is remembered on
+  // this device (Instagram/Facebook first-run card pattern).
+  const [welcomeDismissed, setWelcomeDismissed] = useState(() => {
+    try {
+      return localStorage.getItem('moa-welcome-dismissed-v1') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const dismissWelcome = () => {
+    setWelcomeDismissed(true);
+    try {
+      localStorage.setItem('moa-welcome-dismissed-v1', '1');
+    } catch { /* private mode: hide for this session only */ }
+  };
+  const startWriting = () => {
+    setComposing(true); setSelectedId(null); setMemberId(null);
+  };
 
   const goCommunity = useCallback((sub: CommunitySub) => {
     setCommunitySub(sub); setTab('community');
@@ -1120,7 +1139,12 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
             onOpenMember={(member) => openAuthor(member.id, member.mine)}
             onOpenMeetup={(meetup) => { setMeetupFocusId(meetup.id); goCommunity('meetups'); }}
             onOpenChallenge={(challenge) => { setChallengeFocusId(challenge.id); goCommunity('challenges'); }}
-            onOpenGroup={(group) => { setGroupFocusId(group.id); goCommunity('groups'); }} />
+            onOpenGroup={(group) => { setGroupFocusId(group.id); goCommunity('groups'); }}
+            onCreate={(kind) => {
+              if (kind === 'meetup') { setMeetupCreateNonce((n) => n + 1); goCommunity('meetups'); }
+              else if (kind === 'group') { setGroupCreateNonce((n) => n + 1); setGroupFocusId(null); goCommunity('groups'); }
+              else { setChallengeCreateNonce((n) => n + 1); goCommunity('challenges'); }
+            }} />
         ) : tab === 'community' ? (
           <>
             <div className="feed-chips community-subtabs" role="tablist" aria-label={copy.home.community}>
@@ -1180,7 +1204,13 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
               </div>
             </div>
 
-            {isSample && posts && <p className="feed-sample-note">{copy.feed.sampleNote}</p>}
+            {isSample && posts && (
+              <p className="feed-sample-note">{copy.feed.sampleNote}{' '}
+                {copy.emptyState.sampleCta}{' '}
+                <button type="button" className="home-inline-link"
+                  onClick={startWriting}>{copy.emptyState.writePost}</button>
+              </p>
+            )}
             {likeError && <p className="feed-compose-error" role="alert">{copy.feed.likeError}</p>}
 
             {failed ? (
@@ -1200,11 +1230,18 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                 ))}
               </div>
             ) : visible.length === 0 ? (
-              <p className="feed-empty">
-                {scope === 'following' && topic === 'all'
-                  ? copy.follow.followingEmpty
-                  : copy.feed.empty}
-              </p>
+              <EmptyState
+                title={scope === 'following' && topic === 'all'
+                  ? copy.emptyState.followingTitle
+                  : copy.emptyState.feedTitle}
+                body={scope === 'following' && topic === 'all'
+                  ? copy.emptyState.followingBody
+                  : copy.emptyState.feedBody}
+                actionLabel={copy.emptyState.writePost}
+                onAction={startWriting}
+                secondaryLabel={copy.emptyState.exploreMeetups}
+                onSecondary={() => goCommunity('meetups')}
+              />
             ) : (
               <div className="feed-list">
                 {visible.map((post) => (
@@ -1225,6 +1262,27 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
           </>
         ) : (
           <div className="home-dashboard">
+            {!welcomeDismissed && (
+              <section className="welcome-card" aria-label={copy.welcome.eyebrow}>
+                <button type="button" className="welcome-dismiss"
+                  aria-label={copy.welcome.dismiss} onClick={dismissWelcome}>
+                  ×
+                </button>
+                <p className="meetup-label">{copy.welcome.eyebrow}</p>
+                <h2>{copy.welcome.title}</h2>
+                <p>{copy.welcome.body}</p>
+                <div className="welcome-actions">
+                  <button type="button" className="welcome-primary"
+                    onClick={() => goCommunity('meetups')}>
+                    {copy.welcome.meetups}
+                  </button>
+                  <button type="button" className="welcome-secondary"
+                    onClick={startWriting}>
+                    {copy.welcome.write}
+                  </button>
+                </div>
+              </section>
+            )}
             {!checklistComplete(checklist) && (
               <section className="home-section onboarding-checklist"
                 aria-label={copy.home.checklistTitle}>
@@ -1278,7 +1336,12 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                   onClick={() => goCommunity('meetups')}>{copy.home.seeAll}</button>
               </div>
               {homeMeetupsSample && recommendedMeetups.length > 0 && (
-                <p className="feed-sample-note">{copy.feed.sampleNote}</p>
+                <p className="feed-sample-note">{copy.feed.sampleNote}{' '}
+                  {copy.emptyState.sampleCta}{' '}
+                  <button type="button" className="home-inline-link"
+                    onClick={() => { setMeetupCreateNonce((n) => n + 1); goCommunity('meetups'); }}>
+                    {copy.home.createFirstMeetup}</button>
+                </p>
               )}
               {homeMeetups === null ? (
                 <p className="feed-empty">{copy.feed.loading}</p>
@@ -1303,7 +1366,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                           {m.location ? ` · ${m.location}` : ''}</span>
                         <span>{topicLabel(m.topic)}
                           {m.goingCount > 0 ? ` · ${copy.home.going.replace('{count}', String(m.goingCount))}` : ''}
-                          {m.sample ? ` · ${copy.feed.sampleBadge}` : ''}</span>
+                          {(m.sample || m.seed) ? ` · ${copy.feed.sampleBadge}` : ''}</span>
                         {meetupRecommendationReasons(m, homeInterests ?? [], homeCity).length > 0 && (
                           <span className="home-card-reason">
                             {reasonLabel(meetupRecommendationReasons(m, homeInterests ?? [], homeCity))}
@@ -1340,7 +1403,8 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                         <strong>{c.title}</strong>
                         <span>{formatDay(c.startsOn, locale)} – {formatDay(c.endsOn, locale)}</span>
                         <span>{topicLabel(c.topic)}
-                          {c.participantCount > 0 ? ` · ${copy.home.participants.replace('{count}', String(c.participantCount))}` : ''}</span>
+                          {c.participantCount > 0 ? ` · ${copy.home.participants.replace('{count}', String(c.participantCount))}` : ''}
+                          {c.seed ? ` · ${copy.feed.sampleBadge}` : ''}</span>
                         {challengeRecommendationReasons(c, homeInterests ?? []).length > 0 && (
                           <span className="home-card-reason">
                             {reasonLabel(challengeRecommendationReasons(c, homeInterests ?? []))}
@@ -1359,7 +1423,13 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                 <button type="button" className="home-inline-link"
                   onClick={() => goCommunity('feed')}>{copy.home.seeAll}</button>
               </div>
-              {isSample && posts && <p className="feed-sample-note">{copy.feed.sampleNote}</p>}
+              {isSample && posts && (
+                <p className="feed-sample-note">{copy.feed.sampleNote}{' '}
+                  {copy.emptyState.sampleCta}{' '}
+                  <button type="button" className="home-inline-link"
+                    onClick={startWriting}>{copy.emptyState.writePost}</button>
+                </p>
+              )}
               {failed ? (
                 <section className="feed-error" role="alert">
                   <p>{copy.feed.loadError}</p>
@@ -1368,7 +1438,12 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
               ) : posts === null ? (
                 <p className="feed-empty">{copy.feed.loading}</p>
               ) : posts.length === 0 ? (
-                <p className="feed-empty">{copy.feed.empty}</p>
+                <EmptyState
+                  title={copy.emptyState.feedTitle}
+                  body={copy.emptyState.feedBody}
+                  actionLabel={copy.emptyState.writePost}
+                  onAction={startWriting}
+                />
               ) : (
                 <div className="feed-list">
                   {posts.slice(0, 3).map((post) => (
