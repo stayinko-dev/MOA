@@ -8,7 +8,7 @@
   --bg: #f7f3ec;
   --surface: #fffdf9;
   --text: #2b2118;
-  --text-muted: #8a7d6b;
+  --text-muted: #6f604c; /* AA 4.5:1+ on ivory/surface/accent-soft */
   --accent: #a67c37;
   --accent-dark: #85622a;
   --accent-soft: #f3ead9;

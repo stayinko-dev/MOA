@@ -5,8 +5,8 @@ type TextFieldProps = InputHTMLAttributes<HTMLInputElement> & { label: string; i
 export function TextField({ label, id, error, hint, type, ...props }: TextFieldProps) {
   const fieldProps = {
     id,
-    'aria-invalid': Boolean(error),
-    'aria-describedby': error ? `${id}-error` : hint ? `${id}-hint` : undefined,
+    'aria-invalid': error ? true : undefined,
+    'aria-describedby': [hint ? `${id}-hint` : null, error ? `${id}-error` : null].filter(Boolean).join(' ') || undefined,
     ...props,
   };
   return (
@@ -15,7 +15,7 @@ export function TextField({ label, id, error, hint, type, ...props }: TextFieldP
       {type === 'password'
         ? <PasswordInput {...fieldProps} />
         : <input type={type} {...fieldProps} />}
-      {hint && !error && <span id={`${id}-hint`} className="field-hint">{hint}</span>}
+      {hint && <span id={`${id}-hint`} className="field-hint">{hint}</span>}
       {error && <span id={`${id}-error`} className="field-error" role="alert">{error}</span>}
     </div>
   );

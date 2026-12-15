@@ -12,6 +12,10 @@ import {
 import {
   formatBytes, readPerformanceSnapshot, type PerformanceSnapshot,
 } from './performance';
+import {
+  ACCESSIBILITY_CHECKS, LAST_A11Y_KEY, parseLastAccessibilityCheck,
+  type LastAccessibilityCheck,
+} from './accessibility';
 
 /**
  * Admin operations checklist: deploy version, migration probes, seed
@@ -29,6 +33,10 @@ export function OpsPanel() {
     catch { return null; }
   });
   const [smokeRunning, setSmokeRunning] = useState(false);
+  const [a11y, setA11y] = useState<LastAccessibilityCheck | null>(() => {
+    try { return parseLastAccessibilityCheck(window.localStorage.getItem(LAST_A11Y_KEY)); }
+    catch { return null; }
+  });
   const [performanceSnapshot] = useState<PerformanceSnapshot | null>(
     () => readPerformanceSnapshot(),
   );
@@ -161,6 +169,46 @@ export function OpsPanel() {
         disabled={smokeRunning}
       >
         {smokeRunning ? copy.ops.smokeRunning : copy.ops.smokeRun}
+      </button>
+
+      <h4 className="home-section-title">{copy.accessibility.title}</h4>
+      <p className="feed-sample-note">{copy.accessibility.body}</p>
+      <ul className="admin-report-list">
+        {ACCESSIBILITY_CHECKS.map((id) => (
+          <li key={id} className="admin-report">
+            <div className="admin-report-head">
+              <span className="admin-report-type">
+                {a11y?.checks.includes(id) ? '✓' : '·'}
+              </span>
+              <span className="admin-report-reason">
+                {copy.accessibility.checks[id]}
+              </span>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <p className="feed-sample-note" role="status">
+        {a11y === null
+          ? copy.accessibility.never
+          : copy.accessibility.last
+            .replace('{date}', formatDateTime(a11y.at, locale))
+            .replace('{count}', String(a11y.checks.length))
+            .replace('{total}', String(ACCESSIBILITY_CHECKS.length))}
+      </p>
+      <button
+        type="button"
+        className="seed-card-button"
+        onClick={() => {
+          const record: LastAccessibilityCheck = {
+            at: new Date().toISOString(),
+            checks: [...ACCESSIBILITY_CHECKS],
+          };
+          try { window.localStorage.setItem(LAST_A11Y_KEY, JSON.stringify(record)); }
+          catch { /* private mode: result still shows for this visit */ }
+          setA11y(record);
+        }}
+      >
+        {copy.accessibility.markDone}
       </button>
 
       <h4 className="home-section-title">{copy.performance.title}</h4>

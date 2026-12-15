@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button } from '../../components/ui/Button';
 import { TextField } from '../../components/ui/TextField';
 import { Toast } from '../../components/ui/Toast';
+import { useFocusTrap } from '../../components/ui/useFocusTrap';
 import { useLocale } from '../../i18n/locale';
 import { useAuth } from './AuthProvider';
 import { resendConfirmationEmail, sendPasswordReset, signInWithEmail, signInWithProvider, signUpWithEmail, updatePassword, type SupportedOAuthProvider } from './authApi';
@@ -62,6 +63,10 @@ export function AuthScreen() {
   const [noticeMessage, setNoticeMessage] = useState<string | null>(null);
   const [noticeError, setNoticeError] = useState<string | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
+  const noticeRef = useRef<HTMLDivElement>(null);
+  const confirmedRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(noticeRef, Boolean(emailNotice), () => setEmailNotice(null));
+  useFocusTrap(confirmedRef, Boolean(emailConfirmed && !emailNotice));
   const firstModeRender = useRef(true);
 
   useEffect(() => {
@@ -220,7 +225,7 @@ export function AuthScreen() {
   const socialLabel = (provider: string) => text.continueWith.replace('{provider}', provider);
 
   return (
-    <section className="auth-layout" aria-labelledby="auth-title">
+    <main id="main-content" tabIndex={-1} className="auth-layout" aria-labelledby="auth-title">
       <div className="auth-intro">
         <div className="auth-intro-top">
           <span className="auth-brand">MOA<span aria-hidden="true">.</span></span>
@@ -294,7 +299,7 @@ export function AuthScreen() {
 
       {emailNotice && (
         <div className="auth-modal-backdrop">
-          <div className="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-notice-title">
+          <div className="auth-modal" ref={noticeRef} role="dialog" aria-modal="true" aria-labelledby="auth-notice-title" tabIndex={-1}>
             <span className="auth-modal-mark" aria-hidden="true">✉</span>
             <h3 id="auth-notice-title">{emailNotice.kind === 'signup' ? text.confirmSentTitle : text.resetSentTitle}</h3>
             <p>{emailNotice.kind === 'signup' ? text.confirmSentBody : text.resetSentBody} <strong>{emailNotice.email}</strong></p>
@@ -313,7 +318,7 @@ export function AuthScreen() {
 
       {emailConfirmed && !emailNotice && (
         <div className="auth-modal-backdrop">
-          <div className="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-confirmed-title">
+          <div className="auth-modal" ref={confirmedRef} role="dialog" aria-modal="true" aria-labelledby="auth-confirmed-title" tabIndex={-1}>
             <span className="auth-modal-mark" aria-hidden="true">✓</span>
             <h3 id="auth-confirmed-title">{text.confirmedTitle}</h3>
             <p>{session ? text.confirmedBody : text.confirmedSignInBody}</p>
@@ -323,7 +328,7 @@ export function AuthScreen() {
           </div>
         </div>
       )}
-    </section>
+    </main>
   );
 }
 

@@ -40,6 +40,7 @@ import {
   getNotificationPost, getUnreadNotificationCount, type AppNotification,
 } from '../notifications/notificationsApi';
 import { LazyImage } from '../../components/LazyImage';
+import { useFocusTrap } from '../../components/ui/useFocusTrap';
 import {
   currentConnection, initialVisibleCount, isSlowConnection, nextVisibleCount,
 } from '../ops/performance';
@@ -275,6 +276,10 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   const [challengeFocusId, setChallengeFocusId] = useState<string | null>(null);
   const [communitySub, setCommunitySub] = useState<CommunitySub>('meetups');
   const [createOpen, setCreateOpen] = useState(false);
+  const deleteDialogRef = useRef<HTMLElement>(null);
+  const createSheetRef = useRef<HTMLElement>(null);
+  useFocusTrap(deleteDialogRef, Boolean(deleteTarget), () => setDeleteTarget(null));
+  useFocusTrap(createSheetRef, createOpen, () => setCreateOpen(false));
   const [meetupCreateNonce, setMeetupCreateNonce] = useState(0);
   const [challengeCreateNonce, setChallengeCreateNonce] = useState(0);
   const [groupCreateNonce, setGroupCreateNonce] = useState(0);
@@ -878,7 +883,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
         </span>
       </header>
 
-      <main className="feed-main">
+      <main id="main-content" tabIndex={-1} className="feed-main">
         {safetyNote && <p className="profile-saved" role="status">{safetyNote}</p>}
         {feedNote && <p className="profile-saved" role="status">{feedNote}</p>}
         {safetyError && <p className="feed-compose-error" role="alert">{safetyError}</p>}
@@ -1511,8 +1516,8 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
 
       {deleteTarget && (
         <div className="auth-modal-backdrop" role="presentation">
-          <section className="auth-modal" role="alertdialog" aria-modal="true"
-            aria-label={copy.feed.deleteTitle}>
+          <section className="auth-modal" ref={deleteDialogRef} role="alertdialog" aria-modal="true"
+            aria-label={copy.feed.deleteTitle} tabIndex={-1}>
             <h3>{copy.feed.deleteTitle}</h3>
             <p>{copy.feed.deleteBody}</p>
             <div className="auth-modal-actions">
@@ -1536,8 +1541,8 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
       {createOpen && (
         <div className="auth-modal-backdrop" role="presentation"
           onClick={() => setCreateOpen(false)}>
-          <section className="auth-modal create-sheet" role="dialog" aria-modal="true"
-            aria-label={copy.home.create}
+          <section className="auth-modal create-sheet" ref={createSheetRef} role="dialog" aria-modal="true"
+            aria-label={copy.home.create} tabIndex={-1}
             onClick={(event) => event.stopPropagation()}>
             <h3>{copy.home.create}</h3>
             <div className="create-sheet-options">

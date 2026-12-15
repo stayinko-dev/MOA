@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { useFocusTrap } from '../../components/ui/useFocusTrap';
 import { useLocale } from '../../i18n/locale';
 import {
   REPORT_REASONS, submitReport,
@@ -23,6 +24,8 @@ export function ReportDialog({ target, onClose }: {
   const [done, setDone] = useState(false);
   const [failed, setFailed] = useState(false);
   const [duplicate, setDuplicate] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, true, onClose);
 
   async function handleSubmit() {
     if (busy) return;
@@ -39,8 +42,8 @@ export function ReportDialog({ target, onClose }: {
   }
 
   return (
-    <div className="report-overlay" role="dialog" aria-modal="true" aria-label={copy.safety.reportTitle}>
-      <div className="report-dialog">
+    <div className="report-overlay">
+      <div className="report-dialog" ref={dialogRef} role="dialog" aria-modal="true" aria-label={copy.safety.reportTitle} tabIndex={-1}>
         <h2>{copy.safety.reportTitle}</h2>
         {done ? (
           <>
