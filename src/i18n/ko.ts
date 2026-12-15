@@ -1015,4 +1015,10 @@ export const ko: typeof en = {
     motionTitle: '애니메이션 줄이기', motionHint: '시스템은 기기 설정을 따라요. 줄이기는 MOA 안 애니메이션과 부드러운 스크롤을 꺼요.',
     motionSystem: '시스템', motionReduce: '줄이기', motionFull: '전체',
   },
+  keyboardTools: {
+    title: '키보드 단축키', hint: '글을 쓰는 중에는 동작하지 않아요. 물음표(?)를 누르면 어디서든 목록을 볼 수 있어요.',
+    home: '홈으로', explore: '탐색으로', create: '만들기 열기', community: '커뮤니티로',
+    profile: 'MY로', notifications: '알림으로', messages: '메시지로', search: '검색으로',
+    help: '단축키 목록 열기', close: '닫기',
+  },
 };

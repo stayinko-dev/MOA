@@ -474,7 +474,7 @@ function ChatThread({ conversation, onBack, onOpenMember }: {
   return (
     <section className="messages-screen chat-screen">
       <button type="button" className="feed-back" onClick={onBack}>
-        ‹ {s.backToList}
+        <span aria-hidden="true">‹</span> {s.backToList}
       </button>
       <header className="chat-head">
         {conversation.avatarUrl

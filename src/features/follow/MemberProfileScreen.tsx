@@ -157,7 +157,7 @@ export function MemberProfileScreen({ userId, onBack, onFollowChange, onBlocked,
 
   const backButton = (
     <button type="button" className="feed-back" onClick={onBack}>
-      ‹ {copy.feed.back}
+      <span aria-hidden="true">‹</span> {copy.feed.back}
     </button>
   );
 
