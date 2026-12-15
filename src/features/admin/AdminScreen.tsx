@@ -12,6 +12,7 @@ import {
 } from './adminApi';
 import { onboardingCompletionRate } from '../onboarding/onboarding';
 import { SeedPanel } from './SeedPanel';
+import { OpsPanel } from '../ops/OpsPanel';
 import {
   decideSponsored, formatPriceKrw, getRevenueSummary, listSponsoredRequests,
   type RevenueSummary, type SponsoredRequest,
@@ -21,7 +22,7 @@ const STATUS_FILTERS: (ReportStatus | 'all')[] = [
   'all', 'open', 'reviewing', 'resolved', 'dismissed',
 ];
 const NEXT_STATUSES: ReportStatus[] = ['reviewing', 'resolved', 'dismissed'];
-type AdminTab = 'reports' | 'members' | 'seed' | 'revenue' | 'audit';
+type AdminTab = 'reports' | 'members' | 'seed' | 'revenue' | 'ops' | 'audit';
 
 /**
  * Real admin dashboard replacing the admin-demo.html iframe.
@@ -295,6 +296,7 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { id: 'members', label: copy.admin.tabMembers },
     { id: 'seed', label: copy.seed.tab },
     { id: 'revenue', label: copy.admin.tabRevenue },
+    { id: 'ops', label: copy.ops.tab },
     { id: 'audit', label: copy.admin.tabAudit },
   ];
 
@@ -721,6 +723,8 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
             </>
           )
         )}
+
+        {tab === 'ops' && <OpsPanel />}
 
         {tab === 'audit' && (
           audit === null ? (
