@@ -50,6 +50,7 @@ import {
   getNotificationPost, getUnreadNotificationCount, type AppNotification,
 } from '../notifications/notificationsApi';
 import { LazyImage } from '../../components/LazyImage';
+import { diffNewFeedPosts } from '../batch/batch11Tools';
 import { useFocusTrap } from '../../components/ui/useFocusTrap';
 import {
   activityTopicWeights, recordSearchQualityEvent,
@@ -397,6 +398,13 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   const [unreadMessages, setUnreadMessages] = useState(0);
   const [messageTarget, setMessageTarget] = useState<MessageTarget | null>(null);
   const [posts, setPosts] = useState<FeedPost[] | null>(null);
+  // Batch unit 11: feed refresh / new-post badge. A quiet poll
+  // fetches the feed without touching what is on screen; new
+  // posts from other members wait behind a badge until tapped.
+  const [pendingFeed, setPendingFeed] = useState<FeedPost[] | null>(null);
+  const [newPostCount, setNewPostCount] = useState(0);
+  const [feedRefreshing, setFeedRefreshing] = useState(false);
+  const [feedRefreshError, setFeedRefreshError] = useState(false);
   const [sponsoredIds, setSponsoredIds] = useState<Set<string>>(new Set());
   const [isSample, setIsSample] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -856,6 +864,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
 
   const load = useCallback(async (nextScope: FeedScope) => {
     setPosts(null); setFailed(false);
+    setPendingFeed(null); setNewPostCount(0); setFeedRefreshError(false);
     try {
       const result = nextScope === 'following'
         ? await getHomeFeed(await getMyFollowingIds())
@@ -871,6 +880,61 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   }, []);
 
   useEffect(() => { void load('all'); }, [load]);
+
+  // Batch unit 11: refresh without blanking the feed. In badge
+  // mode the fetched list waits behind the new-post badge; in
+  // apply mode (manual refresh / badge tap) it replaces the list.
+  const refreshFeed = useCallback(async (mode: 'badge' | 'apply') => {
+    if (feedRefreshing) return;
+    setFeedRefreshing(true);
+    try {
+      const result = scope === 'following'
+        ? await getHomeFeed(await getMyFollowingIds())
+        : await getHomeFeed();
+      if (result.sample) {
+        // Sample fallback means the real feed is unreachable;
+        // never badge or swap in sample rows over real posts.
+        if (mode === 'apply' && !isSample) setFeedRefreshError(true);
+        return;
+      }
+      setFeedRefreshError(false);
+      if (mode === 'apply') {
+        setPosts(result.posts); setIsSample(false);
+        setPendingFeed(null); setNewPostCount(0);
+        void getSponsoredPostIds(result.posts.map((p) => p.id))
+          .then(setSponsoredIds).catch(() => undefined);
+      } else {
+        const diff = diffNewFeedPosts(posts ?? [], result.posts);
+        if (diff.count > 0) {
+          setPendingFeed(result.posts);
+          setNewPostCount(diff.count);
+        }
+      }
+    } catch {
+      if (mode === 'apply') setFeedRefreshError(true);
+    } finally {
+      setFeedRefreshing(false);
+    }
+  }, [feedRefreshing, scope, posts, isSample]);
+
+  // Quiet new-post check while the community feed is on screen.
+  useEffect(() => {
+    if (tab !== 'community' || communitySub !== 'feed'
+      || !posts || isSample) return;
+    const timer = window.setInterval(() => {
+      void refreshFeed('badge');
+    }, 60_000);
+    return () => window.clearInterval(timer);
+  }, [tab, communitySub, posts, isSample, refreshFeed]);
+
+  function showPendingFeed() {
+    if (!pendingFeed) return;
+    setPosts(pendingFeed); setIsSample(false);
+    setPendingFeed(null); setNewPostCount(0);
+    void getSponsoredPostIds(pendingFeed.map((p) => p.id))
+      .then(setSponsoredIds).catch(() => undefined);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
 
   // Device feedback applies immediately; the server copy (once the
   // feed migration is applied) merges in for other devices.
@@ -2564,7 +2628,28 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                     : copy.feedTools.sortInterests}
                 </button>
               ))}
+              <button type="button" className="feed-chip feed-refresh"
+                disabled={feedRefreshing || posts === null}
+                onClick={() => void refreshFeed('apply')}>
+                {feedRefreshing
+                  ? copy.batch11Tools.feedRefreshing
+                  : copy.batch11Tools.feedRefresh}
+              </button>
             </div>
+
+            {newPostCount > 0 && pendingFeed && (
+              <button type="button" className="feed-new-posts-badge"
+                aria-label={copy.batch11Tools.feedNewPostsAction}
+                onClick={showPendingFeed}>
+                {copy.batch11Tools.feedNewPosts
+                  .replace('{count}', String(newPostCount))}
+              </button>
+            )}
+            {feedRefreshError && (
+              <p className="feed-compose-error" role="alert">
+                {copy.batch11Tools.feedRefreshError}
+              </p>
+            )}
 
             {isSample && posts && (
               <p className="feed-sample-note">{copy.feed.sampleNote}{' '}

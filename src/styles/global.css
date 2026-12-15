@@ -1568,3 +1568,15 @@ button.profile-follow-row { cursor: pointer; }
 .group-schedule-main span, .hall-of-fame-main span, .my-attendance-main span { color: var(--text-muted); font-size: 12.5px; font-weight: 650; line-height: 1.55; overflow-wrap: anywhere; }
 .my-attendance-list li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
 .my-attendance-badge { flex: none; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-dark); font-size: 11.5px; font-weight: 750; white-space: nowrap; }
+
+/* Batch unit 11: feed new-post badge, explore autocomplete,
+   member profile actions. Ivory luxury tokens; 44px targets. */
+.feed-new-posts-badge { display: block; margin: 10px auto 2px; min-height: 44px; padding: 8px 18px; border: 1px solid var(--accent); border-radius: 999px; background: var(--accent-soft); color: var(--accent-dark); font: inherit; font-size: 13.5px; font-weight: 800; cursor: pointer; }
+.feed-refresh { margin-left: auto; }
+.explore-suggestions { list-style: none; margin: 8px 0 0; padding: 6px; display: grid; gap: 2px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+.explore-suggestion { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 8px 10px; border: 0; border-radius: var(--radius-button); background: transparent; color: var(--text); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.explore-suggestion.is-on, .explore-suggestion:hover { background: var(--accent-soft); }
+.explore-suggestion span:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.explore-suggestion-kind { flex: none; color: var(--text-muted); font-size: 11.5px; font-weight: 750; letter-spacing: .04em; }
+.member-block-confirm { margin: 10px 0; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+.member-block-confirm p { margin: 0 0 8px; font-size: 14px; line-height: 1.55; }
