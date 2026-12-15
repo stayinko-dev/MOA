@@ -595,6 +595,15 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'weeklyBestPosts7d', label: copy.batch36Tools.adminWeeklyBestPosts7d, value: stats.weeklyBestPosts7d },
     { key: 'weeklyBestReactions7d', label: copy.batch36Tools.adminWeeklyBestReactions7d, value: stats.weeklyBestReactions7d },
     { key: 'weeklyBestMeetups7d', label: copy.batch36Tools.adminWeeklyBestMeetups7d, value: stats.weeklyBestMeetups7d },
+    { key: 'changeNotices90d', label: copy.batch37Tools.adminChangeNotices90d, value: stats.changeNotices90d },
+    { key: 'changeCancels90d', label: copy.batch37Tools.adminChangeCancels90d, value: stats.changeCancels90d },
+    { key: 'changePostpones90d', label: copy.batch37Tools.adminChangePostpones90d, value: stats.changePostpones90d },
+    { key: 'welcomeAnnouncements90d', label: copy.batch37Tools.adminWelcomeAnnouncements90d, value: stats.welcomeAnnouncements90d },
+    { key: 'welcomeGroups90d', label: copy.batch37Tools.adminWelcomeGroups90d, value: stats.welcomeGroups90d },
+    { key: 'welcomeNewMembers7d', label: copy.batch37Tools.adminWelcomeNewMembers7d, value: stats.welcomeNewMembers7d },
+    { key: 'celebrationEndedChallenges', label: copy.batch37Tools.adminCelebrationEndedChallenges, value: stats.celebrationEndedChallenges },
+    { key: 'celebrationCompleters', label: copy.batch37Tools.adminCelebrationCompleters, value: stats.celebrationCompleters },
+    { key: 'celebrationCheckins', label: copy.batch37Tools.adminCelebrationCheckins, value: stats.celebrationCheckins },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {
