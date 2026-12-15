@@ -7,6 +7,7 @@ import {
   type Group, type Meetup, type CommunityMember, type CommunityPost,
 } from './meetupsApi';
 import { ReportDialog } from '../safety/ReportDialog';
+import { EmptyState } from '../../components/EmptyState';
 import { CommunityInviteButton } from '../social/GrowthPanel';
 import { formatDateTime, viewerTimeZone } from '../../lib/datetime';
 
@@ -283,7 +284,13 @@ export function GroupsScreen({ focusGroupId, startCreating = false, onOpenMeetup
         ))}
       </div>
 
-      {isSample && groups && <p className="feed-sample-note">{g.sampleNote}</p>}
+      {isSample && groups && (
+        <p className="feed-sample-note">{g.sampleNote}{' '}
+          {copy.emptyState.sampleCta}{' '}
+          <button type="button" className="home-inline-link"
+            onClick={() => setCreating(true)}>{g.create}</button>
+        </p>
+      )}
       {note && <p className="meetup-join-note" role="status">{note}</p>}
 
       {failed ? (
@@ -302,7 +309,12 @@ export function GroupsScreen({ focusGroupId, startCreating = false, onOpenMeetup
           ))}
         </div>
       ) : visible.length === 0 ? (
-        <p className="feed-empty">{g.empty}</p>
+        <EmptyState
+          title={copy.emptyState.groupsTitle}
+          body={copy.emptyState.groupsBody}
+          actionLabel={g.create}
+          onAction={() => setCreating(true)}
+        />
       ) : (
         <div className="meetup-list">
           {visible.map((x) => (
@@ -312,7 +324,7 @@ export function GroupsScreen({ focusGroupId, startCreating = false, onOpenMeetup
               <p className="meetup-label">
                 {topicLabel(x.topic)}
                 {x.member && <> · {g.joinedBadge}</>}
-                {x.sample && <> · {copy.feed.sampleBadge}</>}
+                {(x.sample || x.seed) && <> · {copy.feed.sampleBadge}</>}
               </p>
               <h3>{x.name}</h3>
               {x.description && <p className="meetup-meta">{x.description}</p>}

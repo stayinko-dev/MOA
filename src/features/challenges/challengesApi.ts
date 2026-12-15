@@ -27,6 +27,8 @@ export type Challenge = {
   myStreak: number;
   checkedInToday: boolean;
   completedByMe: boolean;
+  /** Real challenge created by the admin seed tool, labeled sample. */
+  seed?: boolean;
 };
 
 export type ChallengeCheckin = {
@@ -203,6 +205,18 @@ export async function getChallenges(): Promise<ChallengesResult> {
   const challenges = await Promise.all(
     (data ?? []).map((row: any) => mapChallenge(supabase, row, myId, myDatesByChallenge)),
   );
+  // Seed flag (seed unit migration), read separately so the list works
+  // before it is applied; the [Sample] title prefix labels seed rows
+  // until then.
+  if (challenges.length > 0) {
+    const { data: seedRows } = await supabase
+      .from('challenges').select('id,is_seed')
+      .in('id', challenges.map((challenge) => challenge.id));
+    const seedIds = new Set(
+      (seedRows ?? []).filter((row: any) => row.is_seed).map((row: any) => row.id),
+    );
+    challenges.forEach((challenge) => { challenge.seed = seedIds.has(challenge.id); });
+  }
   const phaseRank: Record<ChallengePhase, number> = { active: 0, upcoming: 1, ended: 2 };
   challenges.sort((a, b) =>
     phaseRank[a.phase] - phaseRank[b.phase] || a.startsOn.localeCompare(b.startsOn));
@@ -217,6 +231,8 @@ export async function createChallenge(input: {
   startsOn: string;
   endsOn: string;
   cover?: File | null;
+  /** Admin seed tool only: label the challenge as sample data. */
+  isSeed?: boolean;
 }): Promise<string> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
@@ -249,6 +265,11 @@ export async function createChallenge(input: {
   if (error) {
     if (coverPath) await supabase.storage.from('moa-media').remove([coverPath]);
     throw error;
+  }
+  if (input.isSeed) {
+    // Separate update: before the seed migration the column does not
+    // exist and the [Sample] title prefix carries the label.
+    await supabase.from('challenges').update({ is_seed: true }).eq('id', data.id);
   }
   return data.id as string;
 }

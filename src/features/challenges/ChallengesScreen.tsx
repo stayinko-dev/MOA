@@ -2,6 +2,7 @@ import { formatDay } from '../../lib/datetime';
 import { useCallback, useEffect, useState } from 'react';
 import { useLocale } from '../../i18n/locale';
 import { ReportDialog, type ReportTarget } from '../safety/ReportDialog';
+import { EmptyState } from '../../components/EmptyState';
 import {
   CHALLENGE_TOPICS, createChallenge, createCheckin, deleteCheckin,
   getChallenges, getCheckins, joinChallenge, leaveChallenge, localDateString,
@@ -407,12 +408,19 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
         <p className="meetup-join-note" role="status">{c.migrationPending}</p>
       ) : (
         <>
-          <button type="button" className="feed-publish challenge-create-button"
-            onClick={() => setCreating(true)}>
-            {c.create}
-          </button>
+          {challenges.length > 0 && (
+            <button type="button" className="feed-publish challenge-create-button"
+              onClick={() => setCreating(true)}>
+              {c.create}
+            </button>
+          )}
           {challenges.length === 0 ? (
-            <p className="feed-empty">{c.empty}</p>
+            <EmptyState
+              title={copy.emptyState.challengesTitle}
+              body={copy.emptyState.challengesBody}
+              actionLabel={c.create}
+              onAction={() => setCreating(true)}
+            />
           ) : (
             <div className="meetup-list">
               {challenges.map((challenge) => (
@@ -424,6 +432,7 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
                   )}
                   <p className="meetup-label">
                     {topicLabel(challenge.topic)} · {phaseLabel(challenge)}
+                    {challenge.seed && <> · {copy.feed.sampleBadge}</>}
                     {challenge.joined && <> · {c.joinedBadge}</>}
                     {challenge.completedByMe && <> · 🏆 {c.completedBadge}</>}
                   </p>

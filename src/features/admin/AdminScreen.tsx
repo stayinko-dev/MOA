@@ -11,6 +11,7 @@ import {
   type ReportStatus,
 } from './adminApi';
 import { onboardingCompletionRate } from '../onboarding/onboarding';
+import { SeedPanel } from './SeedPanel';
 import {
   decideSponsored, formatPriceKrw, getRevenueSummary, listSponsoredRequests,
   type RevenueSummary, type SponsoredRequest,
@@ -20,7 +21,7 @@ const STATUS_FILTERS: (ReportStatus | 'all')[] = [
   'all', 'open', 'reviewing', 'resolved', 'dismissed',
 ];
 const NEXT_STATUSES: ReportStatus[] = ['reviewing', 'resolved', 'dismissed'];
-type AdminTab = 'reports' | 'members' | 'revenue' | 'audit';
+type AdminTab = 'reports' | 'members' | 'seed' | 'revenue' | 'audit';
 
 /**
  * Real admin dashboard replacing the admin-demo.html iframe.
@@ -225,6 +226,9 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { label: copy.admin.statOnboardingCompleted, value: stats.onboardingCompleted },
     { label: copy.admin.statOnboardingSkipped, value: stats.onboardingSkipped },
     { label: copy.trust.adminNoShows, value: stats.noShows90d },
+    { label: copy.seed.statusGroups, value: stats.seedCommunities },
+    { label: copy.seed.statusMeetups, value: stats.seedMeetups },
+    { label: copy.seed.statusChallenges, value: stats.seedChallenges },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {
@@ -288,6 +292,7 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
   const tabs: { id: AdminTab; label: string }[] = [
     { id: 'reports', label: copy.admin.tabReports },
     { id: 'members', label: copy.admin.tabMembers },
+    { id: 'seed', label: copy.seed.tab },
     { id: 'revenue', label: copy.admin.tabRevenue },
     { id: 'audit', label: copy.admin.tabAudit },
   ];
@@ -491,6 +496,15 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
               </ul>
             )}
           </>
+        )}
+
+        {tab === 'seed' && (
+          <SeedPanel
+            stats={stats}
+            onChanged={() => {
+              void getAdminStats().then(setStats).catch(() => undefined);
+            }}
+          />
         )}
 
         {tab === 'members' && (
