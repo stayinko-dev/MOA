@@ -66,6 +66,7 @@ export async function collectMyDataExport(): Promise<MoaDataExport> {
     challengeCheerComments,
     sentMessages, conversationParticipations,
     following, followers, blocks, likes, savedPosts, eventReviews,
+    supportRequests,
   ] = await Promise.all([
     section(supabase, 'profiles',
       'id,username,display_name,avatar_path,bio,country_code,city,language,interests,visibility,created_at,updated_at',
@@ -112,6 +113,11 @@ export async function collectMyDataExport(): Promise<MoaDataExport> {
     section(supabase, 'saved_posts', 'post_id,user_id,created_at', 'user_id', user.id),
     section(supabase, 'event_reviews',
       'id,event_id,user_id,rating,body,created_at,updated_at', 'user_id', user.id),
+    // Own support requests and team replies; unavailable until the MY
+    // migration is applied, never an empty fake section.
+    section(supabase, 'support_requests',
+      'id,user_id,category,subject,body,status,admin_reply,created_at,updated_at',
+      'user_id', user.id),
   ]);
 
   const [rsvpMeetups, memberGroups, joinedChallenges] = await Promise.all([
@@ -160,6 +166,7 @@ export async function collectMyDataExport(): Promise<MoaDataExport> {
       likes,
       savedPosts,
       eventReviews,
+      supportRequests,
     },
   });
 }

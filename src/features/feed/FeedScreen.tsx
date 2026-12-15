@@ -1696,7 +1696,11 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
             }} />
         ) : tab === 'profile' ? (
           <ProfileScreen onLogout={onLogout}
-            onOpenMember={(userId) => setMemberId(userId)} />
+            onOpenMember={(userId) => setMemberId(userId)}
+            onOpenNotifications={() => {
+              setTab('notifications'); setComposing(false);
+              setSelectedId(null); setMemberId(null);
+            }} />
         ) : tab === 'explore' ? (
           <ExploreScreen
             onOpenPost={openExplorePost}

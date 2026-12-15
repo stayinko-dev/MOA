@@ -17,6 +17,7 @@ import {
 } from './adminDashboard';
 import { onboardingCompletionRate } from '../onboarding/onboarding';
 import { SeedPanel } from './SeedPanel';
+import { AdminSupportPanel } from './AdminSupportPanel';
 import { OpsPanel } from '../ops/OpsPanel';
 import {
   decideSponsored, formatPriceKrw, getRevenueSummary, listSponsoredRequests,
@@ -27,7 +28,7 @@ const STATUS_FILTERS: (ReportStatus | 'all')[] = [
   'all', 'open', 'reviewing', 'resolved', 'dismissed',
 ];
 const NEXT_STATUSES: ReportStatus[] = ['reviewing', 'resolved', 'dismissed'];
-type AdminTab = 'reports' | 'members' | 'seed' | 'revenue' | 'ops' | 'audit';
+type AdminTab = 'reports' | 'members' | 'support' | 'seed' | 'revenue' | 'ops' | 'audit';
 
 /**
  * Real admin dashboard replacing the admin-demo.html iframe.
@@ -338,6 +339,11 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'homeActiveChallenges', label: copy.homeTools.adminActiveChallenges, value: stats.homeActiveChallenges },
     { key: 'homePosts7d', label: copy.homeTools.adminPosts7d, value: stats.homePosts7d },
     { key: 'homeNewMembers7d', label: copy.homeTools.adminNewMembers7d, value: stats.homeNewMembers7d },
+    { key: 'supportTotal', label: copy.myTools.adminSupportTotal, value: stats.supportTotal },
+    { key: 'supportOpen', label: copy.myTools.adminSupportOpen, value: stats.supportOpen },
+    { key: 'supportAnswered', label: copy.myTools.adminSupportAnswered, value: stats.supportAnswered },
+    { key: 'savedPostsTotal', label: copy.myTools.adminSavedPosts, value: stats.savedPostsTotal },
+    { key: 'blocksTotal', label: copy.myTools.adminBlocks, value: stats.blocksTotal },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {
@@ -423,6 +429,7 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
   const tabs: { id: AdminTab; label: string }[] = [
     { id: 'reports', label: copy.admin.tabReports },
     { id: 'members', label: copy.admin.tabMembers },
+    { id: 'support', label: copy.myTools.adminTabSupport },
     { id: 'seed', label: copy.seed.tab },
     { id: 'revenue', label: copy.admin.tabRevenue },
     { id: 'ops', label: copy.ops.tab },
@@ -1108,6 +1115,12 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
               )}
             </>
           )
+        )}
+
+        {tab === 'support' && (
+          <AdminSupportPanel onChanged={() => {
+            void getAdminStats().then(setStats).catch(() => undefined);
+          }} />
         )}
 
         {tab === 'ops' && <OpsPanel />}

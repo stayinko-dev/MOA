@@ -7,6 +7,9 @@ import { summarizeGroupDetailMetrics } from '../meetups/groupDetail';
 import { localDateString } from '../challenges/challengesApi';
 import { summarizeProfileCompleteness } from '../profile/profileUnit';
 import {
+  MY_ADMIN_UNAVAILABLE, summarizeMyAdminMetrics, type MyAdminMetrics,
+} from '../profile/myUnit';
+import {
   computeFirstConnectionMetrics,
   type ConnectionEvent, type FirstConnectionMetrics,
 } from './firstConnectionMetrics';
@@ -158,6 +161,15 @@ export type AdminStats = {
   homeActiveChallenges: number | null;
   homePosts7d: number | null;
   homeNewMembers7d: number | null;
+  /** MY unit: support volume plus saved-post/block totals from the
+   *  admin_my_metrics() aggregate RPC. Counts only — support bodies
+   *  live in the support queue, and who saved/blocked whom is never
+   *  exposed. Null until 20261215_my_unit.sql is applied. */
+  supportTotal: number | null;
+  supportOpen: number | null;
+  supportAnswered: number | null;
+  savedPostsTotal: number | null;
+  blocksTotal: number | null;
 };
 
 /**
@@ -580,6 +592,14 @@ async function getGroupDetailMetrics(
   };
 }
 
+async function getMyMetrics(
+  supabase: NonNullable<ReturnType<typeof getSupabaseClient>>,
+): Promise<MyAdminMetrics> {
+  const { data, error } = await supabase.rpc('admin_my_metrics');
+  if (error || !data) return { ...MY_ADMIN_UNAVAILABLE };
+  return summarizeMyAdminMetrics(data);
+}
+
 export async function getAdminStats(): Promise<AdminStats> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
@@ -600,7 +620,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       `${titleColumn}.ilike.[Sample]%,${titleColumn}.ilike.[샘플]%`,
     ));
   }
-  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d] =
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics] =
     await Promise.all([
       count('profiles'),
       count('posts'),
@@ -712,6 +732,8 @@ export async function getAdminStats(): Promise<AdminStats> {
         'created_at', new Date(Date.now() - 7 * 24 * 3600_000).toISOString())),
       count('profiles', (q) => q.gte(
         'created_at', new Date(Date.now() - 7 * 24 * 3600_000).toISOString())),
+      // MY unit aggregate RPC; nulls until its migration is applied.
+      getMyMetrics(supabase),
     ]);
   return {
     members, posts, meetups, communities, pendingJoinRequests,
@@ -752,6 +774,11 @@ export async function getAdminStats(): Promise<AdminStats> {
     groupPendingJoins: groupDetailMetrics.groupPendingJoins,
     groupWithUpcoming: groupDetailMetrics.groupWithUpcoming,
     homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d,
+    supportTotal: myMetrics.supportTotal,
+    supportOpen: myMetrics.supportOpen,
+    supportAnswered: myMetrics.supportAnswered,
+    savedPostsTotal: myMetrics.savedPosts,
+    blocksTotal: myMetrics.blocks,
   };
 }
 
