@@ -6,6 +6,7 @@ import { AuthScreen } from './features/auth/AuthScreen';
 import { supabaseConfig } from './lib/supabase/client';
 import { Toast } from './components/ui/Toast';
 import { InstallPrompt } from './components/InstallPrompt';
+import { OfflineBanner } from './components/OfflineBanner';
 import { ErrorBoundary } from './features/ops/ErrorBoundary';
 
 // Code splitting: signed-out visitors only download the auth screen.
@@ -85,6 +86,6 @@ export default function App() {
   // Save ?invite=CODE[&community=ID] before auth flows replace the URL;
   // it is claimed after sign-in (see FeedScreen).
   useEffect(() => { captureInviteFromUrl(); }, []);
-  return <ErrorBoundary><LocaleProvider><AuthProvider><AppContent /><InstallPrompt /></AuthProvider></LocaleProvider></ErrorBoundary>;
+  return <ErrorBoundary><LocaleProvider><AuthProvider><AppContent /><OfflineBanner /><InstallPrompt /></AuthProvider></LocaleProvider></ErrorBoundary>;
 }
 

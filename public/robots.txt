@@ -1,0 +1,12 @@
+# MOA — interest community. Member content is behind sign-in;
+# only the public pages in the sitemap are meant to be indexed.
+# Note: crawlers read robots.txt from the domain root, so on the
+# GitHub Pages project site this file is advisory until MOA moves
+# to its own domain. The sitemap can still be submitted directly.
+User-agent: *
+Allow: /
+Disallow: /MOA/admin-demo.html
+Disallow: /MOA/moa-prototype.html
+Disallow: /MOA/offline.html
+
+Sitemap: https://stayinko-dev.github.io/MOA/sitemap.xml
