@@ -48,6 +48,12 @@ export type AdminStats = {
   /** Data export unit: member data downloads; null until its migration. */
   dataExports: number | null;
   dataExports30d: number | null;
+  /** Host tools unit: members currently on a waitlist (core schema,
+   *  always countable), host announcements and review requests sent
+   *  (null until 20261215_host_tools_unit.sql). */
+  waitlisted: number | null;
+  announcements: number | null;
+  reviewRequests: number | null;
 };
 
 /**
@@ -119,7 +125,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       `${titleColumn}.ilike.[Sample]%,${titleColumn}.ilike.[샘플]%`,
     ));
   }
-  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d] =
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests] =
     await Promise.all([
       count('profiles'),
       count('posts'),
@@ -170,6 +176,13 @@ export async function getAdminStats(): Promise<AdminStats> {
       count('data_export_events'),
       count('data_export_events', (q) => q.gte(
         'created_at', new Date(Date.now() - 30 * 24 * 3600_000).toISOString())),
+      // Host tools unit: waitlist depth connects host operations to
+      // the dashboard; announcements/review requests need the host
+      // tools migration (kind column / notification type) and read
+      // unavailable (null) before it, not zero.
+      count('event_rsvps', (q) => q.eq('status', 'waitlisted')),
+      count('community_posts', (q) => q.eq('kind', 'announcement')),
+      count('notifications', (q) => q.eq('type', 'review_request')),
     ]);
   return {
     members, posts, meetups, communities, pendingJoinRequests,
@@ -178,6 +191,7 @@ export async function getAdminStats(): Promise<AdminStats> {
     onboardingCompleted, onboardingSkipped, noShows90d,
     seedCommunities, seedMeetups, seedChallenges, pushSubscriptions,
     dataExports, dataExports30d,
+    waitlisted, announcements, reviewRequests,
   };
 }
 

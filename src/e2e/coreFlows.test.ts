@@ -28,7 +28,7 @@ import { computeFirstConnectionMetrics } from '../features/admin/firstConnection
 const meetup = (patch: Partial<Meetup>): Meetup => ({
   id: 'm', communityId: 'c', communityName: 'C', topic: 'Books', title: 'T',
   description: '', startsAt: '2026-12-20T10:00:00.000Z', timezone: 'Asia/Seoul',
-  location: null, capacity: null, priceKrw: 0, goingCount: 0, rsvpedByMe: false,
+  location: null, capacity: null, priceKrw: 0, goingCount: 0, waitlistCount: 0, waitlistedByMe: false, rsvpedByMe: false,
   mine: false, member: true, joinPolicy: 'open', visibility: 'public',
   coverUrl: null, myRole: null, myStatus: null, past: false, sample: false,
   ...patch,

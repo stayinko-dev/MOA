@@ -145,6 +145,9 @@ export async function generateMyReminders(): Promise<void> {
   if (!supabase) return;
   try {
     await supabase.rpc('generate_my_reminders');
+    // Host tools unit: review requests for past meetups I attended and
+    // have not reviewed yet. Same silent no-op before its migration.
+    await supabase.rpc('generate_my_review_requests');
   } catch {
     // Migration pending or offline: Activity reminders still derive
     // client-side, so nothing breaks.

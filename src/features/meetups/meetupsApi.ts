@@ -1,6 +1,9 @@
 import { getSupabaseClient } from '../../lib/supabase/client';
 import { POST_TOPICS } from '../feed/feedApi';
 import { compressPhoto } from '../feed/photo';
+import { duplicateStartsAt, sortRoster, type RosterEntry } from './hostTools';
+
+export type { RosterEntry };
 
 export { POST_TOPICS as MEETUP_TOPICS };
 
@@ -21,6 +24,9 @@ export type Meetup = {
    *  (20261214_monetization_unit.sql); 0 until that is applied. */
   priceKrw: number;
   goingCount: number;
+  /** Host tools unit: members queued because capacity is full. */
+  waitlistCount: number;
+  waitlistedByMe: boolean;
   rsvpedByMe: boolean;
   mine: boolean;
   /** Active member of the host community. False for public open meetups
@@ -61,7 +67,7 @@ function sampleMeetups(): Meetup[] {
       title: 'Saturday morning silent reading',
       description: 'Bring any book. We read quietly for an hour, then share one line that stayed with us over coffee.',
       startsAt: next(3, 10), timezone: 'Asia/Seoul', location: 'Yeonnam Book Lounge, 2F',
-      capacity: 8, priceKrw: 0, goingCount: 7, rsvpedByMe: false, mine: false, member: false, joinPolicy: 'open', visibility: 'public', coverUrl: null, myRole: null, myStatus: null, past: false, sample: true,
+      capacity: 8, priceKrw: 0, goingCount: 7, waitlistCount: 0, waitlistedByMe: false, rsvpedByMe: false, mine: false, member: false, joinPolicy: 'open', visibility: 'public', coverUrl: null, myRole: null, myStatus: null, past: false, sample: true,
     },
     {
       id: 'sample-meetup-2', communityId: 'sample-community-2',
@@ -69,7 +75,7 @@ function sampleMeetups(): Meetup[] {
       title: 'Sunrise 5K, all paces welcome',
       description: 'Easy out-and-back along the river. Coffee after for anyone who wants to stay.',
       startsAt: next(5, 7), timezone: 'Asia/Seoul', location: 'Yeouido Hangang Park, Gate 2',
-      capacity: 20, priceKrw: 0, goingCount: 12, rsvpedByMe: false, mine: false, member: false, joinPolicy: 'open', visibility: 'public', coverUrl: null, myRole: null, myStatus: null, past: false, sample: true,
+      capacity: 20, priceKrw: 0, goingCount: 12, waitlistCount: 0, waitlistedByMe: false, rsvpedByMe: false, mine: false, member: false, joinPolicy: 'open', visibility: 'public', coverUrl: null, myRole: null, myStatus: null, past: false, sample: true,
     },
     {
       id: 'sample-meetup-3', communityId: 'sample-community-3',
@@ -77,7 +83,7 @@ function sampleMeetups(): Meetup[] {
       title: 'One recipe from your hometown',
       description: 'Each person brings one dish and the story behind it. Six dishes last time, zero leftovers.',
       startsAt: next(8, 18), timezone: 'Asia/Seoul', location: 'Seongsu shared kitchen',
-      capacity: 10, priceKrw: 0, goingCount: 10, rsvpedByMe: false, mine: false, member: false, joinPolicy: 'open', visibility: 'public', coverUrl: null, myRole: null, myStatus: null, past: false, sample: true,
+      capacity: 10, priceKrw: 0, goingCount: 10, waitlistCount: 2, waitlistedByMe: false, rsvpedByMe: false, mine: false, member: false, joinPolicy: 'open', visibility: 'public', coverUrl: null, myRole: null, myStatus: null, past: false, sample: true,
     },
   ];
 }
@@ -159,8 +165,9 @@ export async function getMeetups(): Promise<MeetupsResult> {
 
     const meetups = await Promise.all(data.map(async (row: any): Promise<Meetup> => {
       const community = Array.isArray(row.communities) ? row.communities[0] : row.communities;
-      const rsvps = (Array.isArray(row.event_rsvps) ? row.event_rsvps : [])
-        .filter((r: any) => r.status === 'going');
+      const allRsvps = Array.isArray(row.event_rsvps) ? row.event_rsvps : [];
+      const rsvps = allRsvps.filter((r: any) => r.status === 'going');
+      const waitlisted = allRsvps.filter((r: any) => r.status === 'waitlisted');
       return {
         id: row.id,
         communityId: row.community_id,
@@ -175,6 +182,8 @@ export async function getMeetups(): Promise<MeetupsResult> {
         capacity: row.capacity ?? null,
         priceKrw: priceByEvent.get(row.id) ?? 0,
         goingCount: rsvps.length,
+        waitlistCount: waitlisted.length,
+        waitlistedByMe: !!myId && waitlisted.some((r: any) => r.user_id === myId),
         rsvpedByMe: !!myId && rsvps.some((r: any) => r.user_id === myId),
         mine: !!myId && row.created_by === myId,
         hostId: row.created_by ?? null,
@@ -236,21 +245,40 @@ async function requireUserId(supabase: SupabaseLike): Promise<string> {
  * Approval/invite communities cannot be joined this way; that surfaces as
  * an error until a membership-request flow exists.
  */
-export async function toggleRsvp(meetup: Meetup, currentlyGoing: boolean): Promise<void> {
+export type RsvpOutcome = 'going' | 'waitlisted' | 'cancelled';
+
+/**
+ * RSVP, join the waitlist, or cancel.
+ *
+ * RLS: "rsvp self write" requires active membership of the host community.
+ * For open communities we join first ("request community membership"
+ * allows status=active when join_policy='open'), then write the RSVP.
+ * Approval/invite communities cannot be joined this way; that surfaces as
+ * an error until a membership-request flow exists.
+ *
+ * Host tools unit: a full meetup no longer dead-ends. The member joins
+ * the waitlist (event_rsvps.status='waitlisted', already in the core
+ * schema) and is promoted first-come-first-served when a seat opens —
+ * by the trigger in 20261215_host_tools_unit.sql, or by the host from
+ * the roster. Cancelling works the same for going and waitlisted rows.
+ */
+export async function toggleRsvp(
+  meetup: Meetup,
+  currentlyGoing: boolean,
+): Promise<RsvpOutcome> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
   const userId = await requireUserId(supabase);
 
-  if (currentlyGoing) {
+  if (currentlyGoing || meetup.waitlistedByMe) {
     const { error } = await supabase
       .from('event_rsvps').delete().eq('event_id', meetup.id).eq('user_id', userId);
     if (error) throw error;
-    return;
+    return 'cancelled';
   }
 
-  if (meetup.capacity !== null && meetup.goingCount >= meetup.capacity) {
-    throw new Error('meetup-full');
-  }
+  const full = meetup.capacity !== null && meetup.goingCount >= meetup.capacity;
+  const status = full ? 'waitlisted' : 'going';
 
   // Paid meetups stop before checkout: no provider is connected, so an
   // RSVP must not silently become a free seat. Cancelling stays open.
@@ -284,7 +312,7 @@ export async function toggleRsvp(meetup: Meetup, currentlyGoing: boolean): Promi
   const { error } = await supabase
     .from('event_rsvps')
     .upsert(
-      { event_id: meetup.id, user_id: userId, status: 'going' },
+      { event_id: meetup.id, user_id: userId, status },
       { onConflict: 'event_id,user_id' },
     );
   if (error) {
@@ -292,6 +320,7 @@ export async function toggleRsvp(meetup: Meetup, currentlyGoing: boolean): Promi
     if (/no-show-limit/.test(error.message ?? '')) throw new Error('no-show-limit');
     throw error;
   }
+  return status;
 }
 
 export type CreateMeetupInput = {
@@ -977,4 +1006,133 @@ export async function createGroupMeetup(
     }
   }
   return ids;
+}
+
+/* ------------------------------------------------------------------ */
+/* Host tools unit: roster export, waitlist promotion, duplicate,     */
+/* reschedule. Announcements reuse community_posts kind='announcement' */
+/* (groups unit); the meetup detail now surfaces them to managers.    */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Full roster (going + waitlisted) for the host check-in sheet and CSV
+ * export. RLS mirrors event visibility; the UI only offers the export
+ * to managers. Ordered going-first, waitlist in queue order.
+ */
+export async function getEventRoster(eventId: string): Promise<RosterEntry[]> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  const { data, error } = await supabase
+    .from('event_rsvps')
+    .select('user_id,status,created_at,profiles(username,display_name)')
+    .eq('event_id', eventId)
+    .in('status', ['going', 'waitlisted'])
+    .order('created_at', { ascending: true });
+  if (error) throw error;
+  const entries = (data ?? []).map((row: any): RosterEntry => {
+    const profile = profileOf(row);
+    return {
+      userId: row.user_id,
+      displayName: profile?.display_name || profile?.username || '',
+      username: profile?.username || '',
+      status: row.status === 'waitlisted' ? 'waitlisted' : 'going',
+      rsvpedAt: row.created_at ?? '',
+    };
+  });
+  return sortRoster(entries);
+}
+
+/**
+ * Host manually promotes a waitlisted member when a seat is open.
+ * Needs the manager update policy in 20261215_host_tools_unit.sql;
+ * before it is applied RLS blocks the update and this reports
+ * 'host-tools-unavailable' instead of pretending. Automatic promotion
+ * on cancellation is the same migration's trigger.
+ */
+export async function promoteWaitlisted(eventId: string, userId: string): Promise<void> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  const { data, error } = await supabase
+    .from('event_rsvps')
+    .update({ status: 'going' })
+    .eq('event_id', eventId)
+    .eq('user_id', userId)
+    .eq('status', 'waitlisted')
+    .select('user_id');
+  if (error) throw error;
+  if (!data || data.length === 0) throw new Error('host-tools-unavailable');
+}
+
+/**
+ * Duplicate a meetup inside the same group, one week later (see
+ * duplicateStartsAt). Managers only, same RLS as creating a group
+ * meetup. Price/description/series columns are copied best-effort in
+ * separate updates so duplication works before those migrations; a
+ * paid meetup whose price cannot be copied is rolled back rather
+ * than silently becoming free.
+ */
+export async function duplicateMeetup(meetup: Meetup): Promise<string> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  const userId = await requireUserId(supabase);
+  const { data: event, error } = await supabase
+    .from('community_events')
+    .insert({
+      community_id: meetup.communityId,
+      created_by: userId,
+      title: meetup.title.slice(0, 100),
+      starts_at: duplicateStartsAt(meetup.startsAt),
+      timezone: meetup.timezone,
+      location: meetup.location,
+      capacity: meetup.capacity,
+    })
+    .select('id')
+    .single();
+  if (error) {
+    if (error.code === '42501' || /row-level security/i.test(error.message ?? '')) {
+      throw new Error('not-manager');
+    }
+    throw error;
+  }
+  if (meetup.description) {
+    await supabase.from('community_events')
+      .update({ description: meetup.description.slice(0, 1000) })
+      .eq('id', event.id);
+  }
+  if (meetup.priceKrw > 0) {
+    const { error: priceError } = await supabase
+      .from('community_events').update({ price_krw: meetup.priceKrw }).eq('id', event.id);
+    if (priceError) {
+      await supabase.from('community_events').delete().eq('id', event.id);
+      throw new Error('payment-preparing');
+    }
+  }
+  return event.id as string;
+}
+
+/**
+ * Move a meetup (and optionally its place). Host only: the manager
+ * write policy also requires created_by = auth.uid(). Attendees and
+ * the waitlist are notified by the trigger in
+ * 20261215_host_tools_unit.sql ('meetup_rescheduled'); before that
+ * migration the change still applies, just without the notification.
+ */
+export async function rescheduleMeetup(
+  meetup: Meetup,
+  startsAtIso: string,
+  location: string,
+): Promise<void> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  const when = new Date(startsAtIso);
+  if (Number.isNaN(when.getTime()) || when.getTime() <= Date.now()) {
+    throw new Error('invalid-date');
+  }
+  const { data, error } = await supabase
+    .from('community_events')
+    .update({ starts_at: when.toISOString(), location: location.trim() || null })
+    .eq('id', meetup.id)
+    .select('id');
+  if (error) throw error;
+  if (!data || data.length === 0) throw new Error('not-manager');
 }

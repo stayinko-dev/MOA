@@ -68,6 +68,10 @@ export function NotificationsScreen({ onOpen, onUnreadChange, onOpenMeetup, onOp
       challenge_completed: copy.notifications.challengeCompleted,
       meetup_reminder: copy.notifications.meetupReminder,
       challenge_reminder: copy.notifications.challengeReminder,
+      meetup_announcement: copy.hostTools.notifAnnouncement,
+      waitlist_promoted: copy.hostTools.notifWaitlistPromoted,
+      meetup_rescheduled: copy.hostTools.notifRescheduled,
+      review_request: copy.hostTools.notifReviewRequest,
     }[notification.type];
     return template.replace('{name}', notification.actorName);
   }

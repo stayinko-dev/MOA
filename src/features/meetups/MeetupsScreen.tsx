@@ -5,9 +5,11 @@ import {
   getCommunityMembers, updateMembership, getCommunityPosts,
   createCommunityPost, deleteCommunityPost, getAttendees,
   getEventReviews, saveEventReview, MEETUP_TOPICS,
+  getEventRoster, promoteWaitlisted, duplicateMeetup, rescheduleMeetup,
   type Meetup, type CommunityMember, type CommunityPost,
-  type Attendee, type EventReview,
+  type Attendee, type EventReview, type RosterEntry,
 } from './meetupsApi';
+import { buildRosterCsv, rosterFileName } from './hostTools';
 import { ReportDialog } from '../safety/ReportDialog';
 import { EmptyState } from '../../components/EmptyState';
 import { CommunityInviteButton } from '../social/GrowthPanel';
@@ -100,23 +102,34 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, sta
       .replace('{capacity}', String(x.capacity));
   }
 
-  function applyRsvp(id: string, going: boolean) {
-    setMeetups((prev) => (prev ?? []).map((x) => (
-      x.id === id
-        ? {
-            ...x, rsvpedByMe: going,
-            // RSVPing to a public open meetup joins its community first;
-            // cancelling the RSVP does not leave the community.
-            member: going ? true : x.member,
-            goingCount: Math.max(0, x.goingCount + (going ? 1 : -1)),
-          }
-        : x
-    )));
+  function applyRsvp(id: string, outcome: 'going' | 'waitlisted' | 'cancelled') {
+    setMeetups((prev) => (prev ?? []).map((x) => {
+      if (x.id !== id) return x;
+      const wasGoing = x.rsvpedByMe;
+      const wasWaitlisted = x.waitlistedByMe;
+      return {
+        ...x,
+        rsvpedByMe: outcome === 'going',
+        waitlistedByMe: outcome === 'waitlisted',
+        // RSVPing to a public open meetup joins its community first;
+        // cancelling the RSVP does not leave the community.
+        member: outcome !== 'cancelled' ? true : x.member,
+        goingCount: Math.max(0, x.goingCount
+          + (outcome === 'going' && !wasGoing ? 1 : 0)
+          - (outcome !== 'going' && wasGoing ? 1 : 0)),
+        waitlistCount: Math.max(0, x.waitlistCount
+          + (outcome === 'waitlisted' && !wasWaitlisted ? 1 : 0)
+          - (outcome !== 'waitlisted' && wasWaitlisted ? 1 : 0)),
+      };
+    }));
   }
 
   async function handleToggleRsvp(meetup: Meetup) {
     if (pendingRsvps.current.has(meetup.id)) return;
-    const next = !meetup.rsvpedByMe;
+    const full = meetup.capacity !== null && meetup.goingCount >= meetup.capacity;
+    const next = meetup.rsvpedByMe || meetup.waitlistedByMe
+      ? 'cancelled' as const
+      : full ? 'waitlisted' as const : 'going' as const;
     setRsvpError(null);
     applyRsvp(meetup.id, next);
     if (meetup.sample) return;
@@ -124,7 +137,8 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, sta
     try {
       await toggleRsvp(meetup, meetup.rsvpedByMe);
     } catch (error) {
-      applyRsvp(meetup.id, meetup.rsvpedByMe);
+      applyRsvp(meetup.id, meetup.rsvpedByMe
+        ? 'going' : meetup.waitlistedByMe ? 'waitlisted' : 'cancelled');
       const code = error instanceof Error ? error.message : '';
       setRsvpError(
         code === 'meetup-full' ? m.fullError
@@ -338,6 +352,15 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, sta
           <p className="meetup-join-note">{m.pricePaidNote}</p>
         )}
         {selected.sample && <p className="feed-sample-note">{m.sampleNote}</p>}
+        {!selected.past && full && !selected.rsvpedByMe && !selected.waitlistedByMe && (
+          <p className="meetup-join-note">{copy.hostTools.waitlistNote}</p>
+        )}
+        {selected.waitlistedByMe && (
+          <p className="meetup-join-note" role="status">
+            {copy.hostTools.waitlistedBadge}
+            {selected.waitlistCount > 0 && <> · {copy.hostTools.waitlistCount.replace('{count}', String(selected.waitlistCount))}</>}
+          </p>
+        )}
         {!selected.member && !selected.sample && !selected.rsvpedByMe && selected.joinPolicy === 'open' && (
           <p className="meetup-join-note">{m.joinNote}</p>
         )}
@@ -357,15 +380,16 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, sta
           </button>
         ) : (
           <button type="button" className="feed-publish"
-            disabled={!selected.rsvpedByMe && full}
             onClick={() => void handleToggleRsvp(selected)}>
             {selected.rsvpedByMe
               ? m.cancelRsvp
-              : full
-                ? m.full
-                : !selected.member && !selected.sample
-                  ? m.joinAndRsvp
-                  : m.rsvp}
+              : selected.waitlistedByMe
+                ? copy.hostTools.waitlistLeave
+                : full
+                  ? copy.hostTools.waitlistJoin
+                  : !selected.member && !selected.sample
+                    ? m.joinAndRsvp
+                    : m.rsvp}
           </button>
         )}
         {!selected.sample && (
@@ -389,7 +413,7 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, sta
           </div>
         )}
         {!selected.sample && (
-          <MeetupCommunitySections meetup={selected} />
+          <MeetupCommunitySections meetup={selected} onMeetupChanged={() => void load()} />
         )}
         {!selected.sample && !selected.mine && (
           <button type="button" className="safety-action meetup-report"
@@ -516,7 +540,10 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, sta
  * group lives under the event, managers moderate from the member list.
  * Sections load independently so one failure does not blank the detail.
  */
-function MeetupCommunitySections({ meetup }: { meetup: Meetup }) {
+function MeetupCommunitySections({ meetup, onMeetupChanged }: {
+  meetup: Meetup;
+  onMeetupChanged?: () => void;
+}) {
   const { copy, locale } = useLocale();
   const m = copy.meetups;
   const isManager = meetup.myRole === 'host' || meetup.myRole === 'moderator';
@@ -534,6 +561,12 @@ function MeetupCommunitySections({ meetup }: { meetup: Meetup }) {
   const [actionError, setActionError] = useState<string | null>(null);
   const [attendance, setAttendance] = useState<Record<string, AttendanceStatus>>({});
   const [attendanceAvailable, setAttendanceAvailable] = useState(true);
+  const [roster, setRoster] = useState<RosterEntry[] | null>(null);
+  const [announcementDraft, setAnnouncementDraft] = useState('');
+  const [hostNote, setHostNote] = useState<string | null>(null);
+  const [hostBusy, setHostBusy] = useState(false);
+  const [newWhen, setNewWhen] = useState('');
+  const [newPlace, setNewPlace] = useState(meetup.location ?? '');
 
   const loadMembers = useCallback(async () => {
     try {
@@ -557,6 +590,7 @@ function MeetupCommunitySections({ meetup }: { meetup: Meetup }) {
     void loadMembers();
     if (meetup.member) void loadPosts();
     getAttendees(meetup.id).then(setAttendees).catch(() => setAttendees([]));
+    getEventRoster(meetup.id).then(setRoster).catch(() => setRoster([]));
     if (meetup.past) {
       getAttendance(meetup.id)
         .then((result) => {
@@ -634,6 +668,80 @@ function MeetupCommunitySections({ meetup }: { meetup: Meetup }) {
     }
   }
 
+  async function handleAnnouncement() {
+    if (posting || !announcementDraft.trim()) return;
+    setPosting(true); setActionError(null);
+    try {
+      await createCommunityPost(meetup.communityId, announcementDraft, 'announcement');
+      setAnnouncementDraft('');
+      await loadPosts();
+    } catch (error) {
+      setActionError(
+        error instanceof Error && error.message === 'announcements-unavailable'
+          ? copy.groups.announcementsUnavailable
+          : m.boardPostError,
+      );
+    } finally {
+      setPosting(false);
+    }
+  }
+
+  function handleExportCsv() {
+    const csv = buildRosterCsv(meetup.title, roster ?? [], {
+      name: copy.hostTools.csvName,
+      username: copy.hostTools.csvUsername,
+      status: copy.hostTools.csvStatus,
+      going: copy.hostTools.csvGoing,
+      waitlisted: copy.hostTools.csvWaitlisted,
+      rsvpedAt: copy.hostTools.csvRsvpedAt,
+    });
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = rosterFileName(meetup.title, meetup.startsAt);
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function handlePromote(userId: string) {
+    setActionError(null);
+    try {
+      await promoteWaitlisted(meetup.id, userId);
+      setRoster(await getEventRoster(meetup.id));
+      onMeetupChanged?.();
+    } catch {
+      setActionError(copy.hostTools.promoteError);
+    }
+  }
+
+  async function handleDuplicate() {
+    if (hostBusy) return;
+    setHostBusy(true); setActionError(null); setHostNote(null);
+    try {
+      await duplicateMeetup(meetup);
+      setHostNote(copy.hostTools.duplicated);
+      onMeetupChanged?.();
+    } catch {
+      setActionError(copy.hostTools.duplicateError);
+    } finally {
+      setHostBusy(false);
+    }
+  }
+
+  async function handleReschedule() {
+    if (hostBusy || !newWhen) return;
+    setHostBusy(true); setActionError(null); setHostNote(null);
+    try {
+      await rescheduleMeetup(meetup, new Date(newWhen).toISOString(), newPlace);
+      setHostNote(copy.hostTools.rescheduled);
+      onMeetupChanged?.();
+    } catch {
+      setActionError(copy.hostTools.rescheduleError);
+    } finally {
+      setHostBusy(false);
+    }
+  }
+
   async function handleReview() {
     setActionError(null);
     try {
@@ -651,6 +759,9 @@ function MeetupCommunitySections({ meetup }: { meetup: Meetup }) {
     }
   }
 
+  const announcements = (posts ?? []).filter((x) => x.kind === 'announcement');
+  const boardPosts = (posts ?? []).filter((x) => x.kind !== 'announcement');
+  const waitlist = (roster ?? []).filter((x) => x.status === 'waitlisted');
   const pending = (members ?? []).filter((x) => x.status === 'pending');
   const active = (members ?? []).filter((x) => x.status === 'active');
   const roleLabel = (role: CommunityMember['role']) =>
@@ -660,6 +771,102 @@ function MeetupCommunitySections({ meetup }: { meetup: Meetup }) {
   return (
     <div className="meetup-sections">
       {actionError && <p className="feed-compose-error" role="alert">{actionError}</p>}
+      {hostNote && <p className="meetup-join-note" role="status">{hostNote}</p>}
+
+      {isManager && (
+        <section className="meetup-section host-tools">
+          <h3>{copy.hostTools.title}</h3>
+          <div className="host-tools-actions">
+            <button type="button" className="feed-chip" disabled={hostBusy}
+              onClick={() => void handleDuplicate()}>
+              {copy.hostTools.duplicate}
+            </button>
+            <button type="button" className="feed-chip"
+              disabled={!roster || roster.length === 0}
+              onClick={handleExportCsv}>
+              {copy.hostTools.exportCsv}
+            </button>
+          </div>
+          {meetup.mine && !meetup.past && (
+            <div className="host-tools-reschedule">
+              <p className="feed-field-label">{copy.hostTools.reschedule}</p>
+              <label className="profile-field">
+                <span>{copy.hostTools.rescheduleWhen}</span>
+                <input type="datetime-local" value={newWhen}
+                  onChange={(e) => setNewWhen(e.target.value)} />
+              </label>
+              <label className="profile-field">
+                <span>{copy.hostTools.reschedulePlace}</span>
+                <input value={newPlace} maxLength={120}
+                  onChange={(e) => setNewPlace(e.target.value)} />
+              </label>
+              <button type="button" className="feed-publish"
+                disabled={hostBusy || !newWhen}
+                onClick={() => void handleReschedule()}>
+                {copy.hostTools.rescheduleSave}
+              </button>
+            </div>
+          )}
+          <div className="meetup-board-form">
+            <textarea value={announcementDraft} rows={3} maxLength={5000}
+              placeholder={copy.hostTools.announcementPlaceholder}
+              aria-label={copy.hostTools.announcement}
+              onChange={(e) => setAnnouncementDraft(e.target.value)} />
+            <button type="button" className="feed-publish"
+              disabled={posting || !announcementDraft.trim()}
+              onClick={() => void handleAnnouncement()}>
+              {copy.hostTools.announcementPost}
+            </button>
+          </div>
+        </section>
+      )}
+
+      {meetup.member && announcements.length > 0 && (
+        <section className="meetup-section">
+          <h3>{copy.hostTools.announcement}</h3>
+          <ul className="meetup-board">
+            {announcements.map((post) => (
+              <li key={post.id}>
+                <p className="meetup-review-head">
+                  <strong>{post.displayName || post.username}</strong>
+                  <span>{formatDateTime(post.createdAt, locale, meetup.timezone)}</span>
+                  {(post.mine || isManager) && (
+                    <button type="button" className="safety-action"
+                      onClick={() => void handleDeletePost(post.id)}>
+                      {m.deletePost}
+                    </button>
+                  )}
+                </p>
+                <p>{post.body}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {waitlist.length > 0 && (
+        <section className="meetup-section">
+          <h3>{copy.hostTools.waitlist} · {waitlist.length}</h3>
+          <ul className="meetup-members">
+            {waitlist.map((person, index) => (
+              <li key={person.userId}>
+                <span className="meetup-member-name">
+                  <span className="meetup-open-badge">{index + 1}</span>
+                  {person.displayName || person.username}
+                  {person.username && <small>@{person.username}</small>}
+                </span>
+                {isManager && !meetup.past
+                  && (meetup.capacity === null || meetup.goingCount < meetup.capacity) && (
+                  <button type="button" className="feed-chip is-on"
+                    onClick={() => void handlePromote(person.userId)}>
+                    {copy.hostTools.promote}
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {attendees && attendees.length > 0 && (
         <section className="meetup-section">
@@ -767,11 +974,11 @@ function MeetupCommunitySections({ meetup }: { meetup: Meetup }) {
             <p className="feed-empty" role="alert">{m.boardError}</p>
           ) : posts === null ? (
             <p className="feed-empty" role="status">{m.loadingSection}</p>
-          ) : posts.length === 0 ? (
+          ) : boardPosts.length === 0 ? (
             <p className="feed-empty">{m.boardEmpty}</p>
           ) : (
             <ul className="meetup-board">
-              {posts.map((post) => (
+              {boardPosts.map((post) => (
                 <li key={post.id}>
                   <p className="meetup-review-head">
                     <strong>{post.displayName || post.username}</strong>
