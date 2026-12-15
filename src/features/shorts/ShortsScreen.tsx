@@ -1,24 +1,56 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useFocusTrap } from '../../components/ui/useFocusTrap';
 import { useLocale } from '../../i18n/locale';
-import { toggleLike } from '../feed/feedApi';
-import { getShorts, type ShortPost } from './shortsApi';
+import { relativeTime } from '../../lib/datetime';
+import {
+  addComment, deleteComment, getComments, toggleLike, toggleSave,
+  type PostComment,
+} from '../feed/feedApi';
+import { ReportDialog, type ReportTarget } from '../safety/ReportDialog';
+import {
+  captionPreview, getShorts, parseStoredMuted, serializeMuted,
+  SHORTS_MUTED_KEY, type ShortPost,
+} from './shortsApi';
 import './shorts.css';
 
 /**
  * Vertical full-screen Shorts feed. Scroll-snapped cards; the card that is
- * mostly visible plays (muted by default), the rest pause. Sample entries
- * have no video file and show a labeled poster instead of pretending to play.
+ * mostly visible plays (muted by default, remembered per device), the rest
+ * pause. A Short is an ordinary video post, so comments, saving, sharing
+ * and reporting reuse the feed/safety flows and their RLS unchanged.
+ * Sample entries have no video file and show a labeled poster instead of
+ * pretending to play; their save/share/report actions stay disabled.
  */
 export function ShortsScreen() {
-  const { copy } = useLocale();
+  const { copy, locale } = useLocale();
   const [shorts, setShorts] = useState<ShortPost[] | null>(null);
   const [isSample, setIsSample] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [muted, setMuted] = useState(true);
+  const [muted, setMuted] = useState<boolean>(() => {
+    try {
+      return parseStoredMuted(window.localStorage.getItem(SHORTS_MUTED_KEY));
+    } catch {
+      return true;
+    }
+  });
   const [pausedId, setPausedId] = useState<string | null>(null);
-  const [likeError, setLikeError] = useState(false);
+  const [expandedCaptions, setExpandedCaptions] = useState<Set<string>>(new Set());
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [actionNote, setActionNote] = useState<string | null>(null);
+  const [commentsFor, setCommentsFor] = useState<ShortPost | null>(null);
+  const [comments, setComments] = useState<PostComment[] | null>(null);
+  const [commentsFailed, setCommentsFailed] = useState(false);
+  const [commentDraft, setCommentDraft] = useState('');
+  const [replyTo, setReplyTo] = useState<PostComment | null>(null);
+  const [commentBusy, setCommentBusy] = useState(false);
+  const [commentError, setCommentError] = useState<string | null>(null);
+  const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
   const videoRefs = useRef(new Map<string, HTMLVideoElement>());
   const pendingLikes = useRef(new Set<string>());
+  const pendingSaves = useRef(new Set<string>());
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const sheetOpen = commentsFor !== null;
+  useFocusTrap(sheetRef, sheetOpen, () => setCommentsFor(null));
 
   const load = useCallback(async () => {
     setShorts(null); setFailed(false);
@@ -32,9 +64,24 @@ export function ShortsScreen() {
 
   useEffect(() => { void load(); }, [load]);
 
-  // Autoplay the mostly-visible video, pause everything else.
+  // Remember the sound default on this device only.
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(SHORTS_MUTED_KEY, serializeMuted(muted));
+    } catch {
+      // Private mode etc.: the toggle still works for this session.
+    }
+    videoRefs.current.forEach((video) => { video.muted = muted; });
+  }, [muted]);
+
+  // Autoplay the mostly-visible video, pause everything else. While the
+  // comment sheet or report dialog is open, everything stays paused.
   useEffect(() => {
     if (!shorts) return;
+    if (sheetOpen || reportTarget) {
+      videoRefs.current.forEach((video) => video.pause());
+      return;
+    }
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         const video = entry.target as HTMLVideoElement;
@@ -48,7 +95,7 @@ export function ShortsScreen() {
     }, { threshold: [0, 0.6, 1] });
     videoRefs.current.forEach((video) => observer.observe(video));
     return () => observer.disconnect();
-  }, [shorts, muted]);
+  }, [shorts, muted, sheetOpen, reportTarget]);
 
   function togglePlay(short: ShortPost) {
     const video = videoRefs.current.get(short.id);
@@ -63,28 +110,137 @@ export function ShortsScreen() {
     }
   }
 
-  function applyLike(postId: string, liked: boolean) {
+  function patchShort(postId: string, patch: Partial<ShortPost>) {
     setShorts((prev) => (prev ?? []).map((s) => (
-      s.id === postId
-        ? { ...s, likedByMe: liked, likeCount: Math.max(0, s.likeCount + (liked ? 1 : -1)) }
-        : s
+      s.id === postId ? { ...s, ...patch } : s
     )));
+    setCommentsFor((prev) => (prev && prev.id === postId ? { ...prev, ...patch } : prev));
   }
 
   async function handleToggleLike(short: ShortPost) {
     if (pendingLikes.current.has(short.id)) return;
     const next = !short.likedByMe;
-    setLikeError(false);
-    applyLike(short.id, next);
+    setActionError(null);
+    patchShort(short.id, {
+      likedByMe: next,
+      likeCount: Math.max(0, short.likeCount + (next ? 1 : -1)),
+    });
     if (short.sample) return;
     pendingLikes.current.add(short.id);
     try {
       await toggleLike(short.id, short.likedByMe);
     } catch {
-      applyLike(short.id, short.likedByMe);
-      setLikeError(true);
+      patchShort(short.id, { likedByMe: short.likedByMe, likeCount: short.likeCount });
+      setActionError(copy.feed.likeError);
     } finally {
       pendingLikes.current.delete(short.id);
+    }
+  }
+
+  async function handleToggleSave(short: ShortPost) {
+    if (short.sample || pendingSaves.current.has(short.id)) return;
+    const next = !short.savedByMe;
+    setActionError(null); setActionNote(null);
+    patchShort(short.id, { savedByMe: next });
+    pendingSaves.current.add(short.id);
+    try {
+      await toggleSave(short.id, short.savedByMe);
+      if (next) setActionNote(copy.shorts.saved);
+    } catch {
+      patchShort(short.id, { savedByMe: short.savedByMe });
+      setActionError(copy.feed.saveError);
+    } finally {
+      pendingSaves.current.delete(short.id);
+    }
+  }
+
+  async function handleShare(short: ShortPost) {
+    if (short.sample) return;
+    // No per-Short route yet, so share the app link with the caption,
+    // matching the feed share flow.
+    const url = `${window.location.origin}${window.location.pathname}`;
+    const text = short.body.slice(0, 120);
+    setActionError(null); setActionNote(null);
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: copy.brand, text, url });
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      setActionNote(copy.shorts.shareCopied);
+    } catch (error) {
+      // Dismissing the share sheet is not an error.
+      if (error instanceof Error && error.name === 'AbortError') return;
+      setActionError(copy.shorts.shareError);
+    }
+  }
+
+  const loadComments = useCallback(async (postId: string) => {
+    setComments(null); setCommentsFailed(false);
+    try {
+      setComments(await getComments(postId));
+    } catch {
+      setCommentsFailed(true);
+    }
+  }, []);
+
+  function openComments(short: ShortPost) {
+    setCommentsFor(short);
+    setCommentDraft(''); setReplyTo(null); setCommentError(null);
+    if (short.sample) setComments([]);
+    else void loadComments(short.id);
+  }
+
+  function adjustCommentCount(postId: string, delta: number) {
+    setShorts((prev) => (prev ?? []).map((s) => (
+      s.id === postId
+        ? { ...s, commentCount: Math.max(0, s.commentCount + delta) }
+        : s
+    )));
+    setCommentsFor((prev) => (prev && prev.id === postId
+      ? { ...prev, commentCount: Math.max(0, prev.commentCount + delta) }
+      : prev));
+  }
+
+  async function handleAddComment() {
+    if (!commentsFor || commentsFor.sample || !commentDraft.trim() || commentBusy) return;
+    setCommentBusy(true); setCommentError(null);
+    try {
+      await addComment(commentsFor.id, commentDraft, replyTo?.id ?? null);
+      setCommentDraft(''); setReplyTo(null);
+      adjustCommentCount(commentsFor.id, 1);
+      await loadComments(commentsFor.id);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '';
+      setCommentError(
+        message === 'personal-data' || message.includes('personal data')
+          ? copy.feed.personalDataError
+          : message === 'rate-limited' || message.includes('rate limit')
+            ? copy.feed.rateLimitError
+            : message.includes('suspended')
+              ? copy.feed.suspendedError
+              : copy.feed.commentError,
+      );
+    } finally {
+      setCommentBusy(false);
+    }
+  }
+
+  async function handleDeleteComment(comment: PostComment) {
+    if (!commentsFor || commentBusy) return;
+    setCommentBusy(true); setCommentError(null);
+    try {
+      await deleteComment(comment.id);
+      // Deleting a top-level comment cascades to its replies in the DB.
+      const removed = 1 + comment.replies.length;
+      setComments((prev) => (prev ?? [])
+        .filter((c) => c.id !== comment.id)
+        .map((c) => ({ ...c, replies: c.replies.filter((r) => r.id !== comment.id) })));
+      adjustCommentCount(commentsFor.id, -removed);
+    } catch {
+      setCommentError(copy.feed.commentDeleteError);
+    } finally {
+      setCommentBusy(false);
     }
   }
 
@@ -127,70 +283,269 @@ export function ShortsScreen() {
         </button>
       </div>
       {isSample && <p className="shorts-sample-note">{copy.shorts.sampleNote}</p>}
-      {likeError && <p className="shorts-like-error" role="alert">{copy.feed.likeError}</p>}
+      {actionError && <p className="shorts-like-error" role="alert">{actionError}</p>}
+      {actionNote && <p className="shorts-action-note" role="status">{actionNote}</p>}
 
       <div className="shorts-feed">
-        {shorts.map((short) => (
-          <article key={short.id} className="shorts-card">
-            {short.videoUrl ? (
-              <video
-                ref={(el) => {
-                  if (el) videoRefs.current.set(short.id, el);
-                  else videoRefs.current.delete(short.id);
-                }}
-                className="shorts-video"
-                src={short.videoUrl}
-                muted={muted}
-                loop
-                playsInline
-                preload="metadata"
-                aria-label={copy.shorts.videoLabel}
-                onClick={() => togglePlay(short)}
-              />
-            ) : (
-              <img className="shorts-video" src={short.posterUrl ?? ''} alt="" loading="lazy" decoding="async" />
-            )}
-            {short.videoUrl && pausedId === short.id && (
-              <span className="shorts-paused" aria-hidden="true">▶</span>
-            )}
-            <div className="shorts-overlay">
-              <div className="shorts-overlay-main">
-                <p className="shorts-author">
-                  <strong>{short.displayName}</strong>
-                  <span>@{short.username}</span>
-                  {short.sample && (
-                    <span className="shorts-sample-badge">{copy.feed.sampleBadge}</span>
+        {shorts.map((short) => {
+          const expanded = expandedCaptions.has(short.id);
+          const caption = captionPreview(short.body, expanded);
+          return (
+            <article key={short.id} className="shorts-card">
+              {short.videoUrl ? (
+                <video
+                  ref={(el) => {
+                    if (el) videoRefs.current.set(short.id, el);
+                    else videoRefs.current.delete(short.id);
+                  }}
+                  className="shorts-video"
+                  src={short.videoUrl}
+                  muted={muted}
+                  loop
+                  playsInline
+                  preload="metadata"
+                  aria-label={copy.shorts.videoLabel}
+                  onClick={() => togglePlay(short)}
+                />
+              ) : (
+                <img className="shorts-video" src={short.posterUrl ?? ''} alt="" loading="lazy" decoding="async" />
+              )}
+              {short.videoUrl && pausedId === short.id && (
+                <span className="shorts-paused" aria-hidden="true">▶</span>
+              )}
+              <div className="shorts-overlay">
+                <div className="shorts-overlay-main">
+                  <p className="shorts-author">
+                    <strong>{short.displayName}</strong>
+                    <span>@{short.username}</span>
+                    {short.sample && (
+                      <span className="shorts-sample-badge">{copy.feed.sampleBadge}</span>
+                    )}
+                  </p>
+                  <p className="shorts-body">
+                    {caption.text}
+                    {(caption.truncated || expanded) && short.body.trim().length > 96 && (
+                      <button
+                        type="button"
+                        className="shorts-caption-toggle"
+                        aria-expanded={expanded}
+                        onClick={() => setExpandedCaptions((prev) => {
+                          const next = new Set(prev);
+                          if (next.has(short.id)) next.delete(short.id);
+                          else next.add(short.id);
+                          return next;
+                        })}
+                      >
+                        {expanded ? copy.shorts.captionLess : copy.shorts.captionMore}
+                      </button>
+                    )}
+                  </p>
+                  {short.topics.length > 0 && (
+                    <ul className="shorts-topics">
+                      {short.topics.map((t) => <li key={t}>{topicLabel(t)}</li>)}
+                    </ul>
                   )}
-                </p>
-                <p className="shorts-body">{short.body}</p>
-                {short.topics.length > 0 && (
-                  <ul className="shorts-topics">
-                    {short.topics.map((t) => <li key={t}>{topicLabel(t)}</li>)}
-                  </ul>
-                )}
-                {short.sample && <p className="shorts-poster-note">{copy.shorts.posterNote}</p>}
+                  {short.sample && <p className="shorts-poster-note">{copy.shorts.posterNote}</p>}
+                </div>
+                <div className="shorts-actions">
+                  <button
+                    type="button"
+                    className={short.likedByMe ? 'shorts-action is-liked' : 'shorts-action'}
+                    aria-pressed={short.likedByMe}
+                    aria-label={copy.feed.likes}
+                    onClick={() => void handleToggleLike(short)}
+                  >
+                    <span aria-hidden="true">{short.likedByMe ? '♥' : '♡'}</span>
+                    {short.likeCount}
+                  </button>
+                  <button
+                    type="button"
+                    className="shorts-action"
+                    aria-label={copy.feed.comments}
+                    onClick={() => openComments(short)}
+                  >
+                    <span aria-hidden="true">💬</span>
+                    {short.commentCount}
+                  </button>
+                  <button
+                    type="button"
+                    className={short.savedByMe ? 'shorts-action is-saved' : 'shorts-action'}
+                    aria-pressed={short.savedByMe}
+                    aria-label={short.savedByMe ? copy.shorts.unsave : copy.shorts.save}
+                    disabled={short.sample}
+                    title={short.sample ? copy.shorts.sampleActionNote : undefined}
+                    onClick={() => void handleToggleSave(short)}
+                  >
+                    <span aria-hidden="true">{short.savedByMe ? '🔖' : '🏷️'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="shorts-action"
+                    aria-label={copy.shorts.share}
+                    disabled={short.sample}
+                    title={short.sample ? copy.shorts.sampleActionNote : undefined}
+                    onClick={() => void handleShare(short)}
+                  >
+                    <span aria-hidden="true">↗</span>
+                  </button>
+                  {!short.sample && !short.mine && (
+                    <button
+                      type="button"
+                      className="shorts-action"
+                      aria-label={copy.safety.reportPost}
+                      onClick={() => setReportTarget({
+                        targetType: 'post',
+                        targetId: short.id,
+                        snapshot: {
+                          body: short.body, username: short.username,
+                          authorId: short.authorId, mediaType: 'video',
+                        },
+                      })}
+                    >
+                      <span aria-hidden="true">⚑</span>
+                    </button>
+                  )}
+                </div>
               </div>
-              <div className="shorts-actions">
-                <button
-                  type="button"
-                  className={short.likedByMe ? 'shorts-action is-liked' : 'shorts-action'}
-                  aria-pressed={short.likedByMe}
-                  aria-label={copy.feed.likes}
-                  onClick={() => void handleToggleLike(short)}
-                >
-                  <span aria-hidden="true">{short.likedByMe ? '♥' : '♡'}</span>
-                  {short.likeCount}
-                </button>
-                <span className="shorts-action is-static" aria-label={copy.feed.comments}>
-                  <span aria-hidden="true">💬</span>
-                  {short.commentCount}
-                </span>
-              </div>
-            </div>
-          </article>
-        ))}
+            </article>
+          );
+        })}
       </div>
       <p className="shorts-hint">{copy.shorts.hint}</p>
+
+      {commentsFor && (
+        <div className="shorts-sheet-overlay">
+          <div
+            className="shorts-sheet"
+            ref={sheetRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label={copy.shorts.commentsTitle}
+            tabIndex={-1}
+          >
+            <div className="shorts-sheet-head">
+              <h3>{copy.shorts.commentsTitle} · {commentsFor.commentCount}</h3>
+              <button
+                type="button"
+                className="shorts-sheet-close"
+                aria-label={copy.shorts.closeComments}
+                onClick={() => setCommentsFor(null)}
+              >
+                ✕
+              </button>
+            </div>
+            {commentsFor.sample ? (
+              <p className="feed-empty">{copy.feed.sampleCommentNote}</p>
+            ) : commentsFailed ? (
+              <>
+                <p className="feed-empty" role="alert">{copy.feed.commentLoadError}</p>
+                <button
+                  type="button"
+                  className="shorts-retry"
+                  onClick={() => void loadComments(commentsFor.id)}
+                >
+                  {copy.shorts.retry}
+                </button>
+              </>
+            ) : comments === null ? (
+              <p className="feed-empty" role="status">{copy.feed.loading}</p>
+            ) : comments.length === 0 ? (
+              <p className="feed-empty">{copy.feed.commentEmpty}</p>
+            ) : (
+              <ul className="feed-comment-list shorts-comment-list">
+                {comments.map((comment) => (
+                  <li key={comment.id} className="feed-comment-group">
+                    {[comment, ...comment.replies].map((item, index) => (
+                      <div
+                        key={item.id}
+                        className={index > 0 ? 'feed-comment is-reply' : 'feed-comment'}
+                      >
+                        <span className="feed-avatar" aria-hidden="true">
+                          {item.displayName.slice(0, 1).toUpperCase()}
+                        </span>
+                        <div className="feed-comment-main">
+                          <p className="feed-comment-head">
+                            <strong>{item.displayName}</strong>
+                            <span>@{item.username} · {relativeTime(item.createdAt, locale)}</span>
+                          </p>
+                          <p className="feed-comment-body">{item.body}</p>
+                          <button
+                            type="button"
+                            className="feed-comment-reply"
+                            onClick={() => setReplyTo(comment)}
+                          >
+                            {copy.feed.reply}
+                          </button>
+                        </div>
+                        {item.mine ? (
+                          <button
+                            type="button"
+                            className="feed-comment-delete"
+                            disabled={commentBusy}
+                            onClick={() => void handleDeleteComment(item)}
+                          >
+                            {copy.feed.commentDelete}
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className="safety-action"
+                            onClick={() => setReportTarget({
+                              targetType: 'comment',
+                              targetId: item.id,
+                              snapshot: {
+                                body: item.body, username: item.username,
+                                authorId: item.authorId,
+                              },
+                            })}
+                          >
+                            {copy.safety.reportComment}
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {commentError && (
+              <p className="feed-compose-error" role="alert">{commentError}</p>
+            )}
+            {!commentsFor.sample && (
+              <div className="feed-comment-form">
+                {replyTo && (
+                  <p className="feed-replying-to">
+                    {copy.feed.replyingTo.replace('{name}', replyTo.displayName)}
+                    <button type="button" onClick={() => setReplyTo(null)}>
+                      {copy.feed.cancelReply}
+                    </button>
+                  </p>
+                )}
+                <textarea
+                  className="feed-comment-editor"
+                  value={commentDraft}
+                  maxLength={1000}
+                  placeholder={replyTo ? copy.feed.replyPlaceholder : copy.feed.commentPlaceholder}
+                  aria-label={copy.feed.addComment}
+                  onChange={(event) => setCommentDraft(event.target.value)}
+                />
+                <button
+                  type="button"
+                  className="feed-comment-submit"
+                  disabled={!commentDraft.trim() || commentBusy}
+                  onClick={() => void handleAddComment()}
+                >
+                  {commentBusy ? copy.feed.commentPosting : copy.feed.commentPost}
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {reportTarget && (
+        <ReportDialog target={reportTarget} onClose={() => setReportTarget(null)} />
+      )}
     </section>
   );
 }

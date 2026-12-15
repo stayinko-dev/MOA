@@ -11,6 +11,7 @@ import { getSupabaseClient } from '../../lib/supabase/client';
 export type ShortPost = {
   id: string;
   authorId: string;
+  mine: boolean;
   displayName: string;
   username: string;
   body: string;
@@ -18,6 +19,7 @@ export type ShortPost = {
   likeCount: number;
   likedByMe: boolean;
   commentCount: number;
+  savedByMe: boolean;
   topics: string[];
   /** Signed video URL. Null for sample entries, which show a poster only. */
   videoUrl: string | null;
@@ -49,28 +51,28 @@ export function validateVideoFile(file: { type: string; size: number }): string 
  */
 const SAMPLE_SHORTS: ShortPost[] = [
   {
-    id: 'sample-short-1', authorId: '', displayName: 'Mina', username: 'mina_runs',
+    id: 'sample-short-1', authorId: '', mine: false, displayName: 'Mina', username: 'mina_runs',
     body: 'Sunrise 5K along the Han River — Saturday crew, all paces welcome.',
     createdAt: new Date(Date.now() - 3 * 3600_000).toISOString(),
-    likeCount: 41, likedByMe: false, commentCount: 12, topics: ['Running'],
+    likeCount: 41, likedByMe: false, commentCount: 12, savedByMe: false, topics: ['Running'],
     videoUrl: null,
     posterUrl: 'https://images.unsplash.com/photo-1552674605-db6ffd4facb5?auto=format&fit=crop&w=900&q=80',
     sample: true,
   },
   {
-    id: 'sample-short-2', authorId: '', displayName: 'Sora', username: 'sora_shoots',
+    id: 'sample-short-2', authorId: '', mine: false, displayName: 'Sora', username: 'sora_shoots',
     body: 'Film walk through Bukchon this Sunday. Phones count as cameras.',
     createdAt: new Date(Date.now() - 8 * 3600_000).toISOString(),
-    likeCount: 33, likedByMe: false, commentCount: 9, topics: ['Photography'],
+    likeCount: 33, likedByMe: false, commentCount: 9, savedByMe: false, topics: ['Photography'],
     videoUrl: null,
     posterUrl: 'https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=900&q=80',
     sample: true,
   },
   {
-    id: 'sample-short-3', authorId: '', displayName: 'Jae', username: 'jae_cooks',
+    id: 'sample-short-3', authorId: '', mine: false, displayName: 'Jae', username: 'jae_cooks',
     body: 'Sixty seconds of this month’s home cooking exchange.',
     createdAt: new Date(Date.now() - 30 * 3600_000).toISOString(),
-    likeCount: 18, likedByMe: false, commentCount: 4, topics: ['Cooking'],
+    likeCount: 18, likedByMe: false, commentCount: 4, savedByMe: false, topics: ['Cooking'],
     videoUrl: null,
     posterUrl: 'https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=900&q=80',
     sample: true,
@@ -90,7 +92,7 @@ export async function getShorts(): Promise<ShortsResult> {
   const myId = sessionData.session?.user.id ?? null;
   const { data, error } = await supabase
     .from('posts')
-    .select('id,user_id,body,created_at,profiles(username,display_name),likes(user_id),comments(id),post_topics(topic),post_media!inner(storage_path,media_type,position)')
+    .select('id,user_id,body,created_at,profiles(username,display_name),likes(user_id),comments(id),post_topics(topic),post_media!inner(storage_path,media_type,position),saved_posts(user_id)')
     .eq('post_media.media_type', 'video')
     .order('created_at', { ascending: false })
     .limit(30);
@@ -115,6 +117,7 @@ export async function getShorts(): Promise<ShortsResult> {
     return {
       id: row.id,
       authorId: row.user_id,
+      mine: !!myId && row.user_id === myId,
       displayName: profile?.display_name || profile?.username || 'MOA member',
       username: profile?.username || 'member',
       body: row.body ?? '',
@@ -122,6 +125,9 @@ export async function getShorts(): Promise<ShortsResult> {
       likeCount: Array.isArray(row.likes) ? row.likes.length : 0,
       likedByMe: !!myId && Array.isArray(row.likes) && row.likes.some((l: any) => l.user_id === myId),
       commentCount: Array.isArray(row.comments) ? row.comments.length : 0,
+      // "saved posts private" RLS only exposes my own saved rows.
+      savedByMe: !!myId && Array.isArray(row.saved_posts)
+        && row.saved_posts.some((saved: any) => saved.user_id === myId),
       topics: (Array.isArray(row.post_topics) ? row.post_topics : []).map((t: any) => t.topic).filter(Boolean),
       videoUrl,
       posterUrl: null,
@@ -131,4 +137,61 @@ export async function getShorts(): Promise<ShortsResult> {
 
   if (shorts.length === 0) return { shorts: SAMPLE_SHORTS, sample: true };
   return { shorts, sample: false };
+}
+
+/** Device preference for the Shorts sound default. */
+export const SHORTS_MUTED_KEY = 'moa-shorts-muted-v1';
+
+/**
+ * Sound starts muted (autoplay policy and courtesy); only an explicit
+ * stored "sound on" choice changes that default on this device.
+ */
+export function parseStoredMuted(value: string | null): boolean {
+  return value !== '0';
+}
+
+export function serializeMuted(muted: boolean): string {
+  return muted ? '1' : '0';
+}
+
+export const SHORT_CAPTION_LIMIT = 96;
+
+/** Caption text for the overlay: full body, or a trimmed preview. */
+export function captionPreview(body: string, expanded: boolean): {
+  text: string; truncated: boolean;
+} {
+  const clean = body.trim();
+  if (expanded || clean.length <= SHORT_CAPTION_LIMIT) {
+    return { text: clean, truncated: false };
+  }
+  return { text: `${clean.slice(0, SHORT_CAPTION_LIMIT).trimEnd()}…`, truncated: true };
+}
+
+export type ShortsMetrics = {
+  shorts: number;
+  likes: number;
+  comments: number;
+  openReports: number;
+};
+
+/**
+ * Admin aggregates for Shorts. A Short is a post with a video media
+ * row, so counts derive from the distinct video post ids; engagement
+ * rows for other posts never leak in, and duplicate media rows for
+ * one post still count once.
+ */
+export function summarizeShortsMetrics(input: {
+  videoPostIds: string[];
+  likePostIds: string[];
+  commentPostIds: string[];
+  openReportTargetIds: string[];
+}): ShortsMetrics {
+  const ids = new Set(input.videoPostIds.filter(Boolean));
+  const within = (rows: string[]) => rows.filter((id) => ids.has(id)).length;
+  return {
+    shorts: ids.size,
+    likes: within(input.likePostIds),
+    comments: within(input.commentPostIds),
+    openReports: within(input.openReportTargetIds),
+  };
 }
