@@ -35,6 +35,7 @@ import { FavoritePlacesPanel } from '../batch/Batch18Panels';
 import { MeetupCategoryStatsPanel } from '../batch/Batch20Panels';
 import { appendReviewPhrase } from '../batch/batch17Tools';
 import { RosterSharePanel } from '../batch/Batch29Panels';
+import { SuppliesPanel, WeatherGuidePanel } from '../batch/Batch31Panels';
 import { canShareRoster } from '../batch/batch29Tools';
 
 
@@ -1030,6 +1031,25 @@ function MeetupCommunitySections({ meetup, onOpenMember, onMessageMember, onMeet
             </button>
           </div>
         </section>
+      )}
+
+      {!meetup.past && !meetup.sample && (
+        <WeatherGuidePanel
+          startsAt={meetup.startsAt}
+          location={meetup.location}
+        />
+      )}
+
+      {meetup.member && !meetup.sample && (
+        <SuppliesPanel
+          meetupId={meetup.id}
+          announcements={posts === null ? null : announcements}
+          isManager={isManager && !meetup.past}
+          onPost={async (body) => {
+            await createCommunityPost(meetup.communityId, body, 'announcement');
+            await loadPosts();
+          }}
+        />
       )}
 
       {meetup.member && announcements.length > 0 && (
