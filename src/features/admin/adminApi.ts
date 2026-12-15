@@ -54,6 +54,12 @@ export type AdminStats = {
   waitlisted: number | null;
   announcements: number | null;
   reviewRequests: number | null;
+  /** Challenge tools unit: creator announcements and check-in review
+   *  volume; null until 20261215_challenge_tools_unit.sql. */
+  challengeAnnouncements: number | null;
+  checkinsPendingReview: number | null;
+  checkinsApproved: number | null;
+  checkinsRejected: number | null;
 };
 
 /**
@@ -125,7 +131,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       `${titleColumn}.ilike.[Sample]%,${titleColumn}.ilike.[샘플]%`,
     ));
   }
-  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests] =
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected] =
     await Promise.all([
       count('profiles'),
       count('posts'),
@@ -183,6 +189,15 @@ export async function getAdminStats(): Promise<AdminStats> {
       count('event_rsvps', (q) => q.eq('status', 'waitlisted')),
       count('community_posts', (q) => q.eq('kind', 'announcement')),
       count('notifications', (q) => q.eq('type', 'review_request')),
+      // Challenge tools unit: announcement volume and review queue
+      // depth connect creator operations to the dashboard. The table /
+      // column do not exist before its migration, so these read
+      // unavailable (null), not zero. Admin read policies in the same
+      // migration make the counts cover every challenge.
+      count('challenge_announcements'),
+      count('challenge_checkins', (q) => q.eq('review_status', 'pending')),
+      count('challenge_checkins', (q) => q.eq('review_status', 'approved')),
+      count('challenge_checkins', (q) => q.eq('review_status', 'rejected')),
     ]);
   return {
     members, posts, meetups, communities, pendingJoinRequests,
@@ -192,6 +207,8 @@ export async function getAdminStats(): Promise<AdminStats> {
     seedCommunities, seedMeetups, seedChallenges, pushSubscriptions,
     dataExports, dataExports30d,
     waitlisted, announcements, reviewRequests,
+    challengeAnnouncements, checkinsPendingReview,
+    checkinsApproved, checkinsRejected,
   };
 }
 

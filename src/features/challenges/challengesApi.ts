@@ -31,6 +31,19 @@ export type Challenge = {
   seed?: boolean;
 };
 
+export type CheckinReviewStatus = 'pending' | 'approved' | 'rejected';
+
+/**
+ * A check-in counts toward progress/streak/badge unless the creator
+ * rejected it. Pending and approved both count: review is a quality
+ * gate the creator applies after the fact, not a queue members wait in
+ * before their day counts. Rows from before the review migration have
+ * no status and count as pending.
+ */
+export function checkinCounts(status: string | null | undefined): boolean {
+  return status !== 'rejected';
+}
+
 export type ChallengeCheckin = {
   id: string;
   challengeId: string;
@@ -42,6 +55,22 @@ export type ChallengeCheckin = {
   photoUrl: string | null;
   createdAt: string;
   mine: boolean;
+  /** Creator review state; 'pending' until the tools migration and
+   *  for check-ins nobody has reviewed yet. */
+  reviewStatus: CheckinReviewStatus;
+};
+
+export type ChallengeAnnouncement = {
+  id: string;
+  challengeId: string;
+  body: string;
+  createdAt: string;
+};
+
+export type AnnouncementsResult = {
+  announcements: ChallengeAnnouncement[];
+  /** True until 20261215_challenge_tools_unit.sql is applied. */
+  migrationPending: boolean;
 };
 
 export type ChallengesResult = {
@@ -115,6 +144,14 @@ export function isMissingTableError(error: unknown): boolean {
     || /relation .* does not exist|Could not find the table/i.test(message);
 }
 
+/** Missing table/column: the challenge tools migration is not applied. */
+export function isChallengeToolsUnavailable(error: unknown): boolean {
+  const code = (error as { code?: string } | null)?.code;
+  const message = error instanceof Error ? error.message : String(error ?? '');
+  return isMissingTableError(error) || code === '42703' || code === 'PGRST204'
+    || /column .* does not exist|schema cache/i.test(message);
+}
+
 type SupabaseLike = NonNullable<ReturnType<typeof getSupabaseClient>>;
 
 async function requireUserId(supabase: SupabaseLike): Promise<string> {
@@ -136,6 +173,7 @@ async function signedUrl(supabase: SupabaseLike, path: string | null): Promise<s
 async function mapChallenge(
   supabase: SupabaseLike, row: any, myId: string | null,
   myDatesByChallenge: Map<string, string[]>,
+  checkedTodayIds: Set<string> = new Set(),
 ): Promise<Challenge> {
   const participants = Array.isArray(row.challenge_participants)
     ? row.challenge_participants : [];
@@ -160,7 +198,7 @@ async function mapChallenge(
     myCheckinCount: myDates.length,
     myProgress: progressPercent(myDates.length, totalDays),
     myStreak: currentStreak(myDates, today),
-    checkedInToday: myDates.includes(today),
+    checkedInToday: checkedTodayIds.has(row.id) || myDates.includes(today),
     completedByMe: isChallengeCompleted(myDates.length, totalDays),
   };
 }
@@ -191,19 +229,33 @@ export async function getChallenges(): Promise<ChallengesResult> {
     throw error;
   }
   const myDatesByChallenge = new Map<string, string[]>();
+  const checkedTodayIds = new Set<string>();
   if (myId) {
-    const { data: mine } = await supabase
+    // Rejected check-ins stop counting once the review column exists;
+    // before the tools migration every check-in counts.
+    let mineQuery = await supabase
       .from('challenge_checkins')
-      .select('challenge_id,checkin_date')
+      .select('challenge_id,checkin_date,review_status')
       .eq('user_id', myId);
-    (mine ?? []).forEach((row: any) => {
-      const list = myDatesByChallenge.get(row.challenge_id) ?? [];
-      list.push(row.checkin_date);
-      myDatesByChallenge.set(row.challenge_id, list);
+    if (mineQuery.error && isChallengeToolsUnavailable(mineQuery.error)) {
+      mineQuery = await supabase
+        .from('challenge_checkins')
+        .select('challenge_id,checkin_date')
+        .eq('user_id', myId) as typeof mineQuery;
+    }
+    (mineQuery.data ?? []).forEach((row: any) => {
+      // A rejected check-in still occupies today's unique slot.
+      if (row.checkin_date === localDateString()) checkedTodayIds.add(row.challenge_id);
     });
+    (mineQuery.data ?? []).filter((row: any) => checkinCounts(row.review_status))
+      .forEach((row: any) => {
+        const list = myDatesByChallenge.get(row.challenge_id) ?? [];
+        list.push(row.checkin_date);
+        myDatesByChallenge.set(row.challenge_id, list);
+      });
   }
   const challenges = await Promise.all(
-    (data ?? []).map((row: any) => mapChallenge(supabase, row, myId, myDatesByChallenge)),
+    (data ?? []).map((row: any) => mapChallenge(supabase, row, myId, myDatesByChallenge, checkedTodayIds)),
   );
   // Seed flag (seed unit migration), read separately so the list works
   // before it is applied; the [Sample] title prefix labels seed rows
@@ -303,12 +355,25 @@ export async function getCheckins(challengeId: string): Promise<ChallengeCheckin
   if (!supabase) throw new Error('not-configured');
   const { data: sessionData } = await supabase.auth.getSession();
   const myId = sessionData.session?.user.id ?? null;
-  const { data, error } = await supabase
+  const baseSelect = 'id,challenge_id,user_id,checkin_date,body,photo_path,created_at,'
+    + 'profiles!challenge_checkins_user_id_fkey(username,display_name)';
+  let query = await supabase
     .from('challenge_checkins')
-    .select('id,challenge_id,user_id,checkin_date,body,photo_path,created_at,profiles!challenge_checkins_user_id_fkey(username,display_name)')
+    .select(`${baseSelect},review_status`)
     .eq('challenge_id', challengeId)
     .order('created_at', { ascending: false })
     .limit(100);
+  if (query.error && isChallengeToolsUnavailable(query.error)) {
+    // Before the tools migration there is no review state; every
+    // check-in reads as pending and counts.
+    query = await supabase
+      .from('challenge_checkins')
+      .select(baseSelect)
+      .eq('challenge_id', challengeId)
+      .order('created_at', { ascending: false })
+      .limit(100) as typeof query;
+  }
+  const { data, error } = query;
   if (error) throw error;
   const blocked = await listBlockedIds();
   const visible = (data ?? []).filter((row: any) => !blocked.has(row.user_id));
@@ -325,6 +390,8 @@ export async function getCheckins(challengeId: string): Promise<ChallengeCheckin
       photoUrl: await signedUrl(supabase, row.photo_path ?? null),
       createdAt: row.created_at,
       mine: !!myId && row.user_id === myId,
+      reviewStatus: (['approved', 'rejected'].includes(row.review_status)
+        ? row.review_status : 'pending') as CheckinReviewStatus,
     };
   }));
 }
@@ -395,14 +462,21 @@ export async function getMyChallengeBadges(): Promise<ChallengeBadge[]> {
     .select('id,title,topic,starts_on,ends_on,challenge_participants!inner(user_id)')
     .eq('challenge_participants.user_id', myId);
   if (error || !challenges || challenges.length === 0) return [];
-  const { data: mine } = await supabase
+  let mineQuery = await supabase
     .from('challenge_checkins')
-    .select('challenge_id,checkin_date')
+    .select('challenge_id,checkin_date,review_status')
     .eq('user_id', myId);
+  if (mineQuery.error && isChallengeToolsUnavailable(mineQuery.error)) {
+    mineQuery = await supabase
+      .from('challenge_checkins')
+      .select('challenge_id,checkin_date')
+      .eq('user_id', myId) as typeof mineQuery;
+  }
   const counts = new Map<string, number>();
-  (mine ?? []).forEach((row: any) => {
-    counts.set(row.challenge_id, (counts.get(row.challenge_id) ?? 0) + 1);
-  });
+  (mineQuery.data ?? []).filter((row: any) => checkinCounts(row.review_status))
+    .forEach((row: any) => {
+      counts.set(row.challenge_id, (counts.get(row.challenge_id) ?? 0) + 1);
+    });
   return challenges
     .map((row: any): ChallengeBadge => ({
       challengeId: row.id,

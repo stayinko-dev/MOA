@@ -6,8 +6,14 @@ import { EmptyState } from '../../components/EmptyState';
 import {
   CHALLENGE_TOPICS, createChallenge, createCheckin, deleteCheckin,
   getChallenges, getCheckins, joinChallenge, leaveChallenge, localDateString,
-  type Challenge, type ChallengeCheckin,
+  type Challenge, type ChallengeAnnouncement, type ChallengeCheckin,
 } from './challengesApi';
+import {
+  createChallengeAnnouncement, deleteChallengeAnnouncement, duplicateChallenge,
+  getChallengeAnnouncements, getParticipantProgress, reviewCheckin,
+  summarizeChallengeResult, type ParticipantProgress,
+} from './challengeTools';
+import { shareLink } from '../social/socialApi';
 
 /**
  * Challenges unit: list, create, detail, join/leave, daily check-in
@@ -18,6 +24,7 @@ import {
 export function ChallengesScreen({ focusChallengeId, startCreating = false }: { focusChallengeId?: string | null; startCreating?: boolean }) {
   const { copy, locale } = useLocale();
   const c = copy.challenges;
+  const t = copy.challengeTools;
   const [challenges, setChallenges] = useState<Challenge[] | null>(null);
   const [migrationPending, setMigrationPending] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -28,6 +35,11 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
+  const [announcements, setAnnouncements] = useState<ChallengeAnnouncement[]>([]);
+  const [announcementsPending, setAnnouncementsPending] = useState(false);
+  const [announcementDraft, setAnnouncementDraft] = useState('');
+  const [progress, setProgress] = useState<ParticipantProgress[] | null>(null);
+  const [hostNote, setHostNote] = useState<string | null>(null);
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -75,6 +87,30 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
   useEffect(() => {
     if (selectedId) void loadCheckins(selectedId);
   }, [selectedId, loadCheckins]);
+
+  const loadTools = useCallback(async (challenge: Challenge) => {
+    try {
+      const result = await getChallengeAnnouncements(challenge.id);
+      setAnnouncements(result.announcements);
+      setAnnouncementsPending(result.migrationPending);
+    } catch {
+      setAnnouncements([]);
+    }
+    try {
+      setProgress(await getParticipantProgress(challenge));
+    } catch {
+      setProgress(null);
+    }
+  }, []);
+
+  useEffect(() => {
+    setHostNote(null);
+    setAnnouncementDraft('');
+    setProgress(null);
+    if (selected) void loadTools(selected);
+    // Reload when the open challenge changes; loadTools is stable.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedId]);
 
   const topicLabel = (t: string) =>
     copy.feed.topicLabels[t as keyof typeof copy.feed.topicLabels] ?? t;
@@ -151,6 +187,90 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
       setActionError(c.checkinError);
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function handleAnnouncement(challenge: Challenge) {
+    if (busy || !announcementDraft.trim()) return;
+    setBusy(true); setActionError(null); setHostNote(null);
+    try {
+      await createChallengeAnnouncement(challenge.id, announcementDraft);
+      setAnnouncementDraft('');
+      await loadTools(challenge);
+    } catch (error) {
+      setActionError(
+        error instanceof Error && error.message === 'challenge-tools-unavailable'
+          ? t.announcementUnavailable : t.announcementError,
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleDeleteAnnouncement(challenge: Challenge, id: string) {
+    if (busy) return;
+    setBusy(true); setActionError(null);
+    try {
+      await deleteChallengeAnnouncement(id);
+      await loadTools(challenge);
+    } catch {
+      setActionError(t.announcementError);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleReview(
+    challenge: Challenge, checkin: ChallengeCheckin,
+    status: 'approved' | 'rejected',
+  ) {
+    if (busy) return;
+    setBusy(true); setActionError(null); setHostNote(null);
+    try {
+      await reviewCheckin(checkin.id, status);
+      await Promise.all([load(), loadCheckins(challenge.id), loadTools(challenge)]);
+    } catch (error) {
+      setActionError(
+        error instanceof Error && error.message === 'challenge-tools-unavailable'
+          ? t.reviewUnavailable : t.reviewError,
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleDuplicate(challenge: Challenge) {
+    if (busy) return;
+    setBusy(true); setActionError(null); setHostNote(null);
+    try {
+      const id = await duplicateChallenge(challenge);
+      await load();
+      setSelectedId(id);
+      setHostNote(t.duplicated);
+    } catch {
+      setActionError(t.duplicateError);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleShareResult(challenge: Challenge) {
+    const summary = summarizeChallengeResult(progress ?? []);
+    const fill = (template: string) => template
+      .replace('{title}', challenge.title)
+      .replace('{participants}', String(summary.participantCount))
+      .replace('{completers}', String(summary.completerCount))
+      .replace('{rate}', String(summary.completionRate))
+      .replace('{checkins}', String(summary.totalCheckins));
+    setActionError(null); setHostNote(null);
+    try {
+      const url = `${window.location.origin}${window.location.pathname}`;
+      const how = await shareLink({
+        title: copy.brand, text: fill(t.resultShareText), url,
+      });
+      if (how === 'copied') setHostNote(t.resultCopied);
+    } catch {
+      setActionError(t.resultShareError);
     }
   }
 
@@ -243,6 +363,74 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
           {' · '}{c.participants.replace('{count}', String(selected.participantCount))}
         </p>
 
+        {announcements.length > 0 && (
+          <section className="challenge-announcements" aria-label={t.announcement}>
+            <h3>{t.announcement}</h3>
+            <ul>
+              {announcements.map((announcement) => (
+                <li key={announcement.id}>
+                  <p>{announcement.body}</p>
+                  <span>{formatDate(announcement.createdAt.slice(0, 10))}</span>
+                  {selected.mine && (
+                    <button type="button" className="safety-action" disabled={busy}
+                      onClick={() => void handleDeleteAnnouncement(selected, announcement.id)}>
+                      {t.announcementDelete}
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {hostNote && <p className="meetup-join-note" role="status">{hostNote}</p>}
+
+        {selected.phase === 'ended' && progress !== null && (
+          <section className="challenge-result" aria-label={t.resultTitle}>
+            <h3>{t.resultTitle}</h3>
+            <p>
+              {(() => {
+                const summary = summarizeChallengeResult(progress);
+                return t.resultSummary
+                  .replace('{participants}', String(summary.participantCount))
+                  .replace('{completers}', String(summary.completerCount))
+                  .replace('{rate}', String(summary.completionRate))
+                  .replace('{checkins}', String(summary.totalCheckins));
+              })()}
+            </p>
+            <button type="button" className="feed-publish" disabled={busy}
+              onClick={() => void handleShareResult(selected)}>
+              {t.resultShare}
+            </button>
+          </section>
+        )}
+
+        {selected.mine && (
+          <section className="challenge-host-tools" aria-label={t.title}>
+            <h3>{t.title}</h3>
+            {announcementsPending ? (
+              <p className="meetup-join-note">{t.announcementUnavailable}</p>
+            ) : (
+              <>
+                <textarea value={announcementDraft} rows={3} maxLength={2000}
+                  placeholder={t.announcementPlaceholder}
+                  aria-label={t.announcement}
+                  onChange={(e) => setAnnouncementDraft(e.target.value)} />
+                <button type="button" className="feed-publish"
+                  disabled={busy || !announcementDraft.trim()}
+                  onClick={() => void handleAnnouncement(selected)}>
+                  {t.announcementPost}
+                </button>
+              </>
+            )}
+            <p className="meetup-field-hint">{t.reviewHint}</p>
+            <button type="button" className="profile-logout" disabled={busy}
+              onClick={() => void handleDuplicate(selected)}>
+              {t.duplicate}
+            </button>
+          </section>
+        )}
+
         {selected.joined && (
           <div className="challenge-progress" role="status">
             <div className="challenge-progress-bar" aria-hidden="true">
@@ -296,6 +484,46 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
         )}
 
         <div className="meetup-sections">
+          {progress !== null && progress.length > 0 && (
+            <section className="meetup-section">
+              <h3>{t.participantsProgress}</h3>
+              <ul className="challenge-participants">
+                {progress.map((participant) => (
+                  <li key={participant.userId}>
+                    <p className="challenge-participant-head">
+                      <strong>{participant.displayName}</strong>
+                      {participant.username && <span>@{participant.username}</span>}
+                      {participant.isCreator && (
+                        <span className="challenge-badge">{t.creatorBadge}</span>
+                      )}
+                      {participant.mine && (
+                        <span className="challenge-badge">{t.youBadge}</span>
+                      )}
+                      {participant.completed && (
+                        <span className="challenge-badge">🏆 {c.completedBadge}</span>
+                      )}
+                    </p>
+                    <div className="challenge-progress-bar" aria-hidden="true">
+                      <span style={{ width: `${participant.progress}%` }} />
+                    </div>
+                    <p className="meetup-meta">
+                      {t.progressLine
+                        .replace('{percent}', String(participant.progress))
+                        .replace('{done}', String(participant.checkinCount))
+                        .replace('{total}', String(selected.totalDays))}
+                      {participant.streak > 0 && (
+                        <> · {c.streak.replace('{count}', String(participant.streak))}</>
+                      )}
+                      {participant.rejectedCount > 0 && (
+                        <> · {t.rejectedCount.replace(
+                          '{count}', String(participant.rejectedCount))}</>
+                      )}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           <section className="meetup-section">
             <h3>{c.checkinFeed}</h3>
             {checkinsFailed ? (
@@ -351,6 +579,33 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
                         alt="" loading="lazy" decoding="async" />
                     )}
                     {checkin.body && <p className="challenge-checkin-body">{checkin.body}</p>}
+                    {(checkin.reviewStatus !== 'pending' || selected.mine || checkin.mine) && (
+                      <p className="challenge-review-line">
+                        <span className={
+                          checkin.reviewStatus === 'rejected'
+                            ? 'challenge-review-badge is-rejected'
+                            : 'challenge-review-badge'
+                        }>
+                          {checkin.reviewStatus === 'approved' ? t.reviewApproved
+                            : checkin.reviewStatus === 'rejected' ? t.reviewRejected
+                              : t.reviewPending}
+                        </span>
+                        {selected.mine && !checkin.mine && (
+                          <>
+                            <button type="button" className="safety-action"
+                              disabled={busy || checkin.reviewStatus === 'approved'}
+                              onClick={() => void handleReview(selected, checkin, 'approved')}>
+                              {t.reviewApprove}
+                            </button>
+                            <button type="button" className="safety-action"
+                              disabled={busy || checkin.reviewStatus === 'rejected'}
+                              onClick={() => void handleReview(selected, checkin, 'rejected')}>
+                              {t.reviewReject}
+                            </button>
+                          </>
+                        )}
+                      </p>
+                    )}
                   </li>
                 ))}
               </ul>

@@ -236,6 +236,10 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { label: copy.hostTools.adminWaitlisted, value: stats.waitlisted },
     { label: copy.hostTools.adminAnnouncements, value: stats.announcements },
     { label: copy.hostTools.adminReviewRequests, value: stats.reviewRequests },
+    { label: copy.challengeTools.adminAnnouncements, value: stats.challengeAnnouncements },
+    { label: copy.challengeTools.adminReviewPending, value: stats.checkinsPendingReview },
+    { label: copy.challengeTools.adminReviewApproved, value: stats.checkinsApproved },
+    { label: copy.challengeTools.adminReviewRejected, value: stats.checkinsRejected },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {
