@@ -1,4 +1,5 @@
 import { getSupabaseClient } from '../../lib/supabase/client';
+import { normalizePrimaryInterest } from './profileUnit';
 
 /**
  * My-profile read/write against public.profiles.
@@ -28,6 +29,9 @@ export type MyProfile = {
   city: string;
   language: 'en' | 'ko';
   interests: string[];
+  /** Featured interest (20261215_profile_unit.sql); null until the
+   * migration is applied or the member picks one. */
+  primaryInterest: string | null;
   visibility: ProfileVisibility;
   /** Onboarding timestamps (20261215_onboarding_unit.sql); null until
    * the migration is applied or onboarding is finished/skipped. */
@@ -51,11 +55,19 @@ const PROFILE_COLUMNS =
   'id,username,display_name,avatar_path,bio,city,language,interests,visibility';
 const PROFILE_COLUMNS_ONBOARDING =
   `${PROFILE_COLUMNS},onboarding_completed_at,onboarding_skipped_at`;
+const PROFILE_COLUMNS_FULL =
+  `${PROFILE_COLUMNS_ONBOARDING},primary_interest`;
 
 function isMissingOnboardingColumn(error: unknown): boolean {
   const e = error as { code?: string; message?: string } | null;
   return e?.code === '42703' || e?.code === 'PGRST204'
     || /onboarding_(completed|skipped)_at/.test(e?.message ?? '');
+}
+
+function isMissingPrimaryInterestColumn(error: unknown): boolean {
+  const e = error as { code?: string; message?: string } | null;
+  return e?.code === '42703' || e?.code === 'PGRST204'
+    || /primary_interest/.test(e?.message ?? '');
 }
 
 async function signedAvatarUrl(supabase: SupabaseLike, path: string | null): Promise<string | null> {
@@ -77,6 +89,10 @@ function mapProfile(row: any, avatarUrl: string | null): MyProfile {
     city: row.city ?? '',
     language: row.language === 'ko' ? 'ko' : 'en',
     interests: Array.isArray(row.interests) ? row.interests.filter(Boolean) : [],
+    primaryInterest: normalizePrimaryInterest(
+      row.primary_interest ?? null,
+      Array.isArray(row.interests) ? row.interests.filter(Boolean) : [],
+    ),
     visibility: ['public', 'followers', 'private'].includes(row.visibility)
       ? row.visibility
       : 'public',
@@ -103,7 +119,12 @@ export async function getMyProfile(): Promise<MyProfile> {
   const user = await requireUser(supabase);
 
   let { data, error } = await supabase
-    .from('profiles').select(PROFILE_COLUMNS_ONBOARDING).eq('id', user.id).maybeSingle();
+    .from('profiles').select(PROFILE_COLUMNS_FULL).eq('id', user.id).maybeSingle();
+  if (error && isMissingPrimaryInterestColumn(error)) {
+    // Profile migration not applied yet: featured interest reads null.
+    ({ data, error } = await supabase
+      .from('profiles').select(PROFILE_COLUMNS_ONBOARDING).eq('id', user.id).maybeSingle());
+  }
   if (error && isMissingOnboardingColumn(error)) {
     // Onboarding migration not applied yet: read the base columns.
     ({ data, error } = await supabase
@@ -152,6 +173,9 @@ export async function updateMyProfile(input: {
   city: string;
   language: 'en' | 'ko';
   interests: string[];
+  /** Featured interest (20261215_profile_unit.sql); null until the
+   * migration is applied or the member picks one. */
+  primaryInterest: string | null;
   visibility: ProfileVisibility;
 }): Promise<MyProfile> {
   const supabase = getSupabaseClient();
@@ -164,25 +188,43 @@ export async function updateMyProfile(input: {
     throw new Error('username-taken');
   }
 
-  const { data, error } = await supabase
+  const interests = [...new Set(input.interests)].slice(0, 10);
+  const base = {
+    username,
+    display_name: input.displayName.trim(),
+    bio: input.bio.trim(),
+    city: input.city.trim() || null,
+    language: input.language,
+    interests,
+    visibility: input.visibility,
+    updated_at: new Date().toISOString(),
+  };
+  let { data, error } = await supabase
     .from('profiles')
     .update({
-      username,
-      display_name: input.displayName.trim(),
-      bio: input.bio.trim(),
-      city: input.city.trim() || null,
-      language: input.language,
-      interests: [...new Set(input.interests)].slice(0, 10),
-      visibility: input.visibility,
-      updated_at: new Date().toISOString(),
+      ...base,
+      primary_interest: normalizePrimaryInterest(
+        input.primaryInterest ?? null, interests),
     })
     .eq('id', user.id)
-    .select(PROFILE_COLUMNS)
+    .select(PROFILE_COLUMNS_FULL)
     .single();
+  if (error && isMissingPrimaryInterestColumn(error)) {
+    // Profile migration not applied yet: every other field still
+    // saves; the featured pick reads back null and the screen says
+    // it opens after the database update.
+    ({ data, error } = await supabase
+      .from('profiles')
+      .update(base)
+      .eq('id', user.id)
+      .select(PROFILE_COLUMNS)
+      .single());
+  }
   if (error) {
     if (error.code === '23505') throw new Error('username-taken');
     throw error;
   }
+  if (!data) throw new Error('profile-missing');
   return mapProfile(data, await signedAvatarUrl(supabase, data.avatar_path));
 }
 

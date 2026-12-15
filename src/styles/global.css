@@ -1147,3 +1147,29 @@ input[type="checkbox"], input[type="radio"] {
 .chat-replying { display: flex; align-items: center; gap: 10px; margin: 18px 0 0; padding: 10px 14px; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: var(--radius-card); background: var(--surface); color: var(--text-muted); font-size: 13.5px; line-height: 1.5; }
 .chat-replying span { flex: 1; min-width: 0; display: grid; gap: 1px; overflow-wrap: anywhere; }
 .chat-replying strong { color: var(--accent-dark); font-size: 12.5px; }
+
+/* Profile unit: completeness meter, featured interest, follow lists,
+   member activity tabs. Ivory luxury tokens only. */
+.profile-completeness { margin-top: 22px; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+.profile-completeness-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.profile-completeness-head h3 { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 17px; }
+.profile-completeness-head span { color: var(--accent-dark); font-weight: 700; font-variant-numeric: tabular-nums; }
+.profile-completeness-bar { height: 6px; margin-top: 12px; border-radius: 999px; background: var(--accent-soft); overflow: hidden; }
+.profile-completeness-bar > span { display: block; height: 100%; border-radius: 999px; background: var(--accent); transition: width .3s ease; }
+@media (prefers-reduced-motion: reduce) { .profile-completeness-bar > span { transition: none; } }
+.profile-completeness .feed-chips { margin-top: 10px; }
+.feed-topics li.profile-interest-primary { border-color: var(--accent); color: var(--accent-dark); background: var(--accent-soft); }
+.profile-primary-badge { margin-left: 6px; font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.profile-count-button { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; min-height: 44px; }
+.profile-count-button:hover, .profile-count-button[aria-pressed="true"] { color: var(--accent-dark); }
+.profile-follow-rows, .profile-activity-rows { margin: 0; padding: 0; list-style: none; }
+.profile-follow-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 2px; border: 0; border-bottom: 1px solid var(--border); background: none; color: var(--text); font: inherit; text-align: left; box-sizing: border-box; }
+button.profile-follow-row { cursor: pointer; }
+.profile-follow-avatar { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; border: 1px solid var(--border); flex: none; font-size: 17px; }
+.profile-follow-identity { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.profile-follow-identity strong { overflow-wrap: anywhere; }
+.profile-follow-identity span { color: var(--text-muted); font-size: 13px; }
+.profile-follow-state { flex: none; color: var(--accent-dark); font-size: 12px; font-weight: 700; }
+.profile-activity-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 8px 2px; border-bottom: 1px solid var(--border); }
+.profile-activity-row > span:first-child { display: grid; gap: 2px; min-width: 0; }
+.profile-activity-row > span:first-child span { color: var(--text-muted); font-size: 13px; }

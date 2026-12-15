@@ -17,6 +17,10 @@ import {
   getMyChallengeBadges, type ChallengeBadge,
 } from '../challenges/challengesApi';
 import { TrustPanel } from '../trust/TrustPanel';
+import {
+  FollowListPanel, InterestChips, ProfileCompletenessCard,
+} from './ProfileTools';
+import { normalizePrimaryInterest } from './profileUnit';
 
 
 type FormState = {
@@ -26,6 +30,7 @@ type FormState = {
   city: string;
   language: 'en' | 'ko';
   interests: string[];
+  primaryInterest: string | null;
   visibility: ProfileVisibility;
 };
 
@@ -37,6 +42,7 @@ function toForm(profile: MyProfile): FormState {
     city: profile.city,
     language: profile.language,
     interests: profile.interests,
+    primaryInterest: profile.primaryInterest,
     visibility: profile.visibility,
   };
 }
@@ -66,6 +72,8 @@ export function ProfileScreen({ onLogout, onOpenMember }: {
   const [savedFailed, setSavedFailed] = useState(false);
   const [savedError, setSavedError] = useState<string | null>(null);
   const [badges, setBadges] = useState<ChallengeBadge[] | null>(null);
+  const [followList, setFollowList] = useState<'followers' | 'following' | null>(null);
+  const [primaryPreparing, setPrimaryPreparing] = useState(false);
 
   const load = useCallback(async () => {
     setProfile(null); setLoadFailed(false); setPostsFailed(false);
@@ -149,11 +157,13 @@ export function ProfileScreen({ onLogout, onOpenMember }: {
       if (!prev) return prev;
       const has = prev.interests.includes(topic);
       if (!has && prev.interests.length >= 10) return prev;
+      const interests = has
+        ? prev.interests.filter((t) => t !== topic)
+        : [...prev.interests, topic];
       return {
         ...prev,
-        interests: has
-          ? prev.interests.filter((t) => t !== topic)
-          : [...prev.interests, topic],
+        interests,
+        primaryInterest: normalizePrimaryInterest(prev.primaryInterest, interests),
       };
     });
   }
@@ -168,6 +178,9 @@ export function ProfileScreen({ onLogout, onOpenMember }: {
     try {
       const updated = await updateMyProfile(form);
       setProfile(updated);
+      // Pre-migration the featured pick cannot persist yet; say so
+      // instead of silently dropping it.
+      setPrimaryPreparing(!!form.primaryInterest && !updated.primaryInterest);
       setEditing(false);
       setSavedNote(true);
     } catch (error) {
@@ -246,14 +259,51 @@ export function ProfileScreen({ onLogout, onOpenMember }: {
       {counts && (
         <dl className="profile-counts">
           <div>
-            <dd>{counts.followerCount}</dd>
+            <dd>
+              <button
+                type="button"
+                className="profile-count-button"
+                aria-pressed={followList === 'followers'}
+                onClick={() => setFollowList(
+                  followList === 'followers' ? null : 'followers')}
+              >
+                {counts.followerCount}
+              </button>
+            </dd>
             <dt>{copy.follow.followers}</dt>
           </div>
           <div>
-            <dd>{counts.followingCount}</dd>
+            <dd>
+              <button
+                type="button"
+                className="profile-count-button"
+                aria-pressed={followList === 'following'}
+                onClick={() => setFollowList(
+                  followList === 'following' ? null : 'following')}
+              >
+                {counts.followingCount}
+              </button>
+            </dd>
             <dt>{copy.follow.followingLabel}</dt>
           </div>
         </dl>
+      )}
+
+      {!editing && followList && (
+        <FollowListPanel
+          userId={profile.id}
+          kind={followList}
+          onOpenMember={onOpenMember}
+        />
+      )}
+
+      {!editing && (
+        <ProfileCompletenessCard profile={profile} onEdit={startEditing} />
+      )}
+      {primaryPreparing && !editing && (
+        <p className="profile-saved" role="status">
+          {copy.profileTools.primaryPreparing}
+        </p>
       )}
 
       {!editing && <TrustPanel userId={profile.id} />}
@@ -358,6 +408,31 @@ export function ProfileScreen({ onLogout, onOpenMember }: {
             ))}
           </div>
 
+          <p className="feed-field-label">{copy.profileTools.primaryInterest}</p>
+          <p className="feed-sample-note">{copy.profileTools.primaryInterestHint}</p>
+          <div className="feed-chips feed-topic-picker" role="group"
+            aria-label={copy.profileTools.primaryInterest}>
+            <button
+              type="button"
+              aria-pressed={form.primaryInterest === null}
+              className={form.primaryInterest === null ? 'feed-chip is-on' : 'feed-chip'}
+              onClick={() => setForm({ ...form, primaryInterest: null })}
+            >
+              {copy.profileTools.primaryNone}
+            </button>
+            {form.interests.map((topic) => (
+              <button
+                key={topic}
+                type="button"
+                aria-pressed={form.primaryInterest === topic}
+                className={form.primaryInterest === topic ? 'feed-chip is-on' : 'feed-chip'}
+                onClick={() => setForm({ ...form, primaryInterest: topic })}
+              >
+                {topicLabel(topic)}
+              </button>
+            ))}
+          </div>
+
           <p className="feed-field-label">{copy.profile.visibility}</p>
           <div className="feed-visibility" role="group" aria-label={copy.profile.visibility}>
             {(['public', 'followers', 'private'] as const).map((value) => (
@@ -406,11 +481,10 @@ export function ProfileScreen({ onLogout, onOpenMember }: {
             </div>
             <div><dt>{copy.profile.visibility}</dt><dd>{visibilityLabel}</dd></div>
           </dl>
-          {profile.interests.length > 0 && (
-            <ul className="feed-topics profile-interests">
-              {profile.interests.map((topic) => <li key={topic}>{topicLabel(topic)}</li>)}
-            </ul>
-          )}
+          <InterestChips
+            interests={profile.interests}
+            primaryInterest={profile.primaryInterest}
+          />
 
           <h3 className="profile-posts-title">{copy.challenges.badgesTitle}</h3>
           {badges === null ? (

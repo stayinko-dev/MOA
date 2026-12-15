@@ -926,6 +926,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
             onBack={closeMember}
             onFollowChange={() => setFollowingStale(true)}
             onBlocked={handleMemberBlocked}
+            onOpenMember={(nextId) => setMemberId(nextId)}
             onMessage={(userId) => {
               setMemberId(null);
               setMessageTarget({ kind: 'direct', userId });
