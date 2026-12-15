@@ -34,6 +34,9 @@ export type Meetup = {
   myStatus: 'pending' | 'active' | 'rejected' | null;
   past: boolean;
   sample: boolean;
+  /** Set when this meetup is one occurrence of a weekly series created
+   *  inside a group (20261215_groups_meetups_unit.sql). */
+  seriesId?: string | null;
 };
 
 export type MeetupsResult = { meetups: Meetup[]; sample: boolean };
@@ -127,6 +130,17 @@ export async function getMeetups(): Promise<MeetupsResult> {
       .in('id', data.map((row: any) => row.id));
     (priceRows ?? []).forEach((row: any) => priceByEvent.set(row.id, row.price_krw ?? 0));
 
+    // Per-event description + series id (groups unit migration). Read
+    // separately like prices so the list works before it is applied;
+    // until then the group description stands in, as before.
+    const detailByEvent = new Map<string, { description: string; seriesId: string | null }>();
+    const { data: detailRows } = await supabase
+      .from('community_events').select('id,description,series_id')
+      .in('id', data.map((row: any) => row.id));
+    (detailRows ?? []).forEach((row: any) => detailByEvent.set(row.id, {
+      description: row.description ?? '', seriesId: row.series_id ?? null,
+    }));
+
     const meetups = await Promise.all(data.map(async (row: any): Promise<Meetup> => {
       const community = Array.isArray(row.communities) ? row.communities[0] : row.communities;
       const rsvps = (Array.isArray(row.event_rsvps) ? row.event_rsvps : [])
@@ -137,7 +151,8 @@ export async function getMeetups(): Promise<MeetupsResult> {
         communityName: community?.name || 'MOA community',
         topic: community?.topic || '',
         title: row.title ?? '',
-        description: community?.description ?? '',
+        description: detailByEvent.get(row.id)?.description || community?.description || '',
+        seriesId: detailByEvent.get(row.id)?.seriesId ?? null,
         startsAt: row.starts_at,
         timezone: row.timezone || 'Asia/Seoul',
         location: row.location ?? null,
@@ -369,7 +384,9 @@ function profileOf(row: any) {
  * allows status='active' for open communities and 'pending' for approval
  * communities, so the client mirrors the policy instead of fighting it.
  */
-export async function requestMembership(meetup: Meetup): Promise<'active' | 'pending'> {
+export async function requestMembership(
+  meetup: Pick<Meetup, 'communityId' | 'joinPolicy'>,
+): Promise<'active' | 'pending'> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
   const userId = await requireUserId(supabase);
@@ -445,6 +462,10 @@ export type CommunityPost = {
   body: string;
   createdAt: string;
   mine: boolean;
+  /** 'announcement' posts are pinned in the group detail. The column
+   *  arrives with 20261215_groups_meetups_unit.sql; before that every
+   *  post reads as a plain board post. */
+  kind: 'post' | 'announcement';
 };
 
 /** Community board. RLS: active members read and write; owner or manager
@@ -461,6 +482,13 @@ export async function getCommunityPosts(communityId: string): Promise<CommunityP
     .order('created_at', { ascending: false })
     .limit(50);
   if (error) throw error;
+  // Announcement kind is a separate read until the groups migration is
+  // applied everywhere; missing column simply means no announcements.
+  const kindByPost = new Map<string, string>();
+  const { data: kindRows } = await supabase
+    .from('community_posts').select('id,kind')
+    .in('id', (data ?? []).map((row: any) => row.id));
+  (kindRows ?? []).forEach((row: any) => kindByPost.set(row.id, row.kind));
   return Promise.all((data ?? []).map(async (row: any): Promise<CommunityPost> => {
     const profile = profileOf(row);
     return {
@@ -472,19 +500,37 @@ export async function getCommunityPosts(communityId: string): Promise<CommunityP
       body: row.body ?? '',
       createdAt: row.created_at,
       mine: !!myId && row.user_id === myId,
+      kind: kindByPost.get(row.id) === 'announcement' ? 'announcement' : 'post',
     };
   }));
 }
 
-export async function createCommunityPost(communityId: string, body: string): Promise<void> {
+export async function createCommunityPost(
+  communityId: string,
+  body: string,
+  kind: 'post' | 'announcement' = 'post',
+): Promise<void> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
   const trimmed = body.trim();
   if (!trimmed) throw new Error('empty-post');
   const userId = await requireUserId(supabase);
-  const { error } = await supabase.from('community_posts').insert({
+  const row = {
     community_id: communityId, user_id: userId, body: trimmed.slice(0, 5000),
-  });
+  };
+  if (kind === 'announcement') {
+    const { error } = await supabase.from('community_posts')
+      .insert({ ...row, kind });
+    if (!error) return;
+    // Before the groups migration there is no kind column (and no
+    // manager-only announcement policy). Surface that instead of
+    // silently downgrading an announcement to a plain post.
+    if (error.code === '42703' || /kind/.test(error.message ?? '')) {
+      throw new Error('announcements-unavailable');
+    }
+    throw error;
+  }
+  const { error } = await supabase.from('community_posts').insert(row);
   if (error) throw error;
 }
 
@@ -593,4 +639,282 @@ export async function saveEventReview(eventId: string, rating: number, body: str
     }
     throw error;
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* Groups vs meetups (groups unit). A group is the persistent space   */
+/* (communities row: members, board, announcements, group chat); a    */
+/* meetup is one dated event inside it (community_events row). The    */
+/* group survives after a meetup ends, so reviews and the board keep  */
+/* living in the group, and managers create the next occurrence       */
+/* (optionally a weekly series) from the group detail.                */
+/* ------------------------------------------------------------------ */
+
+export type Group = {
+  id: string;
+  name: string;
+  description: string;
+  topic: string;
+  coverUrl: string | null;
+  joinPolicy: string;
+  visibility: string;
+  /** Active members; only readable for groups I belong to (members RLS),
+   *  null hides the count instead of showing a wrong 0/1. */
+  memberCount: number | null;
+  upcomingCount: number;
+  pastCount: number;
+  nextStartsAt: string | null;
+  member: boolean;
+  mine: boolean;
+  myRole: 'host' | 'moderator' | 'member' | null;
+  myStatus: 'pending' | 'active' | 'rejected' | null;
+  sample: boolean;
+};
+
+export type GroupsResult = { groups: Group[]; sample: boolean };
+
+function sampleGroups(): Group[] {
+  return sampleMeetups().map((meetup) => ({
+    id: meetup.communityId,
+    name: meetup.communityName,
+    description: meetup.description,
+    topic: meetup.topic,
+    coverUrl: null,
+    joinPolicy: meetup.joinPolicy,
+    visibility: meetup.visibility,
+    memberCount: null,
+    upcomingCount: 1,
+    pastCount: 0,
+    nextStartsAt: meetup.startsAt,
+    member: false,
+    mine: false,
+    myRole: null,
+    myStatus: null,
+    sample: true,
+  }));
+}
+
+/**
+ * Groups I can see: public groups plus groups I belong to
+ * ("communities public or member" RLS). My groups first, then groups
+ * with the soonest upcoming meetup. Empty/failed reads fall back to
+ * labeled samples, same as meetups.
+ */
+export async function getGroups(): Promise<GroupsResult> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return { groups: sampleGroups(), sample: true };
+  try {
+    const { data: sessionData } = await supabase.auth.getSession();
+    const myId = sessionData.session?.user.id ?? null;
+    const { data, error } = await supabase
+      .from('communities')
+      .select('id,created_by,name,description,topic,cover_path,visibility,join_policy,status,created_at')
+      .eq('status', 'active')
+      .order('created_at', { ascending: false })
+      .limit(100);
+    if (error) throw error;
+    if (!data || data.length === 0) return { groups: sampleGroups(), sample: true };
+
+    const myMemberships = new Map<string, any>();
+    if (myId) {
+      const { data: memberships } = await supabase
+        .from('community_members')
+        .select('community_id,role,status')
+        .eq('user_id', myId);
+      (memberships ?? []).forEach((row: any) => myMemberships.set(row.community_id, row));
+    }
+
+    // Event counts per group. RLS limits this to member + public-open
+    // events, so counts for approval groups I have not joined may read
+    // low; the UI labels them as upcoming meetups, not a census.
+    const { data: events } = await supabase
+      .from('community_events')
+      .select('community_id,starts_at')
+      .in('community_id', data.map((row: any) => row.id))
+      .order('starts_at', { ascending: true })
+      .limit(500);
+    const now = Date.now();
+    const eventsByGroup = new Map<string, { upcoming: number; past: number; next: string | null }>();
+    (events ?? []).forEach((row: any) => {
+      const entry = eventsByGroup.get(row.community_id) ?? { upcoming: 0, past: 0, next: null };
+      if (new Date(row.starts_at).getTime() >= now) {
+        entry.upcoming += 1;
+        if (!entry.next) entry.next = row.starts_at;
+      } else {
+        entry.past += 1;
+      }
+      eventsByGroup.set(row.community_id, entry);
+    });
+
+    // Member counts only where RLS lets me read the roster (my groups).
+    const memberCountByGroup = new Map<string, number>();
+    const myGroupIds = data
+      .filter((row: any) => myMemberships.get(row.id)?.status === 'active')
+      .map((row: any) => row.id);
+    if (myGroupIds.length > 0) {
+      const { data: roster } = await supabase
+        .from('community_members')
+        .select('community_id')
+        .in('community_id', myGroupIds)
+        .eq('status', 'active');
+      (roster ?? []).forEach((row: any) => {
+        memberCountByGroup.set(row.community_id, (memberCountByGroup.get(row.community_id) ?? 0) + 1);
+      });
+    }
+
+    const groups = await Promise.all(data.map(async (row: any): Promise<Group> => {
+      const membership = myMemberships.get(row.id);
+      const counts = eventsByGroup.get(row.id);
+      return {
+        id: row.id,
+        name: row.name ?? '',
+        description: row.description ?? '',
+        topic: row.topic ?? '',
+        coverUrl: row.cover_path
+          ? (await supabase.storage.from('moa-media').createSignedUrl(row.cover_path, 3600)).data?.signedUrl ?? null
+          : null,
+        joinPolicy: row.join_policy || 'open',
+        visibility: row.visibility || 'public',
+        memberCount: memberCountByGroup.get(row.id) ?? null,
+        upcomingCount: counts?.upcoming ?? 0,
+        pastCount: counts?.past ?? 0,
+        nextStartsAt: counts?.next ?? null,
+        member: membership?.status === 'active' || (!!myId && row.created_by === myId),
+        mine: !!myId && row.created_by === myId,
+        myRole: membership?.role ?? (myId && row.created_by === myId ? 'host' : null),
+        myStatus: membership?.status ?? (myId && row.created_by === myId ? 'active' : null),
+        sample: false,
+      };
+    }));
+    groups.sort((a, b) => {
+      if (a.member !== b.member) return a.member ? -1 : 1;
+      if (a.nextStartsAt && b.nextStartsAt) return a.nextStartsAt.localeCompare(b.nextStartsAt);
+      if (a.nextStartsAt) return -1;
+      if (b.nextStartsAt) return 1;
+      return b.upcomingCount - a.upcomingCount;
+    });
+    return { groups, sample: false };
+  } catch {
+    return { groups: sampleGroups(), sample: true };
+  }
+}
+
+export type CreateGroupInput = {
+  name: string;
+  description: string;
+  topic: string;
+  joinPolicy: 'open' | 'approval';
+  coverFile?: File | null;
+};
+
+/** Create a persistent group with no meetup yet. The host trigger adds
+ *  the creator as active host; meetups are added from the group detail. */
+export async function createGroup(input: CreateGroupInput): Promise<string> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  const name = input.name.trim();
+  if (name.length < 2 || name.length > 80) throw new Error('invalid-name');
+  const userId = await requireUserId(supabase);
+  let coverPath: string | null = null;
+  if (input.coverFile) {
+    const blob = await compressPhoto(input.coverFile);
+    coverPath = `${userId}/community-cover-${crypto.randomUUID()}.jpg`;
+    const { error: uploadError } = await supabase.storage
+      .from('moa-media').upload(coverPath, blob, { contentType: 'image/jpeg' });
+    if (uploadError) throw uploadError;
+  }
+  const { data, error } = await supabase
+    .from('communities')
+    .insert({
+      created_by: userId,
+      name,
+      description: input.description.trim().slice(0, 1000),
+      topic: input.topic,
+      cover_path: coverPath,
+      visibility: 'public',
+      join_policy: input.joinPolicy,
+      status: 'active',
+    })
+    .select('id')
+    .single();
+  if (error) {
+    if (coverPath) await supabase.storage.from('moa-media').remove([coverPath]);
+    throw error;
+  }
+  return data.id as string;
+}
+
+/** Weekly occurrence start times, first occurrence included. Count is
+ *  clamped to 1..12 so a series stays a season, not a forever rule. */
+export function weeklyStarts(startsAtIso: string, count: number): string[] {
+  const first = new Date(startsAtIso).getTime();
+  if (Number.isNaN(first)) return [];
+  const total = Math.min(12, Math.max(1, Math.floor(count) || 1));
+  return Array.from({ length: total }, (_, i) =>
+    new Date(first + i * 7 * 24 * 3600_000).toISOString());
+}
+
+export type CreateGroupMeetupInput = {
+  title: string;
+  description: string;
+  startsAt: string;
+  timezone: string;
+  location: string;
+  capacity: number | null;
+  /** Weekly occurrences including the first (1 = one-off). */
+  repeatWeeks: number;
+};
+
+/**
+ * Create a meetup (or weekly series) inside an existing group. RLS
+ * "community events manager write" gates this to host/moderator, so a
+ * plain member gets an error the UI turns into a manager-only note.
+ * Occurrences are real rows, so RSVP/reviews work per date and the
+ * group keeps living after each one ends. If a later occurrence fails,
+ * earlier ones stay (they are valid meetups) and the error surfaces.
+ */
+export async function createGroupMeetup(
+  groupId: string,
+  input: CreateGroupMeetupInput,
+): Promise<string[]> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  const title = input.title.trim();
+  if (title.length < 2 || title.length > 100) throw new Error('invalid-title');
+  const starts = weeklyStarts(input.startsAt, input.repeatWeeks);
+  if (starts.length === 0) throw new Error('invalid-date');
+  const userId = await requireUserId(supabase);
+  const seriesId = starts.length > 1 ? crypto.randomUUID() : null;
+  const ids: string[] = [];
+  for (const startsAt of starts) {
+    const { data: event, error } = await supabase
+      .from('community_events')
+      .insert({
+        community_id: groupId,
+        created_by: userId,
+        title,
+        starts_at: startsAt,
+        timezone: input.timezone,
+        location: input.location.trim() || null,
+        capacity: input.capacity,
+      })
+      .select('id')
+      .single();
+    if (error) {
+      if (ids.length === 0 && (error.code === '42501' || /row-level security/i.test(error.message ?? ''))) {
+        throw new Error('not-manager');
+      }
+      throw error;
+    }
+    ids.push(event.id as string);
+    // Description/series columns arrive with the groups migration.
+    // Before that the meetup still exists; the group description shows.
+    const description = input.description.trim().slice(0, 1000);
+    if (description || seriesId) {
+      await supabase.from('community_events')
+        .update({ description, series_id: seriesId })
+        .eq('id', event.id);
+    }
+  }
+  return ids;
 }

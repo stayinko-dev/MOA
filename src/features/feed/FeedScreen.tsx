@@ -11,6 +11,7 @@ import { ProfileScreen } from '../profile/ProfileScreen';
 import { ReportDialog, type ReportTarget } from '../safety/ReportDialog';
 import { blockMember } from '../safety/safetyApi';
 import { MeetupsScreen } from '../meetups/MeetupsScreen';
+import { GroupsScreen } from '../meetups/GroupsScreen';
 import { MemberProfileScreen } from '../follow/MemberProfileScreen';
 import { getMyFollowingIds } from '../follow/followApi';
 import { compressPhoto, MAX_PHOTO_BYTES } from './photo';
@@ -35,7 +36,7 @@ import {
 } from '../notifications/notificationsApi';
 
 type Tab = 'home' | 'explore' | 'community' | 'profile';
-type CommunitySub = 'meetups' | 'challenges' | 'shorts' | 'feed';
+type CommunitySub = 'meetups' | 'groups' | 'challenges' | 'shorts' | 'feed';
 type FeedScope = 'all' | 'following';
 
 const TAB_ICON_PATHS: Record<Tab | 'create', string[]> = {
@@ -260,6 +261,8 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   const [createOpen, setCreateOpen] = useState(false);
   const [meetupCreateNonce, setMeetupCreateNonce] = useState(0);
   const [challengeCreateNonce, setChallengeCreateNonce] = useState(0);
+  const [groupCreateNonce, setGroupCreateNonce] = useState(0);
+  const [groupFocusId, setGroupFocusId] = useState<string | null>(null);
   const [homeInterests, setHomeInterests] = useState<string[] | null>(null);
   const [homeCity, setHomeCity] = useState('');
   const [homeMeetups, setHomeMeetups] = useState<Meetup[] | null>(null);
@@ -753,6 +756,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
 
   const communitySubs: { id: CommunitySub; label: string }[] = [
     { id: 'meetups', label: copy.feed.navMeetups },
+    { id: 'groups', label: copy.groups.nav },
     { id: 'challenges', label: copy.challenges.nav },
     { id: 'shorts', label: copy.feed.navShorts },
     { id: 'feed', label: copy.home.feedTab },
@@ -1094,6 +1098,16 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
               <MeetupsScreen key={`meetups-${meetupCreateNonce}`}
                 focusMeetupId={meetupFocusId}
                 startCreating={meetupCreateNonce > 0}
+                onOpenGroup={(communityId) => { setGroupFocusId(communityId); goCommunity('groups'); }}
+                onOpenGroupChat={(communityId) => {
+                  setMessageTarget({ kind: 'community', communityId });
+                  setTab('messages');
+                }} />
+            ) : communitySub === 'groups' ? (
+              <GroupsScreen key={`groups-${groupCreateNonce}`}
+                focusGroupId={groupFocusId}
+                startCreating={groupCreateNonce > 0}
+                onOpenMeetup={(meetupId) => { setMeetupFocusId(meetupId); goCommunity('meetups'); }}
                 onOpenGroupChat={(communityId) => {
                   setMessageTarget({ kind: 'community', communityId });
                   setTab('messages');
@@ -1348,6 +1362,10 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
               <button type="button" className="create-sheet-option"
                 onClick={() => { setMeetupCreateNonce((n) => n + 1); goCommunity('meetups'); }}>
                 {copy.home.createMeetup}
+              </button>
+              <button type="button" className="create-sheet-option"
+                onClick={() => { setGroupCreateNonce((n) => n + 1); setGroupFocusId(null); goCommunity('groups'); }}>
+                {copy.home.createGroup}
               </button>
               <button type="button" className="create-sheet-option"
                 onClick={() => { setChallengeCreateNonce((n) => n + 1); goCommunity('challenges'); }}>
