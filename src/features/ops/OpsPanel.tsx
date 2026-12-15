@@ -17,6 +17,7 @@ import {
   ACCESSIBILITY_CHECKS, LAST_A11Y_KEY, parseLastAccessibilityCheck,
   type LastAccessibilityCheck,
 } from './accessibility';
+import { LaunchReadinessPanel } from '../batch/Batch21Panels';
 
 /**
  * Admin operations checklist: deploy version, migration probes, seed
@@ -268,6 +269,8 @@ export function OpsPanel() {
           </div>
         ))}
       </div>
+
+      <LaunchReadinessPanel />
     </section>
   );
 }
