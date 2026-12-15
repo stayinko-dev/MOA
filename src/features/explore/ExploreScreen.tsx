@@ -311,8 +311,8 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
           <h3>{x.categoryLabel}</h3>
           <div className="explore-category-grid" role="group" aria-label={x.categoryLabel}>
             {EXPLORE_CATEGORIES.map((c) => (
-              <button key={c.id} type="button" aria-pressed={category === c.id}
-                className={category === c.id ? 'explore-category-tile is-on' : 'explore-category-tile'}
+              <button key={c.id} type="button" aria-pressed={(category as string) === c.id}
+                className={(category as string) === c.id ? 'explore-category-tile is-on' : 'explore-category-tile'}
                 onClick={() => { setCategory(c.id); setTopic('all'); }}>
                 <strong>{x.categories[c.id]}</strong>
                 <span>{c.topics.map(topicLabel).join(' · ')}</span>

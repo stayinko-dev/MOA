@@ -176,7 +176,7 @@ describe('searchMembers', () => {
     const result = await searchMembers({ ...filters, query: 'mina', topic: 'Running', region: 'Seoul' });
     expect(result.map((m) => m.id)).toEqual(['keep']);
     expect(state.calls).toContain('profiles.eq:["visibility","public"]');
-    expect(state.calls.some((c) => c.startsWith('profiles.contains'))).toBe(true);
+    expect(state.calls.some((c) => c.startsWith('profiles.overlaps'))).toBe(true);
     expect(state.calls.some((c) => c.startsWith('profiles.ilike'))).toBe(true);
   });
 });
