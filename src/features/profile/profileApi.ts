@@ -278,6 +278,7 @@ export async function completeOnboarding(input: {
       .select(PROFILE_COLUMNS).single());
   }
   if (error) throw error;
+  if (!data) throw new Error('profile-not-found');
   const profile = mapProfile(data, await signedAvatarUrl(supabase, data.avatar_path));
   // Reflect the stamp locally even pre-migration so this session moves on.
   if (input.skipped) profile.onboardingSkippedAt = profile.onboardingSkippedAt ?? now;
