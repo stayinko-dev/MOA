@@ -1580,3 +1580,27 @@ button.profile-follow-row { cursor: pointer; }
 .explore-suggestion-kind { flex: none; color: var(--text-muted); font-size: 11.5px; font-weight: 750; letter-spacing: .04em; }
 .member-block-confirm { margin: 10px 0; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
 .member-block-confirm p { margin: 0 0 8px; font-size: 14px; line-height: 1.55; }
+
+/* Batch unit 12: group member ranking, streak calendar.
+   Ivory luxury tokens only; 44px touch targets. */
+.group-ranking-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.group-ranking-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.group-ranking-row.is-me { border-color: var(--accent); background: var(--accent-soft); }
+.group-ranking-main { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.group-ranking-main strong { font-family: var(--font-display); font-size: 15.5px; font-weight: 600; overflow-wrap: anywhere; }
+.group-ranking-main span { color: var(--text-muted); font-size: 12.5px; font-weight: 650; line-height: 1.55; overflow-wrap: anywhere; }
+.group-ranking-total { flex: none; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-dark); font-size: 11.5px; font-weight: 750; white-space: nowrap; }
+.streak-calendar { margin-top: 16px; }
+.streak-calendar h3 { margin: 0 0 6px; font-family: var(--font-display); font-size: 17px; font-weight: 600; }
+.streak-calendar-grid { display: grid; gap: 4px; margin-top: 10px; }
+.streak-calendar-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.streak-calendar-week.is-head span { color: var(--text-muted); font-size: 11.5px; font-weight: 750; letter-spacing: .04em; text-align: center; }
+.streak-day { display: flex; align-items: center; justify-content: center; min-height: 36px; border: 1px solid var(--border); border-radius: var(--radius-button); background: var(--surface); color: var(--text-muted); font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.streak-day.is-outside { border-color: transparent; background: transparent; color: var(--border); }
+.streak-day.is-checked { border-color: var(--accent); background: var(--accent); color: var(--surface); font-weight: 800; }
+.streak-day.is-today { border-color: var(--accent-dark); color: var(--accent-dark); font-weight: 800; }
+.streak-day.is-checked.is-today { color: var(--surface); box-shadow: inset 0 0 0 2px var(--accent-dark); }
+.streak-day.is-future { opacity: .55; }
+.streak-calendar-legend { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; color: var(--text-muted); font-size: 12.5px; font-weight: 650; }
+.streak-calendar-legend .streak-day { width: 18px; min-height: 18px; margin-left: 8px; }
+.streak-calendar-legend .streak-day:first-child { margin-left: 0; }

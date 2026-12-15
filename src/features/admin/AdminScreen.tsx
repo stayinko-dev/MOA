@@ -451,6 +451,13 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'autocompleteCategories7d', label: copy.batch11Tools.adminAutocompleteCategories7d, value: stats.autocompleteCategories7d },
     { key: 'profileReportsOpen', label: copy.batch11Tools.adminProfileReportsOpen, value: stats.profileReportsOpen },
     { key: 'profileReports30d', label: copy.batch11Tools.adminProfileReports30d, value: stats.profileReports30d },
+    { key: 'waitlistMeetupsUpcoming', label: copy.batch12Tools.adminWaitlistMeetupsUpcoming, value: stats.waitlistMeetupsUpcoming },
+    { key: 'waitlistedUpcoming', label: copy.batch12Tools.adminWaitlistedUpcoming, value: stats.waitlistedUpcoming },
+    { key: 'waitlistDeepestQueue', label: copy.batch12Tools.adminWaitlistDeepestQueue, value: stats.waitlistDeepestQueue },
+    { key: 'groupBoardActiveGroups30d', label: copy.batch12Tools.adminGroupBoardActiveGroups30d, value: stats.groupBoardActiveGroups30d },
+    { key: 'groupBoardAuthors30d', label: copy.batch12Tools.adminGroupBoardAuthors30d, value: stats.groupBoardAuthors30d },
+    { key: 'streakMembers7d', label: copy.batch12Tools.adminStreakMembers7d, value: stats.streakMembers7d },
+    { key: 'streakMembers3Plus', label: copy.batch12Tools.adminStreakMembers3Plus, value: stats.streakMembers3Plus },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {

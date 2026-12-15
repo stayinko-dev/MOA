@@ -2,6 +2,7 @@ import { getSupabaseClient } from '../../lib/supabase/client';
 import { POST_TOPICS } from '../feed/feedApi';
 import { compressPhoto } from '../feed/photo';
 import { duplicateStartsAt, sortRoster, type RosterEntry } from './hostTools';
+import { myWaitlistQueue } from '../batch/batch12Tools';
 import { normalizeBoardCategory, type BoardCategory } from './groupDetail';
 
 export type { BoardCategory };
@@ -30,6 +31,10 @@ export type Meetup = {
   /** Host tools unit: members queued because capacity is full. */
   waitlistCount: number;
   waitlistedByMe: boolean;
+  /** Batch unit 12: my 1-based waitlist queue position, null
+   *  when not waitlisted. Derived from RSVP created_at order,
+   *  the same first-come order promotion uses. */
+  myWaitlistPosition?: number | null;
   rsvpedByMe: boolean;
   mine: boolean;
   /** Active member of the host community. False for public open meetups
@@ -111,7 +116,7 @@ export async function getMeetups(): Promise<MeetupsResult> {
     const myId = sessionData.session?.user.id ?? null;
     const { data, error } = await supabase
       .from('community_events')
-      .select('id,community_id,created_by,title,starts_at,timezone,location,capacity,communities(name,description,topic,join_policy,visibility,cover_path),event_rsvps(user_id,status)')
+      .select('id,community_id,created_by,title,starts_at,timezone,location,capacity,communities(name,description,topic,join_policy,visibility,cover_path),event_rsvps(user_id,status,created_at)')
       .order('starts_at', { ascending: false })
       .limit(100);
     if (error) throw error;
@@ -187,6 +192,14 @@ export async function getMeetups(): Promise<MeetupsResult> {
         goingCount: rsvps.length,
         waitlistCount: waitlisted.length,
         waitlistedByMe: !!myId && waitlisted.some((r: any) => r.user_id === myId),
+        myWaitlistPosition: myWaitlistQueue(
+          allRsvps.map((r: any) => ({
+            userId: r.user_id ?? '',
+            status: r.status ?? '',
+            createdAt: r.created_at ?? '',
+          })),
+          myId,
+        )?.position ?? null,
         rsvpedByMe: !!myId && rsvps.some((r: any) => r.user_id === myId),
         mine: !!myId && row.created_by === myId,
         hostId: row.created_by ?? null,

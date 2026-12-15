@@ -245,9 +245,9 @@ describe('host tools unit', () => {
       data: [{
         ...publicEvent, capacity: 1,
         event_rsvps: [
-          { user_id: 'a', status: 'going' },
-          { user_id: 'me', status: 'waitlisted' },
-          { user_id: 'c', status: 'waitlisted' },
+          { user_id: 'a', status: 'going', created_at: '2026-12-15T00:00:00Z' },
+          { user_id: 'me', status: 'waitlisted', created_at: '2026-12-15T02:00:00Z' },
+          { user_id: 'c', status: 'waitlisted', created_at: '2026-12-15T01:00:00Z' },
         ],
       }],
       error: null,
@@ -256,6 +256,8 @@ describe('host tools unit', () => {
     const result = await getMeetups();
     expect(result.meetups[0]).toMatchObject({
       goingCount: 1, waitlistCount: 2, waitlistedByMe: true, rsvpedByMe: false,
+      // Batch unit 12: c queued first, so I am second in line.
+      myWaitlistPosition: 2,
     });
   });
 

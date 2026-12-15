@@ -141,6 +141,13 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onO
         waitlistCount: Math.max(0, x.waitlistCount
           + (outcome === 'waitlisted' && !wasWaitlisted ? 1 : 0)
           - (outcome !== 'waitlisted' && wasWaitlisted ? 1 : 0)),
+        // Batch unit 12: joining the queue puts me at the end;
+        // leaving or being promoted clears the position.
+        myWaitlistPosition: outcome !== 'waitlisted'
+          ? null
+          : wasWaitlisted
+            ? x.myWaitlistPosition ?? null
+            : x.waitlistCount + 1,
       };
     }));
   }
@@ -160,6 +167,14 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onO
     } catch (error) {
       applyRsvp(meetup.id, meetup.rsvpedByMe
         ? 'going' : meetup.waitlistedByMe ? 'waitlisted' : 'cancelled');
+      // Restore the exact queue position the optimistic update lost.
+      if (meetup.waitlistedByMe) {
+        setMeetups((prev) => (prev ?? []).map((x) => (
+          x.id === meetup.id
+            ? { ...x, myWaitlistPosition: meetup.myWaitlistPosition ?? null }
+            : x
+        )));
+      }
       const code = error instanceof Error ? error.message : '';
       setRsvpError(
         code === 'meetup-full' ? m.fullError
@@ -375,6 +390,16 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onO
         {selected.waitlistedByMe && (
           <p className="meetup-join-note" role="status">
             {copy.hostTools.waitlistedBadge}
+            {selected.myWaitlistPosition != null && (
+              <> · {copy.batch12Tools.waitlistPosition.replace(
+                '{position}', String(selected.myWaitlistPosition))}
+                {' · '}
+                {selected.myWaitlistPosition === 1
+                  ? copy.batch12Tools.waitlistNextUp
+                  : copy.batch12Tools.waitlistAhead.replace(
+                    '{count}', String(selected.myWaitlistPosition - 1))}
+              </>
+            )}
             {selected.waitlistCount > 0 && <> · {copy.hostTools.waitlistCount.replace('{count}', String(selected.waitlistCount))}</>}
           </p>
         )}

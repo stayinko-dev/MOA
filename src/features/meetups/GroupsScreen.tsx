@@ -32,6 +32,7 @@ import { GroupActivityPicks } from '../batch/Batch3Panels';
 import { GroupNewPostBadge } from '../batch/Batch6Panels';
 import { getGroupNewPostCounts, markGroupOpened } from '../batch/batch6Api';
 import { GroupSchedulePanel } from '../batch/Batch10Panels';
+import { GroupMemberRankingPanel } from '../batch/Batch12Panels';
 
 /**
  * Full-screen group photo viewer: swipe or arrow buttons/keys to
@@ -986,6 +987,15 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
               : gd.activityQuiet}
           </p>
         </section>
+      )}
+
+      {group.member && (
+        <GroupMemberRankingPanel
+          groupId={group.id}
+          members={members}
+          posts={posts}
+          onOpenMember={onOpenMember}
+        />
       )}
 
       <section className="meetup-section">
