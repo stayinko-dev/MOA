@@ -1547,3 +1547,8 @@ button.profile-follow-row { cursor: pointer; }
 @media (max-width: 560px) {
   .batch33-region-cards { grid-template-columns: minmax(0, 1fr); }
 }
+.batch34-note { margin: 0 0 12px; color: var(--text-muted); font-size: 13.5px; line-height: 1.55; }
+.batch34-recap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; margin: 0 0 12px; padding: 0; list-style: none; }
+.batch34-recap li { display: flex; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; }
+.batch34-recap span { color: var(--text-muted); }
+.batch34-recap strong { font-variant-numeric: tabular-nums; text-align: right; }

@@ -568,6 +568,15 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'digestMembersWithInterests', label: copy.batch33Tools.adminDigestMembersWithInterests, value: stats.digestMembersWithInterests },
     { key: 'digestMembers3PlusInterests', label: copy.batch33Tools.adminDigestMembers3PlusInterests, value: stats.digestMembers3PlusInterests },
     { key: 'digestDistinctInterests', label: copy.batch33Tools.adminDigestDistinctInterests, value: stats.digestDistinctInterests },
+    { key: 'reviewInsights90d', label: copy.batch34Tools.adminReviewInsights90d, value: stats.reviewInsights90d },
+    { key: 'reviewPositive90d', label: copy.batch34Tools.adminReviewPositive90d, value: stats.reviewPositive90d },
+    { key: 'reviewWithText90d', label: copy.batch34Tools.adminReviewWithText90d, value: stats.reviewWithText90d },
+    { key: 'recapActiveGroupsMonth', label: copy.batch34Tools.adminRecapActiveGroupsMonth, value: stats.recapActiveGroupsMonth },
+    { key: 'recapBoardPostsMonth', label: copy.batch34Tools.adminRecapBoardPostsMonth, value: stats.recapBoardPostsMonth },
+    { key: 'recapNewGroupMembersMonth', label: copy.batch34Tools.adminRecapNewGroupMembersMonth, value: stats.recapNewGroupMembersMonth },
+    { key: 'seasonChallengesMonth', label: copy.batch34Tools.adminSeasonChallengesMonth, value: stats.seasonChallengesMonth },
+    { key: 'seasonChallengesNextMonth', label: copy.batch34Tools.adminSeasonChallengesNextMonth, value: stats.seasonChallengesNextMonth },
+    { key: 'seasonTopicsWithCohorts', label: copy.batch34Tools.adminSeasonTopicsWithCohorts, value: stats.seasonTopicsWithCohorts },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {

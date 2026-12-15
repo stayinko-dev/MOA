@@ -12,6 +12,7 @@ import { ChallengeInvitePanel } from '../batch/Batch17Panels';
 import { ChallengeProjectionPanel } from '../batch/Batch18Panels';
 import { StreakRestPanel } from '../batch/Batch29Panels';
 import { TeamBattlePanel } from '../batch/Batch32Panels';
+import { ChallengeSeasonPanel } from '../batch/Batch34Panels';
 import { ChallengeCategoryStatsPanel } from '../batch/Batch20Panels';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale } from '../../i18n/locale';
@@ -741,6 +742,11 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
         )}
 
         <div className="meetup-sections">
+          <ChallengeSeasonPanel
+            challenge={selected}
+            challenges={challenges}
+            onOpenChallenge={(id) => setSelectedId(id)}
+          />
           {progress !== null && (
             <TeamBattlePanel
               challengeId={selected.id}

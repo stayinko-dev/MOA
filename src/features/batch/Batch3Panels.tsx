@@ -9,6 +9,10 @@ import {
   rankPopularChallenges, summarizeReviewCollection,
   type GroupActivitySignal, type ReviewCollectionItem,
 } from './batch3Tools';
+import {
+  filterReviews, summarizeReviewInsights,
+  type ReviewFilter, type ReviewSort,
+} from './batch34Tools';
 
 /**
  * Batch unit 3 panels: meetup review collection for MY, group
@@ -30,6 +34,9 @@ export function ReviewCollectionPanel({ onOpenMeetup }: {
   const [result, setResult] = useState<ReviewCollectionResult | null>(null);
   const [failed, setFailed] = useState(false);
   const [tab, setTab] = useState<'written' | 'received'>('written');
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<ReviewFilter>('all');
+  const [sort, setSort] = useState<ReviewSort>('recent');
 
   useEffect(() => {
     let cancelled = false;
@@ -43,6 +50,10 @@ export function ReviewCollectionPanel({ onOpenMeetup }: {
     ? (tab === 'written' ? result.written : result.received)
     : [];
   const summary = useMemo(() => summarizeReviewCollection(items), [items]);
+  const insights = useMemo(() => summarizeReviewInsights(items), [items]);
+  const visibleItems = useMemo(
+    () => filterReviews(items, { query, filter, sort }),
+    [items, query, filter, sort]);
 
   return (
     <section aria-label={text.reviewsTitle}>
@@ -90,8 +101,58 @@ export function ReviewCollectionPanel({ onOpenMeetup }: {
               )}
             </span>
           </p>
+          {insights.positiveRate !== null && (
+            <p className="batch34-note">
+              {copy.batch34Tools.reviewInsights
+                .replace('{rate}', String(insights.positiveRate))
+                .replace('{text}', String(insights.withText))
+                .replace('{month}', String(insights.thisMonth))}
+              {insights.topMeetup && insights.topMeetup.count > 1 && (
+                <> · {copy.batch34Tools.reviewTopMeetup
+                  .replace('{title}', insights.topMeetup.title)
+                  .replace('{count}', String(insights.topMeetup.count))}</>
+              )}
+            </p>
+          )}
+          <label className="profile-field">
+            <span>{copy.batch34Tools.reviewSearch}</span>
+            <input value={query} type="search"
+              placeholder={copy.batch34Tools.reviewSearch}
+              onChange={(e) => setQuery(e.target.value)} />
+          </label>
+          <div className="feed-chips" role="group"
+            aria-label={copy.batch34Tools.reviewSearch}>
+            {([
+              ['all', copy.batch34Tools.reviewFilterAll],
+              ['five', copy.batch34Tools.reviewFilterFive],
+              ['positive', copy.batch34Tools.reviewFilterPositive],
+              ['withText', copy.batch34Tools.reviewFilterWithText],
+            ] as [ReviewFilter, string][]).map(([value, label]) => (
+              <button key={value} type="button"
+                aria-pressed={filter === value}
+                className={filter === value ? 'feed-chip is-on' : 'feed-chip'}
+                onClick={() => setFilter(value)}>
+                {label}
+              </button>
+            ))}
+            {([
+              ['recent', copy.batch34Tools.reviewSortRecent],
+              ['highest', copy.batch34Tools.reviewSortHighest],
+              ['lowest', copy.batch34Tools.reviewSortLowest],
+            ] as [ReviewSort, string][]).map(([value, label]) => (
+              <button key={value} type="button"
+                aria-pressed={sort === value}
+                className={sort === value ? 'feed-chip is-on' : 'feed-chip'}
+                onClick={() => setSort(value)}>
+                {label}
+              </button>
+            ))}
+          </div>
+          {visibleItems.length === 0 ? (
+            <p className="feed-empty">{copy.batch34Tools.reviewNoMatch}</p>
+          ) : (
           <ul className="batch-list">
-            {items.map((item) => (
+            {visibleItems.map((item) => (
               <li key={item.id} className="batch-row">
                 <span className="batch-row-main">
                   <button
@@ -116,6 +177,7 @@ export function ReviewCollectionPanel({ onOpenMeetup }: {
               </li>
             ))}
           </ul>
+          )}
         </>
       )}
     </section>
