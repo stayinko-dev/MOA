@@ -30,6 +30,9 @@ import {
 } from '../batch/Batch7Panels';
 import { getMyDiscoveryProfile } from '../batch/batch7Api';
 import {
+  InterestTrendsPanel, MeetupRecommendPanel,
+} from '../batch/Batch9Panels';
+import {
   discoverMembers,
   type DiscoveryProfile, type MemberDiscoveryOptions,
 } from '../batch/batch7Tools';
@@ -605,6 +608,24 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
           setDebouncedQuery(term);
           saveRecent(term);
         }} />
+      )}
+
+      {!searching && !categoryDetailId && (
+        <InterestTrendsPanel onPickTopic={(picked) => {
+          setTab('posts');
+          setTopic(picked);
+          setCategory('all');
+          setQuery('');
+          setDebouncedQuery('');
+        }} />
+      )}
+
+      {!searching && !categoryDetailId && home && (
+        <MeetupRecommendPanel
+          meetups={home.allMeetups}
+          sample={home.meetupsSample}
+          onOpenMeetup={onOpenMeetup}
+        />
       )}
 
       {!searching && !categoryDetailId && (

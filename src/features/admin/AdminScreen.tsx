@@ -428,6 +428,15 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'shortsTotal', label: copy.batch8Tools.adminShortsTotal, value: stats.shortsTotal },
     { key: 'shortsAuthors', label: copy.batch8Tools.adminShortsAuthors, value: stats.shortsAuthors },
     { key: 'shorts30d', label: copy.batch8Tools.adminShorts30d, value: stats.shorts30d },
+    { key: 'calendarActiveMembers30d', label: copy.batch9Tools.adminCalendarActiveMembers30d, value: stats.calendarActiveMembers30d },
+    { key: 'calendarActiveDays30d', label: copy.batch9Tools.adminCalendarActiveDays30d, value: stats.calendarActiveDays30d },
+    { key: 'trendTopics30d', label: copy.batch9Tools.adminTrendTopics30d, value: stats.trendTopics30d },
+    { key: 'trendRisingTopics', label: copy.batch9Tools.adminTrendRisingTopics, value: stats.trendRisingTopics },
+    { key: 'trendTopTopicPosts30d', label: copy.batch9Tools.adminTrendTopTopicPosts30d, value: stats.trendTopTopicPosts30d },
+    { key: 'recommendableMeetups', label: copy.batch9Tools.adminRecommendableMeetups, value: stats.recommendableMeetups },
+    { key: 'fillingMeetups', label: copy.batch9Tools.adminFillingMeetups, value: stats.fillingMeetups },
+    { key: 'freeUpcomingMeetups', label: copy.batch9Tools.adminFreeUpcomingMeetups, value: stats.freeUpcomingMeetups },
+    { key: 'soonMeetups7d', label: copy.batch9Tools.adminSoonMeetups7d, value: stats.soonMeetups7d },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {
