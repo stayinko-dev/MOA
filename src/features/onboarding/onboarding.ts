@@ -28,6 +28,47 @@ export function needsOnboarding(profile: OnboardingProfile): boolean {
   return true;
 }
 
+/**
+ * Local-first onboarding: when the server save fails (network, RLS,
+ * missing profile row) the member still enters home with their picks,
+ * and the pending payload is retried in the background on next load.
+ * Onboarding must never trap a signed-in member on the setup screen.
+ */
+export type PendingOnboarding = {
+  interests: string[];
+  city: string;
+  skipped: boolean;
+};
+
+export function pendingOnboardingKey(userId: string): string {
+  return `moa-onboarding-pending-${userId}`;
+}
+
+export function serializePendingOnboarding(pending: PendingOnboarding): string {
+  return JSON.stringify({
+    interests: [...new Set(pending.interests)].slice(0, MAX_ONBOARDING_INTERESTS),
+    city: pending.city.trim().slice(0, 100),
+    skipped: pending.skipped,
+  });
+}
+
+export function parsePendingOnboarding(raw: string | null): PendingOnboarding | null {
+  if (!raw) return null;
+  try {
+    const value = JSON.parse(raw) as Partial<PendingOnboarding>;
+    if (!Array.isArray(value.interests) || typeof value.city !== 'string'
+      || typeof value.skipped !== 'boolean') return null;
+    return {
+      interests: value.interests.filter((t): t is string => typeof t === 'string')
+        .slice(0, MAX_ONBOARDING_INTERESTS),
+      city: value.city.slice(0, 100),
+      skipped: value.skipped,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export function toggleInterest(selected: string[], topic: string): string[] {
   if (selected.includes(topic)) return selected.filter((t) => t !== topic);
   if (selected.length >= MAX_ONBOARDING_INTERESTS) return selected;

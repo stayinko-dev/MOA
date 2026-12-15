@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   checklistComplete, firstConnectionChecklist, needsOnboarding,
-  onboardingCompletionRate, toggleInterest,
+  onboardingCompletionRate, parsePendingOnboarding, pendingOnboardingKey,
+  serializePendingOnboarding, toggleInterest,
 } from './onboarding';
 
 const fresh = { interests: [], city: '', onboardingCompletedAt: null, onboardingSkippedAt: null };
@@ -47,5 +48,16 @@ describe('onboardingCompletionRate', () => {
     expect(onboardingCompletionRate(null, 3)).toBeNull();
     expect(onboardingCompletionRate(0, 0)).toBeNull();
     expect(onboardingCompletionRate(3, 1)).toBe(0.75);
+  });
+});
+
+describe('pending onboarding (local-first retry)', () => {
+  it('round-trips picks and rejects malformed payloads', () => {
+    const raw = serializePendingOnboarding({ interests: ['Books', 'Books'], city: ' Seoul ', skipped: false });
+    expect(parsePendingOnboarding(raw)).toEqual({ interests: ['Books'], city: 'Seoul', skipped: false });
+    expect(pendingOnboardingKey('u1')).toBe('moa-onboarding-pending-u1');
+    expect(parsePendingOnboarding(null)).toBeNull();
+    expect(parsePendingOnboarding('not json')).toBeNull();
+    expect(parsePendingOnboarding('{"interests":"Books","city":"Seoul","skipped":false}')).toBeNull();
   });
 });
