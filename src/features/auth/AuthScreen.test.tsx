@@ -1,9 +1,9 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider } from './AuthProvider';
 import { AuthScreen } from './AuthScreen';
 import { LocaleProvider } from '../../i18n/locale';
-import { resendConfirmationEmail, sendPasswordReset, signUpWithEmail } from './authApi';
+import { resendConfirmationEmail, sendPasswordReset, signInWithEmail, signInWithProvider, signUpWithEmail } from './authApi';
 
 vi.mock('./authApi', () => ({
   resendConfirmationEmail: vi.fn(),
@@ -33,11 +33,12 @@ function renderSignedOut() {
 }
 
 describe('authentication screen', () => {
+  beforeEach(() => { window.localStorage.removeItem('moa-locale'); vi.clearAllMocks(); });
   it('shows setup guidance and disables sign-in when Supabase is missing', () => {
     renderAuth();
     expect(screen.getByRole('alert')).toHaveTextContent(/supabase is not configured/i);
     expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /log in/i })).toBeDisabled();
+    expect(document.querySelector('.auth-submit')).toBeDisabled();
   });
 
   it('toggles password visibility with the eye button', () => {
@@ -51,11 +52,42 @@ describe('authentication screen', () => {
     expect(field).toHaveAttribute('type', 'password');
   });
 
-  it('requires both terms and privacy consent in signup mode', () => {
-    renderAuth();
-    fireEvent.click(screen.getByRole('button', { name: /create account/i }));
-    expect(screen.getByLabelText(/terms of service/i)).toBeRequired();
-    expect(screen.getByLabelText(/privacy policy/i)).toBeRequired();
+  it('requires both terms and privacy consent in signup mode', async () => {
+    renderSignedOut();
+    fireEvent.click(await screen.findByRole('button', { name: /get started/i }));
+    expect(screen.getByText(/at least 8 characters/i)).toBeInTheDocument();
+    expect(screen.queryByText(/v2026/)).not.toBeInTheDocument();
+    // Social signup is gated by the same consent.
+    fireEvent.click(screen.getByRole('button', { name: /continue with google/i }));
+    expect(await screen.findByText(/accept both/i)).toBeInTheDocument();
+    expect(vi.mocked(signInWithProvider)).not.toHaveBeenCalled();
+    // Agree-all checks both agreements.
+    fireEvent.click(screen.getByLabelText(/agree to all/i));
+    expect(screen.getByLabelText(/terms of service/i)).toBeChecked();
+    expect(screen.getByLabelText(/privacy policy/i)).toBeChecked();
+  });
+
+  it('shows inline field errors and a localized server error near the button', async () => {
+    vi.mocked(signInWithEmail).mockResolvedValue({ data: null, error: new Error('Invalid login credentials') });
+    renderSignedOut();
+    await screen.findByRole('heading', { name: /^log in$/i });
+    fireEvent.submit(document.querySelector('.auth-submit')!.closest('form')!);
+    expect(await screen.findByText(/enter your email/i)).toBeInTheDocument();
+    expect(screen.getByText(/enter your password/i)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'mina@example.com' } });
+    fireEvent.change(screen.getByLabelText(/^password$/i), { target: { value: 'wrong-pass' } });
+    fireEvent.submit(document.querySelector('.auth-submit')!.closest('form')!);
+    expect(await screen.findByText(/email or password is incorrect/i)).toBeInTheDocument();
+    expect(screen.queryByText(/invalid login credentials/i)).not.toBeInTheDocument();
+  });
+
+  it('preview chips lead to signup and language can be switched', async () => {
+    renderSignedOut();
+    fireEvent.click(await screen.findByRole('button', { name: /^running$/i }));
+    expect(await screen.findByRole('heading', { name: /create your account/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /change language/i }));
+    expect(await screen.findByRole('heading', { name: /계정 만들기/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Google로 계속하기/ })).toBeInTheDocument();
   });
   it('shows a confirmed password-reset form after a recovery event', async () => {
     let authListener: ((event: string, session: unknown) => void) | undefined;
@@ -85,7 +117,7 @@ describe('authentication screen', () => {
     fireEvent.change(screen.getByLabelText(/confirm password/i), { target: { value: 'StrongPass!9' } });
     fireEvent.click(screen.getByLabelText(/terms of service/i));
     fireEvent.click(screen.getByLabelText(/privacy policy/i));
-    fireEvent.submit(screen.getByRole('button', { name: /create account/i }).closest('form')!);
+    fireEvent.submit(document.querySelector('.auth-submit')!.closest('form')!);
 
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveTextContent(/check your email/i);
@@ -96,7 +128,7 @@ describe('authentication screen', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /^ok$/i }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(await screen.findByRole('button', { name: /log in/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^log in$/i })).toBeInTheDocument();
   });
 
   it('reuses the popup after a password-reset request', async () => {
@@ -111,7 +143,7 @@ describe('authentication screen', () => {
     expect(dialog).toHaveTextContent(/password reset link/i);
     expect(dialog).toHaveTextContent('mina@example.com');
     fireEvent.click(screen.getByRole('button', { name: /^ok$/i }));
-    expect(await screen.findByRole('button', { name: /log in/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^log in$/i })).toBeInTheDocument();
   });
 
   it('shows the confirmed popup when returning from the email link', async () => {
@@ -128,7 +160,7 @@ describe('authentication screen', () => {
       render(<LocaleProvider><AuthProvider client={client}><AuthScreen /></AuthProvider></LocaleProvider>);
       const dialog = await screen.findByRole('dialog');
       expect(dialog).toHaveTextContent(/email confirmed/i);
-      fireEvent.click(screen.getByRole('button', { name: /^ok$/i }));
+      fireEvent.click(screen.getByRole('button', { name: /start moa/i }));
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     } finally {
       window.history.replaceState(null, '', '/');

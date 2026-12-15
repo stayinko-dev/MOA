@@ -9,7 +9,7 @@ describe('MOA app entry', () => {
 
   it('shows the sign-in screen to signed-out visitors', async () => {
     render(<App />);
-    expect(await screen.findByRole('button', { name: /log in/i })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /get started/i })).toBeInTheDocument();
     expect(screen.queryByTitle('MOA interactive prototype')).not.toBeInTheDocument();
   });
 

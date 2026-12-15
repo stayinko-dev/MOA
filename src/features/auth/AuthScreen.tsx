@@ -9,6 +9,27 @@ import { resendConfirmationEmail, sendPasswordReset, signInWithEmail, signInWith
 type ScreenMode = 'login' | 'signup' | 'reset';
 const consentVersions = { termsVersion: '2026-12-13', privacyVersion: '2026-12-13' };
 
+type AuthCopy = ReturnType<typeof useLocale>['copy']['auth'];
+
+// Supabase returns English server messages; never show them raw. Map the
+// known auth failures to localized copy (Instagram/Facebook pattern) and
+// fall back to a generic localized message for anything unknown.
+export function localizeAuthError(message: string | null | undefined, text: AuthCopy): string {
+  const raw = (message ?? '').toLowerCase();
+  if (raw.includes('invalid login credentials') || raw.includes('invalid_credentials')) return text.errorInvalidCredentials;
+  if (raw.includes('email not confirmed') || raw.includes('not confirmed')) return text.errorEmailNotConfirmed;
+  if (raw.includes('already registered') || raw.includes('already exists') || raw.includes('account may already exist') || raw.includes('user_already_exists')) return text.errorAlreadyRegistered;
+  if (raw.includes('password should be') || raw.includes('weak password') || raw.includes('at least 8') || raw.includes('at least 6')) return text.errorWeakPassword;
+  if (raw.includes('invalid email') || raw.includes('unable to validate email') || raw.includes('email address') && raw.includes('invalid')) return text.errorInvalidEmail;
+  if (raw.includes('rate limit') || raw.includes('too many') || raw.includes('over_email_send_rate_limit') || raw.includes('over_request_rate_limit')) return text.errorRateLimit;
+  if (raw.includes('load failed') || raw.includes('failed to fetch') || raw.includes('network') || raw.includes('fetch')) return text.errorNetwork;
+  if (raw.includes('provider is not enabled') || raw.includes('unsupported provider') || raw.includes('provider not enabled') || raw.includes('validation_failed')) return text.errorProviderUnavailable;
+  if (raw.includes('otp_expired') || raw.includes('expired') || raw.includes('access_denied')) return text.errorLinkExpired;
+  if (raw.includes('supabase') || raw.includes('not configured') || raw.includes('connect supabase')) return text.unavailable;
+  return text.errorGeneric;
+}
+
+
 
 function GoogleMark() {
   return (<svg className="provider-mark" width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.3-2.3 4.3-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>);
@@ -21,7 +42,7 @@ function KakaoMark() {
 }
 
 export function AuthScreen() {
-  const { copy, locale } = useLocale();
+  const { copy, locale, toggleLocale } = useLocale();
   const { status, recoveryMode, error: sessionError, clearRecoveryMode, emailConfirmed, clearEmailConfirmed, session } = useAuth();
   const text = copy.auth;
   const [mode, setMode] = useState<ScreenMode>('login');
@@ -32,6 +53,7 @@ export function AuthScreen() {
   const [acceptedPrivacy, setAcceptedPrivacy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string; confirmPassword?: string; consent?: string }>({});
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   // "Check your email" popup after signup / password-reset request.
   const [emailNotice, setEmailNotice] = useState<{ kind: 'signup' | 'reset'; email: string } | null>(null);
@@ -65,28 +87,45 @@ export function AuthScreen() {
 
   const authReady = status === 'signedOut' || status === 'signedIn';
 
+  function switchMode(next: ScreenMode) {
+    setMode(next);
+    setErrorMessage(null);
+    setSuccessMessage(null);
+    setFieldErrors({});
+  }
+  function goToSignup() { switchMode('signup'); }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrorMessage(null);
     setSuccessMessage(null);
 
-    if (mode === 'signup' && (!acceptedTerms || !acceptedPrivacy)) {
-      setErrorMessage(text.consentRequired);
-      return;
+    // Inline validation under each field instead of browser bubbles.
+    const errors: typeof fieldErrors = {};
+    if (!recoveryMode) {
+      if (!email.trim()) errors.email = text.emailRequired;
+      else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) errors.email = text.emailInvalid;
     }
-    if ((mode === 'signup' || recoveryMode) && password !== confirmPassword) {
-      setErrorMessage(text.passwordMismatch);
-      return;
+    if (mode === 'login' || mode === 'signup' || recoveryMode) {
+      if (!password) errors.password = text.passwordRequired;
+      else if ((mode === 'signup' || recoveryMode) && password.length < 8) errors.password = text.passwordTooShort;
     }
+    if (mode === 'signup' || recoveryMode) {
+      if (!confirmPassword) errors.confirmPassword = text.confirmRequired;
+      else if (password && password !== confirmPassword) errors.confirmPassword = text.passwordMismatch;
+    }
+    if (mode === 'signup' && (!acceptedTerms || !acceptedPrivacy)) errors.consent = text.consentRequired;
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) return;
 
     setBusy(true);
     try {
       if (mode === 'login') {
         const result = await signInWithEmail(email, password);
-        if (result.error) setErrorMessage(result.error.message);
+        if (result.error) setErrorMessage(localizeAuthError(result.error.message, text));
       } else if (mode === 'signup') {
         const result = await signUpWithEmail(email, password, consentVersions);
-        if (result.error) setErrorMessage(result.error.message);
+        if (result.error) setErrorMessage(localizeAuthError(result.error.message, text));
         else if (result.data?.session) setSuccessMessage(text.accountReady);
         else {
           setEmailNotice({ kind: 'signup', email: email.trim() });
@@ -96,7 +135,7 @@ export function AuthScreen() {
         }
       } else if (recoveryMode) {
         const result = await updatePassword(password);
-        if (result.error) setErrorMessage(result.error.message);
+        if (result.error) setErrorMessage(localizeAuthError(result.error.message, text));
         else {
           setSuccessMessage(text.passwordUpdated);
           clearRecoveryMode();
@@ -105,7 +144,7 @@ export function AuthScreen() {
         }
       } else {
         const result = await sendPasswordReset(email);
-        if (result.error) setErrorMessage(result.error.message);
+        if (result.error) setErrorMessage(localizeAuthError(result.error.message, text));
         else {
           setEmailNotice({ kind: 'reset', email: email.trim() });
           setResendCooldown(30);
@@ -114,7 +153,7 @@ export function AuthScreen() {
         }
       }
     } catch (requestError) {
-      setErrorMessage(requestError instanceof Error ? requestError.message : text.unavailable);
+      setErrorMessage(requestError instanceof Error ? localizeAuthError(requestError.message, text) : text.errorGeneric);
     } finally {
       setBusy(false);
     }
@@ -137,13 +176,13 @@ export function AuthScreen() {
       const result = emailNotice.kind === 'signup'
         ? await resendConfirmationEmail(emailNotice.email)
         : await sendPasswordReset(emailNotice.email);
-      if (result.error) setNoticeError(result.error.message);
+      if (result.error) setNoticeError(localizeAuthError(result.error.message, text));
       else {
         setNoticeMessage(text.emailResent);
         setResendCooldown(30);
       }
     } catch (requestError) {
-      setNoticeError(requestError instanceof Error ? requestError.message : text.unavailable);
+      setNoticeError(requestError instanceof Error ? localizeAuthError(requestError.message, text) : text.errorGeneric);
     } finally {
       setResendBusy(false);
     }
@@ -158,82 +197,99 @@ export function AuthScreen() {
 
   async function startOAuth(provider: SupportedOAuthProvider) {
     setErrorMessage(null);
+    // Social signup records the same consent as email signup: both
+    // agreements must be accepted before leaving for the provider.
+    if (mode === 'signup' && (!acceptedTerms || !acceptedPrivacy)) {
+      setFieldErrors((current) => ({ ...current, consent: text.consentRequired }));
+      cardRef.current?.querySelector<HTMLInputElement>('.consent-all input')?.focus();
+      return;
+    }
     setBusy(true);
     try {
       const result = await signInWithProvider(provider);
-      if (result.error) setErrorMessage(result.error.message);
+      if (result.error) setErrorMessage(localizeAuthError(result.error.message, text));
     } catch (requestError) {
-      setErrorMessage(requestError instanceof Error ? requestError.message : text.unavailable);
+      setErrorMessage(requestError instanceof Error ? localizeAuthError(requestError.message, text) : text.errorGeneric);
     } finally {
       setBusy(false);
     }
   }
 
-  const title = mode === 'reset' ? (recoveryMode ? text.resetTitle : text.forgotPassword) : text.title;
+  const title = mode === 'reset' ? (recoveryMode ? text.resetTitle : text.forgotPassword) : mode === 'signup' ? text.signupTitle : text.title;
+  const subtitle = mode === 'reset' && !recoveryMode ? text.resetSubtitle : mode === 'signup' ? text.signupSubtitle : text.subtitle;
+  const socialLabel = (provider: string) => text.continueWith.replace('{provider}', provider);
 
   return (
     <section className="auth-layout" aria-labelledby="auth-title">
-      <div className="auth-story">
-        <span className="eyebrow">{locale === 'en' ? 'A PLACE TO BELONG' : '함께하는 공간'}</span>
-        <h2>{locale === 'en' ? 'Good things happen when you find your people.' : '나와 맞는 사람을 만나면 좋은 일이 시작돼요.'}</h2>
-        <p>{locale === 'en' ? 'Share what you love. Find a community that feels like yours.' : '좋아하는 것을 나누고, 나에게 맞는 커뮤니티를 찾아보세요.'}</p>
-        <div className="guest-preview">
-          <span className="guest-preview-label">{copy.guest.previewLabel}</span>
-          <h3>{copy.guest.topicsTitle}</h3>
-          <ul className="guest-topics">{copy.guest.topics.map((topic) => <li key={topic}>{topic}</li>)}</ul>
-          <h3>{copy.guest.meetupsTitle}</h3>
-          <ul className="guest-meetups">{copy.guest.meetups.map((meetup) => <li key={meetup.title}><strong>{meetup.title}</strong><span>{meetup.meta}</span></li>)}</ul>
-          <p className="guest-preview-note">{copy.guest.previewNote}</p>
+      <div className="auth-intro">
+        <div className="auth-intro-top">
+          <span className="auth-brand">MOA<span aria-hidden="true">.</span></span>
+          <button type="button" className="auth-language" aria-label={copy.header.language} onClick={toggleLocale}>{text.languageToggle}</button>
         </div>
-        <div className="auth-story-mark" aria-hidden="true">M<span>●</span></div>
+        <h2>{text.introTitle}</h2>
+        <p>{text.introBody}</p>
+        <div className="auth-intro-actions">
+          <Button type="button" onClick={goToSignup}>{text.start}</Button>
+          <Button variant="secondary" type="button" onClick={() => switchMode('login')}>{text.login}</Button>
+        </div>
       </div>
 
       <div className="auth-card" ref={cardRef}>
-        <span className="eyebrow">{mode === 'login' ? text.eyebrowLogin : mode === 'signup' ? text.eyebrowSignup : text.eyebrowReset}</span>
         <h2 id="auth-title">{title}</h2>
-        <p className="auth-subtitle">{mode === 'reset' && !recoveryMode ? text.resetSubtitle : text.subtitle}</p>
+        <p className="auth-subtitle">{subtitle}</p>
 
         {status === 'unavailable' && <Toast>{text.configNotice}</Toast>}
         {status === 'loading' && <Toast kind="success">{text.loading}</Toast>}
-        {sessionError && <Toast>{sessionError}</Toast>}
+        {sessionError && <Toast>{localizeAuthError(sessionError, text)}</Toast>}
         {sessionError && <p className="auth-link-hint">{text.expiredLinkHint}</p>}
-        {errorMessage && <Toast>{errorMessage}</Toast>}
         {successMessage && <Toast kind="success">{successMessage}</Toast>}
 
         {mode !== 'reset' && (
-          <div className="oauth-list" aria-label={text.continueWith}>
-            <Button variant="secondary" type="button" disabled={!authReady || busy} onClick={() => void startOAuth('google')}><GoogleMark />{text.continueWith} {text.google}</Button>
-            <Button variant="secondary" type="button" disabled={!authReady || busy} onClick={() => void startOAuth('apple')}><AppleMark />{text.continueWith} {text.apple}</Button>
-            <Button variant="secondary" type="button" disabled={!authReady || busy} onClick={() => void startOAuth('kakao')}><KakaoMark />{text.continueWith} {text.kakao}</Button>
+          <div className="oauth-list">
+            <Button variant="secondary" type="button" disabled={!authReady || busy} onClick={() => void startOAuth('google')}><GoogleMark />{socialLabel(text.google)}</Button>
+            <Button variant="secondary" type="button" disabled={!authReady || busy} onClick={() => void startOAuth('apple')}><AppleMark />{socialLabel(text.apple)}</Button>
+            <Button variant="secondary" type="button" disabled={!authReady || busy} onClick={() => void startOAuth('kakao')}><KakaoMark />{socialLabel(text.kakao)}</Button>
           </div>
         )}
 
         {mode !== 'reset' && <div className="auth-divider"><span>{locale === 'en' ? 'or with email' : '또는 이메일로'}</span></div>}
 
-        <form className="auth-form" onSubmit={(event) => void submit(event)}>
-          {!recoveryMode && <TextField id="auth-email" label={text.email} type="email" value={email} autoComplete="email" required onChange={(event) => setEmail(event.target.value)} />}
-          {(mode === 'login' || mode === 'signup' || recoveryMode) && <TextField id="auth-password" label={recoveryMode ? text.resetTitle : text.password} type="password" value={password} minLength={mode === 'signup' || recoveryMode ? 8 : undefined} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required onChange={(event) => setPassword(event.target.value)} />}
-          {(mode === 'signup' || recoveryMode) && <TextField id="auth-confirm-password" label={text.confirmPassword} type="password" value={confirmPassword} minLength={8} autoComplete="new-password" required onChange={(event) => setConfirmPassword(event.target.value)} />}
+        <form className="auth-form" noValidate onSubmit={(event) => void submit(event)}>
+          {!recoveryMode && <TextField id="auth-email" label={text.email} type="email" value={email} autoComplete="email" error={fieldErrors.email} onChange={(event) => { setEmail(event.target.value); setFieldErrors((c) => ({ ...c, email: undefined })); }} />}
+          {(mode === 'login' || mode === 'signup' || recoveryMode) && <TextField id="auth-password" label={recoveryMode ? text.resetTitle : text.password} type="password" value={password} hint={mode === 'signup' || recoveryMode ? text.passwordHint : undefined} error={fieldErrors.password} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} onChange={(event) => { setPassword(event.target.value); setFieldErrors((c) => ({ ...c, password: undefined })); }} />}
+          {(mode === 'signup' || recoveryMode) && <TextField id="auth-confirm-password" label={text.confirmPassword} type="password" value={confirmPassword} error={fieldErrors.confirmPassword} autoComplete="new-password" onChange={(event) => { setConfirmPassword(event.target.value); setFieldErrors((c) => ({ ...c, confirmPassword: undefined })); }} />}
 
           {mode === 'signup' && (
             <fieldset className="consent-list">
               <legend>{locale === 'en' ? 'Required agreements' : '필수 동의'}</legend>
-              <label><input type="checkbox" required checked={acceptedTerms} onChange={(event) => setAcceptedTerms(event.target.checked)} /> <span>{text.terms} <small>v{consentVersions.termsVersion}</small></span></label>
-              <label><input type="checkbox" required checked={acceptedPrivacy} onChange={(event) => setAcceptedPrivacy(event.target.checked)} /> <span>{text.privacy} <small>v{consentVersions.privacyVersion}</small></span></label>
+              <label className="consent-all"><input type="checkbox" checked={acceptedTerms && acceptedPrivacy} onChange={(event) => { setAcceptedTerms(event.target.checked); setAcceptedPrivacy(event.target.checked); if (event.target.checked) setFieldErrors((c) => ({ ...c, consent: undefined })); }} /> <span><strong>{text.agreeAll}</strong></span></label>
+              <label><input type="checkbox" checked={acceptedTerms} onChange={(event) => setAcceptedTerms(event.target.checked)} /> <span>{text.terms}</span></label>
+              <label><input type="checkbox" checked={acceptedPrivacy} onChange={(event) => setAcceptedPrivacy(event.target.checked)} /> <span>{text.privacy}</span></label>
               <p><a href={`${import.meta.env.BASE_URL}terms.html`} target="_blank" rel="noreferrer">{text.viewTerms}</a> · <a href={`${import.meta.env.BASE_URL}privacy.html`} target="_blank" rel="noreferrer">{text.viewPrivacy}</a></p>
+              {fieldErrors.consent && <span className="field-error" role="alert">{fieldErrors.consent}</span>}
             </fieldset>
           )}
 
+          {errorMessage && <Toast>{errorMessage}</Toast>}
           <Button className="auth-submit" type="submit" disabled={!authReady || busy}>
             {busy ? text.sending : mode === 'login' ? text.login : mode === 'signup' ? text.signup : recoveryMode ? text.savePassword : text.sendResetLink}
-            {!busy && <span aria-hidden="true">↗</span>}
           </Button>
         </form>
 
-        {mode === 'login' && <Button variant="text" type="button" className="forgot-link" onClick={() => { setMode('reset'); setErrorMessage(null); setSuccessMessage(null); }}>{text.forgotPassword}</Button>}
-        {!recoveryMode && <div className="auth-switch">
-          {mode === 'login' ? <><span>{text.noAccount}</span><Button variant="text" type="button" onClick={() => { setMode('signup'); setErrorMessage(null); }}>{text.signup}</Button></> : <><span>{text.hasAccount}</span><Button variant="text" type="button" onClick={() => { setMode('login'); setErrorMessage(null); }}>{text.backToLogin}</Button></>}
-        </div>}
+        {mode === 'login' && <Button variant="text" type="button" className="forgot-link" onClick={() => switchMode('reset')}>{text.forgotPassword}</Button>}
+        {!recoveryMode && (mode === 'reset'
+          ? <div className="auth-switch"><Button variant="text" type="button" onClick={() => switchMode('login')}>{text.backToLogin}</Button></div>
+          : <div className="auth-switch">
+              {mode === 'login' ? <><span>{text.noAccount}</span><Button variant="text" type="button" onClick={goToSignup}>{text.signup}</Button></> : <><span>{text.hasAccount}</span><Button variant="text" type="button" onClick={() => switchMode('login')}>{text.backToLogin}</Button></>}
+            </div>)}
+      </div>
+
+      <div className="guest-preview">
+        <h3>{copy.guest.topicsTitle}</h3>
+        <ul className="guest-topics">{copy.guest.topics.map((topic) => <li key={topic}><button type="button" onClick={goToSignup}>{topic}</button></li>)}</ul>
+        <h3>{copy.guest.meetupsTitle}</h3>
+        <ul className="guest-meetups">{copy.guest.meetups.map((meetup) => <li key={meetup.title}><button type="button" onClick={goToSignup}><strong>{meetup.title}</strong><span>{meetup.meta}</span></button></li>)}</ul>
+        <p className="guest-preview-note">{copy.guest.previewNote}</p>
       </div>
 
       {emailNotice && (
@@ -262,7 +318,7 @@ export function AuthScreen() {
             <h3 id="auth-confirmed-title">{text.confirmedTitle}</h3>
             <p>{session ? text.confirmedBody : text.confirmedSignInBody}</p>
             <div className="auth-modal-actions">
-              <Button type="button" onClick={confirmEmailConfirmed}>{text.confirmButton}</Button>
+              <Button type="button" onClick={confirmEmailConfirmed}>{session ? text.confirmedStart : text.confirmedLogin}</Button>
             </div>
           </div>
         </div>
