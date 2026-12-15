@@ -1291,3 +1291,22 @@ button.profile-follow-row { cursor: pointer; }
   .challenge-photo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .challenge-photo-viewer-caption { right: 16px; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 44px); }
 }
+
+/* Group detail unit: info block, member search, board categories,
+   photo gallery. Ivory luxury tokens only; 44px touch targets. */
+.group-detail-info { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 20px 0 0; }
+.group-detail-info-item { padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); min-width: 0; }
+.group-detail-info-item span { display: block; color: var(--accent-dark); font-size: 11.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.group-detail-info-item strong { display: block; margin-top: 6px; font-size: 14.5px; font-weight: 650; line-height: 1.5; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.group-member-link { min-height: 44px; padding: 4px 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.group-member-link > span { display: grid; gap: 1px; }
+.group-post-photo { display: block; width: 100%; min-height: 44px; margin-top: 12px; padding: 0; border: 0; background: none; cursor: pointer; }
+.group-post-photo img, .group-post-photo-img { display: block; width: 100%; max-height: 420px; object-fit: cover; border: 1px solid var(--border); border-radius: var(--radius-card); }
+.group-gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.group-gallery-item { min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
+.group-gallery-item img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border: 1px solid var(--border); border-radius: var(--radius-card); }
+@media (max-width: 420px) {
+  .group-detail-info { grid-template-columns: 1fr; }
+  .group-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.group-post-photo-img { margin-top: 12px; }

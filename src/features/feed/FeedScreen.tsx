@@ -1446,6 +1446,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                 focusGroupId={groupFocusId}
                 startCreating={groupCreateNonce > 0}
                 onOpenMeetup={(meetupId) => { setMeetupFocusId(meetupId); goCommunity('meetups'); }}
+                onOpenMember={(userId) => setMemberId(userId)}
                 onOpenGroupChat={(communityId) => {
                   setMessageTarget({ kind: 'community', communityId });
                   setTab('messages');

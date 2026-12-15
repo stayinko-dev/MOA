@@ -3,6 +3,7 @@ import { summarizeExploreMetrics } from '../explore/exploreBrowse';
 import { summarizeShortsMetrics } from '../shorts/shortsApi';
 import { summarizeMeetupDetailMetrics } from '../meetups/meetupDetail';
 import { summarizeChallengeDetailMetrics } from '../challenges/challengeDetail';
+import { summarizeGroupDetailMetrics } from '../meetups/groupDetail';
 import { localDateString } from '../challenges/challengesApi';
 import { summarizeProfileCompleteness } from '../profile/profileUnit';
 import {
@@ -138,6 +139,17 @@ export type AdminStats = {
   challengePhotoCheckins: number | null;
   challengeCheerComments: number | null;
   challengeCompletionRate: number | null;
+  /** Group detail unit: recently active groups, categorized/photo
+   *  board volume, pending joins, and groups with an upcoming meetup
+   *  derived from community/member/post/event rows. Categorized and
+   *  photo volume stay null until 20261215_group_detail_unit.sql; all
+   *  stay null when core rows cannot be read. Post bodies are never
+   *  browsed here. */
+  groupActive30d: number | null;
+  groupCategorizedPosts: number | null;
+  groupPhotoPosts: number | null;
+  groupPendingJoins: number | null;
+  groupWithUpcoming: number | null;
 };
 
 /**
@@ -493,6 +505,73 @@ async function getChallengeDetailMetrics(
   };
 }
 
+async function getGroupDetailMetrics(
+  supabase: NonNullable<ReturnType<typeof getSupabaseClient>>,
+): Promise<{
+  groupActive30d: number | null;
+  groupCategorizedPosts: number | null;
+  groupPhotoPosts: number | null;
+  groupPendingJoins: number | null;
+  groupWithUpcoming: number | null;
+}> {
+  const unavailable = {
+    groupActive30d: null, groupCategorizedPosts: null,
+    groupPhotoPosts: null, groupPendingJoins: null,
+    groupWithUpcoming: null,
+  };
+  const [communitiesResult, membersResult, postsResult, eventsResult] =
+    await Promise.all([
+      supabase.from('communities').select('id,status').limit(1000),
+      supabase.from('community_members')
+        .select('community_id,status,created_at').limit(5000),
+      supabase.from('community_posts')
+        .select('community_id,created_at').limit(5000),
+      supabase.from('community_events')
+        .select('community_id,starts_at').limit(5000),
+    ]);
+  if (communitiesResult.error || membersResult.error || postsResult.error
+    || eventsResult.error || !communitiesResult.data || !membersResult.data
+    || !postsResult.data || !eventsResult.data) {
+    return unavailable;
+  }
+  // Category/photo volume connects the detail unit; the columns do
+  // not exist before its migration, so only those metrics stay
+  // preparing while activity/pending/upcoming already connect.
+  const [categorizedResult, photoResult] = await Promise.all([
+    supabase.from('community_posts')
+      .select('id', { count: 'exact', head: true })
+      .neq('category', 'general'),
+    supabase.from('community_posts')
+      .select('id', { count: 'exact', head: true })
+      .not('photo_path', 'is', null),
+  ]);
+  const metrics = summarizeGroupDetailMetrics({
+    communities: (communitiesResult.data as any[]).map((row) => ({
+      id: row.id, status: row.status ?? null,
+    })),
+    members: (membersResult.data as any[]).map((row) => ({
+      communityId: row.community_id, status: row.status,
+      createdAt: row.created_at,
+    })),
+    posts: (postsResult.data as any[]).map((row) => ({
+      communityId: row.community_id, createdAt: row.created_at,
+    })),
+    events: (eventsResult.data as any[]).map((row) => ({
+      communityId: row.community_id, startsAt: row.starts_at,
+    })),
+    categorizedPosts: categorizedResult.error
+      ? null : categorizedResult.count ?? null,
+    photoPosts: photoResult.error ? null : photoResult.count ?? null,
+  });
+  return {
+    groupActive30d: metrics.activeGroups30d,
+    groupCategorizedPosts: metrics.categorizedPosts,
+    groupPhotoPosts: metrics.photoPosts,
+    groupPendingJoins: metrics.pendingJoinRequests,
+    groupWithUpcoming: metrics.groupsWithUpcoming,
+  };
+}
+
 export async function getAdminStats(): Promise<AdminStats> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
@@ -513,7 +592,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       `${titleColumn}.ilike.[Sample]%,${titleColumn}.ilike.[샘플]%`,
     ));
   }
-  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics] =
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics] =
     await Promise.all([
       count('profiles'),
       count('posts'),
@@ -613,6 +692,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       getShortsMetrics(supabase),
       getMeetupDetailMetrics(supabase),
       getChallengeDetailMetrics(supabase),
+      getGroupDetailMetrics(supabase),
     ]);
   return {
     members, posts, meetups, communities, pendingJoinRequests,
@@ -647,6 +727,11 @@ export async function getAdminStats(): Promise<AdminStats> {
     challengePhotoCheckins: challengeDetailMetrics.challengePhotoCheckins,
     challengeCheerComments: challengeDetailMetrics.challengeCheerComments,
     challengeCompletionRate: challengeDetailMetrics.challengeCompletionRate,
+    groupActive30d: groupDetailMetrics.groupActive30d,
+    groupCategorizedPosts: groupDetailMetrics.groupCategorizedPosts,
+    groupPhotoPosts: groupDetailMetrics.groupPhotoPosts,
+    groupPendingJoins: groupDetailMetrics.groupPendingJoins,
+    groupWithUpcoming: groupDetailMetrics.groupWithUpcoming,
   };
 }
 

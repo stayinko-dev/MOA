@@ -1145,6 +1145,9 @@ function MeetupCommunitySections({ meetup, onOpenMember, onMeetupChanged }: {
                 <li key={post.id}>
                   <p className="meetup-review-head">
                     <strong>{post.displayName || post.username}</strong>
+                    <span className="meetup-open-badge">
+                      {copy.groupDetail.categories[post.category]}
+                    </span>
                     <span>{formatDateTime(post.createdAt, locale, meetup.timezone)}</span>
                     {(post.mine || isManager) && (
                       <button type="button" className="safety-action"
@@ -1154,6 +1157,10 @@ function MeetupCommunitySections({ meetup, onOpenMember, onMeetupChanged }: {
                     )}
                   </p>
                   <p>{post.body}</p>
+                  {post.photoUrl && (
+                    <img className="group-post-photo-img" src={post.photoUrl} alt=""
+                      loading="lazy" decoding="async" />
+                  )}
                 </li>
               ))}
             </ul>

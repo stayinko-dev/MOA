@@ -329,6 +329,11 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'challengePhotoCheckins', label: copy.challengeDetail.adminPhotoCheckins, value: stats.challengePhotoCheckins },
     { key: 'challengeCheerComments', label: copy.challengeDetail.adminCheerComments, value: stats.challengeCheerComments },
     { key: 'challengeCompletionRate', label: copy.challengeDetail.adminCompletionRate, value: stats.challengeCompletionRate },
+    { key: 'groupActive30d', label: copy.groupDetail.adminActive30d, value: stats.groupActive30d },
+    { key: 'groupCategorizedPosts', label: copy.groupDetail.adminCategorized, value: stats.groupCategorizedPosts },
+    { key: 'groupPhotoPosts', label: copy.groupDetail.adminPhotoPosts, value: stats.groupPhotoPosts },
+    { key: 'groupPendingJoins', label: copy.groupDetail.adminPending, value: stats.groupPendingJoins },
+    { key: 'groupWithUpcoming', label: copy.groupDetail.adminWithUpcoming, value: stats.groupWithUpcoming },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {
