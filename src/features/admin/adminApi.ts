@@ -45,6 +45,10 @@ import {
   BATCH9_ADMIN_UNAVAILABLE, summarizeBatch9AdminMetrics,
   type Batch9AdminMetrics,
 } from '../batch/batch9Tools';
+import {
+  BATCH10_ADMIN_UNAVAILABLE, buildHallOfFame,
+  summarizeBatch10AdminMetrics, type Batch10AdminMetrics,
+} from '../batch/batch10Tools';
 import { EXPLORE_CATEGORIES } from '../explore/exploreApi';
 import { evaluateAchievements } from '../social/socialApi';
 import { localDateString } from '../challenges/challengesApi';
@@ -369,6 +373,18 @@ export type AdminStats = {
   fillingMeetups: number | null;
   freeUpcomingMeetups: number | null;
   soonMeetups7d: number | null;
+  /** Batch unit 10: group schedule supply, challenge hall of
+   *  fame, and attendance marks from existing community_events /
+   *  challenges / challenge_checkins / event_attendance rows
+   *  (no new schema). Counts only. */
+  scheduledMeetups30d: number | null;
+  scheduledGroups30d: number | null;
+  hallChallenges: number | null;
+  hallCompletions: number | null;
+  hallMembers: number | null;
+  attendedMarks30d: number | null;
+  noShowMarks30d: number | null;
+  attendanceRate30d: number | null;
 };
 
 /**
@@ -1415,6 +1431,93 @@ async function getBatch9Metrics(
   });
 }
 
+async function getBatch10Metrics(
+  supabase: NonNullable<ReturnType<typeof getSupabaseClient>>,
+): Promise<Batch10AdminMetrics> {
+  const today = localDateString();
+  const [events, challengeRows, marks] = await Promise.all([
+    supabase.from('community_events')
+      .select('community_id,starts_at')
+      .gte('starts_at', new Date().toISOString())
+      .order('starts_at', { ascending: true }).limit(1000),
+    supabase.from('challenges')
+      .select('id,title,topic,starts_on,ends_on')
+      .lt('ends_on', today)
+      .order('ends_on', { ascending: false }).limit(100),
+    // event_attendance arrives with the trust migration; before
+    // it this read errors and the attendance metrics stay
+    // preparing instead of showing a fake 0.
+    supabase.from('event_attendance')
+      .select('status,updated_at')
+      .order('updated_at', { ascending: false }).limit(5000),
+  ]);
+  if (events.error && challengeRows.error && marks.error) {
+    return BATCH10_ADMIN_UNAVAILABLE;
+  }
+  let hall: ReturnType<typeof buildHallOfFame> | null = null;
+  if (!challengeRows.error && challengeRows.data) {
+    if (challengeRows.data.length === 0) {
+      hall = [];
+    } else {
+      const seedIds = new Set<string>();
+      const { data: seedRows } = await supabase
+        .from('challenges').select('id,is_seed')
+        .in('id', challengeRows.data.map((row: any) => row.id));
+      (seedRows ?? []).forEach((row: any) => {
+        if (row.is_seed) seedIds.add(row.id);
+      });
+      let checkinQuery = await supabase
+        .from('challenge_checkins')
+        .select('challenge_id,user_id,checkin_date,review_status')
+        .in('challenge_id', challengeRows.data.map((row: any) => row.id))
+        .limit(10000);
+      if (checkinQuery.error) {
+        checkinQuery = await supabase
+          .from('challenge_checkins')
+          .select('challenge_id,user_id,checkin_date')
+          .in('challenge_id', challengeRows.data.map((row: any) => row.id))
+          .limit(10000) as typeof checkinQuery;
+      }
+      if (!checkinQuery.error && checkinQuery.data) {
+        hall = buildHallOfFame(
+          (challengeRows.data as any[]).map((row) => ({
+            id: row.id,
+            title: row.title ?? '',
+            topic: row.topic ?? '',
+            startsOn: row.starts_on,
+            endsOn: row.ends_on,
+            totalDays: Math.max(1, Math.round(
+              (Date.parse(`${row.ends_on}T12:00:00`)
+                - Date.parse(`${row.starts_on}T12:00:00`)) / 86400000,
+            ) + 1),
+            seed: seedIds.has(row.id),
+          })),
+          (checkinQuery.data as any[]).map((row) => ({
+            challengeId: row.challenge_id,
+            userId: row.user_id,
+            checkinDate: row.checkin_date,
+            reviewStatus: row.review_status ?? null,
+          })),
+          Number.MAX_SAFE_INTEGER,
+        );
+      }
+    }
+  }
+  return summarizeBatch10AdminMetrics({
+    schedule: events.error || !events.data ? null
+      : (events.data as any[]).map((row) => ({
+        communityId: row.community_id ?? '',
+        startsAt: row.starts_at,
+      })),
+    hall,
+    attendance: marks.error || !marks.data ? null
+      : (marks.data as any[]).map((row) => ({
+        status: row.status ?? '',
+        updatedAt: row.updated_at ?? null,
+      })),
+  });
+}
+
 export async function getAdminStats(): Promise<AdminStats> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
@@ -1435,7 +1538,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       `${titleColumn}.ilike.[Sample]%,${titleColumn}.ilike.[샘플]%`,
     ));
   }
-  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics, achievementMetrics, safetyMetrics, onboardingMetrics, batchMetrics, batch2Metrics, batch3Metrics, batch4Metrics, batch5Metrics, batch6Metrics, batch7Metrics, batch8Metrics, batch9Metrics] =
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics, achievementMetrics, safetyMetrics, onboardingMetrics, batchMetrics, batch2Metrics, batch3Metrics, batch4Metrics, batch5Metrics, batch6Metrics, batch7Metrics, batch8Metrics, batch9Metrics, batch10Metrics] =
     await Promise.all([
       count('profiles'),
       count('posts'),
@@ -1578,6 +1681,8 @@ export async function getAdminStats(): Promise<AdminStats> {
       getBatch8Metrics(supabase),
       // Batch unit 9: activity calendar/trends/recommendations.
       getBatch9Metrics(supabase),
+      // Batch unit 10: group schedule/hall of fame/attendance.
+      getBatch10Metrics(supabase),
     ]);
   return {
     members, posts, meetups, communities, pendingJoinRequests,
@@ -1716,6 +1821,14 @@ export async function getAdminStats(): Promise<AdminStats> {
     fillingMeetups: batch9Metrics.fillingMeetups,
     freeUpcomingMeetups: batch9Metrics.freeUpcomingMeetups,
     soonMeetups7d: batch9Metrics.soonMeetups7d,
+    scheduledMeetups30d: batch10Metrics.scheduledMeetups30d,
+    scheduledGroups30d: batch10Metrics.scheduledGroups30d,
+    hallChallenges: batch10Metrics.hallChallenges,
+    hallCompletions: batch10Metrics.hallCompletions,
+    hallMembers: batch10Metrics.hallMembers,
+    attendedMarks30d: batch10Metrics.attendedMarks30d,
+    noShowMarks30d: batch10Metrics.noShowMarks30d,
+    attendanceRate30d: batch10Metrics.attendanceRate30d,
   };
 }
 

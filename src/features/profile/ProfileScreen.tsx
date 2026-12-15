@@ -36,6 +36,7 @@ import { ProfileShareCard } from '../batch/Batch4Panels';
 import { ChallengeReminderCard } from '../batch/Batch6Panels';
 import { MyMediaPanels } from '../batch/Batch8Panels';
 import { ActivityCalendarPanel } from '../batch/Batch9Panels';
+import { MyAttendancePanel } from '../batch/Batch10Panels';
 
 
 type FormState = {
@@ -599,6 +600,8 @@ export function ProfileScreen({
           <GrowthPanel userId={profile.id} onOpenMember={onOpenMember} />
 
           <ActivityCalendarPanel />
+
+          <MyAttendancePanel />
 
           <MyMediaPanels />
 

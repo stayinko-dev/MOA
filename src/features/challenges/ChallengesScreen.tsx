@@ -4,6 +4,7 @@ import {
   type ChallengeSortMode,
 } from '../batch/batch3Tools';
 import { ChallengeSignalPicks } from '../batch/Batch3Panels';
+import { HallOfFamePanel } from '../batch/Batch10Panels';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale } from '../../i18n/locale';
 import { ReportDialog, type ReportTarget } from '../safety/ReportDialog';
@@ -1031,6 +1032,7 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
               {c.create}
             </button>
           )}
+          <HallOfFamePanel onOpenChallenge={(id) => setSelectedId(id)} />
           {challenges.length === 0 ? (
             <EmptyState
               title={copy.emptyState.challengesTitle}

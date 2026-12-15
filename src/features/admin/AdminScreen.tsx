@@ -437,6 +437,14 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'fillingMeetups', label: copy.batch9Tools.adminFillingMeetups, value: stats.fillingMeetups },
     { key: 'freeUpcomingMeetups', label: copy.batch9Tools.adminFreeUpcomingMeetups, value: stats.freeUpcomingMeetups },
     { key: 'soonMeetups7d', label: copy.batch9Tools.adminSoonMeetups7d, value: stats.soonMeetups7d },
+    { key: 'scheduledMeetups30d', label: copy.batch10Tools.adminScheduledMeetups30d, value: stats.scheduledMeetups30d },
+    { key: 'scheduledGroups30d', label: copy.batch10Tools.adminScheduledGroups30d, value: stats.scheduledGroups30d },
+    { key: 'hallChallenges', label: copy.batch10Tools.adminHallChallenges, value: stats.hallChallenges },
+    { key: 'hallCompletions', label: copy.batch10Tools.adminHallCompletions, value: stats.hallCompletions },
+    { key: 'hallMembers', label: copy.batch10Tools.adminHallMembers, value: stats.hallMembers },
+    { key: 'attendedMarks30d', label: copy.batch10Tools.adminAttendedMarks30d, value: stats.attendedMarks30d },
+    { key: 'noShowMarks30d', label: copy.batch10Tools.adminNoShowMarks30d, value: stats.noShowMarks30d },
+    { key: 'attendanceRate30d', label: copy.batch10Tools.adminAttendanceRate30d, value: stats.attendanceRate30d },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {
