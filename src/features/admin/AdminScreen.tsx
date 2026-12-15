@@ -509,6 +509,15 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'challengeOnTrackMembers', label: copy.batch18Tools.adminChallengeOnTrackMembers, value: stats.challengeOnTrackMembers },
     { key: 'challengeAtRiskMembers', label: copy.batch18Tools.adminChallengeAtRiskMembers, value: stats.challengeAtRiskMembers },
     { key: 'challengeNoPaceMembers', label: copy.batch18Tools.adminChallengeNoPaceMembers, value: stats.challengeNoPaceMembers },
+    { key: 'groupAttendanceMarks90d', label: copy.batch19Tools.adminGroupAttendanceMarks90d, value: stats.groupAttendanceMarks90d },
+    { key: 'groupAttendanceRate90d', label: copy.batch19Tools.adminGroupAttendanceRate90d, value: stats.groupAttendanceRate90d },
+    { key: 'groupsWithAttendance90d', label: copy.batch19Tools.adminGroupsWithAttendance90d, value: stats.groupsWithAttendance90d },
+    { key: 'topicPosts7d', label: copy.batch19Tools.adminTopicPosts7d, value: stats.topicPosts7d },
+    { key: 'activeTopics7d', label: copy.batch19Tools.adminActiveTopics7d, value: stats.activeTopics7d },
+    { key: 'topicAuthors7d', label: copy.batch19Tools.adminTopicAuthors7d, value: stats.topicAuthors7d },
+    { key: 'inviteRepeatInviters', label: copy.batch19Tools.adminInviteRepeatInviters, value: stats.inviteRepeatInviters },
+    { key: 'inviteActiveInviters30d', label: copy.batch19Tools.adminInviteActiveInviters30d, value: stats.inviteActiveInviters30d },
+    { key: 'inviteTopInviterJoins', label: copy.batch19Tools.adminInviteTopInviterJoins, value: stats.inviteTopInviterJoins },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {

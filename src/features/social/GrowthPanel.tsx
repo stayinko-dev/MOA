@@ -11,6 +11,7 @@ import {
   SEEN_ACHIEVEMENTS_KEY, diffCelebration, groupAchievements,
   parseSeenAchievements, serializeSeenAchievements, summarizeLevel,
 } from './achievementTools';
+import { InvitePerformanceCard } from '../batch/Batch19Panels';
 
 /**
  * Growth surfaces on the profile: friend invite link + referral count,
@@ -105,6 +106,9 @@ function InvitePanel() {
             </button>
           </div>
           {note && <p className="profile-saved" role="status">{note}</p>}
+          {invite.history !== null && (
+            <InvitePerformanceCard history={invite.history} />
+          )}
           <h4 className="growth-subtitle">{t.historyTitle}</h4>
           {invite.history === null ? (
             <p className="feed-empty">{t.historyUnavailable}</p>
