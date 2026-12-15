@@ -32,6 +32,7 @@ import {
 } from '../batch/Batch2Panels';
 import type { ActivityItem, RecentItem } from '../batch/batch2Tools';
 import { ReviewCollectionPanel } from '../batch/Batch3Panels';
+import { ProfileShareCard } from '../batch/Batch4Panels';
 
 
 type FormState = {
@@ -580,6 +581,12 @@ export function ProfileScreen({
           <FollowingActivityPanel
             onOpenActivity={onOpenActivity}
             onOpenMember={onOpenMember}
+          />
+
+          <ProfileShareCard
+            username={profile.username}
+            displayName={profile.displayName}
+            visibility={profile.visibility}
           />
 
           <GrowthPanel userId={profile.id} onOpenMember={onOpenMember} />

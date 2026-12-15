@@ -123,6 +123,6 @@ describe('connection checklist', () => {
       ready: 7, total: 9, preparing: ['pushSubscriptions', 'supportOpen'],
     });
     expect(social?.preparing).toEqual(['hiddenPosts']);
-    expect(groups.find((g) => g.key === 'core')).toMatchObject({ ready: 5, total: 5 });
+    expect(groups.find((g) => g.key === 'core')).toMatchObject({ ready: 8, total: 8 });
   });
 });

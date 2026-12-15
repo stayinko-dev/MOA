@@ -233,7 +233,7 @@ export type ConnectionGroup = {
 const CONNECTION_GROUPS: { key: ConnectionGroupKey; stats: (keyof AdminStats)[] }[] = [
   {
     key: 'core',
-    stats: ['members', 'posts', 'openReports', 'notifications', 'notificationsUnread'],
+    stats: ['members', 'posts', 'openReports', 'notifications', 'notificationsUnread', 'notificationExact7d', 'notificationListOnly7d', 'notificationUnreadTotal'],
   },
   {
     key: 'meetups',
@@ -245,7 +245,7 @@ const CONNECTION_GROUPS: { key: ConnectionGroupKey; stats: (keyof AdminStats)[] 
   },
   {
     key: 'social',
-    stats: ['conversations', 'messages', 'pinnedMessages', 'referrals', 'hiddenPosts', 'shorts', 'composeDrafts', 'composeScheduled', 'composeHashtagPosts', 'communityPopularReactions7d', 'batchComments7d', 'batchCommentAuthors7d', 'batchFollows7d', 'batchDistinctFollowers', 'batchScheduleMeetups', 'batchScheduleChallengeMembers', 'librarySaved7d', 'libraryDistinctSavers', 'libraryActiveFollows', 'libraryFollowedPosts7d', 'libraryFollowedAuthors7d'],
+    stats: ['conversations', 'messages', 'pinnedMessages', 'referrals', 'hiddenPosts', 'shorts', 'composeDrafts', 'composeScheduled', 'composeHashtagPosts', 'communityPopularReactions7d', 'batchComments7d', 'batchCommentAuthors7d', 'batchFollows7d', 'batchDistinctFollowers', 'batchScheduleMeetups', 'batchScheduleChallengeMembers', 'librarySaved7d', 'libraryDistinctSavers', 'libraryActiveFollows', 'libraryFollowedPosts7d', 'libraryFollowedAuthors7d', 'messages7d', 'messageReplies7d'],
   },
   {
     key: 'operations',
@@ -253,7 +253,7 @@ const CONNECTION_GROUPS: { key: ConnectionGroupKey; stats: (keyof AdminStats)[] 
   },
   {
     key: 'growth',
-    stats: ['onboardingCompleted', 'completeProfiles', 'exploreUpcoming30d', 'pinnedPosts', 'homeUpcoming7d', 'homePosts7d', 'homeNewMembers7d', 'invites7d', 'distinctInviters', 'achievementMembers', 'achievementsEarned', 'level3PlusMembers', 'onboardingWithInterests', 'onboardingCompleted7d', 'onboardingNotStarted'],
+    stats: ['onboardingCompleted', 'completeProfiles', 'exploreUpcoming30d', 'pinnedPosts', 'homeUpcoming7d', 'homePosts7d', 'homeNewMembers7d', 'invites7d', 'distinctInviters', 'achievementMembers', 'achievementsEarned', 'level3PlusMembers', 'onboardingWithInterests', 'onboardingCompleted7d', 'onboardingNotStarted', 'profilesShareable'],
   },
 ];
 

@@ -17,6 +17,7 @@ import {
   type PushStatus,
 } from './pushApi';
 import { relativeTime } from '../../lib/datetime';
+import { notificationTarget } from '../batch/batch4Tools';
 
 
 export function NotificationsScreen({ onOpen, onUnreadChange, onOpenMeetup, onOpenChallenge }: {
@@ -97,6 +98,23 @@ export function NotificationsScreen({ onOpen, onUnreadChange, onOpenMeetup, onOp
       .replace('{name}', head.actorName)
       .replace('{count}', String(bundle.items.length - 1));
     return messageFor({ ...head, actorName: groupedName });
+  }
+
+  // Where the tap lands, shown on the row so the destination is
+  // never a surprise (batch unit 4).
+  function targetLabel(notification: AppNotification): string {
+    const labels = {
+      post: copy.batch4Tools.targetPost,
+      meetup: copy.batch4Tools.targetMeetup,
+      group: copy.batch4Tools.targetGroup,
+      challenge: copy.batch4Tools.targetChallenge,
+      member: copy.batch4Tools.targetMember,
+      meetups: copy.batch4Tools.targetMeetups,
+      groups: copy.batch4Tools.targetGroups,
+      challenges: copy.batch4Tools.targetChallenges,
+      none: copy.batch4Tools.targetGone,
+    };
+    return labels[notificationTarget(notification).kind];
   }
 
   async function handleOpenBundle(bundle: NotificationBundle) {
@@ -355,6 +373,7 @@ export function NotificationsScreen({ onOpen, onUnreadChange, onOpenMeetup, onOp
                       )}
                       <span className="notification-meta">
                         {relativeTime(head.createdAt, locale)}
+                        {' · '}{targetLabel(head)}
                         {bundle.items.length > 1 && (
                           <> · {copy.notificationTools.expandBundle
                             .replace('{count}', String(bundle.items.length))}</>
@@ -397,6 +416,7 @@ export function NotificationsScreen({ onOpen, onUnreadChange, onOpenMeetup, onOp
                             </span>
                             <span className="notification-meta">
                               @{notification.actorUsername} · {relativeTime(notification.createdAt, locale)}
+                              {' · '}{targetLabel(notification)}
                             </span>
                           </span>
                           {!notification.read && (

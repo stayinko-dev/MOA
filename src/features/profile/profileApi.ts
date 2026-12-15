@@ -397,3 +397,24 @@ export async function getFirstActivity(): Promise<FirstActivityState> {
   ]);
   return { joinedMeetup, joinedGroup, wrotePost, joinedChallenge };
 }
+
+/**
+ * Resolve a shared profile link (?member=<username>) to a member
+ * id. Case-insensitive because usernames are unique on
+ * lower(username). Returns null when no visible profile matches
+ * (unknown username, or private/blocked under profiles RLS).
+ */
+export async function findMemberIdByUsername(
+  username: string,
+): Promise<string | null> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return null;
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('id')
+    .ilike('username', username)
+    .limit(1)
+    .maybeSingle();
+  if (error || !data) return null;
+  return (data as { id: string }).id;
+}

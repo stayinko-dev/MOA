@@ -21,6 +21,10 @@ import {
   BATCH3_ADMIN_UNAVAILABLE, summarizeBatch3AdminMetrics,
   type Batch3AdminMetrics,
 } from '../batch/batch3Tools';
+import {
+  BATCH4_ADMIN_UNAVAILABLE, summarizeBatch4AdminMetrics,
+  type Batch4AdminMetrics,
+} from '../batch/batch4Tools';
 import { evaluateAchievements } from '../social/socialApi';
 import { localDateString } from '../challenges/challengesApi';
 import { summarizeProfileCompleteness } from '../profile/profileUnit';
@@ -274,6 +278,16 @@ export type AdminStats = {
   groupUpcomingGroups: number | null;
   challengeClosingSoon: number | null;
   challengeActiveParticipants: number | null;
+  /** Batch unit 4: notification deep-link reach, message activity,
+   *  and shareable profiles from core rows (no new schema).
+   *  Aggregate counts only; who notified/messaged whom and
+   *  usernames are never exposed. */
+  notificationExact7d: number | null;
+  notificationListOnly7d: number | null;
+  notificationUnreadTotal: number | null;
+  messages7d: number | null;
+  messageReplies7d: number | null;
+  profilesShareable: number | null;
 };
 
 /**
@@ -1063,6 +1077,51 @@ async function getBatch3Metrics(
   });
 }
 
+async function getBatch4Metrics(
+  supabase: NonNullable<ReturnType<typeof getSupabaseClient>>,
+): Promise<Batch4AdminMetrics> {
+  const [notifications, messages, profiles] = await Promise.all([
+    supabase.from('notifications')
+      .select('type,actor_id,post_id,event_id,community_id,challenge_id,read_at,created_at')
+      .order('created_at', { ascending: false }).limit(5000),
+    supabase.from('messages')
+      .select('created_at,pinned_at,reply_to_id')
+      .order('created_at', { ascending: false }).limit(5000),
+    supabase.from('profiles')
+      .select('username,visibility').limit(5000),
+  ]);
+  // community_id/challenge_id/pinned_at/reply_to_id arrive with
+  // later migrations; a missing column reads as preparing (null)
+  // for that unit instead of a fake 0.
+  if (notifications.error && messages.error && profiles.error) {
+    return BATCH4_ADMIN_UNAVAILABLE;
+  }
+  return summarizeBatch4AdminMetrics({
+    notifications: notifications.error || !notifications.data ? null
+      : (notifications.data as any[]).map((row) => ({
+        type: row.type,
+        actorId: row.actor_id ?? null,
+        postId: row.post_id ?? null,
+        eventId: row.event_id ?? null,
+        communityId: row.community_id ?? null,
+        challengeId: row.challenge_id ?? null,
+        readAt: row.read_at ?? null,
+        createdAt: row.created_at,
+      })),
+    messages: messages.error || !messages.data ? null
+      : (messages.data as any[]).map((row) => ({
+        createdAt: row.created_at,
+        pinnedAt: row.pinned_at ?? null,
+        replyToId: row.reply_to_id ?? null,
+      })),
+    profiles: profiles.error || !profiles.data ? null
+      : (profiles.data as any[]).map((row) => ({
+        username: row.username ?? null,
+        visibility: row.visibility ?? null,
+      })),
+  });
+}
+
 export async function getAdminStats(): Promise<AdminStats> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
@@ -1083,7 +1142,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       `${titleColumn}.ilike.[Sample]%,${titleColumn}.ilike.[샘플]%`,
     ));
   }
-  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics, achievementMetrics, safetyMetrics, onboardingMetrics, batchMetrics, batch2Metrics, batch3Metrics] =
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics, achievementMetrics, safetyMetrics, onboardingMetrics, batchMetrics, batch2Metrics, batch3Metrics, batch4Metrics] =
     await Promise.all([
       count('profiles'),
       count('posts'),
@@ -1214,6 +1273,8 @@ export async function getAdminStats(): Promise<AdminStats> {
       getBatch2Metrics(supabase),
       // Batch unit 3: reviews/group activity/challenge signals.
       getBatch3Metrics(supabase),
+      // Batch unit 4: notification targets/messages/shareable profiles.
+      getBatch4Metrics(supabase),
     ]);
   return {
     members, posts, meetups, communities, pendingJoinRequests,
@@ -1306,6 +1367,12 @@ export async function getAdminStats(): Promise<AdminStats> {
     groupUpcomingGroups: batch3Metrics.groupUpcomingGroups,
     challengeClosingSoon: batch3Metrics.challengeClosingSoon,
     challengeActiveParticipants: batch3Metrics.challengeActiveParticipants,
+    notificationExact7d: batch4Metrics.notificationExact7d,
+    notificationListOnly7d: batch4Metrics.notificationListOnly7d,
+    notificationUnreadTotal: batch4Metrics.notificationUnread,
+    messages7d: batch4Metrics.messages7d,
+    messageReplies7d: batch4Metrics.messageReplies7d,
+    profilesShareable: batch4Metrics.profilesShareable,
   };
 }
 
