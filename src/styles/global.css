@@ -320,6 +320,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .feed-brand { font-size: 22px; line-height: 1; letter-spacing: .01em; white-space: nowrap; }
 .feed-logout { min-height: 40px; padding: 0 14px; border: 1px solid var(--border); border-radius: var(--radius-button); background: var(--surface); color: var(--text); font-size: 14px; font-weight: 700; white-space: nowrap; cursor: pointer; }
 .profile-logout { display: block; width: 100%; min-height: 48px; margin-top: 28px; border: 1px solid var(--border); border-radius: var(--radius-button); background: var(--surface); color: var(--text); font-size: 14.5px; font-weight: 700; cursor: pointer; }
+.profile-policy-links { margin: 8px 0 0; font-size: 14px; line-height: 1.8; }
+.profile-policy-links a { color: var(--accent-dark, #85622a); }
 .feed-main { width: 100%; max-width: 640px; margin: 0 auto; padding: 14px 16px 96px; }
 .feed-filter-bar { display: flex; align-items: center; gap: 10px; }
 .feed-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }

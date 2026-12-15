@@ -549,6 +549,15 @@ export function ProfileScreen({ onLogout, onOpenMember }: {
             </div>
           )}
 
+          <h3 className="profile-posts-title">{copy.profile.policyTitle}</h3>
+          <p className="profile-policy-links">
+            <a href={`${import.meta.env.BASE_URL}terms.html`} target="_blank" rel="noreferrer">{copy.profile.policyTerms}</a>
+            {' · '}
+            <a href={`${import.meta.env.BASE_URL}privacy.html`} target="_blank" rel="noreferrer">{copy.profile.policyPrivacy}</a>
+            {' · '}
+            <a href={`${import.meta.env.BASE_URL}community-policy.html`} target="_blank" rel="noreferrer">{copy.profile.policyCommunity}</a>
+          </p>
+
           {onLogout && (
             <button type="button" className="profile-logout" onClick={onLogout}>
               {copy.header.logout}

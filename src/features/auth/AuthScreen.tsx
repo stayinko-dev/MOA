@@ -7,7 +7,7 @@ import { useAuth } from './AuthProvider';
 import { resendConfirmationEmail, sendPasswordReset, signInWithEmail, signInWithProvider, signUpWithEmail, updatePassword, type SupportedOAuthProvider } from './authApi';
 
 type ScreenMode = 'login' | 'signup' | 'reset';
-const consentVersions = { termsVersion: '2026-12-13', privacyVersion: '2026-12-13' };
+const consentVersions = { termsVersion: '2026-12-15', privacyVersion: '2026-12-15', communityPolicyVersion: '2026-12-15' };
 
 type AuthCopy = ReturnType<typeof useLocale>['copy']['auth'];
 
@@ -265,7 +265,7 @@ export function AuthScreen() {
               <label className="consent-all"><input type="checkbox" checked={acceptedTerms && acceptedPrivacy} onChange={(event) => { setAcceptedTerms(event.target.checked); setAcceptedPrivacy(event.target.checked); if (event.target.checked) setFieldErrors((c) => ({ ...c, consent: undefined })); }} /> <span><strong>{text.agreeAll}</strong></span></label>
               <label><input type="checkbox" checked={acceptedTerms} onChange={(event) => setAcceptedTerms(event.target.checked)} /> <span>{text.terms}</span></label>
               <label><input type="checkbox" checked={acceptedPrivacy} onChange={(event) => setAcceptedPrivacy(event.target.checked)} /> <span>{text.privacy}</span></label>
-              <p><a href={`${import.meta.env.BASE_URL}terms.html`} target="_blank" rel="noreferrer">{text.viewTerms}</a> · <a href={`${import.meta.env.BASE_URL}privacy.html`} target="_blank" rel="noreferrer">{text.viewPrivacy}</a></p>
+              <p><a href={`${import.meta.env.BASE_URL}terms.html`} target="_blank" rel="noreferrer">{text.viewTerms}</a> · <a href={`${import.meta.env.BASE_URL}privacy.html`} target="_blank" rel="noreferrer">{text.viewPrivacy}</a> · <a href={`${import.meta.env.BASE_URL}community-policy.html`} target="_blank" rel="noreferrer">{text.viewCommunityPolicy}</a></p>
               {fieldErrors.consent && <span className="field-error" role="alert">{fieldErrors.consent}</span>}
             </fieldset>
           )}

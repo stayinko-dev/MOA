@@ -3,7 +3,7 @@ import { getSupabaseClient } from '../../lib/supabase/client';
 
 export type AuthClient = Pick<SupabaseClient, 'auth'>;
 export type AuthResult<T> = { data: T | null; error: Error | null };
-export type ConsentVersions = { termsVersion: string; privacyVersion: string };
+export type ConsentVersions = { termsVersion: string; privacyVersion: string; communityPolicyVersion?: string };
 export type SupportedOAuthProvider = Extract<Provider, 'google' | 'apple' | 'kakao'>;
 
 function clientOrDefault(client?: AuthClient | null): AuthClient | null {
@@ -42,6 +42,7 @@ export async function signUpWithEmail(
       data: {
         terms_version: consent.termsVersion,
         privacy_version: consent.privacyVersion,
+        community_policy_version: consent.communityPolicyVersion,
       },
     },
   });
