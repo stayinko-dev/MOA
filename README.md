@@ -1,39 +1,58 @@
-# MOA 2.0 — Connect. Share. Experience.
+# MOA — 관심사 커뮤니티
 
-## Native app in development
+한국인 중심 관심사 모임 커뮤니티. 모임·그룹·챌린지·피드·Shorts를
+하나의 앱에서 쓴다. 라이브: https://stayinko-dev.github.io/MOA/
 
-The active rebuild is an Expo / React Native app for iOS and Android in [`native/`](native/README.md). Start it from that folder with `npm install` followed by `npm start`. The static prototype at `outputs/index.html` remains available for reference; it is not the native app.
+## 구성
 
-Mobile-first social app concept centered on interest-based posts, meetups, and free challenges.
+- 웹 앱 (주력): `src/` — React 19 + Vite + TypeScript, Supabase
+  Auth/Postgres/Storage. GitHub Pages로 배포한다
+  (`.github/workflows/pages.yml`, main 푸시 시 자동).
+- 네이티브 앱: `native/` — Expo / React Native. 웹과 기능
+  동등성은 아직 맞추는 중이다.
+- DB: `supabase/migrations/`가 구조의 기준이다. 이미 적용된
+  마이그레이션은 고치지 않고 새 파일로만 바꾼다.
+  `supabase/schema.sql`은 초기 초안이라 적용하면 안 된다.
+- 옛 프로토타입(`outputs/index.html`, `public/moa-prototype.html`,
+  `public/admin-demo.html`)은 참조용으로만 남아 있다.
+  삭제 목록은 `docs/dead-code.md` 참고.
 
-## Preview
+## 개발
 
-Open [`outputs/index.html`](outputs/index.html) in a browser. It is a front-end prototype with sample content and browser-local interactions. Accounts, shared posts, media storage, private group access, and notifications are **not connected** to Supabase yet. Do not treat preview interactions as persisted multi-user data.
+```bash
+npm ci
+npm run dev        # 로컬 개발 서버
+npm run typecheck  # 타입 검사
+npm test -- --run  # 테스트
+npm run build      # 타입 검사 + 프로덕션 빌드
+npm run bundle:check  # 빌드 후 번들 예산 점검 (docs/performance.md)
+npm run smoke      # 핵심 페이지 스모크 점검
+```
 
-## Product scope
+디자인은 아이보리 럭셔리(아이보리 배경, 에스프레소 브라운,
+골드 포인트, 세리프 헤드라인)를 유지하고, 문구는 EN/KO를
+함께 추가한다. 기능을 만들 때는 관리자 대시보드 지표 연결을
+함께 설계한다.
 
-- Home: For You, Following, Latest; text, photo, and short-video posts; replies, likes, follows, reposts, saves, reports.
-- Explore: one search for posts, meetups, and challenges, filtered by interests.
-- Meetups: interest-based groups, public or approval-based joining, group posts, events, RSVP, and members.
-- Challenges: free challenges, membership, dated check-ins, progress, and completion badges.
-- Activities: joined groups, events, and challenges. Profile: interests, followers, and posts.
-- English and Korean UI shell.
+## Supabase 연결
 
-MOA 2.0 removes the dedicated Shorts feed and the Help Matching and Housing services. Short videos remain a media type within ordinary posts. Paid challenges, payments, realtime rooms/chat, and complex recommendations are deferred.
+- 앱은 `moa-development` 프로젝트를 본다. SQL을 실행하기 전에
+  프로젝트 이름을 먼저 확인한다.
+- 로컬에서는 `.env.local`에 `VITE_SUPABASE_URL`과
+  `VITE_SUPABASE_PUBLISHABLE_KEY`를 넣는다. publishable 키는
+  브라우저용 공개 키다. `service_role` 키는 코드·Actions
+  변수·이 저장소에 절대 넣지 않는다.
+- Supabase Authentication → URL Configuration에 라이브 주소
+  `https://stayinko-dev.github.io/MOA/`를 Site URL과 Redirect
+  URLs로 등록한다. 로컬 테스트에는 `http://localhost:5173/`도
+  추가한다.
+- 마이그레이션 적용은 운영 DB에 직접 하지 않고, 합본 SQL을
+  SQL Editor에서 한 번 실행하는 방식으로 모아서 한다.
 
-## Supabase preparation
+## 출시 준비
 
-### Web sign-in
-
-1. Copy `.env.example` to `.env.local` and fill in the Supabase project URL and publishable key for local development.
-2. In Supabase Authentication → URL Configuration, set the Site URL to `https://stayinko-dev.github.io/MOA/` and allow that URL as a redirect. Add `http://localhost:5173/` while testing locally.
-3. In the GitHub repository, add Actions variables named `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. The Pages workflow passes them into the Vite build.
-4. Enable Email in Supabase Auth. For Google, Apple, or Kakao, configure each provider in Supabase and its provider console, including the callback URL Supabase shows.
-5. Build and deploy again after setting the Actions variables. Without them, the site shows the sign-in screen in an unavailable state.
-
-The public web entry now uses Supabase Auth for email signup, email login, OAuth, password reset, session persistence, and logout. The publishable key is designed for browser use; never put the `service_role` key in browser code, Actions variables, or this public repository.
-
-This is an authentication connection only. Posts, likes, comments, profile edits, and media in the interactive HTML prototype are still browser-local and are not synchronized to Supabase or across devices. The existing SQL schema has not been applied to or verified against the user's project. Connect and validate those features separately, including RLS, before treating the app as a multi-user cloud service.
-
-The schema includes initial RLS policies and a private `moa-media` bucket. It has not been applied to or verified against the user's Supabase project. Review and migrate it in a development project first; application logic still needs to be wired to these tables.
-
+- 체크리스트와 현재 상태: `docs/launch-checklist.md`
+  (관리자 운영 탭 "출시 준비 상태" 패널과 같은 기준)
+- 결제와 소셜 로그인은 결정 전까지 보류 중이다. 버튼이 있어도
+  제공자가 연결됐다는 뜻이 아니다.
+- 병합과 배포는 별개다. 병합 후 Pages 배포 성공까지 확인한다.
