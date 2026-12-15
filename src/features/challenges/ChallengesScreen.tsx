@@ -1,8 +1,9 @@
 import { formatDay } from '../../lib/datetime';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocale } from '../../i18n/locale';
 import { ReportDialog, type ReportTarget } from '../safety/ReportDialog';
 import { EmptyState } from '../../components/EmptyState';
+import { useFocusTrap } from '../../components/ui/useFocusTrap';
 import {
   CHALLENGE_TOPICS, createChallenge, createCheckin, deleteCheckin,
   getChallenges, getCheckins, joinChallenge, leaveChallenge, localDateString,
@@ -14,6 +15,11 @@ import {
   summarizeChallengeResult, type ParticipantProgress,
 } from './challengeTools';
 import { shareLink } from '../social/socialApi';
+import {
+  challengeTimeline, createCheerComment, deleteCheerComment,
+  getCheerComments, myRank, photoCheckins, rankParticipants,
+  type CheerComment,
+} from './challengeDetail';
 
 /**
  * Challenges unit: list, create, detail, join/leave, daily check-in
@@ -21,10 +27,84 @@ import { shareLink } from '../social/socialApi';
  * from Instagram/Facebook groups. Until the challenges migration is
  * applied the screen shows an honest pending note, never fake data.
  */
+/**
+ * Full-screen check-in photo viewer: swipe or arrow buttons/keys to
+ * move, Escape or the close button to leave, focus trapped while open.
+ * Same pattern as the feed media viewer; pinch zoom stays native.
+ */
+function ChallengePhotoViewer({ photos, index, copy, formatDate, onStep, onClose }: {
+  photos: ChallengeCheckin[];
+  index: number;
+  copy: ReturnType<typeof useLocale>['copy']['challengeDetail'];
+  formatDate: (value: string) => string;
+  onStep: (delta: number) => void;
+  onClose: () => void;
+}) {
+  const dialogRef = useRef<HTMLElement>(null);
+  const touchStartX = useRef<number | null>(null);
+  useFocusTrap(dialogRef, true, onClose);
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'ArrowRight') onStep(1);
+      else if (event.key === 'ArrowLeft') onStep(-1);
+    }
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [onStep]);
+  const current = photos[index];
+  if (!current?.photoUrl) return null;
+  return (
+    <div className="media-viewer-backdrop" role="presentation" onClick={onClose}>
+      <section className="media-viewer" ref={dialogRef} role="dialog" aria-modal="true"
+        aria-label={copy.viewerLabel} tabIndex={-1}
+        onClick={(event) => event.stopPropagation()}
+        onTouchStart={(event) => { touchStartX.current = event.touches[0]?.clientX ?? null; }}
+        onTouchEnd={(event) => {
+          const start = touchStartX.current;
+          touchStartX.current = null;
+          if (start === null) return;
+          const delta = (event.changedTouches[0]?.clientX ?? start) - start;
+          if (delta <= -40) onStep(1);
+          else if (delta >= 40) onStep(-1);
+        }}>
+        <img className="media-viewer-image" src={current.photoUrl}
+          alt={copy.photoAlt.replace('{name}', current.displayName)}
+          draggable={false} />
+        <p className="challenge-photo-viewer-caption">
+          {current.displayName} · {formatDate(current.checkinDate)}
+          {current.body && <> · {current.body}</>}
+        </p>
+        <button type="button" className="media-viewer-close"
+          aria-label={copy.viewerClose} onClick={onClose}>
+          ×
+        </button>
+        {photos.length > 1 && (
+          <>
+            <button type="button" className="media-viewer-nav is-prev"
+              aria-label={copy.viewerPrev} onClick={() => onStep(-1)}>
+              ‹
+            </button>
+            <button type="button" className="media-viewer-nav is-next"
+              aria-label={copy.viewerNext} onClick={() => onStep(1)}>
+              ›
+            </button>
+            <span className="media-viewer-count" aria-live="polite">
+              {copy.viewerCount
+                .replace('{current}', String(index + 1))
+                .replace('{total}', String(photos.length))}
+            </span>
+          </>
+        )}
+      </section>
+    </div>
+  );
+}
+
 export function ChallengesScreen({ focusChallengeId, startCreating = false }: { focusChallengeId?: string | null; startCreating?: boolean }) {
   const { copy, locale } = useLocale();
   const c = copy.challenges;
   const t = copy.challengeTools;
+  const d = copy.challengeDetail;
   const [challenges, setChallenges] = useState<Challenge[] | null>(null);
   const [migrationPending, setMigrationPending] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -40,6 +120,10 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
   const [announcementDraft, setAnnouncementDraft] = useState('');
   const [progress, setProgress] = useState<ParticipantProgress[] | null>(null);
   const [hostNote, setHostNote] = useState<string | null>(null);
+  const [cheers, setCheers] = useState<Record<string, CheerComment[]>>({});
+  const [cheersPending, setCheersPending] = useState(false);
+  const [cheerDrafts, setCheerDrafts] = useState<Record<string, string>>({});
+  const [photoViewerIndex, setPhotoViewerIndex] = useState<number | null>(null);
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -103,10 +187,28 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
     }
   }, []);
 
+  const loadCheers = useCallback(async (challengeId: string) => {
+    try {
+      const result = await getCheerComments(challengeId);
+      setCheers(result.byCheckin);
+      setCheersPending(result.migrationPending);
+    } catch {
+      // Cheer comments are an enhancement layer: a read failure keeps
+      // the check-in feed usable and hides the forms as unavailable.
+      setCheers({});
+      setCheersPending(true);
+    }
+  }, []);
+
   useEffect(() => {
     setHostNote(null);
     setAnnouncementDraft('');
     setProgress(null);
+    setCheers({});
+    setCheersPending(false);
+    setCheerDrafts({});
+    setPhotoViewerIndex(null);
+    if (selectedId) void loadCheers(selectedId);
     if (selected) void loadTools(selected);
     // Reload when the open challenge changes; loadTools is stable.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -182,9 +284,48 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
     setBusy(true); setActionError(null);
     try {
       await deleteCheckin(checkin.id);
-      await Promise.all([load(), loadCheckins(checkin.challengeId)]);
+      await Promise.all([load(), loadCheckins(checkin.challengeId), loadCheers(checkin.challengeId)]);
     } catch {
       setActionError(c.checkinError);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleCheer(challenge: Challenge, checkin: ChallengeCheckin) {
+    const body = (cheerDrafts[checkin.id] ?? '').trim();
+    if (busy || !body) return;
+    setBusy(true); setActionError(null);
+    try {
+      await createCheerComment({
+        challengeId: challenge.id, checkinId: checkin.id, body,
+      });
+      setCheerDrafts((prev) => ({ ...prev, [checkin.id]: '' }));
+      await loadCheers(challenge.id);
+    } catch (error) {
+      setActionError(
+        error instanceof Error && error.message === 'challenge-detail-unavailable'
+          ? d.cheerUnavailable : d.cheerError,
+      );
+      if (error instanceof Error && error.message === 'challenge-detail-unavailable') {
+        setCheersPending(true);
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleDeleteCheer(challenge: Challenge, comment: CheerComment) {
+    if (busy) return;
+    setBusy(true); setActionError(null);
+    try {
+      await deleteCheerComment(comment.id);
+      await loadCheers(challenge.id);
+    } catch (error) {
+      setActionError(
+        error instanceof Error && error.message === 'challenge-detail-unavailable'
+          ? d.cheerUnavailable : d.cheerDeleteError,
+      );
     } finally {
       setBusy(false);
     }
@@ -343,6 +484,24 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
 
   if (selected) {
     const canCheckin = selected.joined && selected.phase === 'active' && !selected.checkedInToday;
+    const timeline = challengeTimeline(selected.startsOn, selected.endsOn);
+    const ranked = progress ? rankParticipants(progress) : [];
+    const mineRank = progress ? myRank(progress) : null;
+    const photos = checkins ? photoCheckins(checkins) : [];
+    const timelineText = timeline.phase === 'upcoming'
+      ? (timeline.startsInDays === 1
+        ? d.startsTomorrow
+        : d.startsIn.replace('{count}', String(timeline.startsInDays)))
+      : timeline.phase === 'ended'
+        ? (timeline.endedDaysAgo === 1
+          ? d.endedYesterday
+          : d.endedAgo.replace('{count}', String(timeline.endedDaysAgo)))
+        : `${d.dayOf
+          .replace('{day}', String(timeline.dayNumber))
+          .replace('{total}', String(timeline.totalDays))} · ${
+          timeline.remainingDays === 1
+            ? d.lastDay
+            : d.daysLeft.replace('{count}', String(timeline.remainingDays))}`;
     return (
       <section className="challenges-screen">
         <button type="button" className="feed-back" onClick={() => setSelectedId(null)}>
@@ -351,17 +510,53 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
         {selected.coverUrl && (
           <img className="meetup-detail-cover" src={selected.coverUrl} alt="" />
         )}
-        <p className="meetup-label">{topicLabel(selected.topic)} · {phaseLabel(selected)}</p>
-        <h2 className="meetup-title">{selected.title}</h2>
-        <p className="challenge-goal">{selected.dailyGoal}</p>
-        {selected.description && <p className="challenge-description">{selected.description}</p>}
-        <p className="meetup-meta">
-          {c.dateRange
-            .replace('{start}', formatDate(selected.startsOn))
-            .replace('{end}', formatDate(selected.endsOn))}
-          {' · '}{c.days.replace('{count}', String(selected.totalDays))}
-          {' · '}{c.participants.replace('{count}', String(selected.participantCount))}
+        <p className="meetup-label">
+          {topicLabel(selected.topic)} · {phaseLabel(selected)}
+          {selected.seed && <> · {copy.feed.sampleBadge}</>}
         </p>
+        <h2 className="meetup-title">{selected.title}</h2>
+        {selected.description && <p className="challenge-description">{selected.description}</p>}
+        <dl className="challenge-detail-info">
+          <div>
+            <dt>{d.periodLabel}</dt>
+            <dd>
+              {c.dateRange
+                .replace('{start}', formatDate(selected.startsOn))
+                .replace('{end}', formatDate(selected.endsOn))}
+              <span>{c.days.replace('{count}', String(selected.totalDays))}</span>
+            </dd>
+          </div>
+          <div>
+            <dt>{d.goalLabel}</dt>
+            <dd>{selected.dailyGoal}</dd>
+          </div>
+          <div>
+            <dt>{d.participantsLabel}</dt>
+            <dd>{c.participants.replace('{count}', String(selected.participantCount))}</dd>
+          </div>
+          <div>
+            <dt>{d.statusLabel}</dt>
+            <dd>{timelineText}</dd>
+          </div>
+          {selected.joined && selected.phase === 'active' && (
+            <div>
+              <dt>{d.todayStatusLabel}</dt>
+              <dd>{selected.checkedInToday ? d.checkedIn : d.notCheckedIn}</dd>
+            </div>
+          )}
+          {selected.joined && mineRank !== null && (
+            <div>
+              <dt>{d.rankingTitle}</dt>
+              <dd>{d.myRank.replace('{rank}', String(mineRank))}</dd>
+            </div>
+          )}
+        </dl>
+        <div className="challenge-progress-bar challenge-period-bar"
+          role="progressbar" aria-label={d.periodLabel}
+          aria-valuemin={0} aria-valuemax={100}
+          aria-valuenow={timeline.periodProgress}>
+          <span style={{ width: `${timeline.periodProgress}%` }} />
+        </div>
 
         {announcements.length > 0 && (
           <section className="challenge-announcements" aria-label={t.announcement}>
@@ -447,6 +642,9 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
               {selected.completedByMe && (
                 <> · <span className="challenge-badge">🏆 {c.completedBadge}</span></>
               )}
+              {mineRank !== null && (
+                <> · {d.myRank.replace('{rank}', String(mineRank))}</>
+              )}
             </p>
           </div>
         )}
@@ -486,12 +684,25 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
         <div className="meetup-sections">
           {progress !== null && progress.length > 0 && (
             <section className="meetup-section">
-              <h3>{t.participantsProgress}</h3>
+              <h3>{d.rankingTitle}</h3>
               <ul className="challenge-participants">
-                {progress.map((participant) => (
-                  <li key={participant.userId}>
+                {ranked.map((participant) => (
+                  <li key={participant.userId}
+                    className={[
+                      participant.isTop ? 'is-top' : '',
+                      participant.mine ? 'is-mine' : '',
+                    ].filter(Boolean).join(' ') || undefined}>
                     <p className="challenge-participant-head">
+                      <span className="challenge-rank"
+                        aria-label={d.rankLabel.replace('{rank}', String(participant.rank))}>
+                        {participant.rank}
+                      </span>
                       <strong>{participant.displayName}</strong>
+                      {participant.isTop && (
+                        <span className="challenge-badge">
+                          {d.topBadge.replace('{rank}', String(participant.rank))}
+                        </span>
+                      )}
                       {participant.username && <span>@{participant.username}</span>}
                       {participant.isCreator && (
                         <span className="challenge-badge">{t.creatorBadge}</span>
@@ -503,7 +714,13 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
                         <span className="challenge-badge">🏆 {c.completedBadge}</span>
                       )}
                     </p>
-                    <div className="challenge-progress-bar" aria-hidden="true">
+                    <div className="challenge-progress-bar" role="progressbar"
+                      aria-label={`${participant.displayName} ${t.progressLine
+                        .replace('{percent}', String(participant.progress))
+                        .replace('{done}', String(participant.checkinCount))
+                        .replace('{total}', String(selected.totalDays))}`}
+                      aria-valuemin={0} aria-valuemax={100}
+                      aria-valuenow={participant.progress}>
                       <span style={{ width: `${participant.progress}%` }} />
                     </div>
                     <p className="meetup-meta">
@@ -524,8 +741,34 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
               </ul>
             </section>
           )}
+          {checkins !== null && !checkinsFailed && (
+            <section className="meetup-section">
+              <h3>{d.photoFeedTitle}</h3>
+              {photos.length === 0 ? (
+                <p className="feed-empty">{d.photoFeedEmpty}</p>
+              ) : (
+                <ul className="challenge-photo-grid">
+                  {photos.map((checkin, index) => (
+                    <li key={checkin.id}>
+                      <button type="button" className="challenge-photo-tile"
+                        aria-label={d.photoOpen.replace('{name}', checkin.displayName)}
+                        onClick={() => setPhotoViewerIndex(index)}>
+                        <img src={checkin.photoUrl ?? ''} loading="lazy"
+                          decoding="async"
+                          alt={d.photoAlt.replace('{name}', checkin.displayName)} />
+                        <span>{checkin.displayName} · {formatDate(checkin.checkinDate)}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
           <section className="meetup-section">
             <h3>{c.checkinFeed}</h3>
+            {cheersPending && checkins !== null && checkins.length > 0 && (
+              <p className="meetup-join-note" role="status">{d.cheerUnavailable}</p>
+            )}
             {checkinsFailed ? (
               <section className="feed-error" role="alert">
                 <p>{c.loadError}</p>
@@ -568,6 +811,7 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
                               body: checkin.body,
                               checkinDate: checkin.checkinDate,
                               username: checkin.username,
+                              authorId: checkin.userId,
                             },
                           })}>
                           {c.reportCheckin}
@@ -575,8 +819,21 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
                       )}
                     </p>
                     {checkin.photoUrl && (
-                      <img className="challenge-checkin-photo" src={checkin.photoUrl}
-                        alt="" loading="lazy" decoding="async" />
+                      checkin.reviewStatus === 'rejected' ? (
+                        <img className="challenge-checkin-photo" src={checkin.photoUrl}
+                          alt={d.photoAlt.replace('{name}', checkin.displayName)}
+                          loading="lazy" decoding="async" />
+                      ) : (
+                        <button type="button" className="challenge-checkin-photo-button"
+                          aria-label={d.photoOpen.replace('{name}', checkin.displayName)}
+                          onClick={() => setPhotoViewerIndex(
+                            photos.findIndex((photo) => photo.id === checkin.id),
+                          )}>
+                          <img className="challenge-checkin-photo" src={checkin.photoUrl}
+                            alt={d.photoAlt.replace('{name}', checkin.displayName)}
+                            loading="lazy" decoding="async" />
+                        </button>
+                      )
                     )}
                     {checkin.body && <p className="challenge-checkin-body">{checkin.body}</p>}
                     {(checkin.reviewStatus !== 'pending' || selected.mine || checkin.mine) && (
@@ -606,6 +863,72 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
                         )}
                       </p>
                     )}
+                    {!cheersPending && (
+                      <div className="challenge-cheers">
+                        <p className="challenge-cheers-head">
+                          <strong>{d.cheerTitle}</strong>
+                          <span>
+                            {d.cheerCount.replace(
+                              '{count}', String((cheers[checkin.id] ?? []).length),
+                            )}
+                          </span>
+                        </p>
+                        {(cheers[checkin.id] ?? []).length === 0 ? (
+                          <p className="challenge-cheers-empty">{d.cheerEmpty}</p>
+                        ) : (
+                          <ul className="challenge-cheer-list">
+                            {(cheers[checkin.id] ?? []).map((comment) => (
+                              <li key={comment.id}>
+                                <p className="challenge-cheer-head">
+                                  <strong>{comment.displayName}</strong>
+                                  {comment.username && <span>@{comment.username}</span>}
+                                  <span>{formatDate(comment.createdAt.slice(0, 10))}</span>
+                                  {comment.mine ? (
+                                    <button type="button" className="safety-action"
+                                      disabled={busy}
+                                      onClick={() => void handleDeleteCheer(selected, comment)}>
+                                      {d.cheerDelete}
+                                    </button>
+                                  ) : (
+                                    <button type="button" className="safety-action"
+                                      onClick={() => setReportTarget({
+                                        targetType: 'challenge_checkin_comment',
+                                        targetId: comment.id,
+                                        snapshot: {
+                                          kind: 'challenge_checkin_comment',
+                                          challengeId: selected.id,
+                                          challengeTitle: selected.title,
+                                          checkinId: checkin.id,
+                                          body: comment.body,
+                                          username: comment.username,
+                                          authorId: comment.userId,
+                                        },
+                                      })}>
+                                      {d.cheerReport}
+                                    </button>
+                                  )}
+                                </p>
+                                <p className="challenge-cheer-body">{comment.body}</p>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                        <div className="challenge-cheer-form">
+                          <textarea rows={2} maxLength={500}
+                            value={cheerDrafts[checkin.id] ?? ''}
+                            placeholder={d.cheerPlaceholder}
+                            aria-label={d.cheerTitle}
+                            onChange={(e) => setCheerDrafts((prev) => ({
+                              ...prev, [checkin.id]: e.target.value,
+                            }))} />
+                          <button type="button" className="feed-publish"
+                            disabled={busy || !(cheerDrafts[checkin.id] ?? '').trim()}
+                            onClick={() => void handleCheer(selected, checkin)}>
+                            {d.cheerSubmit}
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -626,10 +949,24 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
                 topic: selected.topic,
                 startsOn: selected.startsOn,
                 endsOn: selected.endsOn,
+                authorId: selected.createdBy,
               },
             })}>
             {c.reportChallenge}
           </button>
+        )}
+        {photoViewerIndex !== null && photos.length > 0 && (
+          <ChallengePhotoViewer
+            photos={photos}
+            index={Math.max(0, Math.min(photoViewerIndex, photos.length - 1))}
+            copy={d}
+            formatDate={formatDate}
+            onStep={(delta) => setPhotoViewerIndex((prev) => {
+              const current = prev ?? 0;
+              return (current + delta + photos.length) % photos.length;
+            })}
+            onClose={() => setPhotoViewerIndex(null)}
+          />
         )}
         {reportTarget && (
           <ReportDialog target={reportTarget} onClose={() => setReportTarget(null)} />

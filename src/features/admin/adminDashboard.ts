@@ -241,7 +241,7 @@ const CONNECTION_GROUPS: { key: ConnectionGroupKey; stats: (keyof AdminStats)[] 
   },
   {
     key: 'challenges',
-    stats: ['challenges', 'checkins', 'challengeAnnouncements', 'checkinsPendingReview'],
+    stats: ['challenges', 'checkins', 'challengeAnnouncements', 'checkinsPendingReview', 'challengeActive', 'challengeCheerComments'],
   },
   {
     key: 'social',

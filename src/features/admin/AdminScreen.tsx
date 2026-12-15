@@ -324,6 +324,11 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'meetupFillRate', label: copy.meetupDetail.adminFillRate, value: stats.meetupFillRate },
     { key: 'meetupFullUpcoming', label: copy.meetupDetail.adminFullUpcoming, value: stats.meetupFullUpcoming },
     { key: 'meetupReviewAverage', label: copy.meetupDetail.adminReviewAverage, value: stats.meetupReviewAverage },
+    { key: 'challengeActive', label: copy.challengeDetail.adminActive, value: stats.challengeActive },
+    { key: 'challengeTodayCheckins', label: copy.challengeDetail.adminTodayCheckins, value: stats.challengeTodayCheckins },
+    { key: 'challengePhotoCheckins', label: copy.challengeDetail.adminPhotoCheckins, value: stats.challengePhotoCheckins },
+    { key: 'challengeCheerComments', label: copy.challengeDetail.adminCheerComments, value: stats.challengeCheerComments },
+    { key: 'challengeCompletionRate', label: copy.challengeDetail.adminCompletionRate, value: stats.challengeCompletionRate },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {

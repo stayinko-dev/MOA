@@ -2,6 +2,8 @@ import { getSupabaseClient } from '../../lib/supabase/client';
 import { summarizeExploreMetrics } from '../explore/exploreBrowse';
 import { summarizeShortsMetrics } from '../shorts/shortsApi';
 import { summarizeMeetupDetailMetrics } from '../meetups/meetupDetail';
+import { summarizeChallengeDetailMetrics } from '../challenges/challengeDetail';
+import { localDateString } from '../challenges/challengesApi';
 import { summarizeProfileCompleteness } from '../profile/profileUnit';
 import {
   computeFirstConnectionMetrics,
@@ -125,6 +127,17 @@ export type AdminStats = {
   meetupFillRate: number | null;
   meetupFullUpcoming: number | null;
   meetupReviewAverage: number | null;
+  /** Challenge detail unit: active supply, today's check-ins, photo
+   *  check-ins, cheer volume, and ended-challenge completion derived
+   *  from challenge/participant/check-in rows. Cheer volume stays
+   *  null until 20261215_challenge_detail_unit.sql; completion stays
+   *  null with no ended participants; all stay null when rows cannot
+   *  be read. Bodies are reviewed through report snapshots only. */
+  challengeActive: number | null;
+  challengeTodayCheckins: number | null;
+  challengePhotoCheckins: number | null;
+  challengeCheerComments: number | null;
+  challengeCompletionRate: number | null;
 };
 
 /**
@@ -413,6 +426,73 @@ async function getMeetupDetailMetrics(
   };
 }
 
+async function getChallengeDetailMetrics(
+  supabase: NonNullable<ReturnType<typeof getSupabaseClient>>,
+): Promise<{
+  challengeActive: number | null;
+  challengeTodayCheckins: number | null;
+  challengePhotoCheckins: number | null;
+  challengeCheerComments: number | null;
+  challengeCompletionRate: number | null;
+}> {
+  const unavailable = {
+    challengeActive: null, challengeTodayCheckins: null,
+    challengePhotoCheckins: null, challengeCheerComments: null,
+    challengeCompletionRate: null,
+  };
+  const [challengesResult, participantsResult] = await Promise.all([
+    supabase.from('challenges').select('id,starts_on,ends_on').limit(1000),
+    supabase.from('challenge_participants')
+      .select('challenge_id,user_id').limit(5000),
+  ]);
+  if (challengesResult.error || participantsResult.error
+    || !challengesResult.data || !participantsResult.data) {
+    return unavailable;
+  }
+  // Rejected check-ins stop counting once the review column exists;
+  // before the challenge tools migration every check-in counts.
+  let checkinsResult = await supabase
+    .from('challenge_checkins')
+    .select('challenge_id,user_id,checkin_date,photo_path,review_status')
+    .limit(5000);
+  if (checkinsResult.error) {
+    checkinsResult = await supabase
+      .from('challenge_checkins')
+      .select('challenge_id,user_id,checkin_date,photo_path')
+      .limit(5000) as typeof checkinsResult;
+  }
+  if (checkinsResult.error || !checkinsResult.data) return unavailable;
+  // Cheer volume connects the detail unit; the table does not exist
+  // before its migration, so only this metric stays preparing.
+  const { count: cheerCount, error: cheerError } = await supabase
+    .from('challenge_checkin_comments')
+    .select('id', { count: 'exact', head: true });
+  const metrics = summarizeChallengeDetailMetrics({
+    today: localDateString(),
+    challenges: (challengesResult.data as any[]).map((row) => ({
+      id: row.id, startsOn: row.starts_on, endsOn: row.ends_on,
+    })),
+    participants: (participantsResult.data as any[]).map((row) => ({
+      challengeId: row.challenge_id, userId: row.user_id,
+    })),
+    checkins: (checkinsResult.data as any[]).map((row) => ({
+      challengeId: row.challenge_id,
+      userId: row.user_id,
+      checkinDate: row.checkin_date,
+      hasPhoto: !!row.photo_path,
+      reviewStatus: row.review_status ?? null,
+    })),
+    cheerComments: cheerError ? null : cheerCount ?? null,
+  });
+  return {
+    challengeActive: metrics.activeChallenges,
+    challengeTodayCheckins: metrics.todayCheckins,
+    challengePhotoCheckins: metrics.photoCheckins,
+    challengeCheerComments: metrics.cheerComments,
+    challengeCompletionRate: metrics.completionRatePercent,
+  };
+}
+
 export async function getAdminStats(): Promise<AdminStats> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
@@ -433,7 +513,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       `${titleColumn}.ilike.[Sample]%,${titleColumn}.ilike.[샘플]%`,
     ));
   }
-  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics] =
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics] =
     await Promise.all([
       count('profiles'),
       count('posts'),
@@ -532,6 +612,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       getExploreMetrics(supabase),
       getShortsMetrics(supabase),
       getMeetupDetailMetrics(supabase),
+      getChallengeDetailMetrics(supabase),
     ]);
   return {
     members, posts, meetups, communities, pendingJoinRequests,
@@ -561,6 +642,11 @@ export async function getAdminStats(): Promise<AdminStats> {
     meetupFillRate: meetupDetailMetrics.meetupFillRate,
     meetupFullUpcoming: meetupDetailMetrics.meetupFullUpcoming,
     meetupReviewAverage: meetupDetailMetrics.meetupReviewAverage,
+    challengeActive: challengeDetailMetrics.challengeActive,
+    challengeTodayCheckins: challengeDetailMetrics.challengeTodayCheckins,
+    challengePhotoCheckins: challengeDetailMetrics.challengePhotoCheckins,
+    challengeCheerComments: challengeDetailMetrics.challengeCheerComments,
+    challengeCompletionRate: challengeDetailMetrics.challengeCompletionRate,
   };
 }
 
@@ -821,6 +907,7 @@ const CONTENT_TABLES: Record<string, string> = {
   community: 'communities',
   challenge: 'challenges',
   challenge_checkin: 'challenge_checkins',
+  challenge_checkin_comment: 'challenge_checkin_comments',
   message: 'messages',
 };
 
