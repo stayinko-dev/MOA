@@ -71,10 +71,10 @@ export function summarizeLaunchReadiness(
  * Keep the ceilings in sync with that script.
  */
 export const BUNDLE_BUDGETS = [
-  { id: 'entry', targetKb: 250, ceilingKb: 320 },
+  { id: 'entry', targetKb: 120, ceilingKb: 140 },
   { id: 'react', targetKb: 250, ceilingKb: 250 },
   { id: 'supabase', targetKb: 250, ceilingKb: 250 },
-  { id: 'lazy', targetKb: 400, ceilingKb: 440 },
+  { id: 'lazy', targetKb: 320, ceilingKb: 340 },
   { id: 'css', targetKb: 120, ceilingKb: 140 },
 ] as const;
 

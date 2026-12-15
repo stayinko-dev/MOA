@@ -4,7 +4,7 @@
  * Fails (exit 1) when a JS/CSS asset in dist/assets exceeds its
  * ceiling, so a heavy import cannot silently slow the first screen.
  * Ceilings are interim regression guards measured 2026-12-15; the
- * launch targets (entry 250, lazy 400, css 120 KB) and the plan to
+ * launch targets (entry 120, lazy 320, css 120 KB) and the plan to
  * reach them live in docs/performance.md. Assets over target but
  * under ceiling print a warning instead of failing. Keep ceilings
  * in sync with BUNDLE_BUDGETS in src/features/batch/batch21Tools.ts.
@@ -14,10 +14,10 @@ import { join } from 'node:path';
 
 const ASSETS_DIR = join(process.cwd(), 'dist', 'assets');
 const BUDGETS = [
-  { pattern: /^index-.*\.js$/, label: 'app entry', targetBytes: 250 * 1024, maxBytes: 320 * 1024 },
+  { pattern: /^index-.*\.js$/, label: 'app entry', targetBytes: 120 * 1024, maxBytes: 140 * 1024 },
   { pattern: /^react-.*\.js$/, label: 'react vendor', targetBytes: 250 * 1024, maxBytes: 250 * 1024 },
   { pattern: /^supabase-.*\.js$/, label: 'supabase vendor', targetBytes: 250 * 1024, maxBytes: 250 * 1024 },
-  { pattern: /\.js$/, label: 'lazy chunk', targetBytes: 400 * 1024, maxBytes: 440 * 1024 },
+  { pattern: /\.js$/, label: 'lazy chunk', targetBytes: 320 * 1024, maxBytes: 340 * 1024 },
   { pattern: /\.css$/, label: 'css', targetBytes: 120 * 1024, maxBytes: 140 * 1024 },
 ];
 

@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider } from './AuthProvider';
 import { AuthScreen } from './AuthScreen';
-import { LocaleProvider } from '../../i18n/locale';
+import { LocaleProvider, loadDictionary } from '../../i18n/locale';
 import { resendConfirmationEmail, sendPasswordReset, signInWithEmail, signInWithProvider, signUpWithEmail } from './authApi';
 
 vi.mock('./authApi', () => ({
@@ -13,6 +13,9 @@ vi.mock('./authApi', () => ({
   signUpWithEmail: vi.fn(),
   updatePassword: vi.fn(),
 }));
+
+// Dictionaries load lazily; preload so first render has copy.
+beforeAll(async () => { await loadDictionary('en'); await loadDictionary('ko'); });
 
 function renderAuth() {
   return render(<LocaleProvider><AuthProvider client={null}><AuthScreen /></AuthProvider></LocaleProvider>);

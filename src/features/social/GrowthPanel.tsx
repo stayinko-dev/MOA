@@ -136,7 +136,7 @@ function InvitePanel() {
                     {invite.recent.map((entry) => (
                       <li key={entry.userId} className="conversation-row is-static">
                         {entry.avatarUrl
-                          ? <img className="feed-avatar conversation-avatar" src={entry.avatarUrl} alt="" />
+                          ? <img className="feed-avatar conversation-avatar" src={entry.avatarUrl} alt="" loading="lazy" decoding="async" />
                           : (
                             <span className="feed-avatar conversation-avatar" aria-hidden="true">
                               {(entry.displayName || entry.username || 'M').slice(0, 1).toUpperCase()}
@@ -373,7 +373,7 @@ function RecommendationsPanel({ onOpenMember }: {
                       onClick={() => onOpenMember?.(member.id)}
                     >
                       {member.avatarUrl
-                        ? <img className="feed-avatar conversation-avatar" src={member.avatarUrl} alt="" />
+                        ? <img className="feed-avatar conversation-avatar" src={member.avatarUrl} alt="" loading="lazy" decoding="async" />
                         : (
                           <span className="feed-avatar conversation-avatar" aria-hidden="true">
                             {(member.displayName || 'M').slice(0, 1).toUpperCase()}
@@ -402,7 +402,7 @@ function RecommendationsPanel({ onOpenMember }: {
                 {result.communities.map((community) => (
                   <li key={community.id} className="conversation-row is-static">
                     {community.coverUrl
-                      ? <img className="feed-avatar conversation-avatar" src={community.coverUrl} alt="" />
+                      ? <img className="feed-avatar conversation-avatar" src={community.coverUrl} alt="" loading="lazy" decoding="async" />
                       : (
                         <span className="feed-avatar conversation-avatar" aria-hidden="true">
                           {(community.name || 'M').slice(0, 1).toUpperCase()}

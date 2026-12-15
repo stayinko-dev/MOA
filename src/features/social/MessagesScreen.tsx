@@ -245,7 +245,7 @@ export function MessagesScreen({ target, onUnreadChange, onOpenMember }: {
                   : conversation.title}
               >
                 {conversation.avatarUrl
-                  ? <img className="feed-avatar conversation-avatar" src={conversation.avatarUrl} alt="" />
+                  ? <img className="feed-avatar conversation-avatar" src={conversation.avatarUrl} alt="" loading="lazy" decoding="async" />
                   : (
                     <span className="feed-avatar conversation-avatar" aria-hidden="true">
                       {(conversation.title || 'M').slice(0, 1).toUpperCase()}
@@ -477,7 +477,7 @@ function ChatThread({ conversation, onBack, onOpenMember }: {
       </button>
       <header className="chat-head">
         {conversation.avatarUrl
-          ? <img className="feed-avatar conversation-avatar" src={conversation.avatarUrl} alt="" />
+          ? <img className="feed-avatar conversation-avatar" src={conversation.avatarUrl} alt="" loading="lazy" decoding="async" />
           : (
             <span className="feed-avatar conversation-avatar" aria-hidden="true">
               {(conversation.title || 'M').slice(0, 1).toUpperCase()}

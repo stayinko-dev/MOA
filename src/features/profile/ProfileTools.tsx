@@ -135,7 +135,7 @@ export function FollowListPanel({ userId, kind, onOpenMember }: {
             const body = (
               <>
                 {entry.avatarUrl
-                  ? <img className="profile-follow-avatar" src={entry.avatarUrl} alt="" />
+                  ? <img className="profile-follow-avatar" src={entry.avatarUrl} alt="" loading="lazy" decoding="async" />
                   : (
                     <span className="profile-follow-avatar profile-avatar-fallback" aria-hidden="true">
                       {initial}

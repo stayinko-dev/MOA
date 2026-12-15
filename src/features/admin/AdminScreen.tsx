@@ -1014,8 +1014,7 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
                                       src={item.url}
                                       alt=""
                                       className={item.moderationStatus === 'blurred'
-                                        ? 'admin-media-img is-blurred' : 'admin-media-img'}
-                                    />
+                                        ? 'admin-media-img is-blurred' : 'admin-media-img'} loading="lazy" decoding="async" />
                                   )}
                                   <figcaption>
                                     {item.moderationStatus === 'blurred'

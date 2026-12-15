@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { LocaleProvider } from '../../i18n/locale';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { LocaleProvider, loadDictionary } from '../../i18n/locale';
 import { OnboardingScreen } from './OnboardingScreen';
 import { completeOnboarding, type MyProfile } from '../profile/profileApi';
 
@@ -24,6 +24,9 @@ const profile: MyProfile = {
   onboardingCompletedAt: null,
   onboardingSkippedAt: null,
 };
+
+// Dictionaries load lazily; preload so first render has copy.
+beforeAll(async () => { await loadDictionary('ko'); });
 
 function renderScreen(onDone = vi.fn()) {
   window.localStorage.setItem('moa-locale', 'ko');

@@ -41,7 +41,7 @@ describe('launch readiness gates', () => {
 
 describe('bundle budget evaluation', () => {
   it('flags sizes over target and over the interim ceiling separately', () => {
-    const [entry] = evaluateBundleSizes({ entry: 307.5 });
+    const [entry] = evaluateBundleSizes({ entry: 130 });
     expect(entry.overTarget).toBe(true);
     expect(entry.overCeiling).toBe(false);
     const [feed] = evaluateBundleSizes({ lazy: 500 });

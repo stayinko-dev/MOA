@@ -1,7 +1,18 @@
-import { Fragment, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ShortsScreen } from '../shorts/ShortsScreen';
+import { Fragment, Suspense, lazy, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { validateVideoFile, VIDEO_TYPES, MAX_VIDEO_SECONDS } from '../shorts/shortsApi';
 import { useLocale } from '../../i18n/locale';
+
+// Community subtabs load on first open, not with the home feed: each
+// screen is its own chunk so the feed chunk stays under its ceiling
+// (docs/performance.md). Their APIs stay shared with the home data.
+const MeetupsScreen = lazy(() =>
+  import('../meetups/MeetupsScreen').then((m) => ({ default: m.MeetupsScreen })));
+const GroupsScreen = lazy(() =>
+  import('../meetups/GroupsScreen').then((m) => ({ default: m.GroupsScreen })));
+const ChallengesScreen = lazy(() =>
+  import('../challenges/ChallengesScreen').then((m) => ({ default: m.ChallengesScreen })));
+const ShortsScreen = lazy(() =>
+  import('../shorts/ShortsScreen').then((m) => ({ default: m.ShortsScreen })));
 import {
   getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment,
   updatePost, deletePost, toggleSave, togglePin, recordFeedFeedback,
@@ -15,14 +26,11 @@ import { getPostById, recordRecentView } from '../batch/batch2Api';
 import type { ActivityItem, RecentItem } from '../batch/batch2Tools';
 import { ReportDialog, type ReportTarget } from '../safety/ReportDialog';
 import { blockMember } from '../safety/safetyApi';
-import { MeetupsScreen } from '../meetups/MeetupsScreen';
-import { GroupsScreen } from '../meetups/GroupsScreen';
 import { MemberProfileScreen } from '../follow/MemberProfileScreen';
 import { getMyFollowingIds } from '../follow/followApi';
 import { applyPhotoEdit, compressPhoto, MAX_PHOTO_BYTES } from './photo';
 import { NotificationsScreen } from '../notifications/NotificationsScreen';
 import { ExploreScreen } from '../explore/ExploreScreen';
-import { ChallengesScreen } from '../challenges/ChallengesScreen';
 import { MessagesScreen, type MessageTarget } from '../social/MessagesScreen';
 import { claimPendingInvite, getUnreadMessageCount } from '../social/socialApi';
 import { relativeTime } from '../../lib/datetime';
@@ -369,7 +377,7 @@ function MediaViewer({ images, index, copy, onStep, onClose }: {
           if (delta !== 0) onStep(delta);
         }}>
         <img className="media-viewer-image" src={images[current]} alt=""
-          draggable={false} />
+          draggable={false} decoding="async" />
         <button type="button" className="media-viewer-close"
           aria-label={copy.feedTools.viewerClose} onClick={onClose}>
           ×
@@ -2167,7 +2175,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                     <img src={photo.previewUrl} alt=""
                       style={{
                         transform: `rotate(${photo.edit.rotation * 90}deg)`,
-                      }} />
+                      }} decoding="async" />
                     {index === 0 && draftPhotos.length > 1 && (
                       <span className="feed-photo-cover">
                         {copy.composeTools.photoCover}
@@ -2578,6 +2586,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                 </section>
               </div>
             ) : communitySub === 'meetups' ? (
+              <Suspense fallback={<div className="feed-skeleton" role="status" aria-label={copy.performance.loadingScreen}><div className="feed-skeleton-card"><div className="feed-skeleton-line short" /><div className="feed-skeleton-photo" /><div className="feed-skeleton-line" /></div></div>}>
               <MeetupsScreen key={`meetups-${meetupCreateNonce}`}
                 focusMeetupId={meetupFocusId}
                 onOpenMember={(userId) => setMemberId(userId)}
@@ -2591,7 +2600,9 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                   setMessageTarget({ kind: 'community', communityId });
                   setTab('messages');
                 }} />
+              </Suspense>
             ) : communitySub === 'groups' ? (
+              <Suspense fallback={<div className="feed-skeleton" role="status" aria-label={copy.performance.loadingScreen}><div className="feed-skeleton-card"><div className="feed-skeleton-line short" /><div className="feed-skeleton-photo" /><div className="feed-skeleton-line" /></div></div>}>
               <GroupsScreen key={`groups-${groupCreateNonce}`}
                 focusGroupId={groupFocusId}
                 startCreating={groupCreateNonce > 0}
@@ -2601,12 +2612,17 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                   setMessageTarget({ kind: 'community', communityId });
                   setTab('messages');
                 }} />
+              </Suspense>
             ) : communitySub === 'challenges' ? (
+              <Suspense fallback={<div className="feed-skeleton" role="status" aria-label={copy.performance.loadingScreen}><div className="feed-skeleton-card"><div className="feed-skeleton-line short" /><div className="feed-skeleton-photo" /><div className="feed-skeleton-line" /></div></div>}>
               <ChallengesScreen key={`challenges-${challengeCreateNonce}`}
                 focusChallengeId={challengeFocusId}
                 startCreating={challengeCreateNonce > 0} />
+              </Suspense>
             ) : communitySub === 'shorts' ? (
+              <Suspense fallback={<div className="feed-skeleton" role="status" aria-label={copy.performance.loadingScreen}><div className="feed-skeleton-card"><div className="feed-skeleton-line short" /><div className="feed-skeleton-photo" /><div className="feed-skeleton-line" /></div></div>}>
               <ShortsScreen />
+              </Suspense>
             ) : (
           <>
             <div className="feed-filter-bar">
