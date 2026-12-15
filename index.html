@@ -3,10 +3,20 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#f7f3ec" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f7f3ec" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171310" />
+    <script>
+      // Apply the saved theme before first paint (no flash). Ivory
+      // light is the default; dark only when chosen or system+dark.
+      try {
+        var t = localStorage.getItem('moa:theme');
+        var dark = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      } catch (e) { document.documentElement.dataset.theme = 'light'; }
+    </script>
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="icons/icon-192.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="icons/icon-192.svg" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -18,22 +28,25 @@
     <link rel="alternate" hreflang="ko" href="https://stayinko-dev.github.io/MOA/" />
     <link rel="alternate" hreflang="en" href="https://stayinko-dev.github.io/MOA/" />
     <link rel="alternate" hreflang="x-default" href="https://stayinko-dev.github.io/MOA/" />
-    <!-- Share cards. og:image is the app icon for now; a 1200x630 PNG
-         share image is the follow-up (docs/pwa-seo.md) because several
-         messengers ignore SVG og:images. -->
+    <!-- Share cards: 1200x630 PNG (batch 26) because several
+         messengers ignore SVG og:images. The PNG is generated into
+         dist at build time by scripts/generate-share-images.mjs. -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="MOA" />
     <meta property="og:title" content="MOA — 좋아하는 것으로 연결되는 관심사 커뮤니티" />
     <meta property="og:description" content="관심사로 사람을 만나는 커뮤니티. 모임·그룹·챌린지에서 내 사람들을 찾으세요." />
     <meta property="og:url" content="https://stayinko-dev.github.io/MOA/" />
-    <meta property="og:image" content="https://stayinko-dev.github.io/MOA/icons/icon-512.svg" />
+    <meta property="og:image" content="https://stayinko-dev.github.io/MOA/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="MOA" />
     <meta property="og:locale" content="ko_KR" />
     <meta property="og:locale:alternate" content="en_US" />
-    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="MOA — 좋아하는 것으로 연결되는 관심사 커뮤니티" />
     <meta name="twitter:description" content="관심사로 사람을 만나는 커뮤니티. 모임·그룹·챌린지에서 내 사람들을 찾으세요." />
-    <meta name="twitter:image" content="https://stayinko-dev.github.io/MOA/icons/icon-512.svg" />
+    <meta name="twitter:image" content="https://stayinko-dev.github.io/MOA/og-image.png" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",

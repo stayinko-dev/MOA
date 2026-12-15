@@ -1005,4 +1005,5 @@ export const en = {
       performance: 'Performance measured on a device',
     },
   },
+  themeTools: { title: 'Appearance', hint: 'Ivory light is the MOA default. Dark keeps the same espresso and gold after dark. Saved on this device only.', light: 'Light', dark: 'Dark', system: 'System' },
 };

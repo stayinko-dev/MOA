@@ -26,4 +26,24 @@
   --leaf-dark: var(--accent-dark);
   --lime: #f3ead9;
   --lavender: #efe7da;
+  --bg-translucent: rgba(247, 243, 236, .92);
+  --surface-translucent: rgba(255, 253, 249, .95);
+}
+
+/* Dark mode (batch 26): same ivory-luxury family after dark —
+   deep espresso ground, ivory text, gold accent lifted for AA. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #171310;
+  --surface: #221c16;
+  --text: #f3ead9;
+  --text-muted: #c9b797;
+  --accent: #c99b4a;
+  --accent-dark: #dbb96e;
+  --accent-soft: #33291b;
+  --border: #3d332a;
+  --lime: #33291b;
+  --lavender: #2b241c;
+  --bg-translucent: rgba(23, 19, 16, .92);
+  --surface-translucent: rgba(34, 28, 22, .95);
 }
