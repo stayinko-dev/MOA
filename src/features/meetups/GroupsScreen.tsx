@@ -48,6 +48,7 @@ import {
 import { GroupRulesPanel } from '../batch/Batch31Panels';
 import { MemberIntroCardsPanel } from '../batch/Batch32Panels';
 import { GroupMonthlyRecapPanel } from '../batch/Batch34Panels';
+import { GroupPendingGuidePanel } from '../batch/Batch35Panels';
 
 const ANNOUNCEMENT_READ_KEY = 'moa-batch29-announcement-read-';
 
@@ -444,6 +445,9 @@ export function GroupsScreen({ focusGroupId, startCreating = false, onOpenMeetup
               ? m.requestPending
               : selected.joinPolicy === 'approval' ? m.requestJoin : g.join}
           </button>
+        )}
+        {selected.myStatus === 'pending' && !selected.sample && (
+          <GroupPendingGuidePanel groupName={selected.name} />
         )}
         {!selected.sample && (
           <div className="growth-actions meetup-social-actions">

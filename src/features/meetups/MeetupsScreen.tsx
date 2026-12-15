@@ -37,6 +37,7 @@ import { appendReviewPhrase } from '../batch/batch17Tools';
 import { RosterSharePanel } from '../batch/Batch29Panels';
 import { SuppliesPanel, WeatherGuidePanel } from '../batch/Batch31Panels';
 import { MeetupAlbumPanel } from '../batch/Batch32Panels';
+import { MeetupCheckinPanel } from '../batch/Batch35Panels';
 import { canShareRoster } from '../batch/batch29Tools';
 
 
@@ -446,6 +447,15 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onO
                     : m.rsvp}
           </button>
         )}
+        <MeetupCheckinPanel
+          meetupId={selected.id}
+          startsAt={selected.startsAt}
+          timezone={selected.timezone}
+          sample={selected.sample}
+          seed={selected.seed}
+          iAmParticipant={selected.member || selected.rsvpedByMe
+            || selected.mine}
+        />
         {!selected.sample && (
           <div className="growth-actions meetup-social-actions">
             {onOpenGroup && (

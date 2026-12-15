@@ -1552,3 +1552,8 @@ button.profile-follow-row { cursor: pointer; }
 .batch34-recap li { display: flex; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; }
 .batch34-recap span { color: var(--text-muted); }
 .batch34-recap strong { font-variant-numeric: tabular-nums; text-align: right; }
+.batch35-months { display: flex; align-items: flex-end; gap: 4px; height: 72px; margin: 0 0 12px; }
+.batch35-month { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; }
+.batch35-month-bar { display: block; width: 100%; min-height: 4px; background: var(--accent); border-radius: 3px 3px 0 0; }
+.batch35-month small { color: var(--text-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.batch35-steps { margin: 0 0 12px; padding-left: 20px; color: var(--text-muted); font-size: 13.5px; line-height: 1.6; }
