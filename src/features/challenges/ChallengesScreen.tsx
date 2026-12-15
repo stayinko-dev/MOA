@@ -5,6 +5,7 @@ import {
 } from '../batch/batch3Tools';
 import { ChallengeSignalPicks } from '../batch/Batch3Panels';
 import { HallOfFamePanel } from '../batch/Batch10Panels';
+import { StreakCalendarPanel } from '../batch/Batch12Panels';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale } from '../../i18n/locale';
 import { ReportDialog, type ReportTarget } from '../safety/ReportDialog';
@@ -673,6 +674,18 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
               )}
             </p>
           </div>
+        )}
+
+        {selected.joined && (
+          <StreakCalendarPanel
+            startsOn={selected.startsOn}
+            endsOn={selected.endsOn}
+            failed={checkinsFailed}
+            checkedDates={checkins === null ? null : checkins
+              .filter((checkin) => checkin.mine
+                && checkin.reviewStatus !== 'rejected')
+              .map((checkin) => checkin.checkinDate)}
+          />
         )}
 
         {actionError && <p className="feed-compose-error" role="alert">{actionError}</p>}
