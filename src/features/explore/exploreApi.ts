@@ -2,7 +2,7 @@ import { getSupabaseClient } from '../../lib/supabase/client';
 import {
   mapPostRow, POST_SELECT, POST_TOPICS, type FeedPost,
 } from '../feed/feedApi';
-import { getMeetups, type Meetup } from '../meetups/meetupsApi';
+import { getGroups, getMeetups, type Group, type Meetup } from '../meetups/meetupsApi';
 import { listBlockedIds } from '../safety/safetyApi';
 import { getChallenges, type Challenge } from '../challenges/challengesApi';
 
@@ -49,10 +49,83 @@ export type ExploreFilters = {
   query: string;
   /** Canonical POST_TOPICS value, or 'all'. */
   topic: string;
+  /** Explore category id (see EXPLORE_CATEGORIES), or 'all'. */
+  category?: string;
   /** Free-text region matched against profile city / meetup location. */
   region: string;
   sort: ExploreSort;
+  /** Meetup-only filters. */
+  when?: 'all' | 'today' | 'week';
+  recruitingOnly?: boolean;
+  price?: 'all' | 'free' | 'paid';
+  joinPolicy?: 'all' | 'open' | 'approval';
 };
+
+/**
+ * Category system from the community plan. Categories group the
+ * canonical interest topics; a topic can sit in two categories
+ * (Books is culture and self-development). Filtering by category
+ * matches any of its topics, so no schema change is needed.
+ */
+export const EXPLORE_CATEGORIES = [
+  { id: 'sports', topics: ['Running', 'Hiking', 'Fitness'] },
+  { id: 'travel', topics: ['Travel', 'Photography', 'Hiking'] },
+  { id: 'food', topics: ['Cafes', 'Cooking'] },
+  { id: 'culture', topics: ['Books', 'Movies', 'Music', 'Art'] },
+  { id: 'selfdev', topics: ['Language exchange', 'Books'] },
+  { id: 'hobby', topics: ['Photography', 'Cooking', 'Art', 'Music'] },
+  { id: 'pets', topics: ['Pets'] },
+  { id: 'volunteer', topics: ['Volunteering'] },
+] as const;
+
+export type ExploreCategoryId = typeof EXPLORE_CATEGORIES[number]['id'];
+
+/** Topics a filter selects: explicit topic wins, else the category. */
+export function filterTopics(filters: ExploreFilters): string[] | null {
+  if (filters.topic !== 'all') return [filters.topic];
+  const category = EXPLORE_CATEGORIES.find((c) => c.id === filters.category);
+  return category ? [...category.topics] : null;
+}
+
+/** Recent searches live only on this device; nothing is logged. */
+export function addRecentSearch(list: string[], term: string, limit = 8): string[] {
+  const clean = term.trim().slice(0, 80);
+  if (!clean) return list;
+  return [clean, ...list.filter((item) => item.toLowerCase() !== clean.toLowerCase())]
+    .slice(0, limit);
+}
+
+export function parseRecentSearches(raw: string | null): string[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter((item): item is string => typeof item === 'string').slice(0, 8)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Meetup date / recruiting / price / join-policy filters (pure). */
+export function filterMeetups(meetups: Meetup[], filters: ExploreFilters, now = new Date()): Meetup[] {
+  return meetups.filter((meetup) => {
+    const starts = new Date(meetup.startsAt).getTime();
+    if (filters.when === 'today') {
+      const end = new Date(now); end.setHours(23, 59, 59, 999);
+      if (starts < now.getTime() || starts > end.getTime()) return false;
+    }
+    if (filters.when === 'week' && (starts < now.getTime()
+      || starts > now.getTime() + 7 * 24 * 3600_000)) return false;
+    if (filters.recruitingOnly && (meetup.past
+      || (meetup.capacity !== null && meetup.goingCount >= meetup.capacity))) return false;
+    if (filters.price === 'free' && meetup.priceKrw > 0) return false;
+    if (filters.price === 'paid' && meetup.priceKrw <= 0) return false;
+    if (filters.joinPolicy === 'open' && meetup.joinPolicy !== 'open') return false;
+    if (filters.joinPolicy === 'approval' && meetup.joinPolicy === 'open') return false;
+    return true;
+  });
+}
 
 /**
  * Make a user term safe for PostgREST `ilike` / `or(...)` filters:
@@ -127,13 +200,13 @@ export async function getPopularTopics(): Promise<PopularTopicsResult> {
   }
 }
 
-async function postIdsForTopic(
-  supabase: NonNullable<ReturnType<typeof getSupabaseClient>>, topic: string,
+async function postIdsForTopics(
+  supabase: NonNullable<ReturnType<typeof getSupabaseClient>>, topics: string[],
 ): Promise<string[]> {
   const { data, error } = await supabase
     .from('post_topics')
     .select('post_id')
-    .eq('topic', topic)
+    .in('topic', topics)
     .limit(200);
   if (error) throw error;
   return (data ?? []).map((row: any) => row.post_id as string);
@@ -167,8 +240,9 @@ export async function searchPosts(filters: ExploreFilters): Promise<FeedPost[]> 
   const myId = sessionData.session?.user.id ?? null;
 
   let restrictIds: string[] | null = null;
-  if (filters.topic !== 'all') {
-    restrictIds = await postIdsForTopic(supabase, filters.topic);
+  const topics = filterTopics(filters);
+  if (topics) {
+    restrictIds = await postIdsForTopics(supabase, topics);
     if (restrictIds.length === 0) return [];
   }
 
@@ -224,7 +298,8 @@ export async function searchMembers(filters: ExploreFilters): Promise<ExploreMem
     );
   }
   if (region) builder = builder.ilike('city', `%${region}%`);
-  if (filters.topic !== 'all') builder = builder.contains('interests', [filters.topic]);
+  const topics = filterTopics(filters);
+  if (topics) builder = builder.overlaps('interests', topics);
 
   const { data, error } = await builder;
   if (error) throw error;
@@ -266,8 +341,9 @@ export async function searchMeetups(filters: ExploreFilters): Promise<ExploreMee
   const query = sanitizeSearchTerm(filters.query).toLowerCase();
   const region = sanitizeSearchTerm(filters.region).toLowerCase();
   const { meetups, sample } = await getMeetups();
-  const visible = meetups.filter((meetup) => {
-    if (filters.topic !== 'all' && meetup.topic !== filters.topic) return false;
+  const topics = filterTopics(filters);
+  const visible = filterMeetups(meetups, filters).filter((meetup) => {
+    if (topics && !topics.includes(meetup.topic)) return false;
     if (region && !(meetup.location ?? '').toLowerCase().includes(region)) return false;
     if (!query) return true;
     const haystack = [
@@ -299,8 +375,9 @@ export function sortChallenges(challenges: Challenge[], sort: ExploreSort): Chal
 export async function searchChallenges(filters: ExploreFilters): Promise<Challenge[]> {
   const query = sanitizeSearchTerm(filters.query).toLowerCase();
   const { challenges } = await getChallenges();
+  const topics = filterTopics(filters);
   const visible = challenges.filter((challenge) => {
-    if (filters.topic !== 'all' && challenge.topic !== filters.topic) return false;
+    if (topics && !topics.includes(challenge.topic)) return false;
     if (!query) return true;
     const haystack = [
       challenge.title, challenge.description, challenge.dailyGoal, challenge.topic,
@@ -308,4 +385,35 @@ export async function searchChallenges(filters: ExploreFilters): Promise<Challen
     return haystack.includes(query);
   });
   return sortChallenges(visible, filters.sort);
+}
+
+export type ExploreHome = {
+  meetups: Meetup[]; meetupsSample: boolean;
+  challenges: Challenge[];
+  groups: Group[]; groupsSample: boolean;
+};
+
+/**
+ * Explore home sections, all from the same RLS-scoped reads as the
+ * tabs: upcoming meetups soonest first, popular challenges by
+ * participants, newest groups by created_at. Sample fallbacks stay
+ * labeled via the sample flags.
+ */
+export async function getExploreHome(): Promise<ExploreHome> {
+  const [meetupResult, challengeResult, groupResult] = await Promise.all([
+    getMeetups().catch(() => ({ meetups: [] as Meetup[], sample: false })),
+    getChallenges().catch(() => ({ challenges: [] as Challenge[] })),
+    getGroups().catch(() => ({ groups: [] as Group[], sample: false })),
+  ]);
+  const upcoming = sortMeetups(
+    meetupResult.meetups.filter((meetup) => !meetup.past), 'latest').slice(0, 3);
+  const popular = sortChallenges(challengeResult.challenges, 'popular').slice(0, 3);
+  const newest = [...groupResult.groups]
+    .sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
+    .slice(0, 3);
+  return {
+    meetups: upcoming, meetupsSample: meetupResult.sample,
+    challenges: popular,
+    groups: newest, groupsSample: groupResult.sample,
+  };
 }

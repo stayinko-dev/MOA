@@ -148,6 +148,7 @@ export type PostVisibility = 'public' | 'followers';
 export const POST_TOPICS = [
   'Books', 'Cafes', 'Running', 'Cooking', 'Photography',
   'Movies', 'Music', 'Hiking', 'Language exchange',
+  'Travel', 'Art', 'Fitness', 'Pets', 'Volunteering',
 ] as const;
 
 type SupabaseLike = NonNullable<ReturnType<typeof getSupabaseClient>>;

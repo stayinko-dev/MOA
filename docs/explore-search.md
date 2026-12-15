@@ -1,0 +1,27 @@
+# Explore / search
+
+## What exists
+
+- One search box with posts / people / meetups / challenges tabs,
+  interest chips, region filter, latest/popular sort.
+- Eight plan categories (sports & health, travel & outings, food,
+  culture & arts, self-development, hobbies & life, pets,
+  volunteering) map to the canonical interest topics. A topic can
+  belong to two categories. Category filtering matches any of its
+  topics, so no schema change was needed.
+- Meetup filters: today / this week, recruiting only (not past, not
+  full), free / paid, open / approval joining.
+- Explore home: category tiles, upcoming meetups, popular
+  challenges, newest groups. Sample fallbacks stay labeled.
+- Recent searches are stored only in the browser (localStorage).
+  Suggested searches come from real post-topic counts when present
+  and are labeled suggested, not popular, when there is no data.
+
+## Admin / privacy decision still needed
+
+No search log is written. Popular search terms and zero-result
+rates in the admin dashboard would need a search-log table plus a
+retention and privacy decision (what is stored, for how long, who
+can see raw terms). Until that decision is made, "popular" on
+screen is derived from real post_topics counts only, never invented
+search numbers.

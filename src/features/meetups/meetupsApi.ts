@@ -669,6 +669,7 @@ export type Group = {
   myRole: 'host' | 'moderator' | 'member' | null;
   myStatus: 'pending' | 'active' | 'rejected' | null;
   sample: boolean;
+  createdAt?: string;
 };
 
 export type GroupsResult = { groups: Group[]; sample: boolean };
@@ -784,6 +785,7 @@ export async function getGroups(): Promise<GroupsResult> {
         myRole: membership?.role ?? (myId && row.created_by === myId ? 'host' : null),
         myStatus: membership?.status ?? (myId && row.created_by === myId ? 'active' : null),
         sample: false,
+        createdAt: row.created_at ?? '',
       };
     }));
     groups.sort((a, b) => {

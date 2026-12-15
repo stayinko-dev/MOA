@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  getPopularTopics, rankTopics, sanitizeSearchTerm, searchMembers,
-  searchMeetups, searchPosts, sortMeetups, sortPosts,
+  addRecentSearch, EXPLORE_CATEGORIES, filterMeetups, filterTopics,
+  getPopularTopics, parseRecentSearches, rankTopics, sanitizeSearchTerm,
+  searchMembers, searchMeetups, searchPosts, sortMeetups, sortPosts,
 } from './exploreApi';
 import type { FeedPost } from '../feed/feedApi';
 import type { Meetup } from '../meetups/meetupsApi';
@@ -25,7 +26,7 @@ function builder(table: string) {
     state.calls.push(`${table}.${name}${args.length ? `:${JSON.stringify(args)}` : ''}`);
     return b;
   };
-  for (const name of ['select', 'eq', 'ilike', 'or', 'in', 'contains', 'gte', 'order', 'limit']) {
+  for (const name of ['select', 'eq', 'ilike', 'or', 'in', 'contains', 'overlaps', 'gte', 'order', 'limit']) {
     b[name] = chain(name);
   }
   b.then = (resolve: (v: unknown) => unknown) =>
@@ -175,7 +176,7 @@ describe('searchMembers', () => {
     const result = await searchMembers({ ...filters, query: 'mina', topic: 'Running', region: 'Seoul' });
     expect(result.map((m) => m.id)).toEqual(['keep']);
     expect(state.calls).toContain('profiles.eq:["visibility","public"]');
-    expect(state.calls.some((c) => c.startsWith('profiles.contains'))).toBe(true);
+    expect(state.calls.some((c) => c.startsWith('profiles.overlaps'))).toBe(true);
     expect(state.calls.some((c) => c.startsWith('profiles.ilike'))).toBe(true);
   });
 });
@@ -207,5 +208,43 @@ describe('searchMeetups', () => {
     });
     expect(result.sample).toBe(false);
     expect(result.meetups.map((m) => m.id)).toEqual(['event-1']);
+  });
+});
+
+describe('categories and recent searches', () => {
+  it('maps the eight plan categories to topics', () => {
+    expect(EXPLORE_CATEGORIES.map((c) => c.id)).toEqual([
+      'sports', 'travel', 'food', 'culture', 'selfdev', 'hobby', 'pets', 'volunteer',
+    ]);
+    expect(filterTopics({ ...filters, category: 'food' })).toEqual(['Cafes', 'Cooking']);
+    expect(filterTopics({ ...filters, topic: 'Books', category: 'food' })).toEqual(['Books']);
+    expect(filterTopics(filters)).toBeNull();
+  });
+
+  it('keeps recent searches deduped and capped', () => {
+    expect(addRecentSearch(['cafe', 'run'], 'Cafe')).toEqual(['Cafe', 'run']);
+    expect(addRecentSearch([], '  ')).toEqual([]);
+    expect(parseRecentSearches('["a", 1, "b"]')).toEqual(['a', 'b']);
+    expect(parseRecentSearches('nope')).toEqual([]);
+  });
+});
+
+describe('meetup filters', () => {
+  const now = new Date('2026-12-15T00:00:00Z');
+  const list = [
+    meetup({ id: 'today-free-open', startsAt: '2026-12-15T10:00:00Z' }),
+    meetup({ id: 'week-paid-approval', startsAt: '2026-12-20T10:00:00Z', priceKrw: 10000, joinPolicy: 'approval' }),
+    meetup({ id: 'full', startsAt: '2026-12-16T10:00:00Z', capacity: 2, goingCount: 2 }),
+    meetup({ id: 'past', startsAt: '2026-12-10T10:00:00Z', past: true }),
+  ];
+  it('filters by date, recruiting, price, and join policy', () => {
+    expect(filterMeetups(list, { ...filters, when: 'today' }, now).map((m) => m.id))
+      .toEqual(['today-free-open']);
+    expect(filterMeetups(list, { ...filters, when: 'week', recruitingOnly: true }, now).map((m) => m.id))
+      .toEqual(['today-free-open', 'week-paid-approval']);
+    expect(filterMeetups(list, { ...filters, price: 'paid' }, now).map((m) => m.id))
+      .toEqual(['week-paid-approval']);
+    expect(filterMeetups(list, { ...filters, joinPolicy: 'approval' }, now).map((m) => m.id))
+      .toEqual(['week-paid-approval']);
   });
 });

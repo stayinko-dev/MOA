@@ -928,3 +928,20 @@ img, video, iframe { max-width: 100%; }
   .onboarding-actions { grid-template-columns: 1fr; }
   .onboarding-actions .button--primary { order: -1; }
 }
+
+/* Explore upgrade: categories, search terms, meetup filters, home */
+.explore-search-terms { display: grid; gap: 10px; margin-top: 14px; }
+.explore-term-row { display: grid; gap: 7px; }
+.explore-term-label { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-dark); }
+.explore-term-clear { color: var(--text-muted); }
+.explore-meetup-filters { display: grid; gap: 8px; margin-top: 12px; }
+.explore-home { margin-top: 26px; }
+.explore-home > h3 { margin: 24px 0 12px; font-family: var(--font-display); font-weight: 600; font-size: 20px; }
+.explore-home > h3:first-child { margin-top: 0; }
+.explore-category-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 640px) { .explore-category-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.explore-category-tile { display: grid; gap: 5px; padding: 16px 14px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; min-height: 44px; }
+.explore-category-tile strong { font-size: 15px; }
+.explore-category-tile span { color: var(--text-muted); font-size: 12.5px; line-height: 1.45; }
+.explore-category-tile.is-on { border-color: var(--accent); background: var(--accent-soft); }
+.explore-home-empty { color: var(--text-muted); font-size: 13.5px; }

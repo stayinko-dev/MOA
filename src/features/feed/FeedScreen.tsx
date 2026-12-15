@@ -1119,7 +1119,8 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
             onOpenPost={openExplorePost}
             onOpenMember={(member) => openAuthor(member.id, member.mine)}
             onOpenMeetup={(meetup) => { setMeetupFocusId(meetup.id); goCommunity('meetups'); }}
-            onOpenChallenge={(challenge) => { setChallengeFocusId(challenge.id); goCommunity('challenges'); }} />
+            onOpenChallenge={(challenge) => { setChallengeFocusId(challenge.id); goCommunity('challenges'); }}
+            onOpenGroup={(group) => { setGroupFocusId(group.id); goCommunity('groups'); }} />
         ) : tab === 'community' ? (
           <>
             <div className="feed-chips community-subtabs" role="tablist" aria-label={copy.home.community}>

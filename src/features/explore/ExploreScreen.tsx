@@ -5,9 +5,13 @@ import type { Meetup } from '../meetups/meetupsApi';
 import type { Challenge } from '../challenges/challengesApi';
 import { formatDateTime } from '../../lib/datetime';
 import {
-  getPopularTopics, searchChallenges, searchMeetups, searchMembers, searchPosts,
-  type ExploreFilters, type ExploreMember, type ExploreSort,
+  addRecentSearch, EXPLORE_CATEGORIES, getExploreHome, getPopularTopics,
+  parseRecentSearches, searchChallenges, searchMeetups, searchMembers, searchPosts,
+  type ExploreFilters, type ExploreHome, type ExploreMember, type ExploreSort,
 } from './exploreApi';
+import type { Group } from '../meetups/meetupsApi';
+
+const RECENT_KEY = 'moa-explore-recent-searches';
 
 type ExploreTab = 'posts' | 'members' | 'meetups' | 'challenges';
 
@@ -19,11 +23,12 @@ type ExploreTab = 'posts' | 'members' | 'meetups' | 'challenges';
  * pattern. Distance search and personalized recommendations are out
  * of scope and are not faked on screen.
  */
-export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenChallenge }: {
+export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenChallenge, onOpenGroup }: {
   onOpenPost: (post: FeedPost) => void;
   onOpenMember: (member: ExploreMember) => void;
   onOpenMeetup: (meetup: Meetup) => void;
   onOpenChallenge: (challenge: Challenge) => void;
+  onOpenGroup?: (group: Group) => void;
 }) {
   const { copy, locale } = useLocale();
   const x = copy.explore;
@@ -34,6 +39,24 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
   const [region, setRegion] = useState('');
   const [debouncedRegion, setDebouncedRegion] = useState('');
   const [sort, setSort] = useState<ExploreSort>('latest');
+  const [category, setCategory] = useState<string>('all');
+  const [when, setWhen] = useState<'all' | 'today' | 'week'>('all');
+  const [recruitingOnly, setRecruitingOnly] = useState(false);
+  const [price, setPrice] = useState<'all' | 'free' | 'paid'>('all');
+  const [joinPolicy, setJoinPolicy] = useState<'all' | 'open' | 'approval'>('all');
+  const [recent, setRecent] = useState<string[]>(() => {
+    try { return parseRecentSearches(window.localStorage.getItem(RECENT_KEY)); }
+    catch { return []; }
+  });
+  const [home, setHome] = useState<ExploreHome | null>(null);
+
+  const saveRecent = (term: string) => {
+    setRecent((prev) => {
+      const next = addRecentSearch(prev, term);
+      try { window.localStorage.setItem(RECENT_KEY, JSON.stringify(next)); } catch { /* private mode */ }
+      return next;
+    });
+  };
 
   const [posts, setPosts] = useState<FeedPost[] | null>(null);
   const [members, setMembers] = useState<ExploreMember[] | null>(null);
@@ -56,6 +79,9 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
 
   useEffect(() => {
     let cancelled = false;
+    getExploreHome()
+      .then((result) => { if (!cancelled) setHome(result); })
+      .catch(() => { if (!cancelled) setHome(null); });
     getPopularTopics()
       .then((result) => { if (!cancelled) setPopular(result); })
       .catch(() => { if (!cancelled) setPopular({ topics: [...POST_TOPICS], fromData: false }); });
@@ -70,7 +96,8 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
     if (tab === 'meetups') setMeetups(null);
     if (tab === 'challenges') setChallenges(null);
     const filters: ExploreFilters = {
-      query: debouncedQuery, topic, region: debouncedRegion, sort,
+      query: debouncedQuery, topic, category, region: debouncedRegion, sort,
+      when, recruitingOnly, price, joinPolicy,
     };
     try {
       if (tab === 'posts') {
@@ -92,7 +119,7 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
     } catch {
       if (requestSeq.current === seq) setFailed(true);
     }
-  }, [tab, debouncedQuery, topic, debouncedRegion, sort]);
+  }, [tab, debouncedQuery, topic, category, debouncedRegion, sort, when, recruitingOnly, price, joinPolicy]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -100,7 +127,9 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
     copy.feed.topicLabels[t as keyof typeof copy.feed.topicLabels] ?? t;
 
   const searching = debouncedQuery.trim() !== '' || topic !== 'all'
-    || debouncedRegion.trim() !== '';
+    || category !== 'all' || debouncedRegion.trim() !== ''
+    || (tab === 'meetups' && (when !== 'all' || recruitingOnly
+      || price !== 'all' || joinPolicy !== 'all'));
   const resultCount = tab === 'posts' ? posts?.length
     : tab === 'members' ? members?.length
       : tab === 'challenges' ? challenges?.length : meetups?.length;
@@ -117,7 +146,9 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
     <section className="explore-screen">
       <p className="meetup-label">{x.title}</p>
 
-      <div className="explore-search">
+      <form className="explore-search" onSubmit={(event) => {
+        event.preventDefault(); saveRecent(query); setDebouncedQuery(query);
+      }}>
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
           strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
           <circle cx="11" cy="11" r="7" />
@@ -137,7 +168,41 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
             ×
           </button>
         )}
-      </div>
+      </form>
+
+      {!query && (recent.length > 0 || popular) && (
+        <div className="explore-search-terms">
+          {recent.length > 0 && (
+            <div className="explore-term-row">
+              <span className="explore-term-label">{x.recentSearches}</span>
+              <div className="feed-chips">
+                {recent.map((term) => (
+                  <button key={term} type="button" className="feed-chip"
+                    onClick={() => { setQuery(term); saveRecent(term); }}>{term}</button>
+                ))}
+                <button type="button" className="feed-chip explore-term-clear"
+                  onClick={() => {
+                    setRecent([]);
+                    try { window.localStorage.removeItem(RECENT_KEY); } catch { /* ignore */ }
+                  }}>{x.clearRecent}</button>
+              </div>
+            </div>
+          )}
+          {popular && (
+            <div className="explore-term-row">
+              <span className="explore-term-label">
+                {popular.fromData ? x.popularTopics : x.suggestedSearches}
+              </span>
+              <div className="feed-chips">
+                {popular.topics.slice(0, 6).map((t) => (
+                  <button key={t} type="button" className="feed-chip"
+                    onClick={() => setTopic(t)}>{topicLabel(t)}</button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="explore-tabs" role="tablist" aria-label={x.title}>
         {tabs.map((t) => (
@@ -155,10 +220,16 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
           onClick={() => setTopic('all')}>
           {copy.feed.allTopics}
         </button>
+        {category !== 'all' && (
+          <button type="button" className="feed-chip is-on"
+            onClick={() => setCategory('all')}>
+            {x.categories[category as keyof typeof x.categories]} ×
+          </button>
+        )}
         {POST_TOPICS.map((t) => (
           <button key={t} type="button" aria-pressed={topic === t}
             className={topic === t ? 'feed-chip is-on' : 'feed-chip'}
-            onClick={() => setTopic(topic === t ? 'all' : t)}>
+            onClick={() => { setCategory('all'); setTopic(topic === t ? 'all' : t); }}>
             {topicLabel(t)}
           </button>
         ))}
@@ -189,6 +260,35 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
         )}
       </div>
 
+      {tab === 'meetups' && (
+        <div className="explore-meetup-filters">
+          <div className="feed-chips" role="group" aria-label={x.whenLabel}>
+            {([['all', x.whenAll], ['today', x.whenToday], ['week', x.whenWeek]] as const).map(([value, label]) => (
+              <button key={value} type="button" aria-pressed={when === value}
+                className={when === value ? 'feed-chip is-on' : 'feed-chip'}
+                onClick={() => setWhen(value)}>{label}</button>
+            ))}
+            <button type="button" aria-pressed={recruitingOnly}
+              className={recruitingOnly ? 'feed-chip is-on' : 'feed-chip'}
+              onClick={() => setRecruitingOnly(!recruitingOnly)}>{x.recruitingOnly}</button>
+          </div>
+          <div className="feed-chips" role="group" aria-label={x.priceLabel}>
+            {([['all', x.priceAll], ['free', x.priceFree], ['paid', x.pricePaid]] as const).map(([value, label]) => (
+              <button key={value} type="button" aria-pressed={price === value}
+                className={price === value ? 'feed-chip is-on' : 'feed-chip'}
+                onClick={() => setPrice(value)}>{label}</button>
+            ))}
+          </div>
+          <div className="feed-chips" role="group" aria-label={x.joinLabel}>
+            {([['all', x.joinAll], ['open', x.joinOpen], ['approval', x.joinApproval]] as const).map(([value, label]) => (
+              <button key={value} type="button" aria-pressed={joinPolicy === value}
+                className={joinPolicy === value ? 'feed-chip is-on' : 'feed-chip'}
+                onClick={() => setJoinPolicy(value)}>{label}</button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {!searching && popular && (
         <div className="explore-popular">
           <h3>{popular.fromData ? x.popularTopics : x.suggestedTopics}</h3>
@@ -203,6 +303,79 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
             ))}
           </div>
           <p className="explore-browse-hint">{x.browseHint}</p>
+        </div>
+      )}
+
+      {!searching && (
+        <div className="explore-home">
+          <h3>{x.categoryLabel}</h3>
+          <div className="explore-category-grid" role="group" aria-label={x.categoryLabel}>
+            {EXPLORE_CATEGORIES.map((c) => (
+              <button key={c.id} type="button" aria-pressed={(category as string) === c.id}
+                className={(category as string) === c.id ? 'explore-category-tile is-on' : 'explore-category-tile'}
+                onClick={() => { setCategory(c.id); setTopic('all'); }}>
+                <strong>{x.categories[c.id]}</strong>
+                <span>{c.topics.map(topicLabel).join(' · ')}</span>
+              </button>
+            ))}
+          </div>
+
+          <h3>{x.upcomingMeetups}</h3>
+          {home && home.meetups.length > 0 ? (
+            <div className="meetup-list">
+              {home.meetups.map((meetup) => (
+                <article key={meetup.id} className="meetup-card"
+                  onClick={() => onOpenMeetup(meetup)}>
+                  <p className="meetup-label">
+                    {topicLabel(meetup.topic)} · {formatDateTime(meetup.startsAt, locale, meetup.timezone)}
+                    {meetup.sample && <> · {copy.feed.sampleBadge}</>}
+                  </p>
+                  <h3>{meetup.title}</h3>
+                  <p className="meetup-meta">
+                    {meetup.communityName}
+                    {meetup.location && <> · {meetup.location}</>}
+                    {' · '}{meetup.priceKrw > 0
+                      ? `₩${meetup.priceKrw.toLocaleString()}`
+                      : x.freeBadge}
+                  </p>
+                </article>
+              ))}
+            </div>
+          ) : <p className="explore-home-empty">{x.homeEmpty}</p>}
+
+          <h3>{x.popularChallenges}</h3>
+          {home && home.challenges.length > 0 ? (
+            <div className="meetup-list">
+              {home.challenges.map((challenge) => (
+                <article key={challenge.id} className="meetup-card"
+                  onClick={() => onOpenChallenge(challenge)}>
+                  <p className="meetup-label">{topicLabel(challenge.topic)}</p>
+                  <h3>{challenge.title}</h3>
+                  <p className="meetup-meta">
+                    {copy.challenges.participants.replace(
+                      '{count}', String(challenge.participantCount))}
+                  </p>
+                </article>
+              ))}
+            </div>
+          ) : <p className="explore-home-empty">{x.homeEmpty}</p>}
+
+          <h3>{x.newGroups}</h3>
+          {home && home.groups.length > 0 ? (
+            <div className="meetup-list">
+              {home.groups.map((group) => (
+                <article key={group.id} className="meetup-card"
+                  onClick={() => onOpenGroup?.(group)}>
+                  <p className="meetup-label">
+                    {topicLabel(group.topic)}
+                    {group.sample && <> · {copy.feed.sampleBadge}</>}
+                  </p>
+                  <h3>{group.name}</h3>
+                  <p className="meetup-meta">{group.description}</p>
+                </article>
+              ))}
+            </div>
+          ) : <p className="explore-home-empty">{x.homeEmpty}</p>}
         </div>
       )}
 
