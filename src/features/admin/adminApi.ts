@@ -49,6 +49,10 @@ import {
   BATCH10_ADMIN_UNAVAILABLE, buildHallOfFame,
   summarizeBatch10AdminMetrics, type Batch10AdminMetrics,
 } from '../batch/batch10Tools';
+import {
+  BATCH11_ADMIN_UNAVAILABLE, summarizeBatch11AdminMetrics,
+  type Batch11AdminMetrics,
+} from '../batch/batch11Tools';
 import { EXPLORE_CATEGORIES } from '../explore/exploreApi';
 import { evaluateAchievements } from '../social/socialApi';
 import { localDateString } from '../challenges/challengesApi';
@@ -385,6 +389,15 @@ export type AdminStats = {
   attendedMarks30d: number | null;
   noShowMarks30d: number | null;
   attendanceRate30d: number | null;
+  /** Batch unit 11: feed freshness, autocomplete topic supply,
+   *  and profile reports from existing posts / post_topics /
+   *  reports rows (no new schema). Counts only. */
+  feedPosts1h: number | null;
+  feedAuthors24h: number | null;
+  autocompleteTopics7d: number | null;
+  autocompleteCategories7d: number | null;
+  profileReportsOpen: number | null;
+  profileReports30d: number | null;
 };
 
 /**
@@ -1518,6 +1531,48 @@ async function getBatch10Metrics(
   });
 }
 
+async function getBatch11Metrics(
+  supabase: NonNullable<ReturnType<typeof getSupabaseClient>>,
+): Promise<Batch11AdminMetrics> {
+  const now = Date.now();
+  const dayAgo = new Date(now - 24 * 3600_000).toISOString();
+  const weekAgo = new Date(now - 7 * 24 * 3600_000).toISOString();
+  const [recentPosts, topicRows, profileReports] = await Promise.all([
+    supabase.from('posts')
+      .select('user_id,created_at')
+      .gte('created_at', dayAgo)
+      .order('created_at', { ascending: false }).limit(5000),
+    supabase.from('post_topics')
+      .select('topic,posts!inner(created_at)')
+      .gte('posts.created_at', weekAgo)
+      .limit(10000),
+    supabase.from('reports')
+      .select('status,created_at')
+      .eq('target_type', 'profile')
+      .order('created_at', { ascending: false }).limit(5000),
+  ]);
+  if (recentPosts.error && topicRows.error && profileReports.error) {
+    return BATCH11_ADMIN_UNAVAILABLE;
+  }
+  return summarizeBatch11AdminMetrics({
+    posts24h: recentPosts.error || !recentPosts.data ? null
+      : (recentPosts.data as any[]).map((row) => ({
+        userId: row.user_id ?? '',
+        createdAt: row.created_at ?? '',
+      })),
+    topics7d: topicRows.error || !topicRows.data ? null
+      : (topicRows.data as any[]).map((row) => row.topic ?? ''),
+    categories: EXPLORE_CATEGORIES.map((category) => ({
+      id: category.id, topics: [...category.topics],
+    })),
+    profileReports: profileReports.error || !profileReports.data ? null
+      : (profileReports.data as any[]).map((row) => ({
+        status: row.status ?? '',
+        createdAt: row.created_at ?? '',
+      })),
+  });
+}
+
 export async function getAdminStats(): Promise<AdminStats> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
@@ -1538,7 +1593,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       `${titleColumn}.ilike.[Sample]%,${titleColumn}.ilike.[샘플]%`,
     ));
   }
-  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics, achievementMetrics, safetyMetrics, onboardingMetrics, batchMetrics, batch2Metrics, batch3Metrics, batch4Metrics, batch5Metrics, batch6Metrics, batch7Metrics, batch8Metrics, batch9Metrics, batch10Metrics] =
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics, achievementMetrics, safetyMetrics, onboardingMetrics, batchMetrics, batch2Metrics, batch3Metrics, batch4Metrics, batch5Metrics, batch6Metrics, batch7Metrics, batch8Metrics, batch9Metrics, batch10Metrics, batch11Metrics] =
     await Promise.all([
       count('profiles'),
       count('posts'),
@@ -1683,6 +1738,8 @@ export async function getAdminStats(): Promise<AdminStats> {
       getBatch9Metrics(supabase),
       // Batch unit 10: group schedule/hall of fame/attendance.
       getBatch10Metrics(supabase),
+      // Batch unit 11: feed freshness/autocomplete supply/profile reports.
+      getBatch11Metrics(supabase),
     ]);
   return {
     members, posts, meetups, communities, pendingJoinRequests,
@@ -1829,6 +1886,12 @@ export async function getAdminStats(): Promise<AdminStats> {
     attendedMarks30d: batch10Metrics.attendedMarks30d,
     noShowMarks30d: batch10Metrics.noShowMarks30d,
     attendanceRate30d: batch10Metrics.attendanceRate30d,
+    feedPosts1h: batch11Metrics.feedPosts1h,
+    feedAuthors24h: batch11Metrics.feedAuthors24h,
+    autocompleteTopics7d: batch11Metrics.autocompleteTopics7d,
+    autocompleteCategories7d: batch11Metrics.autocompleteCategories7d,
+    profileReportsOpen: batch11Metrics.profileReportsOpen,
+    profileReports30d: batch11Metrics.profileReports30d,
   };
 }
 

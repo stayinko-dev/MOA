@@ -10,6 +10,12 @@ import { TrustPanel } from '../trust/TrustPanel';
 import { formatDate, formatDateTime, relativeTime } from '../../lib/datetime';
 import { FollowListPanel, InterestChips } from '../profile/ProfileTools';
 import type { MemberActivityTab } from '../profile/profileUnit';
+import { ReportDialog } from '../safety/ReportDialog';
+import {
+  buildProfileLink, fillProfileShareText, isShareableUsername,
+} from '../batch/batch4Tools';
+import { profileActions } from '../batch/batch11Tools';
+import { shareLink } from '../social/socialApi';
 
 
 /**
@@ -37,6 +43,10 @@ export function MemberProfileScreen({ userId, onBack, onFollowChange, onBlocked,
   const [actionError, setActionError] = useState<string | null>(null);
   const [followList, setFollowList] = useState<'followers' | 'following' | null>(null);
   const [activityTab, setActivityTab] = useState<MemberActivityTab>('posts');
+  // Batch unit 11: profile share / report / block confirm.
+  const [shareNote, setShareNote] = useState<string | null>(null);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [blockConfirm, setBlockConfirm] = useState(false);
 
   const load = useCallback(async () => {
     setResult(null); setLoadFailed(false); setActionError(null);
@@ -90,8 +100,35 @@ export function MemberProfileScreen({ userId, onBack, onFollowChange, onBlocked,
     }
   }
 
+  async function handleShareProfile() {
+    if (!result?.profile) return;
+    const link = buildProfileLink(window.location.href, result.profile.username);
+    if (!link) {
+      setShareNote(copy.batch11Tools.profileShareError);
+      return;
+    }
+    setShareNote(null);
+    try {
+      const outcome = await shareLink({
+        title: copy.brand,
+        text: fillProfileShareText(copy.batch4Tools.shareText, {
+          name: result.profile.displayName,
+          username: result.profile.username,
+          link,
+        }),
+        url: link,
+      });
+      if (outcome === 'copied') {
+        setShareNote(copy.batch11Tools.profileShareCopied);
+      }
+    } catch {
+      setShareNote(copy.batch11Tools.profileShareError);
+    }
+  }
+
   async function handleBlock() {
     if (followBusy) return;
+    setBlockConfirm(false);
     setFollowBusy(true); setActionError(null);
     try {
       await blockMember(userId);
@@ -250,20 +287,77 @@ export function MemberProfileScreen({ userId, onBack, onFollowChange, onBlocked,
         <FollowListPanel userId={userId} kind={followList} onOpenMember={onOpenMember} />
       )}
 
-      {!result.isMe && (
-        <p className="member-actions">
-          {onMessage && (
-            <button type="button" className="feed-chip is-on"
-              onClick={() => onMessage(userId)}>
-              {copy.social.messageButton}
-            </button>
-          )}
-          <button type="button" className="safety-action" disabled={followBusy}
-            onClick={() => void handleBlock()}>
-            {copy.safety.block}
-          </button>
-        </p>
-      )}
+      {(() => {
+        const actions = profileActions({
+          isMe: result.isMe,
+          shareableUsername: isShareableUsername(profile.username),
+          hasMessageHandler: Boolean(onMessage),
+        });
+        return (
+          <>
+            <p className="member-actions">
+              {actions.canMessage && (
+                <button type="button" className="feed-chip is-on"
+                  onClick={() => onMessage?.(userId)}>
+                  {copy.social.messageButton}
+                </button>
+              )}
+              {actions.canShare && (
+                <button type="button" className="feed-chip"
+                  onClick={() => void handleShareProfile()}>
+                  {copy.batch11Tools.profileShare}
+                </button>
+              )}
+              {actions.canReport && (
+                <button type="button" className="safety-action"
+                  onClick={() => setReportOpen(true)}>
+                  {copy.safety.reportProfile}
+                </button>
+              )}
+              {actions.canBlock && !blockConfirm && (
+                <button type="button" className="safety-action"
+                  disabled={followBusy}
+                  onClick={() => setBlockConfirm(true)}>
+                  {copy.safety.block}
+                </button>
+              )}
+            </p>
+            {shareNote && (
+              <p className="feed-sample-note" role="status">{shareNote}</p>
+            )}
+            {actions.canBlock && blockConfirm && (
+              <section className="member-block-confirm" role="alert">
+                <p>{copy.batch11Tools.profileBlockConfirm}</p>
+                <p className="member-actions">
+                  <button type="button" className="safety-action"
+                    disabled={followBusy}
+                    onClick={() => void handleBlock()}>
+                    {copy.batch11Tools.profileBlockConfirmAction}
+                  </button>
+                  <button type="button" className="feed-chip"
+                    disabled={followBusy}
+                    onClick={() => setBlockConfirm(false)}>
+                    {copy.safety.cancel}
+                  </button>
+                </p>
+              </section>
+            )}
+            {reportOpen && actions.canReport && (
+              <ReportDialog
+                target={{
+                  targetType: 'profile',
+                  targetId: userId,
+                  snapshot: {
+                    username: profile.username,
+                    displayName: profile.displayName,
+                  },
+                }}
+                onClose={() => setReportOpen(false)}
+              />
+            )}
+          </>
+        );
+      })()}
 
       <TrustPanel userId={userId} />
 

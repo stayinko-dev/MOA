@@ -445,6 +445,12 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'attendedMarks30d', label: copy.batch10Tools.adminAttendedMarks30d, value: stats.attendedMarks30d },
     { key: 'noShowMarks30d', label: copy.batch10Tools.adminNoShowMarks30d, value: stats.noShowMarks30d },
     { key: 'attendanceRate30d', label: copy.batch10Tools.adminAttendanceRate30d, value: stats.attendanceRate30d },
+    { key: 'feedPosts1h', label: copy.batch11Tools.adminFeedPosts1h, value: stats.feedPosts1h },
+    { key: 'feedAuthors24h', label: copy.batch11Tools.adminFeedAuthors24h, value: stats.feedAuthors24h },
+    { key: 'autocompleteTopics7d', label: copy.batch11Tools.adminAutocompleteTopics7d, value: stats.autocompleteTopics7d },
+    { key: 'autocompleteCategories7d', label: copy.batch11Tools.adminAutocompleteCategories7d, value: stats.autocompleteCategories7d },
+    { key: 'profileReportsOpen', label: copy.batch11Tools.adminProfileReportsOpen, value: stats.profileReportsOpen },
+    { key: 'profileReports30d', label: copy.batch11Tools.adminProfileReports30d, value: stats.profileReports30d },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {

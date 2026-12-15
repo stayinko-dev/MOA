@@ -245,11 +245,11 @@ const CONNECTION_GROUPS: { key: ConnectionGroupKey; stats: (keyof AdminStats)[] 
   },
   {
     key: 'social',
-    stats: ['conversations', 'messages', 'pinnedMessages', 'referrals', 'hiddenPosts', 'shorts', 'composeDrafts', 'composeScheduled', 'composeHashtagPosts', 'communityPopularReactions7d', 'batchComments7d', 'batchCommentAuthors7d', 'batchFollows7d', 'batchDistinctFollowers', 'batchScheduleMeetups', 'batchScheduleChallengeMembers', 'librarySaved7d', 'libraryDistinctSavers', 'libraryActiveFollows', 'libraryFollowedPosts7d', 'libraryFollowedAuthors7d', 'messages7d', 'messageReplies7d', 'exploreCategorizedPosts7d', 'exploreRegionsUpcoming', 'exploreLocatedMeetupsUpcoming', 'composeTopicsUsed7d', 'hashtagPosts30d', 'distinctHashtags30d', 'discoverableMembers', 'discoverableWithInterests', 'discoverableWithCity', 'photoPosts', 'photosTotal', 'photoAuthors', 'shortsTotal', 'shortsAuthors', 'shorts30d', 'calendarActiveMembers30d', 'calendarActiveDays30d', 'trendTopics30d', 'trendRisingTopics', 'trendTopTopicPosts30d'],
+    stats: ['conversations', 'messages', 'pinnedMessages', 'referrals', 'hiddenPosts', 'shorts', 'composeDrafts', 'composeScheduled', 'composeHashtagPosts', 'communityPopularReactions7d', 'batchComments7d', 'batchCommentAuthors7d', 'batchFollows7d', 'batchDistinctFollowers', 'batchScheduleMeetups', 'batchScheduleChallengeMembers', 'librarySaved7d', 'libraryDistinctSavers', 'libraryActiveFollows', 'libraryFollowedPosts7d', 'libraryFollowedAuthors7d', 'messages7d', 'messageReplies7d', 'exploreCategorizedPosts7d', 'exploreRegionsUpcoming', 'exploreLocatedMeetupsUpcoming', 'composeTopicsUsed7d', 'hashtagPosts30d', 'distinctHashtags30d', 'discoverableMembers', 'discoverableWithInterests', 'discoverableWithCity', 'photoPosts', 'photosTotal', 'photoAuthors', 'shortsTotal', 'shortsAuthors', 'shorts30d', 'calendarActiveMembers30d', 'calendarActiveDays30d', 'trendTopics30d', 'trendRisingTopics', 'trendTopTopicPosts30d', 'feedPosts1h', 'feedAuthors24h', 'autocompleteTopics7d', 'autocompleteCategories7d'],
   },
   {
     key: 'operations',
-    stats: ['pushSubscriptions', 'dataExports', 'noShows90d', 'seedCommunities', 'supportOpen', 'savedPostsTotal', 'blocksTotal', 'safetyReports7d', 'safetyReportsPending'],
+    stats: ['pushSubscriptions', 'dataExports', 'noShows90d', 'seedCommunities', 'supportOpen', 'savedPostsTotal', 'blocksTotal', 'safetyReports7d', 'safetyReportsPending', 'profileReportsOpen', 'profileReports30d'],
   },
   {
     key: 'growth',

@@ -36,6 +36,9 @@ import {
   discoverMembers,
   type DiscoveryProfile, type MemberDiscoveryOptions,
 } from '../batch/batch7Tools';
+import {
+  buildSearchSuggestions, type SearchSuggestion,
+} from '../batch/batch11Tools';
 
 const RECENT_KEY = 'moa-explore-recent-searches';
 
@@ -65,6 +68,9 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
   const xt = copy.exploreTools;
   const [tab, setTab] = useState<ExploreTab>('posts');
   const [query, setQuery] = useState(initialQuery);
+  // Batch unit 11: search autocomplete (recent/topics/categories).
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
+  const [suggestionIndex, setSuggestionIndex] = useState(-1);
   const [debouncedQuery, setDebouncedQuery] = useState(initialQuery);
   const [topic, setTopic] = useState<string>('all');
   const [region, setRegion] = useState('');
@@ -230,6 +236,31 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
   const topicLabel = (t: string) =>
     copy.feed.topicLabels[t as keyof typeof copy.feed.topicLabels] ?? t;
 
+  // Batch unit 11: autocomplete from recent searches (this device
+  // only), post topics, and explore categories. No search log.
+  const suggestions = buildSearchSuggestions(query, {
+    recent,
+    topics: POST_TOPICS.map((t) => ({ value: t, label: topicLabel(t) })),
+    categories: EXPLORE_CATEGORIES.map((c) => ({
+      value: c.id,
+      label: x.categories[c.id as keyof typeof x.categories] ?? c.id,
+    })),
+  });
+  const showSuggestions = suggestionsOpen && suggestions.length > 0;
+  const pickSuggestion = (suggestion: SearchSuggestion) => {
+    setSuggestionsOpen(false); setSuggestionIndex(-1);
+    if (suggestion.kind === 'topic') {
+      setCategory('all'); setTopic(suggestion.value);
+      setQuery(''); setDebouncedQuery('');
+    } else if (suggestion.kind === 'category') {
+      setTopic('all'); setCategory(suggestion.value);
+      setQuery(''); setDebouncedQuery('');
+    } else {
+      setQuery(suggestion.value); setDebouncedQuery(suggestion.value);
+      saveRecent(suggestion.value);
+    }
+  };
+
   const searching = debouncedQuery.trim() !== '' || topic !== 'all'
     || category !== 'all' || debouncedRegion.trim() !== ''
     || (tab === 'meetups' && (when !== 'all' || recruitingOnly
@@ -344,7 +375,37 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
           maxLength={80}
           placeholder={x.searchPlaceholder}
           aria-label={x.searchPlaceholder}
-          onChange={(event) => setQuery(event.target.value)}
+          role="combobox"
+          aria-expanded={showSuggestions}
+          aria-controls="explore-suggestions"
+          aria-activedescendant={showSuggestions && suggestionIndex >= 0
+            ? `explore-suggestion-${suggestionIndex}` : undefined}
+          autoComplete="off"
+          onFocus={() => setSuggestionsOpen(true)}
+          onBlur={() => {
+            // Let a suggestion tap land before closing.
+            window.setTimeout(() => setSuggestionsOpen(false), 150);
+          }}
+          onKeyDown={(event) => {
+            if (!showSuggestions) return;
+            if (event.key === 'ArrowDown') {
+              event.preventDefault();
+              setSuggestionIndex((prev) =>
+                Math.min(prev + 1, suggestions.length - 1));
+            } else if (event.key === 'ArrowUp') {
+              event.preventDefault();
+              setSuggestionIndex((prev) => Math.max(prev - 1, -1));
+            } else if (event.key === 'Enter' && suggestionIndex >= 0) {
+              event.preventDefault();
+              pickSuggestion(suggestions[suggestionIndex]);
+            } else if (event.key === 'Escape') {
+              setSuggestionsOpen(false); setSuggestionIndex(-1);
+            }
+          }}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setSuggestionsOpen(true); setSuggestionIndex(-1);
+          }}
         />
         {query && (
           <button type="button" className="explore-clear" aria-label={x.clearSearch}
@@ -353,6 +414,32 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
           </button>
         )}
       </form>
+
+      {showSuggestions && (
+        <ul className="explore-suggestions" id="explore-suggestions"
+          role="listbox" aria-label={copy.batch11Tools.suggestionsLabel}>
+          {suggestions.map((suggestion, index) => (
+            <li key={`${suggestion.kind}:${suggestion.value}`}>
+              <button type="button" role="option"
+                id={`explore-suggestion-${index}`}
+                aria-selected={index === suggestionIndex}
+                className={index === suggestionIndex
+                  ? 'explore-suggestion is-on' : 'explore-suggestion'}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => pickSuggestion(suggestion)}>
+                <span>{suggestion.label}</span>
+                <span className="explore-suggestion-kind">
+                  {suggestion.kind === 'recent'
+                    ? copy.batch11Tools.suggestionRecent
+                    : suggestion.kind === 'topic'
+                      ? copy.batch11Tools.suggestionTopic
+                      : copy.batch11Tools.suggestionCategory}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
 
       {!query && (recent.length > 0 || popular) && (
         <div className="explore-search-terms">
