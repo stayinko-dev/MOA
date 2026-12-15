@@ -67,6 +67,12 @@ export type AdminStats = {
   pinnedAnnouncements: number | null;
   groupMembers: number | null;
   groupPosts: number | null;
+  /** Messages unit: pinned messages, reply volume, group-chat
+   *  announcements; null until 20261215_messages_unit.sql. Bodies
+   *  are reviewed through report snapshots, never browsed here. */
+  pinnedMessages: number | null;
+  messageReplies: number | null;
+  groupChatAnnouncements: number | null;
 };
 
 /**
@@ -138,7 +144,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       `${titleColumn}.ilike.[Sample]%,${titleColumn}.ilike.[샘플]%`,
     ));
   }
-  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts] =
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements] =
     await Promise.all([
       count('profiles'),
       count('posts'),
@@ -213,6 +219,12 @@ export async function getAdminStats(): Promise<AdminStats> {
       count('community_posts', (q) => q.not('pinned_at', 'is', null)),
       count('community_members', (q) => q.eq('status', 'active')),
       count('community_posts'),
+      // Messages unit: pin/reply/announcement volume connects message
+      // operations to the dashboard. Columns do not exist before its
+      // migration, so these read unavailable (null), not zero.
+      count('messages', (q) => q.not('pinned_at', 'is', null)),
+      count('messages', (q) => q.not('reply_to_id', 'is', null)),
+      count('conversations', (q) => q.not('announcement', 'is', null)),
     ]);
   return {
     members, posts, meetups, communities, pendingJoinRequests,
@@ -225,6 +237,7 @@ export async function getAdminStats(): Promise<AdminStats> {
     challengeAnnouncements, checkinsPendingReview,
     checkinsApproved, checkinsRejected,
     archivedGroups, pinnedAnnouncements, groupMembers, groupPosts,
+    pinnedMessages, messageReplies, groupChatAnnouncements,
   };
 }
 
