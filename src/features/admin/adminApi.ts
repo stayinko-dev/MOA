@@ -109,6 +109,10 @@ import {
   BATCH33_ADMIN_UNAVAILABLE, summarizeBatch33AdminMetrics,
   type Batch33AdminMetrics,
 } from '../batch/batch33Tools';
+import {
+  BATCH34_ADMIN_UNAVAILABLE, summarizeBatch34AdminMetrics,
+  type Batch34AdminMetrics,
+} from '../batch/batch34Tools';
 import { regionOfLocation } from '../explore/exploreBrowse';
 import { EXPLORE_CATEGORIES } from '../explore/exploreApi';
 import { evaluateAchievements } from '../social/socialApi';
@@ -626,6 +630,18 @@ export type AdminStats = {
   digestMembersWithInterests: number | null;
   digestMembers3PlusInterests: number | null;
   digestDistinctInterests: number | null;
+  /** Batch unit 34: review insights / group monthly recap /
+   *  challenge season supply. Counts only; review text, group
+   *  names, and challenge titles are never reported. */
+  reviewInsights90d: number | null;
+  reviewPositive90d: number | null;
+  reviewWithText90d: number | null;
+  recapActiveGroupsMonth: number | null;
+  recapBoardPostsMonth: number | null;
+  recapNewGroupMembersMonth: number | null;
+  seasonChallengesMonth: number | null;
+  seasonChallengesNextMonth: number | null;
+  seasonTopicsWithCohorts: number | null;
 };
 
 /**
@@ -2791,6 +2807,66 @@ async function getBatch33Metrics(
   });
 }
 
+async function getBatch34Metrics(
+  supabase: NonNullable<ReturnType<typeof getSupabaseClient>>,
+): Promise<Batch34AdminMetrics> {
+  const now = new Date();
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)
+    .toISOString();
+  const ninetyDaysAgo = new Date(now.getTime() - 90 * 24 * 3600_000)
+    .toISOString();
+  const [reviewRows, postRows, memberRows, challengeRows] =
+    await Promise.all([
+      supabase.from('event_reviews')
+        .select('rating,body')
+        .gte('created_at', ninetyDaysAgo)
+        .limit(10000),
+      supabase.from('community_posts')
+        .select('community_id')
+        .gte('created_at', monthStart)
+        .limit(10000),
+      supabase.from('community_members')
+        .select('id', { count: 'exact', head: true })
+        .eq('status', 'active')
+        .gte('created_at', monthStart),
+      (async () => {
+        let query = await supabase.from('challenges')
+          .select('topic,starts_on,is_seed')
+          .limit(10000);
+        if (query.error) {
+          query = await supabase.from('challenges')
+            .select('topic,starts_on')
+            .limit(10000) as typeof query;
+        }
+        return query;
+      })(),
+    ]);
+  if (reviewRows.error && postRows.error && memberRows.error
+    && challengeRows.error) {
+    return BATCH34_ADMIN_UNAVAILABLE;
+  }
+  return summarizeBatch34AdminMetrics({
+    reviews90d: reviewRows.error || !reviewRows.data ? null
+      : (reviewRows.data as any[]).map((row) => ({
+        rating: Number(row.rating) || 0,
+        hasText: Boolean(String(row.body ?? '').trim()),
+      })),
+    boardPostsMonth: postRows.error || !postRows.data ? null
+      : (postRows.data as any[]).map((row) => ({
+        communityId: row.community_id ?? '',
+      })),
+    newGroupMembersMonth: memberRows.error
+      ? null : (memberRows.count ?? null),
+    challenges: challengeRows.error || !challengeRows.data ? null
+      : (challengeRows.data as any[])
+        .filter((row) => !row.is_seed)
+        .map((row) => ({
+          topic: row.topic ?? '',
+          startsOn: row.starts_on ?? '',
+        })),
+  });
+}
+
 export async function getAdminStats(): Promise<AdminStats> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
@@ -2811,7 +2887,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       `${titleColumn}.ilike.[Sample]%,${titleColumn}.ilike.[샘플]%`,
     ));
   }
-  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics, achievementMetrics, safetyMetrics, onboardingMetrics, batchMetrics, batch2Metrics, batch3Metrics, batch4Metrics, batch5Metrics, batch6Metrics, batch7Metrics, batch8Metrics, batch9Metrics, batch10Metrics, batch11Metrics, batch12Metrics, batch13Metrics, batch14Metrics, batch15Metrics, batch16Metrics, batch17Metrics, batch18Metrics, batch19Metrics, batch20Metrics, batch29Metrics, batch30Metrics, batch31Metrics, batch32Metrics, batch33Metrics] =
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics, achievementMetrics, safetyMetrics, onboardingMetrics, batchMetrics, batch2Metrics, batch3Metrics, batch4Metrics, batch5Metrics, batch6Metrics, batch7Metrics, batch8Metrics, batch9Metrics, batch10Metrics, batch11Metrics, batch12Metrics, batch13Metrics, batch14Metrics, batch15Metrics, batch16Metrics, batch17Metrics, batch18Metrics, batch19Metrics, batch20Metrics, batch29Metrics, batch30Metrics, batch31Metrics, batch32Metrics, batch33Metrics, batch34Metrics] =
     await Promise.all([
       count('profiles'),
       count('posts'),
@@ -2986,6 +3062,8 @@ export async function getAdminStats(): Promise<AdminStats> {
       getBatch32Metrics(supabase),
       // Batch unit 33: week strip/region card/digest counts.
       getBatch33Metrics(supabase),
+      // Batch unit 34: review insight/recap/season counts.
+      getBatch34Metrics(supabase),
     ]);
   return {
     members, posts, meetups, communities, pendingJoinRequests,
@@ -3272,6 +3350,17 @@ export async function getAdminStats(): Promise<AdminStats> {
     digestMembers3PlusInterests:
       batch33Metrics.digestMembers3PlusInterests,
     digestDistinctInterests: batch33Metrics.digestDistinctInterests,
+    reviewInsights90d: batch34Metrics.reviewInsights90d,
+    reviewPositive90d: batch34Metrics.reviewPositive90d,
+    reviewWithText90d: batch34Metrics.reviewWithText90d,
+    recapActiveGroupsMonth: batch34Metrics.recapActiveGroupsMonth,
+    recapBoardPostsMonth: batch34Metrics.recapBoardPostsMonth,
+    recapNewGroupMembersMonth:
+      batch34Metrics.recapNewGroupMembersMonth,
+    seasonChallengesMonth: batch34Metrics.seasonChallengesMonth,
+    seasonChallengesNextMonth:
+      batch34Metrics.seasonChallengesNextMonth,
+    seasonTopicsWithCohorts: batch34Metrics.seasonTopicsWithCohorts,
   };
 }
 

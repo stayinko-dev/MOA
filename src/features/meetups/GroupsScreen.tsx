@@ -47,6 +47,7 @@ import {
 } from '../batch/batch29Tools';
 import { GroupRulesPanel } from '../batch/Batch31Panels';
 import { MemberIntroCardsPanel } from '../batch/Batch32Panels';
+import { GroupMonthlyRecapPanel } from '../batch/Batch34Panels';
 
 const ANNOUNCEMENT_READ_KEY = 'moa-batch29-announcement-read-';
 
@@ -1350,6 +1351,14 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
             </div>
           )}
         </section>
+      )}
+
+      {group.member && (
+        <GroupMonthlyRecapPanel
+          posts={posts}
+          meetups={meetups}
+          members={members}
+        />
       )}
 
       {group.member && (
