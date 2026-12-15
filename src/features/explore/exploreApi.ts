@@ -443,6 +443,11 @@ export type ExploreHome = {
   meetups: Meetup[]; meetupsSample: boolean;
   challenges: Challenge[];
   groups: Group[]; groupsSample: boolean;
+  /** Full upcoming sets behind the home slices, for the region /
+   *  calendar / category browse views (explore unit 2). */
+  allMeetups: Meetup[];
+  allChallenges: Challenge[];
+  allGroups: Group[];
 };
 
 /**
@@ -457,17 +462,46 @@ export async function getExploreHome(): Promise<ExploreHome> {
     getChallenges().catch(() => ({ challenges: [] as Challenge[] })),
     getGroups().catch(() => ({ groups: [] as Group[], sample: false })),
   ]);
-  const upcoming = sortMeetups(
-    meetupResult.meetups.filter((meetup) => !meetup.past), 'latest').slice(0, 3);
-  const popular = sortChallenges(challengeResult.challenges, 'popular').slice(0, 3);
+  const allMeetups = sortMeetups(
+    meetupResult.meetups.filter((meetup) => !meetup.past), 'latest');
+  const allChallenges = sortChallenges(challengeResult.challenges, 'popular');
   // Archived groups leave discovery (group tools unit), even for
   // their own members; they restore from the group detail.
-  const newest = dedupeById(groupResult.groups.filter((g) => g.status !== 'archived'))
-    .sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
-    .slice(0, 3);
+  const allGroups = dedupeById(groupResult.groups.filter((g) => g.status !== 'archived'))
+    .sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''));
   return {
-    meetups: upcoming, meetupsSample: meetupResult.sample,
-    challenges: popular,
-    groups: newest, groupsSample: groupResult.sample,
+    meetups: allMeetups.slice(0, 3), meetupsSample: meetupResult.sample,
+    challenges: allChallenges.slice(0, 3),
+    groups: allGroups.slice(0, 3), groupsSample: groupResult.sample,
+    allMeetups, allChallenges, allGroups,
+  };
+}
+
+export type ExploreCategoryDetail = {
+  meetups: Meetup[];
+  groups: Group[];
+  challenges: Challenge[];
+  posts: FeedPost[];
+};
+
+/**
+ * Category detail (explore unit 2): everything whose topic belongs to
+ * the category, from the same RLS-scoped reads as the tabs. Posts use
+ * the category filter in searchPosts; a failed post read degrades to
+ * an empty section instead of breaking the whole detail.
+ */
+export async function getExploreCategory(
+  categoryId: string, home: ExploreHome,
+): Promise<ExploreCategoryDetail> {
+  const category = EXPLORE_CATEGORIES.find((c) => c.id === categoryId);
+  const topics: string[] = category ? [...category.topics] : [];
+  const posts = await searchPosts({
+    query: '', topic: 'all', category: categoryId, region: '', sort: 'latest',
+  }).catch(() => [] as FeedPost[]);
+  return {
+    meetups: home.allMeetups.filter((m) => topics.includes(m.topic)).slice(0, 6),
+    groups: home.allGroups.filter((g) => topics.includes(g.topic)).slice(0, 6),
+    challenges: home.allChallenges.filter((c) => topics.includes(c.topic)).slice(0, 6),
+    posts: posts.slice(0, 6),
   };
 }

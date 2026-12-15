@@ -1,4 +1,5 @@
 import { getSupabaseClient } from '../../lib/supabase/client';
+import { summarizeExploreMetrics } from '../explore/exploreBrowse';
 import { summarizeProfileCompleteness } from '../profile/profileUnit';
 import {
   computeFirstConnectionMetrics,
@@ -93,6 +94,12 @@ export type AdminStats = {
   hiddenPosts: number | null;
   notInterestedSignals: number | null;
   pinnedPosts: number | null;
+  /** Explore unit 2: upcoming-meetup supply by region/category,
+   *  derived from real event rows. No search log exists, so search
+   *  behavior is never reported here. Null when unreadable. */
+  exploreUpcoming30d: number | null;
+  exploreRegions: number | null;
+  exploreActiveCategories: number | null;
 };
 
 /**
@@ -179,6 +186,40 @@ async function getProfileCompletenessStats(
   };
 }
 
+async function getExploreMetrics(
+  supabase: NonNullable<ReturnType<typeof getSupabaseClient>>,
+): Promise<{
+  exploreUpcoming30d: number | null;
+  exploreRegions: number | null;
+  exploreActiveCategories: number | null;
+}> {
+  const { data, error } = await supabase
+    .from('community_events')
+    .select('starts_at,location,communities(topic)')
+    .gte('starts_at', new Date().toISOString())
+    .order('starts_at', { ascending: true })
+    .limit(1000);
+  if (error || !data) {
+    return {
+      exploreUpcoming30d: null, exploreRegions: null, exploreActiveCategories: null,
+    };
+  }
+  const metrics = summarizeExploreMetrics((data as any[]).map((row) => {
+    const community = Array.isArray(row.communities)
+      ? row.communities[0] : row.communities;
+    return {
+      startsAt: row.starts_at,
+      location: row.location ?? null,
+      topic: community?.topic ?? '',
+    };
+  }));
+  return {
+    exploreUpcoming30d: metrics.upcoming30d,
+    exploreRegions: metrics.regions,
+    exploreActiveCategories: metrics.activeCategories,
+  };
+}
+
 export async function getAdminStats(): Promise<AdminStats> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
@@ -199,7 +240,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       `${titleColumn}.ilike.[Sample]%,${titleColumn}.ilike.[샘플]%`,
     ));
   }
-  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts] =
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics] =
     await Promise.all([
       count('profiles'),
       count('posts'),
@@ -295,6 +336,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       count('post_feedback', (q) => q.eq('kind', 'hide').eq('topic', '')),
       count('post_feedback', (q) => q.eq('kind', 'not_interested').eq('topic', '')),
       count('posts', (q) => q.not('pinned_at', 'is', null)),
+      getExploreMetrics(supabase),
     ]);
   return {
     members, posts, meetups, communities, pendingJoinRequests,
@@ -313,6 +355,9 @@ export async function getAdminStats(): Promise<AdminStats> {
     averageCompleteness: profileStats.averageCompleteness,
     profilesWithPrimary: profileStats.profilesWithPrimary,
     hiddenPosts, notInterestedSignals, pinnedPosts,
+    exploreUpcoming30d: exploreMetrics.exploreUpcoming30d,
+    exploreRegions: exploreMetrics.exploreRegions,
+    exploreActiveCategories: exploreMetrics.exploreActiveCategories,
   };
 }
 

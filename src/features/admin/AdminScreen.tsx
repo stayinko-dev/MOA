@@ -256,6 +256,9 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { label: copy.feedTools.adminHidden, value: stats.hiddenPosts },
     { label: copy.feedTools.adminNotInterested, value: stats.notInterestedSignals },
     { label: copy.feedTools.adminPinnedPosts, value: stats.pinnedPosts },
+    { label: copy.exploreTools.adminUpcoming30d, value: stats.exploreUpcoming30d },
+    { label: copy.exploreTools.adminRegions, value: stats.exploreRegions },
+    { label: copy.exploreTools.adminActiveCategories, value: stats.exploreActiveCategories },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {

@@ -37,3 +37,17 @@ retention and privacy decision (what is stored, for how long, who
 can see raw terms). Until that decision is made, "popular" on
 screen is derived from real post_topics counts only, never invented
 search numbers.
+
+## Explore unit 2 (region / calendar / category detail)
+
+- Region browse groups upcoming meetups by a region derived from the
+  free-text location (known city names first, first token otherwise).
+  No map and no coordinates are involved.
+- The meetup calendar shows a Sunday-first month grid with real
+  per-day upcoming counts; selecting a day lists that day's meetups.
+- Category tiles open a category detail (description, topic chips,
+  meetups / groups / challenges / posts in the category) instead of
+  only filtering. Topic chips inside still jump to filtered search.
+- Admin explore metrics (meetups in the next 30 days, active
+  regions, active categories) derive from real community_events
+  rows. Still no search log.
