@@ -1521,3 +1521,23 @@ button.profile-follow-row { cursor: pointer; }
 .member-discovery-hint { margin: 10px 0 0; color: var(--text-muted); font-size: 12.5px; line-height: 1.55; }
 .explore-member-match { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 .meetup-greet { flex: none; }
+/* Batch unit 8: my photos, meetup photo reviews, my Shorts.
+   Ivory luxury tokens only; 44px touch targets. */
+.my-media-count { margin: 0 0 10px; color: var(--accent-dark); font-size: 13px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.my-media-selected { margin: 14px 0 0; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+.my-media-selected img { display: block; width: 100%; max-height: 480px; object-fit: contain; border-radius: var(--radius-card); background: var(--bg); }
+.my-media-selected figcaption { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; color: var(--text-muted); font-size: 12.5px; font-weight: 650; }
+.my-media-selected figcaption p { flex-basis: 100%; margin: 2px 0 0; color: var(--text); font-size: 14.5px; font-weight: 400; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.my-media-more { margin-top: 12px; min-height: 44px; }
+.my-shorts-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.my-shorts-item { display: grid; grid-template-columns: minmax(0, 180px) minmax(0, 1fr); gap: 14px; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+.my-shorts-item video { display: block; width: 100%; aspect-ratio: 9 / 16; max-height: 320px; object-fit: cover; border-radius: var(--radius-card); background: var(--text); }
+.my-shorts-meta { min-width: 0; align-self: center; }
+.my-shorts-meta p { margin: 0 0 8px; font-size: 14.5px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.my-shorts-meta span { color: var(--text-muted); font-size: 12.5px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.review-photos { margin-top: 22px; }
+.review-photos h4 { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 17px; }
+.review-photos-note { margin: 4px 0 12px; color: var(--text-muted); font-size: 12.5px; line-height: 1.55; }
+@media (max-width: 420px) {
+  .my-shorts-item { grid-template-columns: minmax(0, 132px) minmax(0, 1fr); }
+}

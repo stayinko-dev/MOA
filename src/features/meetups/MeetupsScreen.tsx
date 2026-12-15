@@ -25,6 +25,7 @@ import type { AttendanceStatus } from '../trust/trust';
 import { recordRecentView } from '../batch/batch2Api';
 import { HostChecklistPanel } from '../batch/Batch6Panels';
 import { canGreetAttendee } from '../batch/batch7Tools';
+import { ReviewPhotosPanel } from '../batch/Batch8Panels';
 
 
 export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onOpenMember, onMessageMember, startCreating = false }: {
@@ -1143,6 +1144,7 @@ function MeetupCommunitySections({ meetup, onOpenMember, onMessageMember, onMeet
               </ul>
             </>
           )}
+          <ReviewPhotosPanel posts={posts} startsAt={meetup.startsAt} />
           {reviewsAvailable && meetup.rsvpedByMe && (
             <div className="meetup-review-form">
               <p className="meetup-field-hint">{copy.meetupDetail.reviewPrompt}</p>
