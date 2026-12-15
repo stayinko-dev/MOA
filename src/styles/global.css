@@ -848,3 +848,33 @@ img, video, iframe { max-width: 100%; }
   .admin-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .explore-region { flex-basis: 100%; max-width: none; }
 }
+
+/* Auth first screen: intro + start CTA first, examples below the card.
+   Mobile order is intro -> card -> preview so sign-up is reachable
+   without scrolling past the examples. */
+.auth-layout { grid-template-columns: minmax(0, 1fr) minmax(340px, 440px); grid-template-areas: "intro card" "preview card"; align-items: start; }
+.auth-intro { grid-area: intro; padding: clamp(24px, 4vw, 44px); border: 1px solid var(--border); border-radius: var(--radius-card); background: #f3efe8; color: var(--text); }
+.auth-intro-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.auth-brand { font-family: var(--font-display); font-size: 26px; font-weight: 600; letter-spacing: .02em; }
+.auth-brand span { color: var(--accent); }
+.auth-language { min-height: 40px; padding: 0 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font-size: 13px; font-weight: 700; cursor: pointer; }
+.auth-intro h2 { max-width: 440px; margin: 22px 0 10px; font-family: var(--font-display); font-size: clamp(28px, 4vw, 44px); font-weight: 600; line-height: 1.12; letter-spacing: -.02em; }
+.auth-intro p { max-width: 400px; margin: 0; color: var(--text-muted); font-size: 14px; line-height: 1.6; }
+.auth-intro-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 20px; }
+.auth-intro-actions .button { min-width: 132px; }
+.auth-card { grid-area: card; align-self: start; }
+.auth-card h2 { margin-top: 0; }
+.auth-submit { justify-content: center; }
+.field-hint { color: var(--text-muted); font-size: 11.5px; }
+.consent-all { border-bottom: 1px solid var(--border); padding-bottom: 4px; }
+.guest-preview { grid-area: preview; margin-top: 0; max-width: none; padding: 4px 6px 0; }
+.guest-topics button { padding: 8px 13px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.guest-topics button:hover, .guest-meetups button:hover { border-color: var(--accent); }
+.guest-meetups button { display: grid; gap: 2px; width: 100%; padding: 11px 13px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); color: var(--text); text-align: left; cursor: pointer; font: inherit; }
+.guest-meetups li { padding: 0; border: 0; background: none; }
+@media (max-width: 860px) {
+  .auth-layout { grid-template-columns: 1fr; grid-template-areas: "intro" "card" "preview"; }
+  .auth-intro { padding: 20px; }
+  .auth-intro h2 { margin-top: 14px; font-size: clamp(24px, 6.5vw, 32px); }
+  .auth-intro-actions .button { flex: 1; min-width: 0; }
+}
