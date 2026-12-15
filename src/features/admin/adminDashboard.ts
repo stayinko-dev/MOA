@@ -249,7 +249,7 @@ const CONNECTION_GROUPS: { key: ConnectionGroupKey; stats: (keyof AdminStats)[] 
   },
   {
     key: 'operations',
-    stats: ['pushSubscriptions', 'dataExports', 'noShows90d', 'seedCommunities', 'supportOpen', 'savedPostsTotal', 'blocksTotal'],
+    stats: ['pushSubscriptions', 'dataExports', 'noShows90d', 'seedCommunities', 'supportOpen', 'savedPostsTotal', 'blocksTotal', 'safetyReports7d', 'safetyReportsPending'],
   },
   {
     key: 'growth',

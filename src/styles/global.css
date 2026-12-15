@@ -1402,3 +1402,13 @@ button.profile-follow-row { cursor: pointer; }
 @media (max-width: 420px) {
   .my-activity-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Safety & blocking unit */
+.safety-blocked-tools { display: grid; gap: 10px; margin: 12px 0 4px; }
+.safety-blocked-tools input[type="search"] { width: 100%; min-height: 44px; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); color: var(--text); font: inherit; font-size: 16px; }
+.safety-blocked-date { display: block; margin-top: 3px; color: var(--text-muted); font-size: 12.5px; }
+.safety-unblock-confirm { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; max-width: 320px; text-align: right; font-size: 13px; color: var(--text-muted); }
+.safety-report-list { list-style: none; margin: 0; padding: 0; }
+.safety-report-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 2px; border-bottom: 1px solid var(--border); font-size: 14.5px; }
+.safety-report-row span span { color: var(--text-muted); }
+.safety-report-status { flex: none; padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--accent-soft); color: var(--accent-dark); font-size: 12.5px; font-weight: 650; }
