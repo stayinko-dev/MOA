@@ -945,3 +945,8 @@ img, video, iframe { max-width: 100%; }
 .explore-category-tile span { color: var(--text-muted); font-size: 12.5px; line-height: 1.45; }
 .explore-category-tile.is-on { border-color: var(--accent); background: var(--accent-soft); }
 .explore-home-empty { color: var(--text-muted); font-size: 13.5px; }
+
+/* Trust & safety unit: positive history panel, attendance marking.
+   Ivory luxury tokens only; counts reuse the profile-counts rhythm. */
+.trust-panel { margin-top: 26px; }
+.trust-counts { flex-wrap: wrap; gap: 18px 30px; margin-top: 12px; }

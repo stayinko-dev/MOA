@@ -224,6 +224,7 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { label: copy.admin.statReferrals, value: stats.referrals },
     { label: copy.admin.statOnboardingCompleted, value: stats.onboardingCompleted },
     { label: copy.admin.statOnboardingSkipped, value: stats.onboardingSkipped },
+    { label: copy.trust.adminNoShows, value: stats.noShows90d },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {
