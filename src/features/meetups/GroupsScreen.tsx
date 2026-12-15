@@ -46,6 +46,7 @@ import {
   summarizeAnnouncementReads, type AnnouncementReadState,
 } from '../batch/batch29Tools';
 import { GroupRulesPanel } from '../batch/Batch31Panels';
+import { MemberIntroCardsPanel } from '../batch/Batch32Panels';
 
 const ANNOUNCEMENT_READ_KEY = 'moa-batch29-announcement-read-';
 
@@ -1349,6 +1350,13 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
             </div>
           )}
         </section>
+      )}
+
+      {group.member && (
+        <MemberIntroCardsPanel
+          members={members}
+          onOpenMember={onOpenMember}
+        />
       )}
 
       <section className="meetup-section">

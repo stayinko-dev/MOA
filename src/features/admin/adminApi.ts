@@ -101,6 +101,10 @@ import {
   BATCH31_ADMIN_UNAVAILABLE, summarizeBatch31AdminMetrics,
   type Batch31AdminMetrics,
 } from '../batch/batch31Tools';
+import {
+  BATCH32_ADMIN_UNAVAILABLE, summarizeBatch32AdminMetrics,
+  type Batch32AdminMetrics,
+} from '../batch/batch32Tools';
 import { regionOfLocation } from '../explore/exploreBrowse';
 import { EXPLORE_CATEGORIES } from '../explore/exploreApi';
 import { evaluateAchievements } from '../social/socialApi';
@@ -592,6 +596,20 @@ export type AdminStats = {
   communitiesWithSupplies90d: number | null;
   rulesAnnouncements90d: number | null;
   communitiesWithRules90d: number | null;
+  /** Batch unit 32: team-ready challenges, board photo
+   *  albums, intro-ready public profiles. Counts only;
+   *  device team splits and intro text are never reported.
+   *  Album counts stay null until the board photo column
+   *  is applied. */
+  teamReadyChallenges: number | null;
+  teamReadyParticipants: number | null;
+  teamReadyLargest: number | null;
+  albumPhotos90d: number | null;
+  albumCommunities90d: number | null;
+  albumAuthors90d: number | null;
+  introReadyPublicProfiles: number | null;
+  introWithBioPublic: number | null;
+  introWithInterestsPublic: number | null;
 };
 
 /**
@@ -2643,6 +2661,77 @@ async function getBatch31Metrics(
   });
 }
 
+async function getBatch32Metrics(
+  supabase: NonNullable<ReturnType<typeof getSupabaseClient>>,
+): Promise<Batch32AdminMetrics> {
+  const ninetyAgo = new Date(
+    Date.now() - 90 * 24 * 3600_000).toISOString();
+  const today = localDateString();
+  const [challengeRows, participantRows, albumRows, profileRows] =
+    await Promise.all([
+      (async () => {
+        let query = await supabase.from('challenges')
+          .select('id,starts_on,ends_on,is_seed')
+          .lte('starts_on', today)
+          .gte('ends_on', today)
+          .limit(10000);
+        if (query.error) {
+          query = await supabase.from('challenges')
+            .select('id,starts_on,ends_on')
+            .lte('starts_on', today)
+            .gte('ends_on', today)
+            .limit(10000) as typeof query;
+        }
+        return query;
+      })(),
+      supabase.from('challenge_participants')
+        .select('challenge_id,user_id')
+        .limit(10000),
+      // photo_path arrives with the group-detail migration;
+      // before that album metrics stay null, not a fake 0.
+      supabase.from('community_posts')
+        .select('community_id,user_id')
+        .not('photo_path', 'is', null)
+        .gte('created_at', ninetyAgo)
+        .limit(10000),
+      supabase.from('profiles')
+        .select('bio,city,interests,visibility')
+        .limit(10000),
+    ]);
+  if (challengeRows.error && albumRows.error && profileRows.error) {
+    return BATCH32_ADMIN_UNAVAILABLE;
+  }
+  return summarizeBatch32AdminMetrics({
+    challenges: challengeRows.error || !challengeRows.data ? null
+      : (challengeRows.data as any[]).map((row) => ({
+        id: row.id ?? '',
+        startsOn: row.starts_on ?? '',
+        endsOn: row.ends_on ?? '',
+        seed: Boolean(row.is_seed),
+      })),
+    participants: participantRows.error || !participantRows.data
+      ? null
+      : (participantRows.data as any[]).map((row) => ({
+        challengeId: row.challenge_id ?? '',
+        userId: row.user_id ?? '',
+      })),
+    albumPosts90d: albumRows.error || !albumRows.data ? null
+      : (albumRows.data as any[]).map((row) => ({
+        communityId: row.community_id ?? '',
+        userId: row.user_id ?? '',
+      })),
+    profiles: profileRows.error || !profileRows.data ? null
+      : (profileRows.data as any[]).map((row) => ({
+        bio: row.bio ?? '',
+        city: row.city ?? '',
+        interests: Array.isArray(row.interests)
+          ? row.interests.filter(Boolean) : [],
+        visibility: row.visibility ?? '',
+      })),
+    today,
+  });
+}
+
 export async function getAdminStats(): Promise<AdminStats> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
@@ -2663,7 +2752,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       `${titleColumn}.ilike.[Sample]%,${titleColumn}.ilike.[샘플]%`,
     ));
   }
-  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics, achievementMetrics, safetyMetrics, onboardingMetrics, batchMetrics, batch2Metrics, batch3Metrics, batch4Metrics, batch5Metrics, batch6Metrics, batch7Metrics, batch8Metrics, batch9Metrics, batch10Metrics, batch11Metrics, batch12Metrics, batch13Metrics, batch14Metrics, batch15Metrics, batch16Metrics, batch17Metrics, batch18Metrics, batch19Metrics, batch20Metrics, batch29Metrics, batch30Metrics, batch31Metrics] =
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics, achievementMetrics, safetyMetrics, onboardingMetrics, batchMetrics, batch2Metrics, batch3Metrics, batch4Metrics, batch5Metrics, batch6Metrics, batch7Metrics, batch8Metrics, batch9Metrics, batch10Metrics, batch11Metrics, batch12Metrics, batch13Metrics, batch14Metrics, batch15Metrics, batch16Metrics, batch17Metrics, batch18Metrics, batch19Metrics, batch20Metrics, batch29Metrics, batch30Metrics, batch31Metrics, batch32Metrics] =
     await Promise.all([
       count('profiles'),
       count('posts'),
@@ -2834,6 +2923,8 @@ export async function getAdminStats(): Promise<AdminStats> {
       getBatch30Metrics(supabase),
       // Batch unit 31: weather/supplies/rules counts.
       getBatch31Metrics(supabase),
+      // Batch unit 32: team-ready/album/intro counts.
+      getBatch32Metrics(supabase),
     ]);
   return {
     members, posts, meetups, communities, pendingJoinRequests,
@@ -3097,6 +3188,17 @@ export async function getAdminStats(): Promise<AdminStats> {
     communitiesWithSupplies90d: batch31Metrics.communitiesWithSupplies90d,
     rulesAnnouncements90d: batch31Metrics.rulesAnnouncements90d,
     communitiesWithRules90d: batch31Metrics.communitiesWithRules90d,
+    teamReadyChallenges: batch32Metrics.teamReadyChallenges,
+    teamReadyParticipants: batch32Metrics.teamReadyParticipants,
+    teamReadyLargest: batch32Metrics.teamReadyLargest,
+    albumPhotos90d: batch32Metrics.albumPhotos90d,
+    albumCommunities90d: batch32Metrics.albumCommunities90d,
+    albumAuthors90d: batch32Metrics.albumAuthors90d,
+    introReadyPublicProfiles:
+      batch32Metrics.introReadyPublicProfiles,
+    introWithBioPublic: batch32Metrics.introWithBioPublic,
+    introWithInterestsPublic:
+      batch32Metrics.introWithInterestsPublic,
   };
 }
 

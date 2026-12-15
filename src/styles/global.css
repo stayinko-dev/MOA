@@ -1491,3 +1491,30 @@ button.profile-follow-row { cursor: pointer; }
 .batch31-picked li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; border-top: 1px solid var(--border); color: var(--text); }
 .batch31-rules { margin: 8px 0; padding-left: 22px; color: var(--text); }
 .batch31-rules li { padding: 5px 0; line-height: 1.55; }
+
+/* Batch unit 32: team battle, meetup album, intro cards. */
+.batch32-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.batch32-actions .feed-chip[aria-pressed='true'] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-dark); font-weight: 700; }
+.batch32-teams { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
+.batch32-team { border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); padding: 14px; }
+.batch32-team h4 { margin: 0 0 6px; font-family: var(--font-display); font-size: 17px; }
+.batch32-team-score { margin: 0; font-size: 22px; font-weight: 700; color: var(--accent-dark); }
+.batch32-team-members { margin: 10px 0 0; padding: 0; list-style: none; }
+.batch32-team-members li { display: flex; justify-content: space-between; gap: 10px; min-height: 36px; align-items: center; border-top: 1px solid var(--border); color: var(--text); }
+.batch32-assign { margin: 8px 0; padding: 0; list-style: none; }
+.batch32-assign li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; border-top: 1px solid var(--border); color: var(--text); }
+.batch32-assign small { display: block; color: var(--text-muted); }
+.batch32-assign-buttons { display: flex; gap: 6px; flex-shrink: 0; }
+.batch32-assign-buttons .feed-chip { min-width: 52px; min-height: 44px; }
+.batch32-assign-buttons .feed-chip[aria-pressed='true'] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-dark); font-weight: 700; }
+.batch32-intro-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0; padding: 0; list-style: none; }
+.batch32-intro-card { border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); padding: 14px; color: var(--text); }
+.batch32-intro-card p { margin: 8px 0; line-height: 1.55; }
+.batch32-intro-head { display: flex; align-items: center; gap: 10px; }
+.batch32-intro-head img, .batch32-intro-initial { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+.batch32-intro-initial { display: inline-flex; align-items: center; justify-content: center; background: var(--accent-soft); color: var(--accent-dark); font-family: var(--font-display); font-weight: 700; }
+.batch32-intro-name { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.batch32-intro-name small { color: var(--text-muted); }
+@media (max-width: 560px) {
+  .batch32-teams, .batch32-intro-cards { grid-template-columns: minmax(0, 1fr); }
+}

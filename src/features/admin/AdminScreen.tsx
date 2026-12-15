@@ -550,6 +550,15 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'communitiesWithSupplies90d', label: copy.batch31Tools.adminCommunitiesWithSupplies90d, value: stats.communitiesWithSupplies90d },
     { key: 'rulesAnnouncements90d', label: copy.batch31Tools.adminRulesAnnouncements90d, value: stats.rulesAnnouncements90d },
     { key: 'communitiesWithRules90d', label: copy.batch31Tools.adminCommunitiesWithRules90d, value: stats.communitiesWithRules90d },
+    { key: 'teamReadyChallenges', label: copy.batch32Tools.adminTeamReadyChallenges, value: stats.teamReadyChallenges },
+    { key: 'teamReadyParticipants', label: copy.batch32Tools.adminTeamReadyParticipants, value: stats.teamReadyParticipants },
+    { key: 'teamReadyLargest', label: copy.batch32Tools.adminTeamReadyLargest, value: stats.teamReadyLargest },
+    { key: 'albumPhotos90d', label: copy.batch32Tools.adminAlbumPhotos90d, value: stats.albumPhotos90d },
+    { key: 'albumCommunities90d', label: copy.batch32Tools.adminAlbumCommunities90d, value: stats.albumCommunities90d },
+    { key: 'albumAuthors90d', label: copy.batch32Tools.adminAlbumAuthors90d, value: stats.albumAuthors90d },
+    { key: 'introReadyPublicProfiles', label: copy.batch32Tools.adminIntroReadyPublicProfiles, value: stats.introReadyPublicProfiles },
+    { key: 'introWithBioPublic', label: copy.batch32Tools.adminIntroWithBioPublic, value: stats.introWithBioPublic },
+    { key: 'introWithInterestsPublic', label: copy.batch32Tools.adminIntroWithInterestsPublic, value: stats.introWithInterestsPublic },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {

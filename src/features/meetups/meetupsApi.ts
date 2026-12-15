@@ -456,6 +456,14 @@ export type CommunityMember = {
   mine?: boolean;
   /** Group detail unit: join/request date for the roster. */
   joinedAt?: string | null;
+  /** Batch unit 32 intro cards: profile fields RLS already
+   *  lets this viewer read. Empty when the profile row is
+   *  hidden; private intros are filtered again in the card
+   *  builder. Optional for older fixtures. */
+  bio?: string;
+  city?: string;
+  interests?: string[];
+  visibility?: 'public' | 'followers' | 'private' | null;
 };
 
 async function avatarUrl(supabase: SupabaseLike, path: string | null): Promise<string | null> {
@@ -506,7 +514,7 @@ export async function getCommunityMembers(communityId: string): Promise<Communit
   const myId = sessionData.session?.user.id ?? null;
   const { data, error } = await supabase
     .from('community_members')
-    .select('user_id,role,status,created_at,profiles(username,display_name,avatar_path)')
+    .select('user_id,role,status,created_at,profiles(username,display_name,avatar_path,bio,city,interests,visibility)')
     .eq('community_id', communityId)
     .order('created_at', { ascending: true });
   if (error) throw error;
@@ -521,6 +529,13 @@ export async function getCommunityMembers(communityId: string): Promise<Communit
       status: row.status,
       mine: !!myId && row.user_id === myId,
       joinedAt: row.created_at ?? null,
+      bio: profile?.bio ?? '',
+      city: profile?.city ?? '',
+      interests: Array.isArray(profile?.interests)
+        ? profile.interests.filter(Boolean) : [],
+      visibility: ['public', 'followers', 'private']
+        .includes(profile?.visibility)
+        ? profile.visibility : null,
     };
   }));
 }

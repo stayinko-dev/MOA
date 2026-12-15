@@ -36,6 +36,7 @@ import { MeetupCategoryStatsPanel } from '../batch/Batch20Panels';
 import { appendReviewPhrase } from '../batch/batch17Tools';
 import { RosterSharePanel } from '../batch/Batch29Panels';
 import { SuppliesPanel, WeatherGuidePanel } from '../batch/Batch31Panels';
+import { MeetupAlbumPanel } from '../batch/Batch32Panels';
 import { canShareRoster } from '../batch/batch29Tools';
 
 
@@ -1050,6 +1051,10 @@ function MeetupCommunitySections({ meetup, onOpenMember, onMessageMember, onMeet
             await loadPosts();
           }}
         />
+      )}
+
+      {meetup.member && !meetup.sample && (
+        <MeetupAlbumPanel posts={posts} startsAt={meetup.startsAt} />
       )}
 
       {meetup.member && announcements.length > 0 && (
