@@ -4,6 +4,7 @@ import { TextField } from '../../components/ui/TextField';
 import { Toast } from '../../components/ui/Toast';
 import { useFocusTrap } from '../../components/ui/useFocusTrap';
 import { useLocale } from '../../i18n/locale';
+import { preferredScrollBehavior } from '../../lib/display';
 import { useAuth } from './AuthProvider';
 import { resendConfirmationEmail, sendPasswordReset, signInWithEmail, signInWithProvider, signUpWithEmail, updatePassword, type SupportedOAuthProvider } from './authApi';
 
@@ -79,7 +80,7 @@ export function AuthScreen() {
   // focus on its first field so the change is unmistakable.
   useEffect(() => {
     if (firstModeRender.current) { firstModeRender.current = false; return; }
-    cardRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    cardRef.current?.scrollIntoView?.({ behavior: preferredScrollBehavior(), block: 'start' });
     const field = cardRef.current?.querySelector<HTMLInputElement>('input[type="email"], #auth-password');
     field?.focus({ preventScroll: true });
   }, [mode]);

@@ -12,7 +12,18 @@
         var t = localStorage.getItem('moa:theme');
         var dark = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
         document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-      } catch (e) { document.documentElement.dataset.theme = 'light'; }
+        var ts = localStorage.getItem('moa:text-size');
+        document.documentElement.dataset.textSize =
+          ['small', 'large', 'xlarge'].indexOf(ts) >= 0 ? ts : 'default';
+        var mo = localStorage.getItem('moa:motion');
+        document.documentElement.dataset.motion =
+          mo === 'reduce' || mo === 'full' ? mo
+            : (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduce' : 'full');
+      } catch (e) {
+        document.documentElement.dataset.theme = 'light';
+        document.documentElement.dataset.textSize = 'default';
+        document.documentElement.dataset.motion = 'full';
+      }
     </script>
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="icons/icon-192.svg" type="image/svg+xml" />

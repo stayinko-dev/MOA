@@ -1008,4 +1008,11 @@ export const ko: typeof en = {
     },
   },
   themeTools: { title: '화면 테마', hint: '아이보리 라이트가 MOA 기본이에요. 다크는 같은 에스프레소와 골드를 밤 버전으로 보여줘요. 이 기기에만 저장돼요.', light: '라이트', dark: '다크', system: '시스템' },
+  displayTools: {
+    textSizeTitle: '글자 크기', textSizeHint: '브라우저 확대처럼 글자와 레이아웃을 함께 키워요. 이 기기에만 저장돼요.',
+    small: '작게', defaultSize: '기본', large: '크게', xlarge: '아주 크게',
+    preview: '좋아하는 것으로 연결되는 관심사 커뮤니티',
+    motionTitle: '애니메이션 줄이기', motionHint: '시스템은 기기 설정을 따라요. 줄이기는 MOA 안 애니메이션과 부드러운 스크롤을 꺼요.',
+    motionSystem: '시스템', motionReduce: '줄이기', motionFull: '전체',
+  },
 };

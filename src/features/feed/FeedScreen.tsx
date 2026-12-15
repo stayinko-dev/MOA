@@ -1,6 +1,7 @@
 import { Fragment, Suspense, lazy, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { validateVideoFile, VIDEO_TYPES, MAX_VIDEO_SECONDS } from '../shorts/shortsApi';
 import { useLocale } from '../../i18n/locale';
+import { preferredScrollBehavior } from '../../lib/display';
 
 // Community subtabs load on first open, not with the home feed: each
 // screen is its own chunk so the feed chunk stays under its ceiling
@@ -945,7 +946,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
     setPendingFeed(null); setNewPostCount(0);
     void getSponsoredPostIds(pendingFeed.map((p) => p.id))
       .then(setSponsoredIds).catch(() => undefined);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: preferredScrollBehavior() });
   }
 
   // Device feedback applies immediately; the server copy (once the

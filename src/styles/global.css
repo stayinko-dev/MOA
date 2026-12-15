@@ -30,7 +30,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .bottom-nav { position: fixed; z-index: 20; right: 0; bottom: 0; left: 0; display: grid; grid-template-columns: repeat(5, 1fr); padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--surface-translucent); backdrop-filter: blur(16px); }
 .nav-item { display: flex; min-height: 52px; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted); font-size: 10px; font-weight: 600; }
 .nav-icon { display: grid; min-width: 26px; min-height: 25px; place-items: center; font-size: 22px; line-height: 1; }
-.nav-item.is-active { color: var(--accent); }
+.nav-item.is-active { color: var(--accent-dark); }
 .nav-item:nth-child(3) .nav-icon { width: 34px; height: 34px; margin-top: -7px; border-radius: var(--radius-button); color: var(--bg); background: var(--text); font-size: 24px; }
 @media (min-width: 860px) {
   .app-shell { padding-left: 245px; padding-bottom: 0; }
@@ -53,9 +53,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .sign-in-link { padding: 0 12px; font-size: 12px; }
   .notification-button { display: none; }
 }
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
-}
+/* Reduce motion (batch 27): data-motion is resolved pre-paint from
+   the in-app setting, defaulting to the OS preference. */
+:root[data-motion='reduce'] { scroll-behavior: auto; }
+:root[data-motion='reduce'] *, :root[data-motion='reduce'] *::before, :root[data-motion='reduce'] *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 .auth-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 440px); gap: clamp(20px, 4vw, 54px); align-items: stretch; }
 .auth-card { align-self: center; padding: clamp(23px, 4vw, 36px); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
 .auth-card h2 { margin: 10px 0 6px; font-size: 30px; letter-spacing: -.05em; }
@@ -173,7 +174,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .feed-skeleton-line.short { width: 38%; }
 .feed-skeleton-photo { aspect-ratio: 4 / 3; border-radius: var(--radius-card); background: var(--border); animation: feed-pulse 1.4s ease-in-out infinite; }
 @keyframes feed-pulse { 50% { opacity: .45; } }
-@media (prefers-reduced-motion: reduce) { .feed-skeleton-line, .feed-skeleton-photo { animation: none; } }
+:root[data-motion='reduce'] .feed-skeleton-line, :root[data-motion='reduce'] .feed-skeleton-photo { animation: none; }
 .feed-bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; border-top: 1px solid var(--border); background: var(--surface); padding-bottom: env(safe-area-inset-bottom); }
 .feed-bottom-nav button { flex: 1; min-height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 0; background: none; color: var(--text-muted); font-size: 11.5px; font-weight: 600; line-height: 1.2; cursor: pointer; }
 .feed-tab-icon { display: block; }
@@ -281,15 +282,15 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
    so the destructive action reads serious without shouting. */
 .account-delete { margin-top: 8px; padding-bottom: 12px; }
 .account-delete-intro { margin: 0 0 16px; color: var(--text-muted); font-size: 14px; line-height: 1.6; }
-.account-delete-open { min-height: 44px; padding: 0 18px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: #9a3b2c; font-weight: 700; cursor: pointer; }
-.account-delete-open:hover { border-color: #9a3b2c; }
+.account-delete-open { min-height: 44px; padding: 0 18px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--danger); font-weight: 700; cursor: pointer; }
+.account-delete-open:hover { border-color: var(--danger); }
 .account-delete-panel { border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); padding: 20px; }
 .account-delete-scope-title { margin: 0; font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-dark); }
 .account-delete-scope { margin: 12px 0 0; padding-left: 18px; display: grid; gap: 7px; font-size: 14px; line-height: 1.55; }
 .account-delete-irreversible { margin: 16px 0 0; font-size: 14px; font-weight: 700; line-height: 1.55; }
 .account-delete-oauth-note { margin: 18px 0 0; color: var(--text-muted); font-size: 13px; line-height: 1.55; }
-.account-delete-confirm { flex: 1; min-height: 50px; border: 0; border-radius: var(--radius-button); background: #9a3b2c; color: var(--bg); font-weight: 800; cursor: pointer; }
-.account-delete-confirm:hover:not(:disabled) { background: #7e2f22; }
+.account-delete-confirm { flex: 1; min-height: 50px; border: 0; border-radius: var(--radius-button); background: var(--danger-bg); color: var(--on-danger); font-weight: 800; cursor: pointer; }
+.account-delete-confirm:hover:not(:disabled) { background: var(--danger-bg-hover); }
 .account-delete-confirm:disabled { opacity: .45; cursor: default; }
 .account-delete-panel .feed-compose-error a { color: inherit; font-weight: 800; }
 
@@ -408,7 +409,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .feed-post-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; display: grid; min-width: 168px; padding: 6px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); box-shadow: 0 14px 36px rgba(43, 33, 24, .14); }
 .feed-post-menu button { border: 0; border-radius: 10px; background: none; padding: 11px 12px; color: var(--text); font: inherit; font-size: 14px; font-weight: 650; text-align: left; cursor: pointer; }
 .feed-post-menu button:hover { background: var(--accent-soft); }
-.feed-post-menu button.is-danger { color: #9a3b2e; }
+.feed-post-menu button.is-danger { color: var(--danger); }
 .feed-save { margin-left: auto; }
 .feed-save.is-saved { color: var(--accent-dark); }
 .feed-comment-group { list-style: none; }
@@ -569,8 +570,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .activities-row-meta { flex: none; color: var(--accent-dark); font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
 
 /* Global & mobile unit: accessibility, touch targets, small screens, PWA. */
-/* Darker muted text: #8a7d6b on ivory was ~3.4:1; this passes 4.5:1. */
-:root { --text-muted: #6f6152; }
+/* Muted text token lives in tokens.css (AA on every ground). */
 :focus-visible { outline: 2px solid var(--accent-dark); outline-offset: 2px; border-radius: 4px; }
 button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .feed-chip, .explore-popular-chip { min-height: 40px; }
@@ -605,9 +605,7 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; t
   .install-prompt { flex-wrap: wrap; }
   .install-prompt-text { flex-basis: 100%; }
 }
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
-}
+
 
 /* Social & growth unit: messages, group chat, invites, achievements.
    Ivory luxury tokens only; serif stays on the shared meetup-title. */
@@ -926,6 +924,12 @@ input[type="checkbox"], input[type="radio"] {
     --border: #b9a888;
     --accent-dark: #6e4f1e;
   }
+  :root[data-theme='dark'] {
+    --text-muted: #e3d3ae;
+    --border: #6b5a44;
+    --accent-dark: #eccd8a;
+    --danger: #f2b39d;
+  }
   :focus-visible { outline-width: 4px; }
 }
 @media (forced-colors: active) {
@@ -935,14 +939,7 @@ input[type="checkbox"], input[type="radio"] {
   }
   .skip-link { border: 2px solid ButtonText; }
 }
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  *, *::before, *::after {
-    animation-duration: .01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: .01ms !important;
-  }
-}
+
 
 /* Data export & account rights (ivory luxury tokens) */
 .data-rights { margin-top: 8px; }
@@ -1002,7 +999,7 @@ input[type="checkbox"], input[type="radio"] {
 .profile-completeness-head span { color: var(--accent-dark); font-weight: 700; font-variant-numeric: tabular-nums; }
 .profile-completeness-bar { height: 6px; margin-top: 12px; border-radius: 999px; background: var(--accent-soft); overflow: hidden; }
 .profile-completeness-bar > span { display: block; height: 100%; border-radius: 999px; background: var(--accent); transition: width .3s ease; }
-@media (prefers-reduced-motion: reduce) { .profile-completeness-bar > span { transition: none; } }
+:root[data-motion='reduce'] .profile-completeness-bar > span { transition: none; }
 .profile-completeness .feed-chips { margin-top: 10px; }
 .feed-topics li.profile-interest-primary { border-color: var(--accent); color: var(--accent-dark); background: var(--accent-soft); }
 .profile-primary-badge { margin-left: 6px; font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
@@ -1350,7 +1347,7 @@ button.profile-follow-row { cursor: pointer; }
 .streak-calendar-week.is-head span { color: var(--text-muted); font-size: 11.5px; font-weight: 750; letter-spacing: .04em; text-align: center; }
 .streak-day { display: flex; align-items: center; justify-content: center; min-height: 36px; border: 1px solid var(--border); border-radius: var(--radius-button); background: var(--surface); color: var(--text-muted); font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .streak-day.is-outside { border-color: transparent; background: transparent; color: var(--border); }
-.streak-day.is-checked { border-color: var(--accent); background: var(--accent); color: var(--surface); font-weight: 800; }
+.streak-day.is-checked { border-color: var(--accent-dark); background: var(--accent-dark); color: var(--surface); font-weight: 800; }
 .streak-day.is-today { border-color: var(--accent-dark); color: var(--accent-dark); font-weight: 800; }
 .streak-day.is-checked.is-today { color: var(--surface); box-shadow: inset 0 0 0 2px var(--accent-dark); }
 .streak-day.is-future { opacity: .55; }
@@ -1393,7 +1390,7 @@ button.profile-follow-row { cursor: pointer; }
 .group-welcome-body { margin: 0; font-family: var(--font-display); font-size: 17px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
 .group-welcome-note { margin: 8px 0 0; color: var(--text-muted); font-size: 12.5px; font-weight: 650; line-height: 1.55; }
 .group-welcome-actions { display: flex; align-items: center; gap: 14px; margin-top: 14px; flex-wrap: wrap; }
-.group-welcome-chat { min-height: 44px; padding: 10px 18px; border: 0; border-radius: var(--radius-button); background: var(--accent); color: var(--surface); font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
+.group-welcome-chat { min-height: 44px; padding: 10px 18px; border: 0; border-radius: var(--radius-button); background: var(--accent-dark); color: var(--surface); font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
 .group-welcome-manager h3 { margin: 0 0 6px; font-family: var(--font-display); font-size: 17px; font-weight: 600; }
 .group-welcome-manager .group-welcome-note { margin: 0 0 8px; }
 .group-welcome-names { margin: 0 0 12px; font-size: 14px; font-weight: 700; line-height: 1.55; overflow-wrap: anywhere; }
@@ -1417,3 +1414,12 @@ button.profile-follow-row { cursor: pointer; }
 /* Theme settings (batch 26) */
 .theme-settings { display: grid; gap: 6px; padding: 14px 0; }
 .theme-settings small { color: var(--text-muted); font-size: 13px; line-height: 1.5; }
+
+/* Text size (batch 27): px-based stylesheet, so scale like browser
+   zoom; root font-size covers inherited/rem text. */
+:root[data-text-size='small'] { font-size: 93.75%; zoom: .9375; }
+:root[data-text-size='large'] { font-size: 112.5%; zoom: 1.125; }
+:root[data-text-size='xlarge'] { font-size: 125%; zoom: 1.25; }
+.display-settings { display: grid; gap: 18px; }
+.display-settings .theme-settings { padding: 0; }
+.text-size-preview { margin: 2px 0 0; color: var(--text); font-size: 15px; line-height: 1.5; }
