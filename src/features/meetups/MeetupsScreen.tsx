@@ -32,6 +32,7 @@ import { getMyInterests } from '../batch/batch14Api';
 import { MyHostingStatsPanel } from '../batch/Batch15Panels';
 import { ReviewPromptPanel } from '../batch/Batch17Panels';
 import { FavoritePlacesPanel } from '../batch/Batch18Panels';
+import { MeetupCategoryStatsPanel } from '../batch/Batch20Panels';
 import { appendReviewPhrase } from '../batch/batch17Tools';
 
 
@@ -514,6 +515,9 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onO
             setSelectedId(id); setRsvpError(null); setJoinNote(null);
           }}
         />
+      )}
+      {!isSample && meetups && (
+        <MeetupCategoryStatsPanel meetups={meetups} />
       )}
       {!isSample && meetups && (
         <MyHostingStatsPanel

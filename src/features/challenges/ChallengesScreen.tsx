@@ -10,6 +10,7 @@ import { ChallengePhotoCollection } from '../batch/Batch14Panels';
 import { ChallengeOpsStatsPanel } from '../batch/Batch15Panels';
 import { ChallengeInvitePanel } from '../batch/Batch17Panels';
 import { ChallengeProjectionPanel } from '../batch/Batch18Panels';
+import { ChallengeCategoryStatsPanel } from '../batch/Batch20Panels';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale } from '../../i18n/locale';
 import { ReportDialog, type ReportTarget } from '../safety/ReportDialog';
@@ -1057,6 +1058,7 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
             </button>
           )}
           <HallOfFamePanel onOpenChallenge={(id) => setSelectedId(id)} />
+          <ChallengeCategoryStatsPanel challenges={challenges} />
           {challenges.length === 0 ? (
             <EmptyState
               title={copy.emptyState.challengesTitle}

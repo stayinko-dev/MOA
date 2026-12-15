@@ -518,6 +518,15 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'inviteRepeatInviters', label: copy.batch19Tools.adminInviteRepeatInviters, value: stats.inviteRepeatInviters },
     { key: 'inviteActiveInviters30d', label: copy.batch19Tools.adminInviteActiveInviters30d, value: stats.inviteActiveInviters30d },
     { key: 'inviteTopInviterJoins', label: copy.batch19Tools.adminInviteTopInviterJoins, value: stats.inviteTopInviterJoins },
+    { key: 'meetupCategorizedUpcoming', label: copy.batch20Tools.adminMeetupCategorizedUpcoming, value: stats.meetupCategorizedUpcoming },
+    { key: 'meetupActiveCategories', label: copy.batch20Tools.adminMeetupActiveCategories, value: stats.meetupActiveCategories },
+    { key: 'meetupTopCategoryShare', label: copy.batch20Tools.adminMeetupTopCategoryShare, value: stats.meetupTopCategoryShare },
+    { key: 'challengeCategorizedActive', label: copy.batch20Tools.adminChallengeCategorizedActive, value: stats.challengeCategorizedActive },
+    { key: 'challengeActiveCategories', label: copy.batch20Tools.adminChallengeActiveCategories, value: stats.challengeActiveCategories },
+    { key: 'challengeTopCategoryShare', label: copy.batch20Tools.adminChallengeTopCategoryShare, value: stats.challengeTopCategoryShare },
+    { key: 'groupCategorizedActive', label: copy.batch20Tools.adminGroupCategorizedActive, value: stats.groupCategorizedActive },
+    { key: 'groupActiveCategories', label: copy.batch20Tools.adminGroupActiveCategories, value: stats.groupActiveCategories },
+    { key: 'groupTopCategoryShare', label: copy.batch20Tools.adminGroupTopCategoryShare, value: stats.groupTopCategoryShare },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {

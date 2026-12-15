@@ -39,6 +39,7 @@ import {
 import { GroupOpsStatsPanel } from '../batch/Batch15Panels';
 import { GroupPopularPostsPanel } from '../batch/Batch17Panels';
 import { GroupAttendancePanel } from '../batch/Batch19Panels';
+import { GroupCategoryStatsPanel } from '../batch/Batch20Panels';
 
 /**
  * Full-screen group photo viewer: swipe or arrow buttons/keys to
@@ -493,6 +494,9 @@ export function GroupsScreen({ focusGroupId, startCreating = false, onOpenMeetup
       <p className="feed-composer-subtitle">{g.subtitle}</p>
 
       {!isSample && <GroupSchedulePanel onOpenMeetup={onOpenMeetup} />}
+      {!isSample && groups && (
+        <GroupCategoryStatsPanel groups={groups} />
+      )}
 
       <div className="feed-chips" role="tablist" aria-label={m.fieldTopic}>
         <button type="button" role="tab" aria-selected={topic === 'all'}
