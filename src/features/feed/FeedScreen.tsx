@@ -102,6 +102,8 @@ import { DailyQuestionCard } from '../batch/Batch13Panels';
 import { WeeklyHighlightsPanel } from '../batch/Batch16Panels';
 import { FollowerActivityCard } from '../batch/Batch18Panels';
 import { TopicCollectionsPanel } from '../batch/Batch19Panels';
+import { isEditableTarget, matchShortcut, shortcutFor } from '../batch/batch28Tools';
+import { ShortcutList } from '../batch/Batch28Panels';
 import { findMemberIdByUsername } from '../profile/profileApi';
 
 type Tab = 'home' | 'explore' | 'community' | 'profile';
@@ -489,6 +491,9 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
     catch { return 'overview'; }
   });
   const [createOpen, setCreateOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const shortcutsDialogRef = useRef<HTMLElement>(null);
+  useFocusTrap(shortcutsDialogRef, shortcutsOpen, () => setShortcutsOpen(false));
   const deleteDialogRef = useRef<HTMLElement>(null);
   const createSheetRef = useRef<HTMLElement>(null);
   useFocusTrap(deleteDialogRef, Boolean(deleteTarget), () => setDeleteTarget(null));
@@ -513,6 +518,40 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
     try { localStorage.setItem(HOME_LAYOUT_KEY, serializeHomeLayout(next)); }
     catch { /* private mode: layout lasts for this session */ }
   };
+  // Batch 28 keyboard shortcuts: single keys outside text entry,
+  // suppressed while any dialog owns the keyboard.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const dialogOpen = createOpen || shortcutsOpen || customizeOpen
+        || Boolean(document.querySelector('[aria-modal="true"]'));
+      const action = matchShortcut(event, {
+        editable: isEditableTarget(event.target), dialogOpen,
+      });
+      if (!action) return;
+      event.preventDefault();
+      const go = (next: Tab | 'notifications' | 'messages') => {
+        setTab(next); setComposing(false); setSelectedId(null); setMemberId(null);
+      };
+      if (action === 'home') go('home');
+      else if (action === 'explore') go('explore');
+      else if (action === 'search') {
+        go('explore');
+        // Focus after the explore tab renders its search box.
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          document.querySelector<HTMLInputElement>('.explore-search input')?.focus();
+        }));
+      }
+      else if (action === 'create') setCreateOpen(true);
+      else if (action === 'community') go('community');
+      else if (action === 'profile') go('profile');
+      else if (action === 'notifications') go('notifications');
+      else if (action === 'messages') go('messages');
+      else if (action === 'help') setShortcutsOpen(true);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [createOpen, shortcutsOpen, customizeOpen]);
+
   const [myProfile, setMyProfile] = useState<MyProfile | null>(null);
   const [firstActivity, setFirstActivity] = useState<FirstActivityState | null>(null);
   const [onboardingDoneLocally, setOnboardingDoneLocally] = useState(false);
@@ -1860,6 +1899,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
             ? `${copy.social.messagesTitle} · ${copy.social.unread.replace('{count}', String(unreadMessages))}`
             : copy.social.messagesTitle}
           aria-current={tab === 'messages' ? 'page' : undefined}
+          aria-keyshortcuts={shortcutFor('messages').ariaKeys}
           onClick={() => { setTab('messages'); setMessageTarget(null); setComposing(false); setSelectedId(null); setMemberId(null); }}>
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="m22 2-7 20-4-9-9-4z" />
@@ -1876,6 +1916,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
             ? `${copy.header.notifications} · ${copy.notifications.badge.replace('{count}', String(unreadNotifications))}`
             : copy.header.notifications}
           aria-current={tab === 'notifications' ? 'page' : undefined}
+          aria-keyshortcuts={shortcutFor('notifications').ariaKeys}
           onClick={() => { setTab('notifications'); setComposing(false); setSelectedId(null); setMemberId(null); }}>
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
@@ -1935,7 +1976,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
         ) : selected ? (
           <section className="feed-detail">
             <button type="button" className="feed-back" onClick={() => setSelectedId(null)}>
-              ‹ {copy.feed.back}
+              <span aria-hidden="true">‹</span> {copy.feed.back}
             </button>
             <PostCard post={selected} locale={locale} copy={copy} sponsored={sponsoredIds.has(selected.id)}
               onToggleLike={(p) => void handleToggleLike(p)}
@@ -2072,7 +2113,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
         ) : composing ? (
           <section className="feed-composer">
             <button type="button" className="feed-back" onClick={cancelCompose}>
-              ‹ {copy.feed.back}
+              <span aria-hidden="true">‹</span> {copy.feed.back}
             </button>
             <h2>{editingPost ? copy.feed.editTitle : copy.feed.writeTitle}</h2>
             {!editingPost && (
@@ -3031,12 +3072,31 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
         </div>
       )}
 
+      {shortcutsOpen && (
+        <div className="auth-modal-backdrop" role="presentation"
+          onClick={() => setShortcutsOpen(false)}>
+          <section className="auth-modal shortcut-dialog" ref={shortcutsDialogRef}
+            role="dialog" aria-modal="true" aria-label={copy.keyboardTools.title}
+            tabIndex={-1} onClick={(event) => event.stopPropagation()}>
+            <h2>{copy.keyboardTools.title}</h2>
+            <p className="feed-sample-note">{copy.keyboardTools.hint}</p>
+            <ShortcutList />
+            <div className="auth-modal-actions">
+              <button type="button" className="button button--primary"
+                onClick={() => setShortcutsOpen(false)}>
+                {copy.keyboardTools.close}</button>
+            </div>
+          </section>
+        </div>
+      )}
+
       <nav className="feed-bottom-nav" aria-label={copy.primaryNavigation}>
         {([
           { id: 'home' as const, label: copy.feed.navHome },
           { id: 'explore' as const, label: copy.explore.nav },
         ]).map((t) => (
           <button key={t.id} type="button" aria-current={tab === t.id ? 'page' : undefined}
+            aria-keyshortcuts={shortcutFor(t.id).ariaKeys}
             className={tab === t.id ? 'is-on' : ''}
             onClick={() => { setTab(t.id); setComposing(false); setSelectedId(null); setMemberId(null); }}>
             <TabIcon tab={t.id} />
@@ -3044,6 +3104,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
           </button>
         ))}
         <button type="button" className="feed-create-tab" aria-label={copy.home.create}
+          aria-keyshortcuts={shortcutFor('create').ariaKeys}
           aria-haspopup="dialog" aria-expanded={createOpen}
           onClick={() => setCreateOpen(true)}>
           <span className="feed-create-icon"><TabIcon tab="create" /></span>
@@ -3054,6 +3115,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
           { id: 'profile' as const, label: copy.home.my },
         ]).map((t) => (
           <button key={t.id} type="button" aria-current={tab === t.id ? 'page' : undefined}
+            aria-keyshortcuts={shortcutFor(t.id).ariaKeys}
             className={tab === t.id ? 'is-on' : ''}
             onClick={() => { setTab(t.id); setComposing(false); setSelectedId(null); setMemberId(null); }}>
             <TabIcon tab={t.id} />

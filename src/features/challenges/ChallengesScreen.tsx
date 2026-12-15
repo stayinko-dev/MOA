@@ -439,7 +439,7 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
     return (
       <section className="challenges-screen">
         <button type="button" className="feed-back" onClick={() => setCreating(false)}>
-          ‹ {c.back}
+          <span aria-hidden="true">‹</span> {c.back}
         </button>
         <p className="meetup-label">{c.eyebrow}</p>
         <h2 className="meetup-title">{c.createTitle}</h2>
@@ -525,7 +525,7 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
     return (
       <section className="challenges-screen">
         <button type="button" className="feed-back" onClick={() => setSelectedId(null)}>
-          ‹ {c.back}
+          <span aria-hidden="true">‹</span> {c.back}
         </button>
         {selected.coverUrl && (
           <img className="meetup-detail-cover" src={selected.coverUrl} alt="" loading="lazy" decoding="async" />

@@ -25,6 +25,7 @@ import {
 import { normalizePrimaryInterest } from './profileUnit';
 import { HelpSupportSection, MyActivitySummary, MyMenu } from './MyTools';
 import { ThemeSettingsPanel } from '../batch/ThemeSettingsPanel';
+import { KeyboardSettingsPanel } from '../batch/Batch28Panels';
 import {
   MemberRecommendPanel, MyCommentsPanel, MySchedulePanel,
 } from '../batch/BatchPanels';
@@ -705,6 +706,7 @@ export function ProfileScreen({
             )}
           </div>
           <ThemeSettingsPanel />
+          <KeyboardSettingsPanel />
 
           <SafetyPanel
             blocked={blocked}

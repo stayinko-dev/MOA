@@ -1423,3 +1423,46 @@ button.profile-follow-row { cursor: pointer; }
 .display-settings { display: grid; gap: 18px; }
 .display-settings .theme-settings { padding: 0; }
 .text-size-preview { margin: 2px 0 0; color: var(--text); font-size: 15px; line-height: 1.5; }
+
+/* Batch 28: touch targets at the 44px floor, shortcut list.
+   Visual sizes stay ivory-luxury calm; only hit areas grow. */
+.feed-chip, .explore-popular-chip { min-height: 44px; }
+.feed-bell-button { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+.feed-post-button { height: 44px; min-height: 44px; }
+.feed-logout, .button--text, .notifications-mark-all,
+.profile-edit-button, .auth-language { min-height: 44px; }
+.follow-button { min-height: 44px; }
+.explore-clear { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+.feed-photo-remove {
+  width: 44px; height: 44px; min-width: 44px; min-height: 44px;
+  top: 0; right: 0; background: transparent; color: var(--bg);
+}
+.feed-photo-remove::before {
+  content: ''; position: absolute; inset: 9px; border-radius: 50%;
+  background: var(--text); z-index: -1;
+}
+.feed-photo-tools button, .feed-photo-crop { min-height: 44px; }
+.meetup-stars button { min-width: 44px; min-height: 44px; }
+.explore-region input { height: 44px; min-height: 44px; }
+.explore-favorite-remove { width: 44px; min-width: 44px; }
+.home-inline-link, .feed-back {
+  display: inline-flex; align-items: center; min-height: 44px;
+}
+.shortcut-list { list-style: none; margin: 6px 0 0; padding: 0; display: grid; }
+.shortcut-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; min-height: 44px; padding: 6px 0;
+  border-bottom: 1px solid var(--border); font-size: 14px;
+}
+.shortcut-row:last-child { border-bottom: 0; }
+.shortcut-key {
+  flex: none; min-width: 32px; padding: 4px 8px; text-align: center;
+  border: 1px solid var(--border); border-bottom-width: 2px;
+  border-radius: 8px; background: var(--surface); color: var(--text);
+  font-family: inherit; font-size: 13px; font-weight: 800;
+}
+.shortcut-dialog { text-align: left; }
+.shortcut-dialog h2 {
+  margin: 0 0 6px; font-family: var(--font-display);
+  font-size: 20px; font-weight: 600;
+}

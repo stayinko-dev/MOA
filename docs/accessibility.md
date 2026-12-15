@@ -36,6 +36,21 @@ muted text token was darkened so small text passes AA on every ground.
 - The error boundary moves focus to its heading and offers
   try-again (remount) before the stronger page reload.
 
+- Keyboard shortcuts (batch unit 28): single keys h/e/c/g/m/n/d,
+  `/` focuses Explore search, `?` opens the shortcut list (also in
+  MY settings). They never fire while typing, with Ctrl/Cmd/Alt,
+  on key repeat, or while a dialog is open. Nav and header buttons
+  carry `aria-keyshortcuts`.
+- Screen-reader labels (batch unit 28): decorative back glyphs
+  (`‹`) are `aria-hidden` so the visible label is the accessible
+  name; icon-only controls keep explicit `aria-label`s, locked by
+  `batch28Tools.test.ts`.
+- Touch targets (batch unit 28): chips, bell/message buttons,
+  photo remove/tools, star rating, region input, favourite-remove
+  and text/back links raised to the 44px floor in the batch-28
+  block at the end of `global.css` (visual size unchanged where
+  possible; only hit areas grow).
+
 ## Manual audit (admin → Operations)
 
 Recorded on the admin device like the smoke check. Before marking

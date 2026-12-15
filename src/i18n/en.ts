@@ -1013,4 +1013,10 @@ export const en = {
     motionTitle: 'Reduce motion', motionHint: 'System follows your device setting. Reduce turns off animation and smooth scrolling in MOA.',
     motionSystem: 'System', motionReduce: 'Reduce', motionFull: 'Full motion',
   },
+  keyboardTools: {
+    title: 'Keyboard shortcuts', hint: 'They never fire while you are typing. Press ? anywhere to see the list.',
+    home: 'Go home', explore: 'Go to Explore', create: 'Open create', community: 'Go to Community',
+    profile: 'Go to MY', notifications: 'Go to notifications', messages: 'Go to messages', search: 'Go to search',
+    help: 'Open shortcut list', close: 'Close',
+  },
 };

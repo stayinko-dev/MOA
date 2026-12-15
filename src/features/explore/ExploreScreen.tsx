@@ -565,7 +565,7 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
         <div className="explore-home explore-category-detail">
           <button type="button" className="feed-chip"
             onClick={() => setCategoryDetailId(null)}>
-            ‹ {xt.categoryBack}
+            <span aria-hidden="true">‹</span> {xt.categoryBack}
           </button>
           <h3>{x.categories[categoryDetailId as keyof typeof x.categories]}</h3>
           <p className="explore-category-description">

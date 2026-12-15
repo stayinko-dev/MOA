@@ -275,7 +275,7 @@ export function GroupsScreen({ focusGroupId, startCreating = false, onOpenMeetup
     return (
       <section className="meetups-screen">
         <button type="button" className="feed-back" onClick={() => setCreating(false)}>
-          ‹ {copy.feed.back}
+          <span aria-hidden="true">‹</span> {copy.feed.back}
         </button>
         <h2 className="meetup-title">{g.createTitle}</h2>
         <p className="feed-composer-subtitle">{g.createSubtitle}</p>
@@ -339,7 +339,7 @@ export function GroupsScreen({ focusGroupId, startCreating = false, onOpenMeetup
       <section className="meetups-screen">
         <button type="button" className="feed-back"
           onClick={() => { setSelectedId(null); setNote(null); setActionError(null); }}>
-          ‹ {g.backToGroups}
+          <span aria-hidden="true">‹</span> {g.backToGroups}
         </button>
         {selected.coverUrl && <img className="meetup-cover" src={selected.coverUrl} alt="" loading="lazy" decoding="async" />}
         <p className="meetup-label">
