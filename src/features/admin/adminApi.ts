@@ -33,6 +33,10 @@ import {
   BATCH6_ADMIN_UNAVAILABLE, summarizeBatch6AdminMetrics,
   type Batch6AdminMetrics,
 } from '../batch/batch6Tools';
+import {
+  BATCH7_ADMIN_UNAVAILABLE, summarizeBatch7AdminMetrics,
+  type Batch7AdminMetrics,
+} from '../batch/batch7Tools';
 import { EXPLORE_CATEGORIES } from '../explore/exploreApi';
 import { evaluateAchievements } from '../social/socialApi';
 import { localDateString } from '../challenges/challengesApi';
@@ -316,6 +320,19 @@ export type AdminStats = {
   groupBoardPosts7d: number | null;
   groupBoardActiveGroups7d: number | null;
   groupBoardAuthors7d: number | null;
+  /** Batch unit 7: hashtag use, member-discovery supply, and
+   *  greetable upcoming meetups from core rows (no new schema).
+   *  Counts only; tag text, city names, and member ids are never
+   *  exposed. */
+  hashtagPosts30d: number | null;
+  distinctHashtags30d: number | null;
+  topHashtagPosts30d: number | null;
+  discoverableMembers: number | null;
+  discoverableWithInterests: number | null;
+  discoverableWithCity: number | null;
+  discoverableCities: number | null;
+  greetableMeetupsUpcoming: number | null;
+  goingMembersUpcoming: number | null;
 };
 
 /**
@@ -1232,6 +1249,48 @@ async function getBatch6Metrics(
   });
 }
 
+async function getBatch7Metrics(
+  supabase: NonNullable<ReturnType<typeof getSupabaseClient>>,
+): Promise<Batch7AdminMetrics> {
+  const [posts, profiles, events, rsvps] = await Promise.all([
+    supabase.from('posts')
+      .select('body,created_at,user_id')
+      .order('created_at', { ascending: false }).limit(5000),
+    supabase.from('profiles')
+      .select('visibility,interests,city').limit(5000),
+    supabase.from('community_events')
+      .select('id,starts_at')
+      .order('starts_at', { ascending: false }).limit(5000),
+    supabase.from('event_rsvps')
+      .select('event_id,user_id,status').limit(5000),
+  ]);
+  if (posts.error && profiles.error && events.error) {
+    return BATCH7_ADMIN_UNAVAILABLE;
+  }
+  return summarizeBatch7AdminMetrics({
+    posts: posts.error || !posts.data ? null
+      : (posts.data as any[]).map((row) => ({
+        body: row.body ?? '',
+        createdAt: row.created_at,
+        authorId: row.user_id ?? null,
+      })),
+    profiles: profiles.error || !profiles.data ? null
+      : (profiles.data as any[]).map((row) => ({
+        visibility: row.visibility ?? null,
+        interests: Array.isArray(row.interests) ? row.interests : [],
+        city: row.city ?? null,
+      })),
+    events: events.error || !events.data ? null
+      : (events.data as any[]).map((row) => ({
+        id: row.id, startsAt: row.starts_at,
+      })),
+    rsvps: rsvps.error || !rsvps.data ? null
+      : (rsvps.data as any[]).map((row) => ({
+        eventId: row.event_id, userId: row.user_id, status: row.status,
+      })),
+  });
+}
+
 export async function getAdminStats(): Promise<AdminStats> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
@@ -1252,7 +1311,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       `${titleColumn}.ilike.[Sample]%,${titleColumn}.ilike.[샘플]%`,
     ));
   }
-  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics, achievementMetrics, safetyMetrics, onboardingMetrics, batchMetrics, batch2Metrics, batch3Metrics, batch4Metrics, batch5Metrics, batch6Metrics] =
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics, achievementMetrics, safetyMetrics, onboardingMetrics, batchMetrics, batch2Metrics, batch3Metrics, batch4Metrics, batch5Metrics, batch6Metrics, batch7Metrics] =
     await Promise.all([
       count('profiles'),
       count('posts'),
@@ -1389,6 +1448,8 @@ export async function getAdminStats(): Promise<AdminStats> {
       getBatch5Metrics(supabase),
       // Batch unit 6: host prep/challenge reminder/group board.
       getBatch6Metrics(supabase),
+      // Batch unit 7: hashtags/discovery/greetings, no migration.
+      getBatch7Metrics(supabase),
     ]);
   return {
     members, posts, meetups, communities, pendingJoinRequests,
@@ -1500,6 +1561,15 @@ export async function getAdminStats(): Promise<AdminStats> {
     groupBoardPosts7d: batch6Metrics.groupBoardPosts7d,
     groupBoardActiveGroups7d: batch6Metrics.groupBoardActiveGroups7d,
     groupBoardAuthors7d: batch6Metrics.groupBoardAuthors7d,
+    hashtagPosts30d: batch7Metrics.hashtagPosts30d,
+    distinctHashtags30d: batch7Metrics.distinctHashtags30d,
+    topHashtagPosts30d: batch7Metrics.topHashtagPosts30d,
+    discoverableMembers: batch7Metrics.discoverableMembers,
+    discoverableWithInterests: batch7Metrics.discoverableWithInterests,
+    discoverableWithCity: batch7Metrics.discoverableWithCity,
+    discoverableCities: batch7Metrics.discoverableCities,
+    greetableMeetupsUpcoming: batch7Metrics.greetableMeetupsUpcoming,
+    goingMembersUpcoming: batch7Metrics.goingMembersUpcoming,
   };
 }
 

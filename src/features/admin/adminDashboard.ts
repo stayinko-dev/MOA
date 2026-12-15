@@ -237,7 +237,7 @@ const CONNECTION_GROUPS: { key: ConnectionGroupKey; stats: (keyof AdminStats)[] 
   },
   {
     key: 'meetups',
-    stats: ['meetups', 'communities', 'pendingJoinRequests', 'waitlisted', 'announcements', 'meetupUpcoming30d', 'meetupReviewAverage', 'groupActive30d', 'groupCategorizedPosts', 'groupPhotoPosts', 'groupWithUpcoming', 'communityActiveGroups', 'communityNewGroups30d', 'communityBoardPosts7d', 'reviewCollection7d', 'groupFreshGroups7d', 'groupUpcomingGroups', 'hostUpcomingMeetups7d', 'hostActiveHosts7d', 'groupBoardPosts7d', 'groupBoardActiveGroups7d', 'groupBoardAuthors7d'],
+    stats: ['meetups', 'communities', 'pendingJoinRequests', 'waitlisted', 'announcements', 'meetupUpcoming30d', 'meetupReviewAverage', 'groupActive30d', 'groupCategorizedPosts', 'groupPhotoPosts', 'groupWithUpcoming', 'communityActiveGroups', 'communityNewGroups30d', 'communityBoardPosts7d', 'reviewCollection7d', 'groupFreshGroups7d', 'groupUpcomingGroups', 'hostUpcomingMeetups7d', 'hostActiveHosts7d', 'groupBoardPosts7d', 'groupBoardActiveGroups7d', 'groupBoardAuthors7d', 'greetableMeetupsUpcoming', 'goingMembersUpcoming'],
   },
   {
     key: 'challenges',
@@ -245,7 +245,7 @@ const CONNECTION_GROUPS: { key: ConnectionGroupKey; stats: (keyof AdminStats)[] 
   },
   {
     key: 'social',
-    stats: ['conversations', 'messages', 'pinnedMessages', 'referrals', 'hiddenPosts', 'shorts', 'composeDrafts', 'composeScheduled', 'composeHashtagPosts', 'communityPopularReactions7d', 'batchComments7d', 'batchCommentAuthors7d', 'batchFollows7d', 'batchDistinctFollowers', 'batchScheduleMeetups', 'batchScheduleChallengeMembers', 'librarySaved7d', 'libraryDistinctSavers', 'libraryActiveFollows', 'libraryFollowedPosts7d', 'libraryFollowedAuthors7d', 'messages7d', 'messageReplies7d', 'exploreCategorizedPosts7d', 'exploreRegionsUpcoming', 'exploreLocatedMeetupsUpcoming', 'composeTopicsUsed7d'],
+    stats: ['conversations', 'messages', 'pinnedMessages', 'referrals', 'hiddenPosts', 'shorts', 'composeDrafts', 'composeScheduled', 'composeHashtagPosts', 'communityPopularReactions7d', 'batchComments7d', 'batchCommentAuthors7d', 'batchFollows7d', 'batchDistinctFollowers', 'batchScheduleMeetups', 'batchScheduleChallengeMembers', 'librarySaved7d', 'libraryDistinctSavers', 'libraryActiveFollows', 'libraryFollowedPosts7d', 'libraryFollowedAuthors7d', 'messages7d', 'messageReplies7d', 'exploreCategorizedPosts7d', 'exploreRegionsUpcoming', 'exploreLocatedMeetupsUpcoming', 'composeTopicsUsed7d', 'hashtagPosts30d', 'distinctHashtags30d', 'discoverableMembers', 'discoverableWithInterests', 'discoverableWithCity'],
   },
   {
     key: 'operations',

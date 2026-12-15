@@ -24,12 +24,15 @@ import { getAttendance, markAttendance } from '../trust/trustApi';
 import type { AttendanceStatus } from '../trust/trust';
 import { recordRecentView } from '../batch/batch2Api';
 import { HostChecklistPanel } from '../batch/Batch6Panels';
+import { canGreetAttendee } from '../batch/batch7Tools';
 
 
-export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onOpenMember, startCreating = false }: {
+export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onOpenMember, onMessageMember, startCreating = false }: {
   focusMeetupId?: string | null;
   /** Open an attendee's member profile from the detail list. */
   onOpenMember?: (userId: string) => void;
+  /** Batch unit 7: start a direct hello with a fellow attendee. */
+  onMessageMember?: (userId: string) => void;
   /** Open straight into the create form (center Create menu). */
   startCreating?: boolean;
   /** Open the host community's group chat (members only). */
@@ -433,7 +436,7 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onO
           </div>
         )}
         {!selected.sample && (
-          <MeetupCommunitySections meetup={selected} onOpenMember={onOpenMember} onMeetupChanged={() => void load()} />
+          <MeetupCommunitySections meetup={selected} onOpenMember={onOpenMember} onMessageMember={onMessageMember} onMeetupChanged={() => void load()} />
         )}
         {!selected.sample && !selected.mine && (
           <button type="button" className="safety-action meetup-report"
@@ -672,9 +675,10 @@ function MeetupDetailActions({ meetup }: { meetup: Meetup }) {
  * group lives under the event, managers moderate from the member list.
  * Sections load independently so one failure does not blank the detail.
  */
-function MeetupCommunitySections({ meetup, onOpenMember, onMeetupChanged }: {
+function MeetupCommunitySections({ meetup, onOpenMember, onMessageMember, onMeetupChanged }: {
   meetup: Meetup;
   onOpenMember?: (userId: string) => void;
+  onMessageMember?: (userId: string) => void;
   onMeetupChanged?: () => void;
 }) {
   const { copy, locale } = useLocale();
@@ -990,6 +994,9 @@ function MeetupCommunitySections({ meetup, onOpenMember, onMeetupChanged }: {
 
       <section className="meetup-section">
         <h3>{copy.meetupDetail.attendeesTitle}</h3>
+        {onMessageMember && (meetup.member || meetup.rsvpedByMe || meetup.mine) && (
+          <p className="meetup-field-hint">{copy.batch7Tools.greetHint}</p>
+        )}
         {meetup.past && isManager && (
           <p className="meetup-field-hint">
             {attendanceAvailable ? copy.trust.attendanceHint : copy.trust.attendanceUnavailable}
@@ -1036,6 +1043,23 @@ function MeetupCommunitySections({ meetup, onOpenMember, onMeetupChanged }: {
                       </span>
                     )}
                   </span>
+                  {onMessageMember && canGreetAttendee({
+                    sample: meetup.sample,
+                    seed: meetup.seed,
+                    iAmParticipant: meetup.member || meetup.rsvpedByMe
+                      || meetup.mine,
+                    group,
+                    personUserId: person.userId,
+                    myUserId: (members ?? [])
+                      .find((member) => member.mine)?.userId ?? null,
+                  }) && (
+                    <button type="button" className="feed-chip meetup-greet"
+                      aria-label={copy.batch7Tools.greetLabel.replace(
+                        '{name}', person.displayName || person.username)}
+                      onClick={() => onMessageMember(person.userId)}>
+                      {copy.batch7Tools.greet}
+                    </button>
+                  )}
                   {group === 'waitlisted' && isManager && !meetup.past
                     && (meetup.capacity === null || meetup.goingCount < meetup.capacity) && (
                     <button type="button" className="feed-chip is-on"
