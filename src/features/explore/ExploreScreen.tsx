@@ -34,6 +34,7 @@ import {
 } from '../batch/Batch9Panels';
 import { RegionStatsPanel } from '../batch/Batch13Panels';
 import { RegionCardsPanel } from '../batch/Batch33Panels';
+import { CategoryPopularsPanel } from '../batch/Batch36Panels';
 import { ExploreComboPanel } from '../batch/Batch16Panels';
 import {
   discoverMembers,
@@ -784,6 +785,17 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
               );
             })}
           </div>
+
+          <CategoryPopularsPanel
+            groups={home ? home.allGroups : null}
+            meetups={home ? home.allMeetups : null}
+            categoryLabel={(id) =>
+              x.categories[id as keyof typeof x.categories] ?? id}
+            topicLabel={topicLabel}
+            onOpenGroup={onOpenGroup}
+            onOpenMeetup={onOpenMeetup}
+            onOpenCategory={setCategoryDetailId}
+          />
 
           <h3>{xt.regionTitle}</h3>
           {regionGroups.length > 0 ? (
