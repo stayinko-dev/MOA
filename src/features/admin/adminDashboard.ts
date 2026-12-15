@@ -245,7 +245,7 @@ const CONNECTION_GROUPS: { key: ConnectionGroupKey; stats: (keyof AdminStats)[] 
   },
   {
     key: 'social',
-    stats: ['conversations', 'messages', 'pinnedMessages', 'referrals', 'hiddenPosts'],
+    stats: ['conversations', 'messages', 'pinnedMessages', 'referrals', 'hiddenPosts', 'shorts'],
   },
   {
     key: 'operations',

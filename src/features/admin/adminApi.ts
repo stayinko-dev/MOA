@@ -1,5 +1,6 @@
 import { getSupabaseClient } from '../../lib/supabase/client';
 import { summarizeExploreMetrics } from '../explore/exploreBrowse';
+import { summarizeShortsMetrics } from '../shorts/shortsApi';
 import { summarizeProfileCompleteness } from '../profile/profileUnit';
 import {
   computeFirstConnectionMetrics,
@@ -106,6 +107,14 @@ export type AdminStats = {
   exploreUpcoming30d: number | null;
   exploreRegions: number | null;
   exploreActiveCategories: number | null;
+  /** Shorts unit: video-post volume and engagement, derived from
+   *  post_media rows with media_type='video'. Open reports count only
+   *  post reports still open/reviewing on those posts; bodies stay in
+   *  the report queue. Null when the rows cannot be read. */
+  shorts: number | null;
+  shortsLikes: number | null;
+  shortsComments: number | null;
+  shortsOpenReports: number | null;
 };
 
 /**
@@ -297,6 +306,54 @@ async function getExploreMetrics(
   };
 }
 
+async function getShortsMetrics(
+  supabase: NonNullable<ReturnType<typeof getSupabaseClient>>,
+): Promise<{
+  shorts: number | null;
+  shortsLikes: number | null;
+  shortsComments: number | null;
+  shortsOpenReports: number | null;
+}> {
+  const unavailable = {
+    shorts: null, shortsLikes: null, shortsComments: null, shortsOpenReports: null,
+  };
+  const CAP = 1000;
+  const { data: media, error: mediaError } = await supabase
+    .from('post_media')
+    .select('post_id')
+    .eq('media_type', 'video')
+    .limit(CAP);
+  if (mediaError || !media) return unavailable;
+  const postIds = [...new Set(
+    (media as any[]).map((row) => row.post_id as string).filter(Boolean),
+  )];
+  if (postIds.length === 0) {
+    return { shorts: 0, shortsLikes: 0, shortsComments: 0, shortsOpenReports: 0 };
+  }
+  const [likes, comments, reports] = await Promise.all([
+    supabase.from('likes').select('post_id').in('post_id', postIds).limit(5000),
+    supabase.from('comments').select('post_id').in('post_id', postIds).limit(5000),
+    supabase.from('reports').select('target_id')
+      .eq('target_type', 'post')
+      .in('status', ['open', 'reviewing'])
+      .in('target_id', postIds)
+      .limit(5000),
+  ]);
+  if (likes.error || comments.error || reports.error) return unavailable;
+  const metrics = summarizeShortsMetrics({
+    videoPostIds: postIds,
+    likePostIds: (likes.data ?? []).map((row: any) => row.post_id as string),
+    commentPostIds: (comments.data ?? []).map((row: any) => row.post_id as string),
+    openReportTargetIds: (reports.data ?? []).map((row: any) => row.target_id as string),
+  });
+  return {
+    shorts: metrics.shorts,
+    shortsLikes: metrics.likes,
+    shortsComments: metrics.comments,
+    shortsOpenReports: metrics.openReports,
+  };
+}
+
 export async function getAdminStats(): Promise<AdminStats> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
@@ -317,7 +374,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       `${titleColumn}.ilike.[Sample]%,${titleColumn}.ilike.[샘플]%`,
     ));
   }
-  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics] =
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics] =
     await Promise.all([
       count('profiles'),
       count('posts'),
@@ -414,6 +471,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       count('post_feedback', (q) => q.eq('kind', 'not_interested').eq('topic', '')),
       count('posts', (q) => q.not('pinned_at', 'is', null)),
       getExploreMetrics(supabase),
+      getShortsMetrics(supabase),
     ]);
   return {
     members, posts, meetups, communities, pendingJoinRequests,
@@ -435,6 +493,10 @@ export async function getAdminStats(): Promise<AdminStats> {
     exploreUpcoming30d: exploreMetrics.exploreUpcoming30d,
     exploreRegions: exploreMetrics.exploreRegions,
     exploreActiveCategories: exploreMetrics.exploreActiveCategories,
+    shorts: shortsMetrics.shorts,
+    shortsLikes: shortsMetrics.shortsLikes,
+    shortsComments: shortsMetrics.shortsComments,
+    shortsOpenReports: shortsMetrics.shortsOpenReports,
   };
 }
 

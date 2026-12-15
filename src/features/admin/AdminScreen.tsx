@@ -316,6 +316,10 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'exploreUpcoming30d', label: copy.exploreTools.adminUpcoming30d, value: stats.exploreUpcoming30d },
     { key: 'exploreRegions', label: copy.exploreTools.adminRegions, value: stats.exploreRegions },
     { key: 'exploreActiveCategories', label: copy.exploreTools.adminActiveCategories, value: stats.exploreActiveCategories },
+    { key: 'shorts', label: copy.shorts.adminShorts, value: stats.shorts },
+    { key: 'shortsLikes', label: copy.shorts.adminShortsLikes, value: stats.shortsLikes },
+    { key: 'shortsComments', label: copy.shorts.adminShortsComments, value: stats.shortsComments },
+    { key: 'shortsOpenReports', label: copy.shorts.adminShortsOpenReports, value: stats.shortsOpenReports },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {
