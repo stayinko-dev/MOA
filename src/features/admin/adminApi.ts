@@ -60,6 +60,13 @@ export type AdminStats = {
   checkinsPendingReview: number | null;
   checkinsApproved: number | null;
   checkinsRejected: number | null;
+  /** Group tools unit: archived groups (core status column, always
+   *  countable), pinned announcements (null until its migration),
+   *  and total group membership / board volume. */
+  archivedGroups: number | null;
+  pinnedAnnouncements: number | null;
+  groupMembers: number | null;
+  groupPosts: number | null;
 };
 
 /**
@@ -131,7 +138,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       `${titleColumn}.ilike.[Sample]%,${titleColumn}.ilike.[샘플]%`,
     ));
   }
-  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected] =
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts] =
     await Promise.all([
       count('profiles'),
       count('posts'),
@@ -198,6 +205,14 @@ export async function getAdminStats(): Promise<AdminStats> {
       count('challenge_checkins', (q) => q.eq('review_status', 'pending')),
       count('challenge_checkins', (q) => q.eq('review_status', 'approved')),
       count('challenge_checkins', (q) => q.eq('review_status', 'rejected')),
+      // Group tools unit: archive depth, pinned announcement volume,
+      // and overall group membership / board activity connect group
+      // operations to the dashboard. pinned_at does not exist before
+      // its migration, so that count reads unavailable (null).
+      count('communities', (q) => q.eq('status', 'archived')),
+      count('community_posts', (q) => q.not('pinned_at', 'is', null)),
+      count('community_members', (q) => q.eq('status', 'active')),
+      count('community_posts'),
     ]);
   return {
     members, posts, meetups, communities, pendingJoinRequests,
@@ -209,6 +224,7 @@ export async function getAdminStats(): Promise<AdminStats> {
     waitlisted, announcements, reviewRequests,
     challengeAnnouncements, checkinsPendingReview,
     checkinsApproved, checkinsRejected,
+    archivedGroups, pinnedAnnouncements, groupMembers, groupPosts,
   };
 }
 

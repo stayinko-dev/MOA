@@ -1101,3 +1101,11 @@ input[type="checkbox"], input[type="radio"] {
 .host-tools-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
 .host-tools-reschedule { display: grid; gap: 4px; margin-bottom: 16px; }
 .host-tools-reschedule .feed-publish { margin-top: 6px; }
+
+/* Group tools unit: stats grid + permission list, ivory luxury tokens. */
+.group-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.group-stat { padding: 14px 6px; text-align: center; min-width: 0; }
+.group-stat strong { display: block; font-family: var(--font-display); font-weight: 600; font-size: 22px; font-variant-numeric: tabular-nums; }
+.group-stat span { display: block; margin-top: 4px; color: var(--text-muted); font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; overflow-wrap: anywhere; }
+.group-permissions { margin: 10px 0 16px; padding-left: 18px; color: var(--text-muted); font-size: 14px; line-height: 1.7; }
+@media (max-width: 430px) { .group-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
