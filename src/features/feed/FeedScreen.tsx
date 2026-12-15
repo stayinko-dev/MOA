@@ -31,9 +31,13 @@ import { completeOnboarding, getFirstActivity, getMyProfile, type FirstActivityS
 import { OnboardingScreen } from '../onboarding/OnboardingScreen';
 import { EmptyState } from '../../components/EmptyState';
 import {
-  checklistComplete, firstConnectionChecklist, needsOnboarding,
+  checklistComplete, checklistProgress, firstConnectionChecklist,
+  needsOnboarding, nextChecklistItem,
   parsePendingOnboarding, pendingOnboardingKey,
 } from '../onboarding/onboarding';
+import {
+  firstPicks, interestNudge, interestNudgeKey,
+} from '../onboarding/onboardingTools';
 import { formatDateTime, formatDay } from '../../lib/datetime';
 import {
   recommendMeetups, popularChallenges as rankChallenges,
@@ -480,6 +484,8 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   const [myProfile, setMyProfile] = useState<MyProfile | null>(null);
   const [firstActivity, setFirstActivity] = useState<FirstActivityState | null>(null);
   const [onboardingDoneLocally, setOnboardingDoneLocally] = useState(false);
+  const [onboardingRedo, setOnboardingRedo] = useState(false);
+  const [nudgeDismissedAt, setNudgeDismissedAt] = useState<string | null>(null);
   const applyComposeDraft = useCallback((draft: ComposeDraft) => {
     setDraft(draft.body);
     setDraftTopics(draft.topics.slice(0, 3));
@@ -570,6 +576,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
       try {
         setOnboardingDoneLocally(
           localStorage.getItem(`moa-onboarding-done-${profile.id}`) === '1');
+        setNudgeDismissedAt(localStorage.getItem(interestNudgeKey(profile.id)));
         // Local-first onboarding retry: picks saved on this device
         // after a server failure apply immediately and sync quietly.
         const pending = parsePendingOnboarding(
@@ -667,11 +674,47 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
     hasInterests: (homeInterests?.length ?? 0) > 0,
     joinedMeetup: firstActivity?.joinedMeetup
       ?? (homeMeetups ?? []).some((m) => !m.sample && (m.rsvpedByMe || m.mine)),
+    joinedGroup: firstActivity?.joinedGroup
+      ?? (communityGroups ?? []).some((g) => !g.sample && (g.member || g.mine)),
     wrotePost: firstActivity?.wrotePost
       ?? (posts ?? []).some((post) => !post.sample && post.mine),
     joinedChallenge: firstActivity?.joinedChallenge
       ?? (homeChallenges ?? []).some((c) => c.joined || c.mine),
   });
+  const checklistNext = nextChecklistItem(checklist);
+  const checklistCounts = checklistProgress(checklist);
+  // First picks: one real meetup/group/challenge per kind, only with
+  // an interest/activity/area reason, until the checklist completes.
+  const onboardingPicks = useMemo(
+    () => (checklistComplete(checklist) ? [] : firstPicks({
+      meetups: homeMeetups ?? [],
+      groups: communityGroups ?? [],
+      challenges: homeChallenges ?? [],
+      interests: homeInterests ?? [],
+      city: homeCity,
+      activityWeights,
+    })),
+    // checklist identity changes each render; its done flags are the input.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [homeMeetups, communityGroups, homeChallenges, homeInterests,
+      homeCity, activityWeights, checklistCounts.done],
+  );
+  const nudge = myProfile && homeInterests !== null
+    ? interestNudge({
+      interestCount: homeInterests.length,
+      connected: checklist.some((item) => item.done && item.id !== 'interests'),
+      dismissedAt: nudgeDismissedAt,
+      now: new Date(),
+    })
+    : null;
+  const dismissNudge = () => {
+    const now = new Date().toISOString();
+    setNudgeDismissedAt(now);
+    if (myProfile) {
+      try { localStorage.setItem(interestNudgeKey(myProfile.id), now); }
+      catch { /* private mode: dismissal lasts for this session */ }
+    }
+  };
   const showOnboarding = !!myProfile && !onboardingDoneLocally
     && needsOnboarding(myProfile);
 
@@ -1633,14 +1676,18 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
           </p>
         )}
         {safetyError && <p className="feed-compose-error" role="alert">{safetyError}</p>}
-        {showOnboarding && myProfile ? (
-          <OnboardingScreen profile={myProfile} onDone={(saved) => {
-            setMyProfile(saved);
-            setHomeInterests(saved.interests); setHomeCity(saved.city);
-            setOnboardingDoneLocally(true);
-            try { localStorage.setItem(`moa-onboarding-done-${saved.id}`, '1'); } catch { /* ignore */ }
-            setTab('home');
-          }} />
+        {(showOnboarding || onboardingRedo) && myProfile ? (
+          <OnboardingScreen profile={myProfile}
+            mode={onboardingRedo ? 'redo' : 'first'}
+            onCancel={() => setOnboardingRedo(false)}
+            onDone={(saved) => {
+              setMyProfile(saved);
+              setHomeInterests(saved.interests); setHomeCity(saved.city);
+              setOnboardingDoneLocally(true);
+              setOnboardingRedo(false);
+              try { localStorage.setItem(`moa-onboarding-done-${saved.id}`, '1'); } catch { /* ignore */ }
+              setTab('home');
+            }} />
         ) : memberId ? (
           <MemberProfileScreen
             userId={memberId}
@@ -2393,31 +2440,123 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
           </>
         ) : (
           <div className="home-dashboard">
+            {nudge && (
+              <section className="home-section onboarding-nudge"
+                aria-label={nudge === 'pick'
+                  ? copy.onboardingTools.nudgePickTitle
+                  : copy.onboardingTools.nudgeAddTitle}>
+                <h2 className="home-section-title">
+                  {nudge === 'pick'
+                    ? copy.onboardingTools.nudgePickTitle
+                    : copy.onboardingTools.nudgeAddTitle}
+                </h2>
+                <p className="onboarding-hint">
+                  {nudge === 'pick'
+                    ? copy.onboardingTools.nudgePickBody
+                    : copy.onboardingTools.nudgeAddBody}
+                </p>
+                <div className="onboarding-nudge-actions">
+                  <button type="button" className="button button--primary"
+                    onClick={() => setOnboardingRedo(true)}>
+                    {copy.onboardingTools.nudgeAction}
+                  </button>
+                  <button type="button" className="home-inline-link"
+                    onClick={dismissNudge}>
+                    {copy.onboardingTools.nudgeDismiss}
+                  </button>
+                </div>
+              </section>
+            )}
             {!checklistComplete(checklist) && (
               <section className="home-section onboarding-checklist"
                 aria-label={copy.home.checklistTitle}>
                 <h2 className="home-section-title">{copy.home.checklistTitle}</h2>
-                <p className="onboarding-hint">{copy.home.checklistBody}</p>
+                <p className="onboarding-hint">{copy.home.checklistBody}
+                  {' · '}
+                  {copy.onboardingTools.checklistProgress
+                    .replace('{done}', String(checklistCounts.done))
+                    .replace('{total}', String(checklistCounts.total))}
+                </p>
+                <div className="onboarding-progress" role="progressbar"
+                  aria-valuemin={0} aria-valuemax={checklistCounts.total}
+                  aria-valuenow={checklistCounts.done}
+                  aria-label={copy.home.checklistTitle}>
+                  <span style={{
+                    width: `${checklistCounts.total === 0 ? 0
+                      : (checklistCounts.done / checklistCounts.total) * 100}%`,
+                  }} />
+                </div>
                 <ul className="onboarding-checklist-items">
                   {checklist.map((item) => (
-                    <li key={item.id} className={item.done ? 'is-done' : ''}>
+                    <li key={item.id}
+                      className={`${item.done ? 'is-done' : ''}${checklistNext?.id === item.id ? ' is-next' : ''}`}>
                       <span aria-hidden="true">{item.done ? '✓' : '○'}</span>
                       <button type="button" className="home-inline-link"
                         disabled={item.done}
                         onClick={() => {
-                          if (item.id === 'interests') setTab('profile');
+                          if (item.id === 'interests') setOnboardingRedo(true);
                           else if (item.id === 'meetup') goCommunity('meetups');
+                          else if (item.id === 'group') goCommunity('groups');
                           else if (item.id === 'challenge') goCommunity('challenges');
                           else { setComposing(true); setSelectedId(null); setMemberId(null); }
                         }}>
                         {item.id === 'interests' ? copy.home.checklistInterests
                           : item.id === 'meetup' ? copy.home.checklistMeetup
+                          : item.id === 'group' ? copy.onboardingTools.checklistGroup
                           : item.id === 'post' ? copy.home.checklistPost
                           : copy.home.checklistChallenge}
                       </button>
+                      {checklistNext?.id === item.id && (
+                        <span className="onboarding-next-badge">
+                          {copy.onboardingTools.checklistNext}
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ul>
+                {onboardingPicks.length > 0 && (
+                  <>
+                    <h3 className="onboarding-picks-title">
+                      {copy.onboardingTools.firstPicksTitle}
+                    </h3>
+                    <p className="onboarding-hint">
+                      {copy.onboardingTools.firstPicksBody}
+                    </p>
+                    <div className="home-card-list">
+                      {onboardingPicks.map((pick) => (
+                        <button key={`${pick.kind}-${pick.item.id}`} type="button"
+                          className="home-card"
+                          onClick={() => {
+                            recordSearchQualityEvent('recommendation-click');
+                            if (pick.kind === 'meetup') {
+                              setMeetupFocusId(pick.item.id); goCommunity('meetups');
+                            } else if (pick.kind === 'group') {
+                              setGroupFocusId(pick.item.id); goCommunity('groups');
+                            } else {
+                              setChallengeFocusId(pick.item.id); goCommunity('challenges');
+                            }
+                          }}>
+                          {pick.item.coverUrl && (
+                            <LazyImage className="home-card-cover"
+                              src={pick.item.coverUrl} alt="" />
+                          )}
+                          <span className="home-card-main">
+                            <span className="home-card-kicker">
+                              {pick.kind === 'meetup' ? copy.onboardingTools.pickMeetup
+                                : pick.kind === 'group' ? copy.onboardingTools.pickGroup
+                                : copy.onboardingTools.pickChallenge}
+                            </span>
+                            <strong>{pick.kind === 'group'
+                              ? pick.item.name : pick.item.title}</strong>
+                            <span className="home-card-reason">
+                              {reasonLabel(pick.reasons)}
+                            </span>
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
               </section>
             )}
             <div className="home-customize-row">

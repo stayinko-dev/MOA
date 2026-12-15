@@ -368,6 +368,10 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'safetyReportsClosed', label: copy.safetyTools.adminReportsClosed, value: stats.safetyReportsClosed },
     { key: 'safetyReportsClosedRate', label: copy.safetyTools.adminReportsClosedRate, value: stats.safetyReportsClosedRate },
     { key: 'safetyTopReasonCount', label: copy.safetyTools.adminTopReason, value: stats.safetyTopReasonCount },
+    { key: 'onboardingWithInterests', label: copy.onboardingTools.adminWithInterests, value: stats.onboardingWithInterests },
+    { key: 'onboardingWithCity', label: copy.onboardingTools.adminWithCity, value: stats.onboardingWithCity },
+    { key: 'onboardingCompleted7d', label: copy.onboardingTools.adminCompleted7d, value: stats.onboardingCompleted7d },
+    { key: 'onboardingNotStarted', label: copy.onboardingTools.adminNotStarted, value: stats.onboardingNotStarted },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {

@@ -1044,6 +1044,14 @@ img, video, iframe { max-width: 100%; }
 .onboarding-checklist-items li.is-done { color: var(--accent-dark); }
 .onboarding-checklist-items .home-inline-link { font-size: 14px; }
 .onboarding-checklist-items .home-inline-link:disabled { color: var(--text-muted); text-decoration: line-through; cursor: default; }
+.onboarding-checklist-items li.is-next { color: var(--text); font-weight: 600; }
+.onboarding-next-badge { padding: 2px 8px; border: 1px solid var(--accent); border-radius: 999px; background: var(--accent-soft); color: var(--accent-dark); font-size: 11px; font-weight: 700; letter-spacing: .04em; }
+.onboarding-progress { height: 6px; margin: 2px 0 12px; border-radius: 999px; background: var(--accent-soft); overflow: hidden; }
+.onboarding-progress span { display: block; height: 100%; border-radius: 999px; background: var(--accent); transition: width .3s ease; }
+.onboarding-picks-title { margin: 18px 0 4px; font-family: Georgia, 'Noto Serif KR', serif; font-size: 17px; font-weight: 600; color: var(--text); }
+.onboarding-nudge { border: 1px solid var(--border); border-radius: 14px; padding: 16px; background: var(--surface); }
+.onboarding-nudge-actions { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
+.onboarding-nudge-actions .button { min-height: 44px; padding: 0 18px; }
 @media (max-width: 430px) {
   .onboarding-actions { grid-template-columns: 1fr; }
   .onboarding-actions .button--primary { order: -1; }
