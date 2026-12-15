@@ -21,7 +21,7 @@ function ScreenSkeleton() {
   const { copy } = useLocale();
   return (
     <main className="screen-skeleton" role="status" aria-label={copy.performance.loadingScreen}>
-      <div className="feed-skeleton-card">
+      <div className="feed-skeleton-card" aria-hidden="true">
         <div className="feed-skeleton-line short" />
         <div className="feed-skeleton-photo" />
         <div className="feed-skeleton-line" />

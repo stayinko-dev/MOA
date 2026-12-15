@@ -52,7 +52,7 @@ export function ActivitiesScreen({ onOpenMeetup, onOpenChallenge }: {
     return (
       <div className="feed-skeleton" role="status" aria-label={copy.activities.loading}>
         {[0, 1, 2].map((i) => (
-          <div key={i} className="feed-skeleton-card">
+          <div key={i} className="feed-skeleton-card" aria-hidden="true">
             <div className="feed-skeleton-line short" />
             <div className="feed-skeleton-line" />
           </div>

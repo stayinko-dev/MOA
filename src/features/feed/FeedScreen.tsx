@@ -2586,7 +2586,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                 </section>
               </div>
             ) : communitySub === 'meetups' ? (
-              <Suspense fallback={<div className="feed-skeleton" role="status" aria-label={copy.performance.loadingScreen}><div className="feed-skeleton-card"><div className="feed-skeleton-line short" /><div className="feed-skeleton-photo" /><div className="feed-skeleton-line" /></div></div>}>
+              <Suspense fallback={<div className="feed-skeleton" role="status" aria-label={copy.performance.loadingScreen}><div className="feed-skeleton-card" aria-hidden="true"><div className="feed-skeleton-line short" /><div className="feed-skeleton-photo" /><div className="feed-skeleton-line" /></div></div>}>
               <MeetupsScreen key={`meetups-${meetupCreateNonce}`}
                 focusMeetupId={meetupFocusId}
                 onOpenMember={(userId) => setMemberId(userId)}
@@ -2602,7 +2602,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                 }} />
               </Suspense>
             ) : communitySub === 'groups' ? (
-              <Suspense fallback={<div className="feed-skeleton" role="status" aria-label={copy.performance.loadingScreen}><div className="feed-skeleton-card"><div className="feed-skeleton-line short" /><div className="feed-skeleton-photo" /><div className="feed-skeleton-line" /></div></div>}>
+              <Suspense fallback={<div className="feed-skeleton" role="status" aria-label={copy.performance.loadingScreen}><div className="feed-skeleton-card" aria-hidden="true"><div className="feed-skeleton-line short" /><div className="feed-skeleton-photo" /><div className="feed-skeleton-line" /></div></div>}>
               <GroupsScreen key={`groups-${groupCreateNonce}`}
                 focusGroupId={groupFocusId}
                 startCreating={groupCreateNonce > 0}
@@ -2614,13 +2614,13 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                 }} />
               </Suspense>
             ) : communitySub === 'challenges' ? (
-              <Suspense fallback={<div className="feed-skeleton" role="status" aria-label={copy.performance.loadingScreen}><div className="feed-skeleton-card"><div className="feed-skeleton-line short" /><div className="feed-skeleton-photo" /><div className="feed-skeleton-line" /></div></div>}>
+              <Suspense fallback={<div className="feed-skeleton" role="status" aria-label={copy.performance.loadingScreen}><div className="feed-skeleton-card" aria-hidden="true"><div className="feed-skeleton-line short" /><div className="feed-skeleton-photo" /><div className="feed-skeleton-line" /></div></div>}>
               <ChallengesScreen key={`challenges-${challengeCreateNonce}`}
                 focusChallengeId={challengeFocusId}
                 startCreating={challengeCreateNonce > 0} />
               </Suspense>
             ) : communitySub === 'shorts' ? (
-              <Suspense fallback={<div className="feed-skeleton" role="status" aria-label={copy.performance.loadingScreen}><div className="feed-skeleton-card"><div className="feed-skeleton-line short" /><div className="feed-skeleton-photo" /><div className="feed-skeleton-line" /></div></div>}>
+              <Suspense fallback={<div className="feed-skeleton" role="status" aria-label={copy.performance.loadingScreen}><div className="feed-skeleton-card" aria-hidden="true"><div className="feed-skeleton-line short" /><div className="feed-skeleton-photo" /><div className="feed-skeleton-line" /></div></div>}>
               <ShortsScreen />
               </Suspense>
             ) : (

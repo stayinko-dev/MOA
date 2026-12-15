@@ -18,6 +18,7 @@ import {
   type LastAccessibilityCheck,
 } from './accessibility';
 import { LaunchReadinessPanel } from '../batch/Batch21Panels';
+import { CssA11yRecheckPanel } from '../batch/Batch23Panels';
 
 /**
  * Admin operations checklist: deploy version, migration probes, seed
@@ -271,6 +272,7 @@ export function OpsPanel() {
       </div>
 
       <LaunchReadinessPanel />
+      <CssA11yRecheckPanel />
     </section>
   );
 }

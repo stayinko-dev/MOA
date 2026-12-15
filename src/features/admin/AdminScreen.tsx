@@ -1,3 +1,4 @@
+import './admin.css';
 import { formatDate, formatDateTime } from '../../lib/datetime';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocale } from '../../i18n/locale';

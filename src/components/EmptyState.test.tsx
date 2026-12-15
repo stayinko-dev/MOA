@@ -24,6 +24,12 @@ describe('EmptyState', () => {
     expect(onSecondary).toHaveBeenCalledTimes(1);
   });
 
+  it('matches the surrounding heading level when asked', () => {
+    render(<EmptyState title="Nothing here" headingLevel={2} />);
+    expect(screen.getByRole('heading', { level: 2, name: 'Nothing here' }))
+      .toBeInTheDocument();
+  });
+
   it('renders without actions when none are given', () => {
     render(<EmptyState title="Nothing here" />);
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
