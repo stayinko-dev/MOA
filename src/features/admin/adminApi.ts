@@ -150,6 +150,14 @@ export type AdminStats = {
   groupPhotoPosts: number | null;
   groupPendingJoins: number | null;
   groupWithUpcoming: number | null;
+  /** Home unit 2: supply behind the home sections (meetups starting
+   *  soon, active challenges, fresh posts/members). Aggregate counts
+   *  from core rows; section order/hide choices stay on the device
+   *  and are never reported. Null when rows cannot be read. */
+  homeUpcoming7d: number | null;
+  homeActiveChallenges: number | null;
+  homePosts7d: number | null;
+  homeNewMembers7d: number | null;
 };
 
 /**
@@ -592,7 +600,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       `${titleColumn}.ilike.[Sample]%,${titleColumn}.ilike.[샘플]%`,
     ));
   }
-  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics] =
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d] =
     await Promise.all([
       count('profiles'),
       count('posts'),
@@ -693,6 +701,17 @@ export async function getAdminStats(): Promise<AdminStats> {
       getMeetupDetailMetrics(supabase),
       getChallengeDetailMetrics(supabase),
       getGroupDetailMetrics(supabase),
+      // Home unit 2: home-section supply from core rows.
+      count('community_events', (q) => q
+        .gte('starts_at', new Date().toISOString())
+        .lte('starts_at', new Date(Date.now() + 7 * 24 * 3600_000).toISOString())),
+      count('challenges', (q) => q
+        .lte('starts_on', new Date().toISOString().slice(0, 10))
+        .gte('ends_on', new Date().toISOString().slice(0, 10))),
+      count('posts', (q) => q.gte(
+        'created_at', new Date(Date.now() - 7 * 24 * 3600_000).toISOString())),
+      count('profiles', (q) => q.gte(
+        'created_at', new Date(Date.now() - 7 * 24 * 3600_000).toISOString())),
     ]);
   return {
     members, posts, meetups, communities, pendingJoinRequests,
@@ -732,6 +751,7 @@ export async function getAdminStats(): Promise<AdminStats> {
     groupPhotoPosts: groupDetailMetrics.groupPhotoPosts,
     groupPendingJoins: groupDetailMetrics.groupPendingJoins,
     groupWithUpcoming: groupDetailMetrics.groupWithUpcoming,
+    homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d,
   };
 }
 
