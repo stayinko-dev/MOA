@@ -27,6 +27,10 @@ import { HelpSupportSection, MyActivitySummary, MyMenu } from './MyTools';
 import {
   MemberRecommendPanel, MyCommentsPanel, MySchedulePanel,
 } from '../batch/BatchPanels';
+import {
+  FollowingActivityPanel, RecentlyViewedPanel, SavedCollectionsPanel,
+} from '../batch/Batch2Panels';
+import type { ActivityItem, RecentItem } from '../batch/batch2Tools';
 
 
 type FormState = {
@@ -53,12 +57,21 @@ function toForm(profile: MyProfile): FormState {
   };
 }
 
-export function ProfileScreen({ onLogout, onOpenMember, onOpenNotifications }: {
+export function ProfileScreen({
+  onLogout, onOpenMember, onOpenNotifications,
+  onOpenRecent, onOpenSavedPost, onOpenActivity,
+}: {
   onLogout?: () => void;
   /** Open a recommended member's profile. */
   onOpenMember?: (userId: string) => void;
   /** Open notification settings (MY settings group). */
   onOpenNotifications?: () => void;
+  /** Reopen a recently viewed post/meetup/group. */
+  onOpenRecent?: (item: RecentItem) => void;
+  /** Open a saved post from its collection. */
+  onOpenSavedPost?: (post: FeedPost) => void;
+  /** Open a followed member's activity target. */
+  onOpenActivity?: (item: ActivityItem) => void;
 }) {
   const { copy, locale } = useLocale();
   const [profile, setProfile] = useState<MyProfile | null>(null);
@@ -555,6 +568,13 @@ export function ProfileScreen({ onLogout, onOpenMember, onOpenNotifications }: {
 
           <MyCommentsPanel />
 
+          <RecentlyViewedPanel onOpenRecent={onOpenRecent} />
+
+          <FollowingActivityPanel
+            onOpenActivity={onOpenActivity}
+            onOpenMember={onOpenMember}
+          />
+
           <GrowthPanel userId={profile.id} onOpenMember={onOpenMember} />
 
           <h3 className="profile-posts-title">{copy.profile.myPosts}</h3>
@@ -616,43 +636,11 @@ export function ProfileScreen({ onLogout, onOpenMember, onOpenNotifications }: {
           ) : savedPosts.length === 0 ? (
             <p className="feed-empty">{copy.profile.noSavedPosts}</p>
           ) : (
-            <div className="feed-list">
-              {savedPosts.map((post) => (
-                <article key={post.id} className="feed-card">
-                  <header className="feed-card-head">
-                    <span className="feed-avatar" aria-hidden="true">
-                      {post.displayName.slice(0, 1).toUpperCase()}
-                    </span>
-                    <span className="feed-author">
-                      <strong>{post.displayName}</strong>
-                      <span>@{post.username} · {relativeTime(post.createdAt, locale)}</span>
-                    </span>
-                  </header>
-                  {post.imageUrls.length > 0 && (
-                    <div className={post.imageUrls.length > 1 ? 'feed-gallery is-multi' : 'feed-gallery'}>
-                      {post.imageUrls.map((url, index) => (
-                        <img key={`${url}-${index}`} className="feed-photo" src={url} alt="" loading="lazy" decoding="async" />
-                      ))}
-                    </div>
-                  )}
-                  <p className="feed-body">{post.body}</p>
-                  {post.topics.length > 0 && (
-                    <ul className="feed-topics">
-                      {post.topics.map((t) => <li key={t}>{topicLabel(t)}</li>)}
-                    </ul>
-                  )}
-                  <footer className="feed-meta">
-                    <span aria-label={copy.feed.likes}>♡ {post.likeCount}</span>
-                    <span aria-label={copy.feed.comments}>💬 {post.commentCount}</span>
-                    <button type="button" className="feed-like feed-save is-saved"
-                      aria-pressed="true" aria-label={copy.feed.unsavePost}
-                      onClick={() => void handleUnsave(post)}>
-                      🔖
-                    </button>
-                  </footer>
-                </article>
-              ))}
-            </div>
+            <SavedCollectionsPanel
+              posts={savedPosts}
+              onUnsave={(post) => void handleUnsave(post)}
+              onOpenPost={onOpenSavedPost}
+            />
           )}
 
           <h3 id="my-settings" className="profile-posts-title">

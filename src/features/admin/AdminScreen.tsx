@@ -379,6 +379,12 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'batchDistinctFollowers', label: copy.batchTools.adminDistinctFollowers, value: stats.batchDistinctFollowers },
     { key: 'batchScheduleMeetups', label: copy.batchTools.adminScheduleMeetups, value: stats.batchScheduleMeetups },
     { key: 'batchScheduleChallengeMembers', label: copy.batchTools.adminScheduleChallengeMembers, value: stats.batchScheduleChallengeMembers },
+    { key: 'librarySaved7d', label: copy.batch2Tools.adminSaved7d, value: stats.librarySaved7d },
+    { key: 'libraryDistinctSavers', label: copy.batch2Tools.adminDistinctSavers, value: stats.libraryDistinctSavers },
+    { key: 'librarySavedWithPhoto', label: copy.batch2Tools.adminSavedWithPhoto, value: stats.librarySavedWithPhoto },
+    { key: 'libraryActiveFollows', label: copy.batch2Tools.adminActiveFollows, value: stats.libraryActiveFollows },
+    { key: 'libraryFollowedPosts7d', label: copy.batch2Tools.adminFollowedPosts7d, value: stats.libraryFollowedPosts7d },
+    { key: 'libraryFollowedAuthors7d', label: copy.batch2Tools.adminFollowedAuthors7d, value: stats.libraryFollowedAuthors7d },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {

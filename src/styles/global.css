@@ -1431,3 +1431,12 @@ button.profile-follow-row { cursor: pointer; }
 .batch-follow { flex: none; min-height: 44px; padding: 0 16px; border: 1px solid var(--accent); border-radius: 12px; background: var(--accent); color: var(--surface); font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; }
 .batch-follow.is-on { background: var(--accent-soft); color: var(--accent-dark); }
 .batch-follow:disabled { opacity: .55; cursor: default; }
+
+/* Batch unit 2: recently viewed / saved collections / following activity */
+.batch-remove { flex: none; width: 44px; height: 44px; border: 0; background: none; color: var(--text-muted); font: inherit; font-size: 20px; cursor: pointer; }
+.batch2-collection-form { display: flex; gap: 8px; margin: 4px 0 14px; }
+.batch2-collection-form input { flex: 1; min-width: 0; min-height: 44px; padding: 0 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; font-size: 16px; }
+.batch2-open-post { display: block; width: 100%; padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+.batch2-assign { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); font-size: 12.5px; }
+.batch2-assign select { min-height: 44px; max-width: 140px; padding: 0 8px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-size: 13px; }
+.batch2-activity-title { padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 14px; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
