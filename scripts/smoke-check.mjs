@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * Live smoke check: first screen, terms/privacy/community-policy,
- * and the install/offline shell (manifest, offline page, service
- * worker).
+ * the install/offline shell (manifest, offline page, service
+ * worker), robots/sitemap, and the generated share/install PNGs.
  *
  * Usage:
  *   npm run smoke                      # checks the live GitHub Pages site
@@ -23,7 +23,7 @@ const SLOW_MS = 3000;
 const TIMEOUT_MS = 10000;
 
 const targets = [
-  { id: 'home', path: '', markers: ['MOA', 'id="root"', 'property="og:title"', 'rel="canonical"', 'og-image.png'] },
+  { id: 'home', path: '', markers: ['MOA', 'id="root"', 'property="og:title"', 'rel="canonical"', 'og-image.png', 'application/ld+json'] },
   { id: 'terms', path: 'terms.html', markers: ['MOA 이용약관'] },
   { id: 'privacy', path: 'privacy.html', markers: ['MOA 개인정보 처리방침'] },
   { id: 'community-policy', path: 'community-policy.html', markers: ['MOA 커뮤니티 운영정책'] },
@@ -32,6 +32,10 @@ const targets = [
   { id: 'service-worker', path: 'sw.js', markers: ['moa-shell'] },
   { id: 'robots', path: 'robots.txt', markers: ['User-agent: *', 'Sitemap: https://stayinko-dev.github.io/MOA/sitemap.xml'] },
   { id: 'sitemap', path: 'sitemap.xml', markers: ['<urlset', 'https://stayinko-dev.github.io/MOA/terms.html'] },
+  { id: 'og-image', path: 'og-image.png', markers: ['PNG'] },
+  { id: 'icon-192', path: 'icons/icon-192.png', markers: ['PNG'] },
+  { id: 'icon-512', path: 'icons/icon-512.png', markers: ['PNG'] },
+  { id: 'apple-touch-icon', path: 'icons/apple-touch-icon.png', markers: ['PNG'] },
 ];
 
 let failed = 0;

@@ -15,16 +15,19 @@
  */
 
 export type CssSplit = {
-  id: 'admin' | 'demo' | 'shorts';
+  id: 'admin' | 'demo' | 'shorts' | 'feed';
   file: string;
   /** Which bundle pays for the file after the split. */
-  loadedWith: 'admin-chunk' | 'demo-only' | 'shorts-chunk';
+  loadedWith: 'admin-chunk' | 'demo-only' | 'shorts-chunk' | 'feed-chunk';
 };
 
 export const CSS_SPLITS: readonly CssSplit[] = [
   { id: 'admin', file: 'src/features/admin/admin.css', loadedWith: 'admin-chunk' },
   { id: 'demo', file: 'src/features/demo/demo.css', loadedWith: 'demo-only' },
   { id: 'shorts', file: 'src/features/shorts/shorts.css', loadedWith: 'shorts-chunk' },
+  // Batch unit 39: batch 30-38 member-app styles moved out of
+  // global.css; they load with the lazy feed chunk after sign-in.
+  { id: 'feed', file: 'src/features/feed/feed.css', loadedWith: 'feed-chunk' },
 ];
 
 export type RecheckArea = 'css' | 'accessibility' | 'error-empty';
