@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "npm run typecheck && vite build",
     "typecheck": "tsc --noEmit",
-    "test": "vitest"
+    "test": "vitest",
+    "smoke": "node scripts/smoke-check.mjs",
+    "test:core": "vitest run src/e2e/coreFlows.test.ts src/features/ops/smokeChecks.test.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",
