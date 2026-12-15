@@ -38,6 +38,7 @@ import {
 } from '../batch/Batch14Panels';
 import { GroupOpsStatsPanel } from '../batch/Batch15Panels';
 import { GroupPopularPostsPanel } from '../batch/Batch17Panels';
+import { GroupAttendancePanel } from '../batch/Batch19Panels';
 
 /**
  * Full-screen group photo viewer: swipe or arrow buttons/keys to
@@ -1013,6 +1014,13 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
           members={members}
           posts={posts}
           meetups={meetups}
+        />
+      )}
+
+      {group.member && isManager && (
+        <GroupAttendancePanel
+          meetups={meetups}
+          onOpenMeetup={onOpenMeetup}
         />
       )}
 

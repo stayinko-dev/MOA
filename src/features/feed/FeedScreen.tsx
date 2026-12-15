@@ -92,6 +92,7 @@ import { ChallengeReminderCard } from '../batch/Batch6Panels';
 import { DailyQuestionCard } from '../batch/Batch13Panels';
 import { WeeklyHighlightsPanel } from '../batch/Batch16Panels';
 import { FollowerActivityCard } from '../batch/Batch18Panels';
+import { TopicCollectionsPanel } from '../batch/Batch19Panels';
 import { findMemberIdByUsername } from '../profile/profileApi';
 
 type Tab = 'home' | 'explore' | 'community' | 'profile';
@@ -2650,6 +2651,13 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                   : copy.batch11Tools.feedRefresh}
               </button>
             </div>
+
+            <TopicCollectionsPanel
+              posts={posts}
+              selectedTopic={topic}
+              onSelectTopic={setTopic}
+              topicLabel={topicLabel}
+            />
 
             {newPostCount > 0 && pendingFeed && (
               <button type="button" className="feed-new-posts-badge"
