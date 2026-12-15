@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { captureInviteFromUrl } from './features/social/socialApi';
 import { LocaleProvider, useLocale } from './i18n/locale';
 import { AuthProvider, useAuth } from './features/auth/AuthProvider';
@@ -6,9 +6,30 @@ import { AuthScreen } from './features/auth/AuthScreen';
 import { supabaseConfig } from './lib/supabase/client';
 import { Toast } from './components/ui/Toast';
 import { InstallPrompt } from './components/InstallPrompt';
-import { FeedScreen } from './features/feed/FeedScreen';
-import { AdminScreen } from './features/admin/AdminScreen';
 import { ErrorBoundary } from './features/ops/ErrorBoundary';
+
+// Code splitting: signed-out visitors only download the auth screen.
+// The member app (feed, meetups, messages…) and the admin dashboard
+// load as separate chunks after sign-in, which keeps the first
+// screen light on slow connections.
+const FeedScreen = lazy(() =>
+  import('./features/feed/FeedScreen').then((module) => ({ default: module.FeedScreen })));
+const AdminScreen = lazy(() =>
+  import('./features/admin/AdminScreen').then((module) => ({ default: module.AdminScreen })));
+
+function ScreenSkeleton() {
+  const { copy } = useLocale();
+  return (
+    <main className="screen-skeleton" role="status" aria-label={copy.performance.loadingScreen}>
+      <div className="feed-skeleton-card">
+        <div className="feed-skeleton-line short" />
+        <div className="feed-skeleton-photo" />
+        <div className="feed-skeleton-line" />
+        <div className="feed-skeleton-line" />
+      </div>
+    </main>
+  );
+}
 
 function AuthenticatedPreview() {
   const { session, logout } = useAuth();
@@ -27,7 +48,9 @@ function AuthenticatedPreview() {
     return (
       <>
         {logoutError && <Toast>{logoutError}</Toast>}
-        <AdminScreen email={session?.user.email ?? ''} onLogout={() => void handleLogout()} />
+        <Suspense fallback={<ScreenSkeleton />}>
+          <AdminScreen email={session?.user.email ?? ''} onLogout={() => void handleLogout()} />
+        </Suspense>
       </>
     );
   }
@@ -35,7 +58,9 @@ function AuthenticatedPreview() {
   return (
     <>
       {logoutError && <Toast>{logoutError}</Toast>}
-      <FeedScreen onLogout={() => void handleLogout()} />
+      <Suspense fallback={<ScreenSkeleton />}>
+        <FeedScreen onLogout={() => void handleLogout()} />
+      </Suspense>
     </>
   );
 }

@@ -3,8 +3,16 @@ import { createRoot } from 'react-dom/client';
 import App from './App';
 import './styles/global.css';
 import { installGlobalErrorHandlers } from './features/ops/errorReporting';
+import { recordPerformanceSnapshot } from './features/ops/performance';
 
 installGlobalErrorHandlers();
+
+// Remember this device's load timing for the admin operations
+// panel. Deferred until after load so measuring never slows the
+// first screen; nothing leaves the device.
+window.addEventListener('load', () => {
+  window.setTimeout(recordPerformanceSnapshot, 0);
+});
 
 createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
