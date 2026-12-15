@@ -15,6 +15,16 @@ import {
 } from '../features/challenges/challengesApi';
 import { detectPersonalData } from '../features/safety/contentGuard';
 import { computeFirstConnectionMetrics } from '../features/admin/firstConnectionMetrics';
+import type { FeedPost } from '../features/feed/feedApi';
+import {
+  EMPTY_FEEDBACK, applyNotInterested, hidePost, isHidden, sortFeedPosts,
+} from '../features/feed/feedTools';
+import type { AppNotification } from '../features/notifications/notificationsApi';
+import {
+  bundleNotifications, filterNotifications,
+} from '../features/notifications/notificationsUnit';
+import { sortRoster, waitlistPosition, type RosterEntry } from '../features/meetups/hostTools';
+import { dedupeById, relevanceScore } from '../features/explore/searchQuality';
 
 /**
  * Core-journey integration tests: one member's path through signup
@@ -140,5 +150,79 @@ describe('core journey: group series, challenge, safety, admin', () => {
     expect(metrics.sevenDayReturnRate).toBe(0.5);
     // Signup attempts are not recorded anywhere: never faked.
     expect(metrics.signupCompletionRate).toBeNull();
+  });
+});
+
+const feedPost = (patch: Partial<FeedPost>): FeedPost => ({
+  id: 'p', authorId: 'a', mine: false, displayName: 'Mina', username: 'mina',
+  body: 'hello', createdAt: '2026-12-15T10:00:00.000Z', likeCount: 0,
+  likedByMe: false, commentCount: 0, topics: [], imageUrls: [],
+  sample: false, visibility: 'public', savedByMe: false, edited: false,
+  pinned: false, locationTag: null, scheduledAt: null, ...patch,
+});
+
+const notification = (patch: Partial<AppNotification>): AppNotification => ({
+  id: 'n', type: 'like', actorId: 'a', actorName: 'Mina',
+  actorUsername: 'mina', postId: 'p1', commentId: null, eventId: null,
+  communityId: null, challengeId: null, targetLabel: 'Post',
+  read: false, createdAt: '2026-12-15T10:00:00.000Z', ...patch,
+});
+
+describe('core journey: feed, notifications, waitlist, search', () => {
+  it('interest sort lifts declared interests and sinks not-interested topics', () => {
+    const posts = [
+      feedPost({ id: 'books', topics: ['Books'], likeCount: 50 }),
+      feedPost({ id: 'run', topics: ['Running'] }),
+      feedPost({ id: 'other', topics: ['Movies'] }),
+    ];
+    const context = { interests: ['Running'], now: Date.parse('2026-12-15T12:00:00Z') };
+    expect(sortFeedPosts(posts, 'interests', context)[0].id).toBe('run');
+
+    const feedback = applyNotInterested(EMPTY_FEEDBACK, posts[1]);
+    expect(isHidden(feedback, 'run')).toBe(true);
+    const visible = posts.filter((post) => !isHidden(feedback, post.id));
+    expect(visible.map((post) => post.id)).toEqual(['books', 'other']);
+    expect(hidePost(feedback, 'books').hiddenPostIds).toContain('books');
+  });
+
+  it('repeat likes bundle into one row and unread filter keeps approvals visible', () => {
+    const rows = [
+      notification({ id: '1' }),
+      notification({ id: '2', actorName: 'Jae' }),
+      notification({
+        id: '3', type: 'community_approved', postId: null, eventId: 'e1',
+      }),
+      notification({ id: '4', read: true, postId: 'p2' }),
+    ];
+    const bundles = bundleNotifications(rows);
+    expect(bundles).toHaveLength(3);
+    expect(bundles[0].actorNames).toEqual(['Mina', 'Jae']);
+    expect(bundles[0].unreadCount).toBe(2);
+    expect(filterNotifications(rows, 'all', true).map((row) => row.id))
+      .toEqual(['1', '2', '3']);
+  });
+
+  it('waitlist queue order is RSVP order and going members have no position', () => {
+    const entry = (patch: Partial<RosterEntry>): RosterEntry => ({
+      userId: 'u', displayName: 'Name', username: 'name',
+      status: 'going', rsvpedAt: '2026-12-15T00:00:00.000Z', ...patch,
+    });
+    const roster = [
+      entry({ userId: 'w2', status: 'waitlisted', rsvpedAt: '2026-12-15T02:00:00.000Z' }),
+      entry({ userId: 'g1', rsvpedAt: '2026-12-15T03:00:00.000Z' }),
+      entry({ userId: 'w1', status: 'waitlisted', rsvpedAt: '2026-12-15T01:00:00.000Z' }),
+    ];
+    expect(sortRoster(roster).map((row) => row.userId)).toEqual(['g1', 'w1', 'w2']);
+    expect(waitlistPosition(roster, 'w1')).toBe(1);
+    expect(waitlistPosition(roster, 'g1')).toBeNull();
+  });
+
+  it('search ranks title matches over body matches and dedupes results', () => {
+    const titleHit = relevanceScore('running', [{ text: 'Running club', weight: 3 }]);
+    const bodyHit = relevanceScore('running', [{ text: 'we talked about running', weight: 1 }]);
+    expect(titleHit).toBeGreaterThan(bodyHit);
+    expect(relevanceScore('', [{ text: 'Running club', weight: 3 }])).toBe(0);
+    expect(dedupeById([{ id: 'a' }, { id: 'a' }, { id: 'b' }]).map((row) => row.id))
+      .toEqual(['a', 'b']);
   });
 });

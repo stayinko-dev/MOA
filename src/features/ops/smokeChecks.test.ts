@@ -1,59 +1,108 @@
 import { describe, expect, it } from 'vitest';
 import {
-  SMOKE_TARGETS, evaluateSmoke, parseLastSmokeCheck, summarizeSmoke,
-  type SmokeObservation,
+  SMOKE_SLOW_MS, SMOKE_TARGETS, evaluateSmoke, parseLastSmokeCheck,
+  smokeFreshness, summarizeSmoke, type SmokeObservation,
 } from './smokeChecks';
 
-const ok = (id: SmokeObservation['id']): SmokeObservation => ({
-  id, status: 200, body: '<title>MOA</title>',
-});
+const BODIES: Record<SmokeObservation['id'], string> = {
+  home: '<title>MOA</title><div id="root"></div>',
+  terms: '<title>MOA 이용약관 | Terms of Service</title>',
+  privacy: '<title>MOA 개인정보 처리방침 | Privacy Policy</title>',
+  'community-policy': '<title>MOA 커뮤니티 운영정책 | Community Policy</title>',
+  manifest: '{"short_name":"MOA","display":"standalone"}',
+  offline: '<title>MOA — Offline</title>',
+  'service-worker': "const CACHE = 'moa-shell-v3';",
+};
+
+const ok = (
+  id: SmokeObservation['id'],
+  patch: Partial<SmokeObservation> = {},
+): SmokeObservation => ({ id, status: 200, body: BODIES[id], ...patch });
 
 describe('smoke check evaluation', () => {
-  it('covers home and the three policy pages', () => {
+  it('covers home, policy pages and the install/offline shell', () => {
     expect(SMOKE_TARGETS.map((t) => t.path)).toEqual([
       '', 'terms.html', 'privacy.html', 'community-policy.html',
+      'manifest.webmanifest', 'offline.html', 'sw.js',
     ]);
+    for (const target of SMOKE_TARGETS) expect(target.markers.length).toBeGreaterThan(0);
   });
 
-  it('passes only on 200 with the marker present', () => {
+  it('passes only on 200 with every marker present', () => {
     const results = evaluateSmoke(SMOKE_TARGETS.map((t) => ok(t.id)));
     expect(summarizeSmoke(results)).toEqual({
-      total: 4, passed: 4, failed: [], allOk: true,
+      total: 7, passed: 7, failed: [], slow: [], passPercent: 100, allOk: true,
     });
   });
 
-  it('records the failure cause per target', () => {
+  it('records the failure cause and the missing markers per target', () => {
     const results = evaluateSmoke([
       ok('home'),
       { id: 'terms', status: 404, body: 'not found' },
-      { id: 'privacy', status: 200, body: '<title>blank shell</title>' },
-      // community-policy missing entirely (request never returned)
+      { id: 'privacy', status: 200, body: BODIES.terms },
+      ok('manifest'),
+      ok('offline'),
+      ok('service-worker'),
     ]);
-    expect(results).toEqual([
-      { id: 'home', ok: true, reason: null, status: 200 },
-      { id: 'terms', ok: false, reason: 'http', status: 404 },
-      { id: 'privacy', ok: false, reason: 'marker', status: 200 },
-      { id: 'community-policy', ok: false, reason: 'missing', status: null },
-    ]);
+    const byId = Object.fromEntries(results.map((r) => [r.id, r]));
+    expect(byId.home).toMatchObject({ ok: true, reason: null, missingMarkers: [] });
+    expect(byId.terms).toMatchObject({ ok: false, reason: 'http', status: 404 });
+    expect(byId.privacy).toMatchObject({
+      ok: false, reason: 'marker', missingMarkers: ['MOA 개인정보 처리방침'],
+    });
+    expect(byId['community-policy']).toMatchObject({
+      ok: false, reason: 'missing', status: null,
+    });
     const summary = summarizeSmoke(results);
     expect(summary.allOk).toBe(false);
-    expect(summary.passed).toBe(1);
+    expect(summary.passed).toBe(4);
+    expect(summary.passPercent).toBe(57);
     expect(summary.failed).toEqual(['terms', 'privacy', 'community-policy']);
   });
 
   it('treats a network failure (null status) as http failure', () => {
     const [home] = evaluateSmoke([{ id: 'home', status: null, body: '' }]);
-    expect(home).toEqual({ id: 'home', ok: false, reason: 'http', status: null });
+    expect(home).toMatchObject({ ok: false, reason: 'http', status: null });
+  });
+
+  it('flags slow passes without failing them', () => {
+    const results = evaluateSmoke(SMOKE_TARGETS.map((t) => ok(t.id, {
+      durationMs: t.id === 'home' ? SMOKE_SLOW_MS + 1 : 120,
+    })));
+    const summary = summarizeSmoke(results);
+    expect(summary.allOk).toBe(true);
+    expect(summary.slow).toEqual(['home']);
   });
 });
 
 describe('last smoke check record', () => {
   it('parses a stored record and rejects garbage', () => {
-    const record = { at: '2026-12-15T04:00:00.000Z', passed: 4, total: 4, failed: [] };
+    const record = { at: '2026-12-15T04:00:00.000Z', passed: 7, total: 7, failed: [] };
     expect(parseLastSmokeCheck(JSON.stringify(record))).toEqual(record);
     expect(parseLastSmokeCheck(null)).toBeNull();
     expect(parseLastSmokeCheck('not json')).toBeNull();
-    expect(parseLastSmokeCheck('{"at":"soon","passed":4,"total":4,"failed":[]}')).toBeNull();
+    expect(parseLastSmokeCheck('{"at":"soon","passed":7,"total":7,"failed":[]}')).toBeNull();
     expect(parseLastSmokeCheck('{"at":"2026-12-15T04:00:00.000Z"}')).toBeNull();
+  });
+
+  it('rejects records whose numbers disagree', () => {
+    const at = '2026-12-15T04:00:00.000Z';
+    expect(parseLastSmokeCheck(JSON.stringify({ at, passed: 8, total: 7, failed: [] }))).toBeNull();
+    expect(parseLastSmokeCheck(JSON.stringify({ at, passed: 7, total: 7, failed: ['home'] }))).toBeNull();
+    expect(parseLastSmokeCheck(JSON.stringify({ at, passed: 0, total: 0, failed: [] }))).toBeNull();
+  });
+
+  it('classifies freshness for the ops checklist', () => {
+    const now = new Date('2026-12-15T12:00:00.000Z');
+    expect(smokeFreshness(null, now)).toBe('never');
+    expect(smokeFreshness(
+      { at: '2026-12-15T11:00:00.000Z', passed: 7, total: 7, failed: [] }, now,
+    )).toBe('fresh');
+    expect(smokeFreshness(
+      { at: '2026-12-13T11:00:00.000Z', passed: 7, total: 7, failed: [] }, now,
+    )).toBe('stale');
+    expect(smokeFreshness(
+      { at: '2026-12-15T11:00:00.000Z', passed: 6, total: 7, failed: ['home'] }, now,
+    )).toBe('failed');
   });
 });
