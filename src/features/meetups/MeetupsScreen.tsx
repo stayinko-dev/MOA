@@ -38,6 +38,9 @@ import { RosterSharePanel } from '../batch/Batch29Panels';
 import { SuppliesPanel, WeatherGuidePanel } from '../batch/Batch31Panels';
 import { MeetupAlbumPanel } from '../batch/Batch32Panels';
 import { MeetupCheckinPanel } from '../batch/Batch35Panels';
+import {
+  MeetupChangeBanner, MeetupChangePanel,
+} from '../batch/Batch37Panels';
 import { canShareRoster } from '../batch/batch29Tools';
 
 
@@ -1042,6 +1045,26 @@ function MeetupCommunitySections({ meetup, onOpenMember, onMessageMember, onMeet
             </button>
           </div>
         </section>
+      )}
+
+      {isManager && !meetup.past && !meetup.sample && !meetup.seed && (
+        <MeetupChangePanel
+          meetup={meetup}
+          onPostNotice={async (body) => {
+            await createCommunityPost(
+              meetup.communityId, body, 'announcement');
+            await loadPosts();
+          }}
+          onReschedule={meetup.mine ? async (startsAtIso) => {
+            await rescheduleMeetup(
+              meetup, startsAtIso, meetup.location ?? '');
+            onMeetupChanged?.();
+          } : null}
+        />
+      )}
+
+      {meetup.member && !meetup.sample && (
+        <MeetupChangeBanner meetup={meetup} posts={posts} />
       )}
 
       {!meetup.past && !meetup.sample && (

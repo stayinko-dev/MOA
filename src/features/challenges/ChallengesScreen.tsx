@@ -13,6 +13,7 @@ import { ChallengeProjectionPanel } from '../batch/Batch18Panels';
 import { StreakRestPanel } from '../batch/Batch29Panels';
 import { TeamBattlePanel } from '../batch/Batch32Panels';
 import { ChallengeSeasonPanel } from '../batch/Batch34Panels';
+import { CelebrationSharePanel } from '../batch/Batch37Panels';
 import { ChallengeCategoryStatsPanel } from '../batch/Batch20Panels';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale } from '../../i18n/locale';
@@ -685,6 +686,13 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
               )}
             </p>
           </div>
+        )}
+
+        {selected.joined && (
+          <CelebrationSharePanel
+            challenge={selected}
+            rank={mineRank}
+          />
         )}
 
         {selected.joined && (

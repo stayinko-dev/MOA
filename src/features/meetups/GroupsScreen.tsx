@@ -34,9 +34,8 @@ import { GroupNewPostBadge } from '../batch/Batch6Panels';
 import { getGroupNewPostCounts, markGroupOpened } from '../batch/batch6Api';
 import { GroupSchedulePanel } from '../batch/Batch10Panels';
 import { GroupMemberRankingPanel } from '../batch/Batch12Panels';
-import {
-  GroupWelcomeCard, GroupWelcomeManagerPanel,
-} from '../batch/Batch14Panels';
+import { GroupWelcomeCard } from '../batch/Batch14Panels';
+import { WelcomeTemplatePanel } from '../batch/Batch37Panels';
 import { GroupOpsStatsPanel } from '../batch/Batch15Panels';
 import { GroupPopularPostsPanel } from '../batch/Batch17Panels';
 import { GroupAttendancePanel } from '../batch/Batch19Panels';
@@ -1095,7 +1094,7 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
       )}
 
       {group.member && isManager && !archived && (
-        <GroupWelcomeManagerPanel
+        <WelcomeTemplatePanel
           groupName={group.name}
           members={members}
           posts={posts}
