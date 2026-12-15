@@ -292,7 +292,7 @@ export function ProfileScreen({
     <section className="profile-screen">
       <header className="profile-head">
         {profile.avatarUrl
-          ? <img className="profile-avatar" src={profile.avatarUrl} alt="" />
+          ? <img className="profile-avatar" src={profile.avatarUrl} alt="" loading="lazy" decoding="async" />
           : <span className="profile-avatar profile-avatar-fallback" aria-hidden="true">{initial}</span>}
         <div className="profile-identity">
           <h2>{profile.displayName || profile.username}</h2>

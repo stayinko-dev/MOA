@@ -315,7 +315,7 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onO
             }} />
         </label>
         {coverPreview
-          ? <img className="meetup-cover-preview" src={coverPreview} alt="" />
+          ? <img className="meetup-cover-preview" src={coverPreview} alt="" decoding="async" />
           : <p className="meetup-field-hint">{m.coverHint}</p>}
 
         <p className="feed-field-label">{m.joinPolicy}</p>
@@ -366,7 +366,7 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onO
           ‹ {copy.feed.back}
         </button>
         {selected.coverUrl && (
-          <img className="meetup-cover" src={selected.coverUrl} alt="" />
+          <img className="meetup-cover" src={selected.coverUrl} alt="" loading="lazy" decoding="async" />
         )}
         <p className="meetup-label">
           {topicLabel(selected.topic)} · {selected.communityName}
@@ -1090,7 +1090,7 @@ function MeetupCommunitySections({ meetup, onOpenMember, onMessageMember, onMeet
                       <span className="meetup-open-badge">{index + 1}</span>
                     )}
                     {person.avatarUrl
-                      ? <img src={person.avatarUrl} alt="" />
+                      ? <img src={person.avatarUrl} alt="" loading="lazy" decoding="async" />
                       : <span className="meetup-avatar-fallback">{(person.displayName || '?').slice(0, 1)}</span>}
                     {onOpenMember ? (
                       <button type="button" className="meetup-person-link"
@@ -1354,7 +1354,7 @@ function MeetupCommunitySections({ meetup, onOpenMember, onMessageMember, onMeet
               {active.map((person) => (
                 <li key={person.userId}>
                   <span className="meetup-member-name">
-                    {person.avatarUrl && <img src={person.avatarUrl} alt="" />}
+                    {person.avatarUrl && <img src={person.avatarUrl} alt="" loading="lazy" decoding="async" />}
                     {person.displayName || person.username}
                     {person.username && <small>@{person.username}</small>}
                     <span className="meetup-open-badge">{roleLabel(person.role)}</span>

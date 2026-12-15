@@ -80,7 +80,7 @@ function GroupPhotoViewer({ photos, index, copy, onStep, onClose }: {
           if (delta <= -40) onStep(1);
           else if (delta >= 40) onStep(-1);
         }}>
-        <img className="media-viewer-image" src={current.url} alt={current.alt} draggable={false} />
+        <img className="media-viewer-image" src={current.url} alt={current.alt} draggable={false} decoding="async" />
         {current.caption && (
           <p className="challenge-photo-viewer-caption">{current.caption}</p>
         )}
@@ -299,7 +299,7 @@ export function GroupsScreen({ focusGroupId, startCreating = false, onOpenMeetup
             }} />
         </label>
         {coverPreview
-          ? <img className="meetup-cover-preview" src={coverPreview} alt="" />
+          ? <img className="meetup-cover-preview" src={coverPreview} alt="" decoding="async" />
           : <p className="meetup-field-hint">{m.coverHint}</p>}
         <p className="feed-field-label">{m.joinPolicy}</p>
         <div className="feed-chips feed-topic-picker" role="radiogroup" aria-label={m.joinPolicy}>
@@ -340,7 +340,7 @@ export function GroupsScreen({ focusGroupId, startCreating = false, onOpenMeetup
           onClick={() => { setSelectedId(null); setNote(null); setActionError(null); }}>
           ‹ {g.backToGroups}
         </button>
-        {selected.coverUrl && <img className="meetup-cover" src={selected.coverUrl} alt="" />}
+        {selected.coverUrl && <img className="meetup-cover" src={selected.coverUrl} alt="" loading="lazy" decoding="async" />}
         <p className="meetup-label">
           {topicLabel(selected.topic)}
           {selected.member && <> · {g.joinedBadge}</>}
@@ -924,7 +924,7 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
 
   const memberName = (person: CommunityMember) => (
     <>
-      {person.avatarUrl && <img src={person.avatarUrl} alt="" />}
+      {person.avatarUrl && <img src={person.avatarUrl} alt="" loading="lazy" decoding="async" />}
       <span>
         {person.displayName || person.username}
         {person.username && <small>@{person.username}</small>}
@@ -1214,7 +1214,7 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
                 }} />
             </label>
             {draftPhotoPreview
-              ? <img className="meetup-cover-preview" src={draftPhotoPreview} alt="" />
+              ? <img className="meetup-cover-preview" src={draftPhotoPreview} alt="" decoding="async" />
               : <p className="meetup-field-hint">{gd.photoHint}</p>}
             <button type="button" className="feed-publish"
               disabled={posting || (!draft.trim() && !draftPhoto)}

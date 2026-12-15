@@ -81,7 +81,7 @@ function ChallengePhotoViewer({ photos, index, copy, formatDate, onStep, onClose
         }}>
         <img className="media-viewer-image" src={current.photoUrl}
           alt={copy.photoAlt.replace('{name}', current.displayName)}
-          draggable={false} />
+          draggable={false} decoding="async" />
         <p className="challenge-photo-viewer-caption">
           {current.displayName} · {formatDate(current.checkinDate)}
           {current.body && <> · {current.body}</>}
@@ -489,7 +489,7 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
             onChange={(e) => pickCover(e.target.files?.[0] ?? null)} />
         </label>
         <p className="meetup-field-hint">{c.coverHint}</p>
-        {coverPreview && <img className="meetup-cover-preview" src={coverPreview} alt="" />}
+        {coverPreview && <img className="meetup-cover-preview" src={coverPreview} alt="" decoding="async" />}
         <button type="button" className="feed-publish" disabled={busy
           || title.trim().length < 2 || dailyGoal.trim().length < 2 || endsOn < startsOn}
           onClick={() => void handleCreate()}>
@@ -528,7 +528,7 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
           ‹ {c.back}
         </button>
         {selected.coverUrl && (
-          <img className="meetup-detail-cover" src={selected.coverUrl} alt="" />
+          <img className="meetup-detail-cover" src={selected.coverUrl} alt="" loading="lazy" decoding="async" />
         )}
         <p className="meetup-label">
           {topicLabel(selected.topic)} · {phaseLabel(selected)}
