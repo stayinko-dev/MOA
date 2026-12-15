@@ -458,6 +458,15 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'groupBoardAuthors30d', label: copy.batch12Tools.adminGroupBoardAuthors30d, value: stats.groupBoardAuthors30d },
     { key: 'streakMembers7d', label: copy.batch12Tools.adminStreakMembers7d, value: stats.streakMembers7d },
     { key: 'streakMembers3Plus', label: copy.batch12Tools.adminStreakMembers3Plus, value: stats.streakMembers3Plus },
+    { key: 'questionAnswers7d', label: copy.batch13Tools.adminQuestionAnswers7d, value: stats.questionAnswers7d },
+    { key: 'questionAnswerAuthors7d', label: copy.batch13Tools.adminQuestionAnswerAuthors7d, value: stats.questionAnswerAuthors7d },
+    { key: 'questionAnswersToday', label: copy.batch13Tools.adminQuestionAnswersToday, value: stats.questionAnswersToday },
+    { key: 'regionActiveUpcoming', label: copy.batch13Tools.adminRegionActiveUpcoming, value: stats.regionActiveUpcoming },
+    { key: 'regionTopMeetupsUpcoming', label: copy.batch13Tools.adminRegionTopMeetupsUpcoming, value: stats.regionTopMeetupsUpcoming },
+    { key: 'regionUnlocatedUpcoming', label: copy.batch13Tools.adminRegionUnlocatedUpcoming, value: stats.regionUnlocatedUpcoming },
+    { key: 'interestDistinctUsed', label: copy.batch13Tools.adminInterestDistinctUsed, value: stats.interestDistinctUsed },
+    { key: 'interestMembers3Plus', label: copy.batch13Tools.adminInterestMembers3Plus, value: stats.interestMembers3Plus },
+    { key: 'interestTopMembers', label: copy.batch13Tools.adminInterestTopMembers, value: stats.interestTopMembers },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {

@@ -237,7 +237,7 @@ const CONNECTION_GROUPS: { key: ConnectionGroupKey; stats: (keyof AdminStats)[] 
   },
   {
     key: 'meetups',
-    stats: ['meetups', 'communities', 'pendingJoinRequests', 'waitlisted', 'announcements', 'meetupUpcoming30d', 'meetupReviewAverage', 'groupActive30d', 'groupCategorizedPosts', 'groupPhotoPosts', 'groupWithUpcoming', 'communityActiveGroups', 'communityNewGroups30d', 'communityBoardPosts7d', 'reviewCollection7d', 'groupFreshGroups7d', 'groupUpcomingGroups', 'hostUpcomingMeetups7d', 'hostActiveHosts7d', 'groupBoardPosts7d', 'groupBoardActiveGroups7d', 'groupBoardAuthors7d', 'greetableMeetupsUpcoming', 'goingMembersUpcoming', 'reviewPhotoPosts', 'reviewPhotoGroups', 'reviewPhotos30d', 'recommendableMeetups', 'fillingMeetups', 'freeUpcomingMeetups', 'soonMeetups7d', 'scheduledMeetups30d', 'scheduledGroups30d', 'attendedMarks30d', 'noShowMarks30d', 'attendanceRate30d', 'waitlistMeetupsUpcoming', 'waitlistedUpcoming', 'waitlistDeepestQueue', 'groupBoardActiveGroups30d', 'groupBoardAuthors30d'],
+    stats: ['meetups', 'communities', 'pendingJoinRequests', 'waitlisted', 'announcements', 'meetupUpcoming30d', 'meetupReviewAverage', 'groupActive30d', 'groupCategorizedPosts', 'groupPhotoPosts', 'groupWithUpcoming', 'communityActiveGroups', 'communityNewGroups30d', 'communityBoardPosts7d', 'reviewCollection7d', 'groupFreshGroups7d', 'groupUpcomingGroups', 'hostUpcomingMeetups7d', 'hostActiveHosts7d', 'groupBoardPosts7d', 'groupBoardActiveGroups7d', 'groupBoardAuthors7d', 'greetableMeetupsUpcoming', 'goingMembersUpcoming', 'reviewPhotoPosts', 'reviewPhotoGroups', 'reviewPhotos30d', 'recommendableMeetups', 'fillingMeetups', 'freeUpcomingMeetups', 'soonMeetups7d', 'scheduledMeetups30d', 'scheduledGroups30d', 'attendedMarks30d', 'noShowMarks30d', 'attendanceRate30d', 'waitlistMeetupsUpcoming', 'waitlistedUpcoming', 'waitlistDeepestQueue', 'groupBoardActiveGroups30d', 'groupBoardAuthors30d', 'regionActiveUpcoming', 'regionTopMeetupsUpcoming', 'regionUnlocatedUpcoming'],
   },
   {
     key: 'challenges',
@@ -253,7 +253,7 @@ const CONNECTION_GROUPS: { key: ConnectionGroupKey; stats: (keyof AdminStats)[] 
   },
   {
     key: 'growth',
-    stats: ['onboardingCompleted', 'completeProfiles', 'exploreUpcoming30d', 'pinnedPosts', 'homeUpcoming7d', 'homePosts7d', 'homeNewMembers7d', 'invites7d', 'distinctInviters', 'achievementMembers', 'achievementsEarned', 'level3PlusMembers', 'onboardingWithInterests', 'onboardingCompleted7d', 'onboardingNotStarted', 'profilesShareable', 'weeklyPosts7d', 'weeklyActiveAuthors7d'],
+    stats: ['onboardingCompleted', 'completeProfiles', 'exploreUpcoming30d', 'pinnedPosts', 'homeUpcoming7d', 'homePosts7d', 'homeNewMembers7d', 'invites7d', 'distinctInviters', 'achievementMembers', 'achievementsEarned', 'level3PlusMembers', 'onboardingWithInterests', 'onboardingCompleted7d', 'onboardingNotStarted', 'profilesShareable', 'weeklyPosts7d', 'weeklyActiveAuthors7d', 'questionAnswers7d', 'questionAnswerAuthors7d', 'questionAnswersToday', 'interestDistinctUsed', 'interestMembers3Plus', 'interestTopMembers'],
   },
 ];
 

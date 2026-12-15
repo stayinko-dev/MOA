@@ -32,6 +32,7 @@ import { getMyDiscoveryProfile } from '../batch/batch7Api';
 import {
   InterestTrendsPanel, MeetupRecommendPanel,
 } from '../batch/Batch9Panels';
+import { RegionStatsPanel } from '../batch/Batch13Panels';
 import {
   discoverMembers,
   type DiscoveryProfile, type MemberDiscoveryOptions,
@@ -823,6 +824,8 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
           ) : (
             <p className="explore-home-empty">{xt.regionEmpty}</p>
           )}
+
+          <RegionStatsPanel meetups={home ? home.allMeetups : null} />
 
           <h3>{xt.calendarTitle}</h3>
           <div className="explore-calendar">
