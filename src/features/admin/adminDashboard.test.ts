@@ -114,12 +114,14 @@ describe('report queue tools', () => {
 describe('connection checklist', () => {
   it('names null stats as preparing instead of counting them ready', () => {
     const stats = new Proxy({}, {
-      get: (_target, key) => (key === 'pushSubscriptions' || key === 'hiddenPosts' ? null : 1),
+      get: (_target, key) => (key === 'pushSubscriptions' || key === 'hiddenPosts' || key === 'supportOpen' ? null : 1),
     }) as AdminStats;
     const groups = connectionChecklist(stats);
     const operations = groups.find((g) => g.key === 'operations');
     const social = groups.find((g) => g.key === 'social');
-    expect(operations).toMatchObject({ ready: 3, total: 4, preparing: ['pushSubscriptions'] });
+    expect(operations).toMatchObject({
+      ready: 5, total: 7, preparing: ['pushSubscriptions', 'supportOpen'],
+    });
     expect(social?.preparing).toEqual(['hiddenPosts']);
     expect(groups.find((g) => g.key === 'core')).toMatchObject({ ready: 5, total: 5 });
   });

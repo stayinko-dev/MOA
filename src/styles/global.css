@@ -1325,3 +1325,41 @@ button.profile-follow-row { cursor: pointer; }
   .group-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .group-post-photo-img { margin-top: 12px; }
+
+/* MY unit: section menu, activity summary, settings rows, help &
+   support. Ivory luxury tokens only; 44px touch targets. */
+.my-menu { display: flex; gap: 8px; margin-top: 24px; flex-wrap: wrap; }
+.my-menu-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font-size: 13.5px; font-weight: 700; text-decoration: none; }
+.my-menu-link:hover { border-color: var(--accent); color: var(--accent-dark); }
+.my-activity-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.my-activity-card { padding: 14px 12px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); text-align: center; min-width: 0; }
+.my-activity-card strong { display: block; font-family: var(--font-display); font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.my-activity-card span { display: block; margin-top: 4px; color: var(--accent-dark); font-size: 10.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; overflow-wrap: anywhere; }
+.my-settings-list { display: grid; gap: 10px; margin-top: 14px; }
+.my-settings-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 56px; padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.my-settings-row:hover { border-color: var(--accent); }
+.my-settings-row strong { display: block; font-size: 14.5px; }
+.my-settings-row small { display: block; margin-top: 3px; color: var(--text-muted); font-size: 12.5px; line-height: 1.5; }
+.my-subsection-title { margin: 28px 0 12px; font-family: var(--font-display); font-weight: 600; font-size: 17px; }
+.my-faq-list { display: grid; gap: 8px; }
+.my-faq-item { border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+.my-faq-question { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; padding: 12px 16px; border: 0; background: none; color: var(--text); font: inherit; font-size: 14.5px; font-weight: 650; text-align: left; cursor: pointer; }
+.my-faq-answer { margin: 0; padding: 0 16px 16px; color: var(--text-muted); font-size: 14px; line-height: 1.65; }
+.my-support-form { display: grid; gap: 4px; }
+.my-support-form .profile-field select { width: 100%; box-sizing: border-box; min-height: 48px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-button); background: var(--surface); color: var(--text); font: inherit; font-size: 15px; }
+.my-support-form .feed-publish { margin-top: 18px; }
+.my-request-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.my-request-card { padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+.my-request-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.my-request-head strong { font-size: 15px; overflow-wrap: anywhere; }
+.my-request-status { flex: none; padding: 3px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--accent-soft); color: var(--accent-dark); font-size: 11.5px; font-weight: 800; }
+.my-request-card small { display: block; margin-top: 4px; color: var(--text-muted); font-size: 12.5px; }
+.my-request-body { margin: 10px 0 0; font-size: 14px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.my-request-reply { margin-top: 12px; padding: 12px 14px; border-left: 3px solid var(--accent); border-radius: var(--radius-button); background: var(--accent-soft); }
+.my-request-reply strong { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-dark); }
+.my-request-reply p { margin: 6px 0 0; font-size: 14px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.admin-support-card { padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); margin-top: 12px; }
+.admin-support-reply { width: 100%; box-sizing: border-box; margin-top: 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-button); background: var(--surface); color: var(--text); font: inherit; font-size: 15px; line-height: 1.55; resize: vertical; }
+@media (max-width: 420px) {
+  .my-activity-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

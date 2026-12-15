@@ -22,6 +22,7 @@ import {
   FollowListPanel, InterestChips, ProfileCompletenessCard,
 } from './ProfileTools';
 import { normalizePrimaryInterest } from './profileUnit';
+import { HelpSupportSection, MyActivitySummary, MyMenu } from './MyTools';
 
 
 type FormState = {
@@ -48,10 +49,12 @@ function toForm(profile: MyProfile): FormState {
   };
 }
 
-export function ProfileScreen({ onLogout, onOpenMember }: {
+export function ProfileScreen({ onLogout, onOpenMember, onOpenNotifications }: {
   onLogout?: () => void;
   /** Open a recommended member's profile. */
   onOpenMember?: (userId: string) => void;
+  /** Open notification settings (MY settings group). */
+  onOpenNotifications?: () => void;
 }) {
   const { copy, locale } = useLocale();
   const [profile, setProfile] = useState<MyProfile | null>(null);
@@ -507,6 +510,20 @@ export function ProfileScreen({ onLogout, onOpenMember }: {
             primaryInterest={profile.primaryInterest}
           />
 
+          <MyMenu />
+
+          <h3 id="my-activity" className="profile-posts-title">
+            {copy.myTools.activityTitle}
+          </h3>
+          <MyActivitySummary input={{
+            postCount: postsFailed ? null : posts?.length ?? null,
+            savedCount: savedFailed ? null : savedPosts?.length ?? null,
+            badgeCount: badges?.length ?? null,
+            followerCount: counts?.followerCount ?? null,
+            followingCount: counts?.followingCount ?? null,
+            blockedCount: blocked?.length ?? null,
+          }} />
+
           <h3 className="profile-posts-title">{copy.challenges.badgesTitle}</h3>
           {badges === null ? (
             <p className="feed-empty" role="status">{copy.profile.loading}</p>
@@ -531,30 +548,6 @@ export function ProfileScreen({ onLogout, onOpenMember }: {
           )}
 
           <GrowthPanel userId={profile.id} onOpenMember={onOpenMember} />
-
-          <h3 className="profile-posts-title">{copy.safety.blockedTitle}</h3>
-          <p className="feed-sample-note">{copy.safety.blockedNote}</p>
-          {blockedError && <p className="feed-compose-error" role="alert">{blockedError}</p>}
-          {blocked === null ? (
-            <p className="feed-empty" role="status">{copy.profile.loading}</p>
-          ) : blocked.length === 0 ? (
-            <p className="feed-empty">{copy.safety.blockedEmpty}</p>
-          ) : (
-            <ul className="blocked-list">
-              {blocked.map((member) => (
-                <li key={member.id} className="blocked-row">
-                  <span>
-                    <strong>{member.displayName || copy.safety.blockedMember}</strong>
-                    {member.username && <span> @{member.username}</span>}
-                  </span>
-                  <button type="button" className="feed-chip"
-                    onClick={() => void handleUnblock(member)}>
-                    {copy.safety.unblock}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
 
           <h3 className="profile-posts-title">{copy.profile.myPosts}</h3>
           {pinError && <p className="feed-compose-error" role="alert">{pinError}</p>}
@@ -654,14 +647,53 @@ export function ProfileScreen({ onLogout, onOpenMember }: {
             </div>
           )}
 
-          <h3 className="profile-posts-title">{copy.profile.policyTitle}</h3>
-          <p className="profile-policy-links">
-            <a href={`${import.meta.env.BASE_URL}terms.html`} target="_blank" rel="noreferrer">{copy.profile.policyTerms}</a>
-            {' · '}
-            <a href={`${import.meta.env.BASE_URL}privacy.html`} target="_blank" rel="noreferrer">{copy.profile.policyPrivacy}</a>
-            {' · '}
-            <a href={`${import.meta.env.BASE_URL}community-policy.html`} target="_blank" rel="noreferrer">{copy.profile.policyCommunity}</a>
-          </p>
+          <h3 id="my-settings" className="profile-posts-title">
+            {copy.myTools.settingsTitle}
+          </h3>
+          <p className="feed-sample-note">{copy.myTools.settingsNote}</p>
+          <div className="my-settings-list">
+            <button type="button" className="my-settings-row" onClick={startEditing}>
+              <span>
+                <strong>{copy.myTools.settingsEditProfile}</strong>
+                <small>{copy.myTools.settingsEditHint}</small>
+              </span>
+              <span aria-hidden="true">›</span>
+            </button>
+            {onOpenNotifications && (
+              <button type="button" className="my-settings-row"
+                onClick={onOpenNotifications}>
+                <span>
+                  <strong>{copy.myTools.settingsNotifications}</strong>
+                  <small>{copy.myTools.settingsNotificationsHint}</small>
+                </span>
+                <span aria-hidden="true">›</span>
+              </button>
+            )}
+          </div>
+
+          <h4 className="my-subsection-title">{copy.safety.blockedTitle}</h4>
+          <p className="feed-sample-note">{copy.safety.blockedNote}</p>
+          {blockedError && <p className="feed-compose-error" role="alert">{blockedError}</p>}
+          {blocked === null ? (
+            <p className="feed-empty" role="status">{copy.profile.loading}</p>
+          ) : blocked.length === 0 ? (
+            <p className="feed-empty">{copy.safety.blockedEmpty}</p>
+          ) : (
+            <ul className="blocked-list">
+              {blocked.map((member) => (
+                <li key={member.id} className="blocked-row">
+                  <span>
+                    <strong>{member.displayName || copy.safety.blockedMember}</strong>
+                    {member.username && <span> @{member.username}</span>}
+                  </span>
+                  <button type="button" className="feed-chip"
+                    onClick={() => void handleUnblock(member)}>
+                    {copy.safety.unblock}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
 
           <DataRightsSection />
 
@@ -671,6 +703,21 @@ export function ProfileScreen({ onLogout, onOpenMember }: {
             </button>
           )}
           <DeleteAccountSection username={profile.username} />
+
+          <h3 id="my-help" className="profile-posts-title">
+            {copy.myTools.helpTitle}
+          </h3>
+          <HelpSupportSection />
+
+          <h3 className="profile-posts-title">{copy.profile.policyTitle}</h3>
+          <p className="profile-policy-links">
+            <a href={`${import.meta.env.BASE_URL}terms.html`} target="_blank" rel="noreferrer">{copy.profile.policyTerms}</a>
+            {' · '}
+            <a href={`${import.meta.env.BASE_URL}privacy.html`} target="_blank" rel="noreferrer">{copy.profile.policyPrivacy}</a>
+            {' · '}
+            <a href={`${import.meta.env.BASE_URL}community-policy.html`} target="_blank" rel="noreferrer">{copy.profile.policyCommunity}</a>
+          </p>
+
         </>
       )}
     </section>
