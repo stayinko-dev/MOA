@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest",
     "smoke": "node scripts/smoke-check.mjs",
+    "bundle:check": "node scripts/bundle-check.mjs",
     "test:core": "vitest run src/e2e/coreFlows.test.ts src/features/ops/smokeChecks.test.ts"
   },
   "dependencies": {

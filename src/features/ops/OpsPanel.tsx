@@ -9,6 +9,9 @@ import {
   LAST_SMOKE_KEY, SMOKE_TARGETS, evaluateSmoke, parseLastSmokeCheck,
   summarizeSmoke, type LastSmokeCheck, type SmokeObservation,
 } from './smokeChecks';
+import {
+  formatBytes, readPerformanceSnapshot, type PerformanceSnapshot,
+} from './performance';
 
 /**
  * Admin operations checklist: deploy version, migration probes, seed
@@ -26,6 +29,9 @@ export function OpsPanel() {
     catch { return null; }
   });
   const [smokeRunning, setSmokeRunning] = useState(false);
+  const [performanceSnapshot] = useState<PerformanceSnapshot | null>(
+    () => readPerformanceSnapshot(),
+  );
 
   const runSmoke = async () => {
     setSmokeRunning(true);
@@ -156,6 +162,47 @@ export function OpsPanel() {
       >
         {smokeRunning ? copy.ops.smokeRunning : copy.ops.smokeRun}
       </button>
+
+      <h4 className="home-section-title">{copy.performance.title}</h4>
+      <p className="feed-sample-note">{copy.performance.body}</p>
+      {performanceSnapshot === null ? (
+        <p className="feed-sample-note">{copy.performance.never}</p>
+      ) : (
+        <>
+          <p className="feed-sample-note" role="status">
+            {copy.performance.lastMeasured.replace(
+              '{date}', formatDateTime(performanceSnapshot.at, locale),
+            )}
+            {performanceSnapshot.saveData ? ` · ${copy.performance.saveData}` : ''}
+          </p>
+          <div className="admin-stats seed-stats">
+            {[
+              { label: copy.performance.ttfb, value: performanceSnapshot.ttfbMs },
+              { label: copy.performance.domReady, value: performanceSnapshot.domReadyMs },
+              { label: copy.performance.load, value: performanceSnapshot.loadMs },
+            ].map((metric) => (
+              <div key={metric.label} className="admin-stat">
+                <strong>
+                  {metric.value === null ? copy.performance.unknown : `${metric.value} ms`}
+                </strong>
+                <span>{metric.label}</span>
+              </div>
+            ))}
+            <div className="admin-stat">
+              <strong>{performanceSnapshot.resourceCount.toLocaleString(locale)}</strong>
+              <span>{copy.performance.resources}</span>
+            </div>
+            <div className="admin-stat">
+              <strong>{formatBytes(performanceSnapshot.transferBytes)}</strong>
+              <span>{copy.performance.transfer}</span>
+            </div>
+            <div className="admin-stat">
+              <strong>{performanceSnapshot.effectiveType ?? copy.performance.unknown}</strong>
+              <span>{copy.performance.connection}</span>
+            </div>
+          </div>
+        </>
+      )}
     </section>
   );
 }

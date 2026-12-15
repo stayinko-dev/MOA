@@ -39,6 +39,10 @@ import {
 import {
   getNotificationPost, getUnreadNotificationCount, type AppNotification,
 } from '../notifications/notificationsApi';
+import { LazyImage } from '../../components/LazyImage';
+import {
+  currentConnection, initialVisibleCount, isSlowConnection, nextVisibleCount,
+} from '../ops/performance';
 
 type Tab = 'home' | 'explore' | 'community' | 'profile';
 type CommunitySub = 'meetups' | 'groups' | 'challenges' | 'shorts' | 'feed';
@@ -62,9 +66,10 @@ function TabIcon({ tab }: { tab: Tab | 'create' }) {
 }
 
 
-function PostCard({ post, locale, copy, sponsored, onToggleLike, onOpen, onReport, onBlock, onOpenAuthor,
+function PostCard({ post, locale, copy, sponsored, imagePriority, onToggleLike, onOpen, onReport, onBlock, onOpenAuthor,
   onEdit, onDelete, onToggleSave, onShare }: {
   sponsored?: boolean;
+  imagePriority?: boolean;
   post: FeedPost;
   locale: string;
   copy: ReturnType<typeof useLocale>['copy'];
@@ -160,7 +165,8 @@ function PostCard({ post, locale, copy, sponsored, onToggleLike, onOpen, onRepor
       {post.imageUrls.length > 0 && (
         <div className={post.imageUrls.length > 1 ? 'feed-gallery is-multi' : 'feed-gallery'}>
           {post.imageUrls.map((url, index) => (
-            <img key={`${url}-${index}`} className="feed-photo" src={url} alt="" loading="lazy" decoding="async"
+            <LazyImage key={`${url}-${index}`} className="feed-photo" src={url} alt=""
+              priority={Boolean(imagePriority && index === 0)}
               onClick={onOpen ? () => onOpen(post) : undefined} />
           ))}
           {post.imageUrls.length > 1 && (
@@ -252,6 +258,11 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   const [safetyNote, setSafetyNote] = useState<string | null>(null);
   const [safetyError, setSafetyError] = useState<string | null>(null);
   const [scope, setScope] = useState<FeedScope>('all');
+  // Incremental rendering: only the first page of cards (and their
+  // images) enters the DOM; scrolling near the end adds the next.
+  const [visibleCount, setVisibleCount] = useState(() => initialVisibleCount(Number.MAX_SAFE_INTEGER));
+  const feedSentinelRef = useRef<HTMLDivElement | null>(null);
+  const slowConnection = isSlowConnection(currentConnection());
   const [memberId, setMemberId] = useState<string | null>(null);
   const [editingPost, setEditingPost] = useState<FeedPost | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<FeedPost | null>(null);
@@ -487,6 +498,23 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
     () => (posts ?? []).filter((p) => topic === 'all' || p.topics.includes(topic)),
     [posts, topic],
   );
+  const windowedVisible = visible.slice(0, visibleCount);
+
+  useEffect(() => {
+    setVisibleCount(initialVisibleCount(Number.MAX_SAFE_INTEGER));
+  }, [topic, scope]);
+
+  useEffect(() => {
+    const sentinel = feedSentinelRef.current;
+    if (!sentinel || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setVisibleCount((current) => nextVisibleCount(current, visible.length));
+      }
+    }, { rootMargin: '600px' });
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [visible.length, tab, communitySub]);
 
   const topicLabel = (t: string) =>
     copy.feed.topicLabels[t as keyof typeof copy.feed.topicLabels] ?? t;
@@ -1213,6 +1241,9 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
               </p>
             )}
             {likeError && <p className="feed-compose-error" role="alert">{copy.feed.likeError}</p>}
+            {slowConnection && (
+              <p className="feed-sample-note" role="status">{copy.performance.slowNetwork}</p>
+            )}
 
             {failed ? (
               <section className="feed-error" role="alert">
@@ -1244,9 +1275,11 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                 onSecondary={() => goCommunity('meetups')}
               />
             ) : (
+              <>
               <div className="feed-list">
-                {visible.map((post) => (
+                {windowedVisible.map((post, index) => (
                   <PostCard key={post.id} post={post} locale={locale} copy={copy} sponsored={sponsoredIds.has(post.id)}
+                    imagePriority={index === 0}
                     onToggleLike={(p) => void handleToggleLike(p)} onOpen={openPost}
                     onReport={setReportTarget}
                     onBlock={(p) => void handleBlockAuthor(p.authorId)}
@@ -1257,6 +1290,16 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                     onShare={(p) => void handleShare(p)} />
                 ))}
               </div>
+              {visibleCount < visible.length && (
+                <>
+                  <div ref={feedSentinelRef} aria-hidden="true" />
+                  <button type="button" className="feed-load-more"
+                    onClick={() => setVisibleCount((current) => nextVisibleCount(current, visible.length))}>
+                    {copy.performance.loadMore}
+                  </button>
+                </>
+              )}
+              </>
             )}
           </>
             )}
@@ -1360,7 +1403,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                   {recommendedMeetups.map((m) => (
                     <button key={m.id} type="button" className="home-card"
                       onClick={() => { setMeetupFocusId(m.id); goCommunity('meetups'); }}>
-                      {m.coverUrl && <img className="home-card-cover" src={m.coverUrl} alt="" loading="lazy" decoding="async" />}
+                      {m.coverUrl && <LazyImage className="home-card-cover" src={m.coverUrl} alt="" />}
                       <span className="home-card-main">
                         <strong>{m.title}</strong>
                         <span>{formatDateTime(m.startsAt, locale, m.timezone)}
@@ -1399,7 +1442,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                   {popularChallenges.map((c) => (
                     <button key={c.id} type="button" className="home-card"
                       onClick={() => { setChallengeFocusId(c.id); goCommunity('challenges'); }}>
-                      {c.coverUrl && <img className="home-card-cover" src={c.coverUrl} alt="" loading="lazy" decoding="async" />}
+                      {c.coverUrl && <LazyImage className="home-card-cover" src={c.coverUrl} alt="" />}
                       <span className="home-card-main">
                         <strong>{c.title}</strong>
                         <span>{formatDay(c.startsOn, locale)} – {formatDay(c.endsOn, locale)}</span>
