@@ -577,6 +577,15 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'seasonChallengesMonth', label: copy.batch34Tools.adminSeasonChallengesMonth, value: stats.seasonChallengesMonth },
     { key: 'seasonChallengesNextMonth', label: copy.batch34Tools.adminSeasonChallengesNextMonth, value: stats.seasonChallengesNextMonth },
     { key: 'seasonTopicsWithCohorts', label: copy.batch34Tools.adminSeasonTopicsWithCohorts, value: stats.seasonTopicsWithCohorts },
+    { key: 'annualPostsYear', label: copy.batch35Tools.adminAnnualPostsYear, value: stats.annualPostsYear },
+    { key: 'annualCheckinMembersYear', label: copy.batch35Tools.adminAnnualCheckinMembersYear, value: stats.annualCheckinMembersYear },
+    { key: 'annualMeetupsYear', label: copy.batch35Tools.adminAnnualMeetupsYear, value: stats.annualMeetupsYear },
+    { key: 'checkinWindowMeetups', label: copy.batch35Tools.adminCheckinWindowMeetups, value: stats.checkinWindowMeetups },
+    { key: 'checkinWindowGoing', label: copy.batch35Tools.adminCheckinWindowGoing, value: stats.checkinWindowGoing },
+    { key: 'checkinTodayMeetups', label: copy.batch35Tools.adminCheckinTodayMeetups, value: stats.checkinTodayMeetups },
+    { key: 'pendingJoinRequestsTotal', label: copy.batch35Tools.adminPendingJoinRequestsTotal, value: stats.pendingJoinRequestsTotal },
+    { key: 'pendingJoinGroups', label: copy.batch35Tools.adminPendingJoinGroups, value: stats.pendingJoinGroups },
+    { key: 'pendingJoinOver7d', label: copy.batch35Tools.adminPendingJoinOver7d, value: stats.pendingJoinOver7d },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {

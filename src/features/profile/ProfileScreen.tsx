@@ -39,6 +39,7 @@ import { ProfileShareCard } from '../batch/Batch4Panels';
 import { ChallengeReminderCard } from '../batch/Batch6Panels';
 import { MyMediaPanels } from '../batch/Batch8Panels';
 import { ActivityCalendarPanel } from '../batch/Batch9Panels';
+import { AnnualReportPanel } from '../batch/Batch35Panels';
 import { MyAttendancePanel } from '../batch/Batch10Panels';
 import { InterestChangePanel } from '../batch/Batch13Panels';
 import { MyContributionPanel } from '../batch/Batch16Panels';
@@ -610,6 +611,8 @@ export function ProfileScreen({
           <GrowthPanel userId={profile.id} onOpenMember={onOpenMember} />
 
           <ActivityCalendarPanel />
+
+          <AnnualReportPanel />
 
           <MyAttendancePanel />
 
