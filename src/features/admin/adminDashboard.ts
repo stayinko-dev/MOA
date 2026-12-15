@@ -237,11 +237,11 @@ const CONNECTION_GROUPS: { key: ConnectionGroupKey; stats: (keyof AdminStats)[] 
   },
   {
     key: 'meetups',
-    stats: ['meetups', 'communities', 'pendingJoinRequests', 'waitlisted', 'announcements', 'meetupUpcoming30d', 'meetupReviewAverage', 'groupActive30d', 'groupCategorizedPosts', 'groupPhotoPosts', 'groupWithUpcoming', 'communityActiveGroups', 'communityNewGroups30d', 'communityBoardPosts7d', 'reviewCollection7d', 'groupFreshGroups7d', 'groupUpcomingGroups', 'hostUpcomingMeetups7d', 'hostActiveHosts7d', 'groupBoardPosts7d', 'groupBoardActiveGroups7d', 'groupBoardAuthors7d', 'greetableMeetupsUpcoming', 'goingMembersUpcoming', 'reviewPhotoPosts', 'reviewPhotoGroups', 'reviewPhotos30d', 'recommendableMeetups', 'fillingMeetups', 'freeUpcomingMeetups', 'soonMeetups7d'],
+    stats: ['meetups', 'communities', 'pendingJoinRequests', 'waitlisted', 'announcements', 'meetupUpcoming30d', 'meetupReviewAverage', 'groupActive30d', 'groupCategorizedPosts', 'groupPhotoPosts', 'groupWithUpcoming', 'communityActiveGroups', 'communityNewGroups30d', 'communityBoardPosts7d', 'reviewCollection7d', 'groupFreshGroups7d', 'groupUpcomingGroups', 'hostUpcomingMeetups7d', 'hostActiveHosts7d', 'groupBoardPosts7d', 'groupBoardActiveGroups7d', 'groupBoardAuthors7d', 'greetableMeetupsUpcoming', 'goingMembersUpcoming', 'reviewPhotoPosts', 'reviewPhotoGroups', 'reviewPhotos30d', 'recommendableMeetups', 'fillingMeetups', 'freeUpcomingMeetups', 'soonMeetups7d', 'scheduledMeetups30d', 'scheduledGroups30d', 'attendedMarks30d', 'noShowMarks30d', 'attendanceRate30d'],
   },
   {
     key: 'challenges',
-    stats: ['challenges', 'checkins', 'challengeAnnouncements', 'checkinsPendingReview', 'challengeActive', 'challengeCheerComments', 'challengeClosingSoon', 'challengeActiveParticipants', 'challengePendingMembersToday'],
+    stats: ['challenges', 'checkins', 'challengeAnnouncements', 'checkinsPendingReview', 'challengeActive', 'challengeCheerComments', 'challengeClosingSoon', 'challengeActiveParticipants', 'challengePendingMembersToday', 'hallChallenges', 'hallCompletions', 'hallMembers'],
   },
   {
     key: 'social',

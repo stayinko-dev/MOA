@@ -31,6 +31,7 @@ import {
 import { GroupActivityPicks } from '../batch/Batch3Panels';
 import { GroupNewPostBadge } from '../batch/Batch6Panels';
 import { getGroupNewPostCounts, markGroupOpened } from '../batch/batch6Api';
+import { GroupSchedulePanel } from '../batch/Batch10Panels';
 
 /**
  * Full-screen group photo viewer: swipe or arrow buttons/keys to
@@ -469,6 +470,8 @@ export function GroupsScreen({ focusGroupId, startCreating = false, onOpenMeetup
         </button>
       </div>
       <p className="feed-composer-subtitle">{g.subtitle}</p>
+
+      {!isSample && <GroupSchedulePanel onOpenMeetup={onOpenMeetup} />}
 
       <div className="feed-chips" role="tablist" aria-label={m.fieldTopic}>
         <button type="button" role="tab" aria-selected={topic === 'all'}
