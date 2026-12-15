@@ -43,6 +43,9 @@ import {
 import { LazyImage } from '../../components/LazyImage';
 import { useFocusTrap } from '../../components/ui/useFocusTrap';
 import {
+  activityTopicWeights, recordSearchQualityEvent,
+} from '../explore/searchQuality';
+import {
   currentConnection, initialVisibleCount, isSlowConnection, nextVisibleCount,
 } from '../ops/performance';
 
@@ -344,14 +347,29 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
     return () => { cancelled = true; };
   }, []);
 
+  // Own visible activity (joined/hosted meetups and challenges, own
+  // posts) weights recommendations below declared interests.
+  const activityWeights = useMemo(() => activityTopicWeights([
+    ...(homeMeetups ?? [])
+      .filter((m) => !m.sample && (m.rsvpedByMe || m.mine))
+      .map((m) => ({ topic: m.topic, weight: m.mine ? 2 : 1 })),
+    ...(homeChallenges ?? [])
+      .filter((c) => c.joined || c.mine)
+      .map((c) => ({ topic: c.topic, weight: c.mine ? 2 : 1 })),
+    ...(posts ?? [])
+      .filter((post) => !post.sample && post.mine)
+      .flatMap((post) => post.topics.map((topic) => ({ topic, weight: 1 }))),
+  ]), [homeMeetups, homeChallenges, posts]);
+
   const recommendedMeetups = useMemo(
-    () => recommendMeetups(homeMeetups ?? [], homeInterests ?? [], homeCity),
-    [homeMeetups, homeInterests, homeCity],
+    () => recommendMeetups(
+      homeMeetups ?? [], homeInterests ?? [], homeCity, 3, activityWeights),
+    [homeMeetups, homeInterests, homeCity, activityWeights],
   );
 
   const popularChallenges = useMemo(
-    () => rankChallenges(homeChallenges ?? [], homeInterests ?? []),
-    [homeChallenges, homeInterests],
+    () => rankChallenges(homeChallenges ?? [], homeInterests ?? [], 3, activityWeights),
+    [homeChallenges, homeInterests, activityWeights],
   );
 
   const checklist = firstConnectionChecklist({
@@ -528,7 +546,9 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   const reasonLabel = (reasons: RecommendationReason[]) => reasons.map((reason) => (
     reason.kind === 'interest'
       ? copy.home.reasonInterest.replace('{topic}', topicLabel(reason.topic))
-      : copy.home.reasonSameArea.replace('{city}', reason.city)
+      : reason.kind === 'activity'
+        ? copy.home.reasonActivity.replace('{topic}', topicLabel(reason.topic))
+        : copy.home.reasonSameArea.replace('{city}', reason.city)
   )).join(' · ');
 
   const refreshUnread = useCallback(async () => {
@@ -1387,7 +1407,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                 <div className="home-card-list">
                   {recommendedMeetups.map((m) => (
                     <button key={m.id} type="button" className="home-card"
-                      onClick={() => { setMeetupFocusId(m.id); goCommunity('meetups'); }}>
+                      onClick={() => { recordSearchQualityEvent('recommendation-click'); setMeetupFocusId(m.id); goCommunity('meetups'); }}>
                       {m.coverUrl && <LazyImage className="home-card-cover" src={m.coverUrl} alt="" />}
                       <span className="home-card-main">
                         <strong>{m.title}</strong>
@@ -1396,9 +1416,9 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                         <span>{topicLabel(m.topic)}
                           {m.goingCount > 0 ? ` · ${copy.home.going.replace('{count}', String(m.goingCount))}` : ''}
                           {(m.sample || m.seed) ? ` · ${copy.feed.sampleBadge}` : ''}</span>
-                        {meetupRecommendationReasons(m, homeInterests ?? [], homeCity).length > 0 && (
+                        {meetupRecommendationReasons(m, homeInterests ?? [], homeCity, activityWeights).length > 0 && (
                           <span className="home-card-reason">
-                            {reasonLabel(meetupRecommendationReasons(m, homeInterests ?? [], homeCity))}
+                            {reasonLabel(meetupRecommendationReasons(m, homeInterests ?? [], homeCity, activityWeights))}
                           </span>
                         )}
                       </span>
@@ -1426,7 +1446,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                 <div className="home-card-list">
                   {popularChallenges.map((c) => (
                     <button key={c.id} type="button" className="home-card"
-                      onClick={() => { setChallengeFocusId(c.id); goCommunity('challenges'); }}>
+                      onClick={() => { recordSearchQualityEvent('recommendation-click'); setChallengeFocusId(c.id); goCommunity('challenges'); }}>
                       {c.coverUrl && <LazyImage className="home-card-cover" src={c.coverUrl} alt="" />}
                       <span className="home-card-main">
                         <strong>{c.title}</strong>
@@ -1434,9 +1454,9 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                         <span>{topicLabel(c.topic)}
                           {c.participantCount > 0 ? ` · ${copy.home.participants.replace('{count}', String(c.participantCount))}` : ''}
                           {c.seed ? ` · ${copy.feed.sampleBadge}` : ''}</span>
-                        {challengeRecommendationReasons(c, homeInterests ?? []).length > 0 && (
+                        {challengeRecommendationReasons(c, homeInterests ?? [], activityWeights).length > 0 && (
                           <span className="home-card-reason">
-                            {reasonLabel(challengeRecommendationReasons(c, homeInterests ?? []))}
+                            {reasonLabel(challengeRecommendationReasons(c, homeInterests ?? [], activityWeights))}
                           </span>
                         )}
                       </span>

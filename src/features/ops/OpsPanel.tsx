@@ -12,6 +12,7 @@ import {
 import {
   formatBytes, readPerformanceSnapshot, type PerformanceSnapshot,
 } from './performance';
+import { readSearchQualityCounters } from '../explore/searchQuality';
 import {
   ACCESSIBILITY_CHECKS, LAST_A11Y_KEY, parseLastAccessibilityCheck,
   type LastAccessibilityCheck,
@@ -40,6 +41,7 @@ export function OpsPanel() {
   const [performanceSnapshot] = useState<PerformanceSnapshot | null>(
     () => readPerformanceSnapshot(),
   );
+  const [searchQuality] = useState(() => readSearchQualityCounters());
 
   const runSmoke = async () => {
     setSmokeRunning(true);
@@ -251,6 +253,21 @@ export function OpsPanel() {
           </div>
         </>
       )}
+
+      <h4 className="home-section-title">{copy.ops.searchQualityTitle}</h4>
+      <p className="feed-sample-note">{copy.ops.searchQualityBody}</p>
+      <div className="admin-stats seed-stats">
+        {[
+          { label: copy.ops.searchQualitySearches, value: searchQuality.searches },
+          { label: copy.ops.searchQualityZero, value: searchQuality.zeroResults },
+          { label: copy.ops.searchQualityClicks, value: searchQuality.recommendationClicks },
+        ].map((metric) => (
+          <div key={metric.label} className="admin-stat">
+            <strong>{metric.value.toLocaleString(locale)}</strong>
+            <span>{metric.label}</span>
+          </div>
+        ))}
+      </div>
     </section>
   );
 }

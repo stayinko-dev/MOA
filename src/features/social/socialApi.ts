@@ -1,6 +1,7 @@
 import { getSupabaseClient } from '../../lib/supabase/client';
 import { listBlockedIds } from '../safety/safetyApi';
 import { getMyChallengeBadges } from '../challenges/challengesApi';
+import { dedupeById } from '../explore/searchQuality';
 
 /**
  * Social & growth unit (P2): 1:1 messages, community group chat,
@@ -742,7 +743,7 @@ export async function getRecommendations(): Promise<Recommendations> {
       city: row.city ?? '',
       interests: Array.isArray(row.interests) ? row.interests : [],
     }));
-  const ranked = rankRecommendedMembers(candidates, myInterests, myCity);
+  const ranked = rankRecommendedMembers(dedupeById(candidates), myInterests, myCity);
   const members = await Promise.all(ranked.map(async (row): Promise<RecommendedMember> => ({
     id: row.id,
     username: row.username,
@@ -754,7 +755,7 @@ export async function getRecommendations(): Promise<Recommendations> {
   })));
 
   const recommendedCommunities = await Promise.all(
-    (communities.data ?? [])
+    dedupeById((communities.data ?? []) as { id: string }[])
       .filter((row: any) => !joinedIds.has(row.id))
       .slice(0, 6)
       .map(async (row: any): Promise<RecommendedCommunity> => ({
