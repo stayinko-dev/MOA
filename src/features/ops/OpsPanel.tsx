@@ -19,6 +19,7 @@ import {
 } from './accessibility';
 import { LaunchReadinessPanel } from '../batch/Batch21Panels';
 import { CssA11yRecheckPanel } from '../batch/Batch23Panels';
+import { OpsAutoCheckPanel } from '../batch/Batch24Panels';
 
 /**
  * Admin operations checklist: deploy version, migration probes, seed
@@ -49,11 +50,20 @@ export function OpsPanel() {
     setSmokeRunning(true);
     const observations: SmokeObservation[] = await Promise.all(
       SMOKE_TARGETS.map(async (target) => {
+        const started = performance.now();
         try {
-          const response = await fetch(`${import.meta.env.BASE_URL}${target.path}`);
-          return { id: target.id, status: response.status, body: await response.text() };
+          const response = await fetch(`${import.meta.env.BASE_URL}${target.path}`, {
+            cache: 'no-store',
+          });
+          return {
+            id: target.id, status: response.status, body: await response.text(),
+            durationMs: Math.round(performance.now() - started),
+          };
         } catch {
-          return { id: target.id, status: null, body: '' };
+          return {
+            id: target.id, status: null, body: '',
+            durationMs: Math.round(performance.now() - started),
+          };
         }
       }),
     );
@@ -112,6 +122,14 @@ export function OpsPanel() {
           </div>
         ))}
       </div>
+
+      <OpsAutoCheckPanel
+        status={status}
+        smoke={smoke}
+        accessibilityDone={a11y?.checks.length ?? 0}
+        accessibilityTotal={ACCESSIBILITY_CHECKS.length}
+        performanceMeasured={performanceSnapshot !== null}
+      />
 
       <h4 className="home-section-title">{copy.ops.migrations}</h4>
       <ul className="admin-report-list">
