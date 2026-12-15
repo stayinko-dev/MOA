@@ -334,6 +334,10 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'groupPhotoPosts', label: copy.groupDetail.adminPhotoPosts, value: stats.groupPhotoPosts },
     { key: 'groupPendingJoins', label: copy.groupDetail.adminPending, value: stats.groupPendingJoins },
     { key: 'groupWithUpcoming', label: copy.groupDetail.adminWithUpcoming, value: stats.groupWithUpcoming },
+    { key: 'homeUpcoming7d', label: copy.homeTools.adminUpcoming7d, value: stats.homeUpcoming7d },
+    { key: 'homeActiveChallenges', label: copy.homeTools.adminActiveChallenges, value: stats.homeActiveChallenges },
+    { key: 'homePosts7d', label: copy.homeTools.adminPosts7d, value: stats.homePosts7d },
+    { key: 'homeNewMembers7d', label: copy.homeTools.adminNewMembers7d, value: stats.homeNewMembers7d },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {

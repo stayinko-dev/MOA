@@ -964,6 +964,21 @@ img, video, iframe { max-width: 100%; }
 .home-card-main span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .home-card-reason { color: var(--accent-dark); font-weight: 700; }
 
+/* Home unit 2: customize, today's pick, schedule summary. */
+.home-customize-row { display: flex; justify-content: flex-end; margin: -12px 0 -12px; }
+.home-card-kicker { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-dark); }
+.home-schedule { display: flex; flex-direction: column; gap: 10px; }
+.home-schedule-lines { list-style: none; margin: 0; padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; color: var(--text); }
+.home-schedule-actions { display: flex; gap: 16px; }
+.home-customize-list { list-style: none; margin: 12px 0; padding: 0; display: flex; flex-direction: column; }
+.home-customize-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.home-customize-list li.is-hidden .home-customize-name { color: var(--text-muted); }
+.home-customize-name { display: flex; align-items: center; gap: 8px; font-size: 14.5px; font-weight: 600; color: var(--text); }
+.home-customize-badge { font-size: 11px; font-weight: 700; color: var(--accent-dark); background: var(--accent-soft); border-radius: 999px; padding: 2px 8px; }
+.home-customize-actions { display: flex; align-items: center; gap: 6px; flex: none; }
+.home-customize-actions button { min-width: 44px; min-height: 44px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font-size: 13px; font-weight: 700; cursor: pointer; padding: 0 10px; }
+.home-customize-actions button:disabled { opacity: .35; cursor: default; }
+
 /* Groups unit: persistent group space, dated meetups inside it. */
 .group-meetup-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .group-meetup-row { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--text); text-align: left; cursor: pointer; }
