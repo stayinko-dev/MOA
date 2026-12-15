@@ -4,6 +4,7 @@ import { summarizeShortsMetrics } from '../shorts/shortsApi';
 import { summarizeMeetupDetailMetrics } from '../meetups/meetupDetail';
 import { summarizeChallengeDetailMetrics } from '../challenges/challengeDetail';
 import { summarizeGroupDetailMetrics } from '../meetups/groupDetail';
+import { summarizeCommunityAdminMetrics } from '../feed/communityTools';
 import { localDateString } from '../challenges/challengesApi';
 import { summarizeProfileCompleteness } from '../profile/profileUnit';
 import {
@@ -183,6 +184,13 @@ export type AdminStats = {
   composeHashtagPosts: number | null;
   composeMentionPosts: number | null;
   composeLocationPosts: number | null;
+  /** Community tab unit: active/new groups, recent post reactions,
+   *  and group-board volume derived from core rows (no new schema).
+   *  Counts only; null when rows cannot be read. */
+  communityActiveGroups: number | null;
+  communityNewGroups30d: number | null;
+  communityPopularReactions7d: number | null;
+  communityBoardPosts7d: number | null;
 };
 
 /**
@@ -621,6 +629,56 @@ async function getComposeMetrics(
   return summarizeComposeAdminMetrics(data);
 }
 
+async function getCommunityMetrics(
+  supabase: NonNullable<ReturnType<typeof getSupabaseClient>>,
+): Promise<{
+  communityActiveGroups: number | null;
+  communityNewGroups30d: number | null;
+  communityPopularReactions7d: number | null;
+  communityBoardPosts7d: number | null;
+}> {
+  const unavailable = {
+    communityActiveGroups: null, communityNewGroups30d: null,
+    communityPopularReactions7d: null, communityBoardPosts7d: null,
+  };
+  const [communitiesResult, postsResult, boardResult] = await Promise.all([
+    supabase.from('communities').select('status,created_at').limit(1000),
+    supabase.from('posts')
+      .select('created_at,likes(user_id),comments(id)')
+      .gte('created_at',
+        new Date(Date.now() - 7 * 24 * 3600_000).toISOString())
+      .limit(1000),
+    supabase.from('community_posts').select('created_at')
+      .gte('created_at',
+        new Date(Date.now() - 7 * 24 * 3600_000).toISOString())
+      .limit(5000),
+  ]);
+  if (communitiesResult.error || postsResult.error || boardResult.error
+    || !communitiesResult.data || !postsResult.data || !boardResult.data) {
+    return unavailable;
+  }
+  const metrics = summarizeCommunityAdminMetrics({
+    now: new Date(),
+    communities: (communitiesResult.data as any[]).map((row) => ({
+      status: row.status ?? null, createdAt: row.created_at ?? null,
+    })),
+    posts: (postsResult.data as any[]).map((row) => ({
+      createdAt: row.created_at,
+      likeCount: Array.isArray(row.likes) ? row.likes.length : 0,
+      commentCount: Array.isArray(row.comments) ? row.comments.length : 0,
+    })),
+    boardPosts: (boardResult.data as any[]).map((row) => ({
+      createdAt: row.created_at,
+    })),
+  });
+  return {
+    communityActiveGroups: metrics.activeGroups,
+    communityNewGroups30d: metrics.newGroups30d,
+    communityPopularReactions7d: metrics.popularReactions7d,
+    communityBoardPosts7d: metrics.boardPosts7d,
+  };
+}
+
 export async function getAdminStats(): Promise<AdminStats> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
@@ -641,7 +699,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       `${titleColumn}.ilike.[Sample]%,${titleColumn}.ilike.[샘플]%`,
     ));
   }
-  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics] =
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics] =
     await Promise.all([
       count('profiles'),
       count('posts'),
@@ -757,6 +815,8 @@ export async function getAdminStats(): Promise<AdminStats> {
       getMyMetrics(supabase),
       // Compose unit aggregate RPC; nulls until its migration.
       getComposeMetrics(supabase),
+      // Community tab unit: derived from core rows, no migration.
+      getCommunityMetrics(supabase),
     ]);
   return {
     members, posts, meetups, communities, pendingJoinRequests,
@@ -807,6 +867,10 @@ export async function getAdminStats(): Promise<AdminStats> {
     composeHashtagPosts: composeMetrics.hashtagPosts,
     composeMentionPosts: composeMetrics.mentionPosts,
     composeLocationPosts: composeMetrics.locationPosts,
+    communityActiveGroups: communityMetrics.communityActiveGroups,
+    communityNewGroups30d: communityMetrics.communityNewGroups30d,
+    communityPopularReactions7d: communityMetrics.communityPopularReactions7d,
+    communityBoardPosts7d: communityMetrics.communityBoardPosts7d,
   };
 }
 
