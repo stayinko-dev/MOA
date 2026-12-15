@@ -34,6 +34,8 @@ import {
 } from '../batch/Batch9Panels';
 import { RegionStatsPanel } from '../batch/Batch13Panels';
 import { RegionCardsPanel } from '../batch/Batch33Panels';
+import { ExploreEmptyRecs } from '../batch/Batch41Panels';
+import type { EmptyRecCandidate, EmptyRecPick } from '../batch/batch41Tools';
 import { CategoryPopularsPanel } from '../batch/Batch36Panels';
 import { ExploreComboPanel } from '../batch/Batch16Panels';
 import {
@@ -282,10 +284,55 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
   const emptySuggestions = emptySearchSuggestions(
     popular?.topics ?? [], recent, debouncedQuery,
   ).filter((term) => term !== topic);
+  // Batch unit 41: closest real alternatives for an empty
+  // result, from explore-home rows already loaded. Sample,
+  // seed, past, and ended rows are filtered in the logic.
+  const emptyRecCandidates: EmptyRecCandidate[] = [
+    ...(home?.allMeetups ?? []).map((meetup) => ({
+      kind: 'meetup' as const, id: meetup.id, title: meetup.title,
+      topic: meetup.topic, region: meetup.location ?? '',
+      startsAt: meetup.startsAt, popularity: meetup.goingCount,
+      sample: meetup.sample, seed: meetup.seed, closed: meetup.past,
+    })),
+    ...(home?.allChallenges ?? []).map((challenge) => ({
+      kind: 'challenge' as const, id: challenge.id,
+      title: challenge.title, topic: challenge.topic, region: '',
+      startsAt: `${challenge.startsOn}T00:00:00`,
+      popularity: challenge.participantCount, seed: challenge.seed,
+      closed: challenge.phase === 'ended',
+    })),
+    ...(home?.allGroups ?? []).map((group) => ({
+      kind: 'group' as const, id: group.id, title: group.name,
+      topic: group.topic, region: '', startsAt: group.nextStartsAt,
+      popularity: group.memberCount, sample: group.sample,
+      seed: group.seed, closed: group.status === 'archived',
+    })),
+  ];
+  const emptyRecTopics = topic !== 'all' ? [topic]
+    : [...(EXPLORE_CATEGORIES.find((c) => c.id === category)?.topics ?? [])];
+  const openEmptyRec = (pick: EmptyRecPick) => {
+    if (pick.kind === 'meetup') {
+      const meetup = home?.allMeetups.find((m) => m.id === pick.id);
+      if (meetup) onOpenMeetup(meetup);
+    } else if (pick.kind === 'challenge') {
+      const challenge = home?.allChallenges.find((c) => c.id === pick.id);
+      if (challenge) onOpenChallenge(challenge);
+    } else {
+      const group = home?.allGroups.find((g) => g.id === pick.id);
+      if (group) onOpenGroup?.(group);
+    }
+  };
   const emptyBlock = (message: string) => (
     <div className="explore-empty">
       <p className="feed-empty">{message}</p>
       <p>{x.emptyHint}</p>
+      <ExploreEmptyRecs
+        candidates={emptyRecCandidates}
+        query={debouncedQuery}
+        topics={emptyRecTopics}
+        region={debouncedRegion}
+        onOpen={openEmptyRec}
+      />
       {emptySuggestions.length > 0 && (
         <>
           <p className="explore-term-label">{x.emptySuggestions}</p>

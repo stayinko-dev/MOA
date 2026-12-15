@@ -622,6 +622,15 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'photoCheckins30d', label: copy.batch40Tools.adminPhotoCheckins30d, value: stats.photoCheckins30d },
     { key: 'photoCheckinAuthors30d', label: copy.batch40Tools.adminPhotoCheckinAuthors30d, value: stats.photoCheckinAuthors30d },
     { key: 'photoCheckinsWithText30d', label: copy.batch40Tools.adminPhotoCheckinsWithText30d, value: stats.photoCheckinsWithText30d },
+    { key: 'newMembers14d', label: copy.batch41Tools.adminNewMembers14d, value: stats.newMembers14d },
+    { key: 'newPublicMembers14d', label: copy.batch41Tools.adminNewPublicMembers14d, value: stats.newPublicMembers14d },
+    { key: 'newMembersWithInterests14d', label: copy.batch41Tools.adminNewMembersWithInterests14d, value: stats.newMembersWithInterests14d },
+    { key: 'emptyRecMeetupsUpcoming', label: copy.batch41Tools.adminEmptyRecMeetupsUpcoming, value: stats.emptyRecMeetupsUpcoming },
+    { key: 'emptyRecChallengesOpen', label: copy.batch41Tools.adminEmptyRecChallengesOpen, value: stats.emptyRecChallengesOpen },
+    { key: 'emptyRecGroupsActive', label: copy.batch41Tools.adminEmptyRecGroupsActive, value: stats.emptyRecGroupsActive },
+    { key: 'scheduleConflictMembers', label: copy.batch41Tools.adminScheduleConflictMembers, value: stats.scheduleConflictMembers },
+    { key: 'scheduleConflictPairs', label: copy.batch41Tools.adminScheduleConflictPairs, value: stats.scheduleConflictPairs },
+    { key: 'scheduleConflicts7d', label: copy.batch41Tools.adminScheduleConflicts7d, value: stats.scheduleConflicts7d },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {

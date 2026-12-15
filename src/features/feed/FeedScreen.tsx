@@ -111,6 +111,7 @@ import { isEditableTarget, matchShortcut, shortcutFor } from '../batch/batch28To
 import { ShortcutList } from '../batch/Batch28Panels';
 import { findMemberIdByUsername } from '../profile/profileApi';
 import { ScheduledDraftManager } from '../batch/Batch38Panels';
+import { NewMembersWelcomeCard } from '../batch/Batch41Panels';
 import {
   activeMentionQuery, applyMention, mentionCandidates,
 } from '../batch/batch38Tools';
@@ -3079,6 +3080,13 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                 setExploreNonce((n) => n + 1);
                 setComposing(false); setSelectedId(null); setMemberId(null);
                 setTab('explore');
+              }}
+            />
+            <NewMembersWelcomeCard
+              topicLabel={topicLabel}
+              onOpenMember={(userId) => {
+                setComposing(false); setSelectedId(null);
+                setMemberId(userId);
               }}
             />
             <div className="home-customize-row">
