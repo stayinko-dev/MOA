@@ -129,6 +129,10 @@ import {
   BATCH38_ADMIN_UNAVAILABLE, summarizeBatch38AdminMetrics,
   type Batch38AdminMetrics,
 } from '../batch/batch38Tools';
+import {
+  BATCH40_ADMIN_UNAVAILABLE, summarizeBatch40AdminMetrics,
+  type Batch40AdminMetrics,
+} from '../batch/batch40Tools';
 import { regionOfLocation } from '../explore/exploreBrowse';
 import { EXPLORE_CATEGORIES } from '../explore/exploreApi';
 import { evaluateAchievements } from '../social/socialApi';
@@ -707,6 +711,19 @@ export type AdminStats = {
   savedRows90d: number | null;
   savedMembers90d: number | null;
   savedPublicRows: number | null;
+  /** Batch unit 40: waitlist guide / weekly board ranking /
+   *  photo filter supply. Counts only; meetup titles, board
+   *  bodies, member names, and check-in text are never
+   *  reported. */
+  waitlistFullUpcoming: number | null;
+  waitlistQueuedUpcoming: number | null;
+  waitlistQueuedStarting24h: number | null;
+  boardWeeklyPosts7d: number | null;
+  boardWeeklyAuthors7d: number | null;
+  boardWeeklyGroups7d: number | null;
+  photoCheckins30d: number | null;
+  photoCheckinAuthors30d: number | null;
+  photoCheckinsWithText30d: number | null;
 };
 
 /**
@@ -3166,6 +3183,75 @@ async function getBatch38Metrics(
   });
 }
 
+async function getBatch40Metrics(
+  supabase: NonNullable<ReturnType<typeof getSupabaseClient>>,
+): Promise<Batch40AdminMetrics> {
+  const now = new Date();
+  const since7d = new Date(now.getTime() - 7 * 86_400_000).toISOString();
+  const since30dDate = new Date(now.getTime() - 29 * 86_400_000)
+    .toISOString().slice(0, 10);
+  const [eventRows, boardRows, photoRows] = await Promise.all([
+    supabase.from('community_events')
+      .select('starts_at,capacity,event_rsvps(status)')
+      .gte('starts_at', now.toISOString())
+      .order('starts_at', { ascending: true })
+      .limit(1000),
+    (async () => {
+      // kind arrives with the groups migration; before that
+      // every board row reads as a plain post.
+      let query = await supabase.from('community_posts')
+        .select('community_id,user_id,created_at,kind')
+        .gte('created_at', since7d)
+        .limit(10000);
+      if (query.error) {
+        query = await supabase.from('community_posts')
+          .select('community_id,user_id,created_at')
+          .gte('created_at', since7d)
+          .limit(10000) as typeof query;
+      }
+      return query;
+    })(),
+    supabase.from('challenge_checkins')
+      .select('user_id,checkin_date,body')
+      .not('photo_path', 'is', null)
+      .gte('checkin_date', since30dDate)
+      .limit(10000),
+  ]);
+  if (eventRows.error && boardRows.error && photoRows.error) {
+    return BATCH40_ADMIN_UNAVAILABLE;
+  }
+  return summarizeBatch40AdminMetrics({
+    meetups: eventRows.error || !eventRows.data ? null
+      : (eventRows.data as any[]).map((row) => {
+        const rsvps = Array.isArray(row.event_rsvps)
+          ? row.event_rsvps : [];
+        return {
+          startsAt: row.starts_at ?? '',
+          capacity: row.capacity ?? null,
+          goingCount: rsvps.filter(
+            (rsvp: any) => rsvp.status === 'going').length,
+          waitlistCount: rsvps.filter(
+            (rsvp: any) => rsvp.status === 'waitlisted').length,
+        };
+      }),
+    boardPosts: boardRows.error || !boardRows.data ? null
+      : (boardRows.data as any[])
+        .filter((row) => row.kind !== 'announcement')
+        .map((row) => ({
+          communityId: row.community_id ?? '',
+          userId: row.user_id ?? '',
+          createdAt: row.created_at ?? '',
+        })),
+    photoCheckins: photoRows.error || !photoRows.data ? null
+      : (photoRows.data as any[]).map((row) => ({
+        userId: row.user_id ?? '',
+        checkinDate: row.checkin_date ?? '',
+        hasText: Boolean((row.body ?? '').trim()),
+      })),
+    now,
+  });
+}
+
 export async function getAdminStats(): Promise<AdminStats> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
@@ -3186,7 +3272,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       `${titleColumn}.ilike.[Sample]%,${titleColumn}.ilike.[샘플]%`,
     ));
   }
-  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics, achievementMetrics, safetyMetrics, onboardingMetrics, batchMetrics, batch2Metrics, batch3Metrics, batch4Metrics, batch5Metrics, batch6Metrics, batch7Metrics, batch8Metrics, batch9Metrics, batch10Metrics, batch11Metrics, batch12Metrics, batch13Metrics, batch14Metrics, batch15Metrics, batch16Metrics, batch17Metrics, batch18Metrics, batch19Metrics, batch20Metrics, batch29Metrics, batch30Metrics, batch31Metrics, batch32Metrics, batch33Metrics, batch34Metrics, batch35Metrics, batch36Metrics, batch37Metrics, batch38Metrics] =
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics, achievementMetrics, safetyMetrics, onboardingMetrics, batchMetrics, batch2Metrics, batch3Metrics, batch4Metrics, batch5Metrics, batch6Metrics, batch7Metrics, batch8Metrics, batch9Metrics, batch10Metrics, batch11Metrics, batch12Metrics, batch13Metrics, batch14Metrics, batch15Metrics, batch16Metrics, batch17Metrics, batch18Metrics, batch19Metrics, batch20Metrics, batch29Metrics, batch30Metrics, batch31Metrics, batch32Metrics, batch33Metrics, batch34Metrics, batch35Metrics, batch36Metrics, batch37Metrics, batch38Metrics, batch40Metrics] =
     await Promise.all([
       count('profiles'),
       count('posts'),
@@ -3371,6 +3457,8 @@ export async function getAdminStats(): Promise<AdminStats> {
       getBatch37Metrics(supabase),
       // Batch unit 38: scheduled/comment mentions/saved sharing.
       getBatch38Metrics(supabase),
+      // Batch unit 40: waitlist guide/weekly board/photo filters.
+      getBatch40Metrics(supabase),
     ]);
   return {
     members, posts, meetups, communities, pendingJoinRequests,
@@ -3707,6 +3795,15 @@ export async function getAdminStats(): Promise<AdminStats> {
     savedRows90d: batch38Metrics.savedRows90d,
     savedMembers90d: batch38Metrics.savedMembers90d,
     savedPublicRows: batch38Metrics.savedPublicRows,
+    waitlistFullUpcoming: batch40Metrics.waitlistFullUpcoming,
+    waitlistQueuedUpcoming: batch40Metrics.waitlistQueuedUpcoming,
+    waitlistQueuedStarting24h: batch40Metrics.waitlistQueuedStarting24h,
+    boardWeeklyPosts7d: batch40Metrics.boardWeeklyPosts7d,
+    boardWeeklyAuthors7d: batch40Metrics.boardWeeklyAuthors7d,
+    boardWeeklyGroups7d: batch40Metrics.boardWeeklyGroups7d,
+    photoCheckins30d: batch40Metrics.photoCheckins30d,
+    photoCheckinAuthors30d: batch40Metrics.photoCheckinAuthors30d,
+    photoCheckinsWithText30d: batch40Metrics.photoCheckinsWithText30d,
   };
 }
 

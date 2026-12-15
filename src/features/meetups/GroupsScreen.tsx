@@ -48,6 +48,7 @@ import { GroupRulesPanel } from '../batch/Batch31Panels';
 import { MemberIntroCardsPanel } from '../batch/Batch32Panels';
 import { GroupMonthlyRecapPanel } from '../batch/Batch34Panels';
 import { GroupPendingGuidePanel } from '../batch/Batch35Panels';
+import { GroupWeeklyBoardPanel } from '../batch/Batch40Panels';
 
 const ANNOUNCEMENT_READ_KEY = 'moa-batch29-announcement-read-';
 
@@ -1249,6 +1250,19 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
             <ul className="meetup-board">{announcements.map(postRow)}</ul>
           )}
         </section>
+      )}
+
+      {group.member && (
+        <GroupWeeklyBoardPanel
+          posts={posts}
+          onOpenPost={(postId) => {
+            setBoardFilter('all');
+            requestAnimationFrame(() => {
+              document.getElementById(`group-post-${postId}`)
+                ?.scrollIntoView({ behavior: preferredScrollBehavior(), block: 'center' });
+            });
+          }}
+        />
       )}
 
       {group.member && (

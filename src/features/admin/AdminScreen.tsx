@@ -613,6 +613,15 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'savedRows90d', label: copy.batch38Tools.adminSavedRows90d, value: stats.savedRows90d },
     { key: 'savedMembers90d', label: copy.batch38Tools.adminSavedMembers90d, value: stats.savedMembers90d },
     { key: 'savedPublicRows', label: copy.batch38Tools.adminSavedPublicRows, value: stats.savedPublicRows },
+    { key: 'waitlistFullUpcoming', label: copy.batch40Tools.adminWaitlistFullUpcoming, value: stats.waitlistFullUpcoming },
+    { key: 'waitlistQueuedUpcoming', label: copy.batch40Tools.adminWaitlistQueuedUpcoming, value: stats.waitlistQueuedUpcoming },
+    { key: 'waitlistQueuedStarting24h', label: copy.batch40Tools.adminWaitlistQueuedStarting24h, value: stats.waitlistQueuedStarting24h },
+    { key: 'boardWeeklyPosts7d', label: copy.batch40Tools.adminBoardWeeklyPosts7d, value: stats.boardWeeklyPosts7d },
+    { key: 'boardWeeklyAuthors7d', label: copy.batch40Tools.adminBoardWeeklyAuthors7d, value: stats.boardWeeklyAuthors7d },
+    { key: 'boardWeeklyGroups7d', label: copy.batch40Tools.adminBoardWeeklyGroups7d, value: stats.boardWeeklyGroups7d },
+    { key: 'photoCheckins30d', label: copy.batch40Tools.adminPhotoCheckins30d, value: stats.photoCheckins30d },
+    { key: 'photoCheckinAuthors30d', label: copy.batch40Tools.adminPhotoCheckinAuthors30d, value: stats.photoCheckinAuthors30d },
+    { key: 'photoCheckinsWithText30d', label: copy.batch40Tools.adminPhotoCheckinsWithText30d, value: stats.photoCheckinsWithText30d },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {
