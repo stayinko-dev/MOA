@@ -146,3 +146,12 @@
 .batch38-collection-share { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 10px 0; }
 .batch38-collection-share .feed-sample-note { flex-basis: 100%; margin: 0; }
 .batch38-share-empty { color: var(--text-muted); font-size: 13px; }
+
+/* Batch unit 40: waitlist guide, weekly board ranking, photo filters. */
+.batch40-waitlist { display: grid; gap: 8px; }
+.batch40-waitlist h3 { margin: 0; }
+.batch40-note { margin: 0; color: var(--text-muted); font-size: 13.5px; line-height: 1.55; }
+.batch40-steps { margin: 0; padding-left: 20px; color: var(--text-muted); font-size: 13.5px; line-height: 1.6; }
+.batch40-photo-filters { display: grid; gap: 8px; }
+.batch40-photo-filters .feed-field-label { margin: 4px 0 0; }
+.batch40-photo-filters .profile-field { margin-top: 4px; }

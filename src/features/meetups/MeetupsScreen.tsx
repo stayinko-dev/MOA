@@ -42,6 +42,7 @@ import {
   MeetupChangeBanner, MeetupChangePanel,
 } from '../batch/Batch37Panels';
 import { canShareRoster } from '../batch/batch29Tools';
+import { WaitlistGuidePanel } from '../batch/Batch40Panels';
 
 
 export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onOpenMember, onMessageMember, startCreating = false }: {
@@ -450,6 +451,7 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onO
                     : m.rsvp}
           </button>
         )}
+        <WaitlistGuidePanel meetup={selected} />
         <MeetupCheckinPanel
           meetupId={selected.id}
           startsAt={selected.startsAt}

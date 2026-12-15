@@ -6,7 +6,7 @@ import {
 import { ChallengeSignalPicks } from '../batch/Batch3Panels';
 import { HallOfFamePanel } from '../batch/Batch10Panels';
 import { StreakCalendarPanel } from '../batch/Batch12Panels';
-import { ChallengePhotoCollection } from '../batch/Batch14Panels';
+import { ChallengePhotoFilterPanel } from '../batch/Batch40Panels';
 import { ChallengeOpsStatsPanel } from '../batch/Batch15Panels';
 import { ChallengeInvitePanel } from '../batch/Batch17Panels';
 import { ChallengeProjectionPanel } from '../batch/Batch18Panels';
@@ -826,7 +826,7 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
               {photos.length === 0 ? (
                 <p className="feed-empty">{d.photoFeedEmpty}</p>
               ) : (
-                <ChallengePhotoCollection
+                <ChallengePhotoFilterPanel
                   photos={photos}
                   formatDate={formatDate}
                   photoOpenLabel={(name) =>
