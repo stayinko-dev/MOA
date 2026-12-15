@@ -15,6 +15,7 @@ import {
   summarizeChallengeResult, type ParticipantProgress,
 } from './challengeTools';
 import { shareLink } from '../social/socialApi';
+import { InviteShareButton } from '../social/GrowthPanel';
 import {
   challengeTimeline, createCheerComment, deleteCheerComment,
   getCheerComments, myRank, photoCheckins, rankParticipants,
@@ -556,6 +557,19 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
           aria-valuemin={0} aria-valuemax={100}
           aria-valuenow={timeline.periodProgress}>
           <span style={{ width: `${timeline.periodProgress}%` }} />
+        </div>
+        <div className="growth-actions">
+          <InviteShareButton
+            kind="challenge"
+            sample={Boolean(selected.seed)}
+            details={{
+              name: selected.title,
+              when: c.dateRange
+                .replace('{start}', formatDate(selected.startsOn))
+                .replace('{end}', formatDate(selected.endsOn)),
+              topic: topicLabel(selected.topic),
+            }}
+          />
         </div>
 
         {announcements.length > 0 && (

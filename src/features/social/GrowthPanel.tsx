@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useLocale } from '../../i18n/locale';
+import { formatDate } from '../../lib/datetime';
 import {
-  getAchievements, getCommunityInviteLink, getMyInvite,
+  fillInviteShareText, getAchievements, getInviteLink, getMyInvite,
   getRecommendations, shareLink,
-  type Achievement, type MyInvite, type Recommendations,
+  type Achievement, type InviteShareDetails, type InviteShareKind,
+  type MyInvite, type Recommendations,
 } from './socialApi';
 
 /**
@@ -27,8 +29,9 @@ export function GrowthPanel({ userId, onOpenMember }: {
 }
 
 function InvitePanel() {
-  const { copy } = useLocale();
+  const { copy, locale } = useLocale();
   const s = copy.social;
+  const t = copy.inviteTools;
   const [invite, setInvite] = useState<MyInvite | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -42,7 +45,7 @@ function InvitePanel() {
     setNote(null);
     try {
       const how = await shareLink({
-        title: copy.brand, text: s.inviteBody, url: invite.link,
+        title: copy.brand, text: t.shareFriend, url: invite.link,
       });
       if (how === 'copied') setNote(s.linkCopied);
     } catch {
@@ -98,6 +101,61 @@ function InvitePanel() {
             </button>
           </div>
           {note && <p className="profile-saved" role="status">{note}</p>}
+          <h4 className="growth-subtitle">{t.historyTitle}</h4>
+          {invite.history === null ? (
+            <p className="feed-empty">{t.historyUnavailable}</p>
+          ) : invite.history.total === 0 ? (
+            <p className="feed-empty">{t.historyEmpty}</p>
+          ) : (
+            <>
+              <dl className="profile-facts invite-history-facts">
+                <div><dt>{t.historyTotal}</dt><dd>{invite.history.total}</dd></div>
+                <div><dt>{t.history7d}</dt><dd>{invite.history.last7d}</dd></div>
+                <div><dt>{t.history30d}</dt><dd>{invite.history.last30d}</dd></div>
+                <div>
+                  <dt>{t.historyCommunity}</dt>
+                  <dd>{invite.history.communityLinked}</dd>
+                </div>
+                <div><dt>{t.historyFriend}</dt><dd>{invite.history.friendOnly}</dd></div>
+              </dl>
+              {invite.historyTruncated && (
+                <p className="feed-sample-note">{t.historyTruncated}</p>
+              )}
+              {invite.recent.length > 0 && (
+                <>
+                  <h4 className="growth-subtitle">{t.recentTitle}</h4>
+                  <ul className="conversation-list">
+                    {invite.recent.map((entry) => (
+                      <li key={entry.userId} className="conversation-row is-static">
+                        {entry.avatarUrl
+                          ? <img className="feed-avatar conversation-avatar" src={entry.avatarUrl} alt="" />
+                          : (
+                            <span className="feed-avatar conversation-avatar" aria-hidden="true">
+                              {(entry.displayName || entry.username || 'M').slice(0, 1).toUpperCase()}
+                            </span>
+                          )}
+                        <span className="conversation-main">
+                          <strong>
+                            {entry.displayName || entry.username || 'MOA'}
+                            {entry.username && (
+                              <span className="conversation-kind"> @{entry.username}</span>
+                            )}
+                          </strong>
+                          <span>
+                            {entry.viaCommunity ? t.viaCommunity : t.viaFriend}
+                            {' · '}
+                            {t.joinedOn.replace(
+                              '{date}', formatDate(entry.joinedAt, locale),
+                            )}
+                          </span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </>
+          )}
         </>
       )}
     </section>
@@ -252,26 +310,46 @@ function RecommendationsPanel({ onOpenMember }: {
 }
 
 /**
- * Share an invite link into one community (meetup detail). The link
- * carries my referral code; after signup the invitee joins under the
- * community's existing join policy.
+ * Share an invite link for a meetup, group, or challenge. The link
+ * always carries my referral code, so a signup through it is recorded
+ * as my invite. Meetup/group links also carry the community id, so
+ * after signup the invitee joins under the community's existing join
+ * policy; a challenge has no community to join through, so its
+ * details travel in the share copy instead. Sample/seed rows pass
+ * `sample` and get an honest disabled note rather than a dead link.
  */
-export function CommunityInviteButton({ communityId, communityName }: {
-  communityId: string;
-  communityName: string;
+export function InviteShareButton({ kind, communityId, details, sample = false }: {
+  kind: Exclude<InviteShareKind, 'friend'>;
+  communityId?: string | null;
+  details: InviteShareDetails;
+  sample?: boolean;
 }) {
   const { copy } = useLocale();
   const s = copy.social;
+  const t = copy.inviteTools;
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const label = kind === 'meetup'
+    ? t.inviteMeetup
+    : kind === 'group' ? t.inviteGroup : t.inviteChallenge;
+  const template = kind === 'meetup'
+    ? t.shareMeetup
+    : kind === 'group' ? t.shareGroup : t.shareChallenge;
+
   async function handleShare() {
     if (busy) return;
+    if (sample) {
+      setNote(t.sampleUnavailable);
+      return;
+    }
     setBusy(true); setNote(null);
     try {
-      const url = await getCommunityInviteLink(communityId);
+      const url = await getInviteLink(communityId);
       const how = await shareLink({
-        title: communityName, text: s.inviteBody, url,
+        title: details.name,
+        text: fillInviteShareText(template, details),
+        url,
       });
       if (how === 'copied') setNote(s.linkCopied);
     } catch (error) {
@@ -288,10 +366,34 @@ export function CommunityInviteButton({ communityId, communityName }: {
   return (
     <>
       <button type="button" className="feed-chip" disabled={busy}
+        aria-disabled={sample || undefined}
         onClick={() => void handleShare()}>
-        {s.communityInvite}
+        {label}
       </button>
       {note && <p className="profile-saved" role="status">{note}</p>}
     </>
+  );
+}
+
+/**
+ * Share an invite link into one community (meetup/group detail).
+ * Kept as the community-shaped wrapper over InviteShareButton.
+ */
+export function CommunityInviteButton({
+  communityId, communityName, kind = 'group', details, sample = false,
+}: {
+  communityId: string;
+  communityName: string;
+  kind?: 'meetup' | 'group';
+  details?: InviteShareDetails;
+  sample?: boolean;
+}) {
+  return (
+    <InviteShareButton
+      kind={kind}
+      communityId={communityId}
+      details={details ?? { name: communityName }}
+      sample={sample}
+    />
   );
 }
