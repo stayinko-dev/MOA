@@ -7,6 +7,7 @@ import {
   getSavedCollectionsState, removeRecentlyViewed,
   saveSavedCollectionsState, type FollowingActivityResult,
 } from './batch2Api';
+import { CollectionShareButton } from './Batch38Panels';
 import {
   addCustomCollection, assignToCollection, buildSavedCollections,
   filterActivity, filterRecent,
@@ -198,6 +199,12 @@ export function SavedCollectionsPanel({ posts, onUnsave, onOpenPost }: {
           {text.savedCollectionCreate}
         </button>
       </form>
+      {selected && visible.length > 0 && (
+        <CollectionShareButton
+          collectionName={collectionLabel(selected.kind, selected.name)}
+          posts={visible}
+        />
+      )}
       {visible.length === 0 ? (
         <p className="feed-empty">{text.savedEmptyCollection}</p>
       ) : (

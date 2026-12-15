@@ -1587,3 +1587,21 @@ button.profile-follow-row { cursor: pointer; }
 .batch37-celebration-stats li { display: flex; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; }
 .batch37-celebration-stats span { color: var(--text-muted); }
 .batch37-celebration-stats strong { font-variant-numeric: tabular-nums; }
+
+/* Batch unit 38: scheduled/draft manager, comment mentions, collection share. */
+.batch38-manager { display: grid; gap: 8px; }
+.batch38-draft-summary { margin: 0; color: var(--text-muted); font-size: 13.5px; line-height: 1.55; }
+.batch38-scheduled-title { margin: 4px 0 0; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); }
+.batch38-scheduled-item { align-items: flex-start !important; }
+.batch38-scheduled-actions { display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: flex-end; }
+.batch38-scheduled-actions button { min-height: 44px; }
+.batch38-mention-suggestions { margin-bottom: 6px; }
+.feed-mention-link { border: 0; background: transparent; padding: 0; color: var(--accent-dark); font: inherit; font-weight: 700; cursor: pointer; min-height: 44px; }
+.batch38-mention-inbox { display: grid; gap: 8px; margin: 14px 0; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+.batch38-mention-inbox h3 { margin: 0; font-family: var(--font-display); font-size: 17px; font-weight: 600; }
+.batch38-mention-row { display: grid; gap: 2px; width: 100%; min-height: 52px; padding: 8px 2px; border: 0; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.batch38-mention-row span { color: var(--text-muted); font-size: 13.5px; line-height: 1.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.batch38-mention-row small { color: var(--text-muted); font-size: 12.5px; }
+.batch38-collection-share { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 10px 0; }
+.batch38-collection-share .feed-sample-note { flex-basis: 100%; margin: 0; }
+.batch38-share-empty { color: var(--text-muted); font-size: 13px; }

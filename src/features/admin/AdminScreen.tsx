@@ -604,6 +604,15 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'celebrationEndedChallenges', label: copy.batch37Tools.adminCelebrationEndedChallenges, value: stats.celebrationEndedChallenges },
     { key: 'celebrationCompleters', label: copy.batch37Tools.adminCelebrationCompleters, value: stats.celebrationCompleters },
     { key: 'celebrationCheckins', label: copy.batch37Tools.adminCelebrationCheckins, value: stats.celebrationCheckins },
+    { key: 'scheduledUpcoming', label: copy.batch38Tools.adminScheduledUpcoming, value: stats.scheduledUpcoming },
+    { key: 'scheduledOverdue', label: copy.batch38Tools.adminScheduledOverdue, value: stats.scheduledOverdue },
+    { key: 'scheduledAuthors', label: copy.batch38Tools.adminScheduledAuthors, value: stats.scheduledAuthors },
+    { key: 'commentMentions90d', label: copy.batch38Tools.adminCommentMentions90d, value: stats.commentMentions90d },
+    { key: 'commentMentionAuthors90d', label: copy.batch38Tools.adminCommentMentionAuthors90d, value: stats.commentMentionAuthors90d },
+    { key: 'commentMentionedMembers90d', label: copy.batch38Tools.adminCommentMentionedMembers90d, value: stats.commentMentionedMembers90d },
+    { key: 'savedRows90d', label: copy.batch38Tools.adminSavedRows90d, value: stats.savedRows90d },
+    { key: 'savedMembers90d', label: copy.batch38Tools.adminSavedMembers90d, value: stats.savedMembers90d },
+    { key: 'savedPublicRows', label: copy.batch38Tools.adminSavedPublicRows, value: stats.savedPublicRows },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {

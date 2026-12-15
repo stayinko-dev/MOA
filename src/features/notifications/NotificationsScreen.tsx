@@ -18,6 +18,7 @@ import {
 } from './pushApi';
 import { relativeTime } from '../../lib/datetime';
 import { notificationTarget } from '../batch/batch4Tools';
+import { MentionInboxPanel } from '../batch/Batch38Panels';
 
 
 export function NotificationsScreen({ onOpen, onUnreadChange, onOpenMeetup, onOpenChallenge }: {
@@ -326,6 +327,8 @@ export function NotificationsScreen({ onOpen, onUnreadChange, onOpenMeetup, onOp
       {actionError && (
         <p className="feed-compose-error" role="alert">{copy.notifications.actionError}</p>
       )}
+
+      <MentionInboxPanel onOpen={onOpen} />
 
       {failed ? (
         <section className="feed-error" role="alert">

@@ -125,6 +125,10 @@ import {
   BATCH37_ADMIN_UNAVAILABLE, summarizeBatch37AdminMetrics,
   type Batch37AdminMetrics,
 } from '../batch/batch37Tools';
+import {
+  BATCH38_ADMIN_UNAVAILABLE, summarizeBatch38AdminMetrics,
+  type Batch38AdminMetrics,
+} from '../batch/batch38Tools';
 import { regionOfLocation } from '../explore/exploreBrowse';
 import { EXPLORE_CATEGORIES } from '../explore/exploreApi';
 import { evaluateAchievements } from '../social/socialApi';
@@ -690,6 +694,19 @@ export type AdminStats = {
   celebrationEndedChallenges: number | null;
   celebrationCompleters: number | null;
   celebrationCheckins: number | null;
+  /** Batch unit 38: scheduled/draft management, comment
+   *  mentions, saved-collection sharing supply. Counts
+   *  only; draft and comment bodies, usernames, and
+   *  collection names are never reported. */
+  scheduledUpcoming: number | null;
+  scheduledOverdue: number | null;
+  scheduledAuthors: number | null;
+  commentMentions90d: number | null;
+  commentMentionAuthors90d: number | null;
+  commentMentionedMembers90d: number | null;
+  savedRows90d: number | null;
+  savedMembers90d: number | null;
+  savedPublicRows: number | null;
 };
 
 /**
@@ -3105,6 +3122,50 @@ async function getBatch37Metrics(
   });
 }
 
+async function getBatch38Metrics(
+  supabase: NonNullable<ReturnType<typeof getSupabaseClient>>,
+): Promise<Batch38AdminMetrics> {
+  const since90d = new Date(Date.now() - 90 * 86_400_000).toISOString();
+  const [scheduledRows, commentRows, savedRows] = await Promise.all([
+    supabase.from('posts')
+      .select('user_id,scheduled_at')
+      .eq('status', 'scheduled')
+      .limit(10000),
+    supabase.from('comments')
+      .select('user_id,body,created_at')
+      .gte('created_at', since90d)
+      .limit(10000),
+    supabase.from('saved_posts')
+      .select('user_id,created_at,posts(visibility)')
+      .limit(10000),
+  ]);
+  if (scheduledRows.error && commentRows.error && savedRows.error) {
+    return BATCH38_ADMIN_UNAVAILABLE;
+  }
+  return summarizeBatch38AdminMetrics({
+    scheduled: scheduledRows.error || !scheduledRows.data ? null
+      : (scheduledRows.data as any[]).map((row) => ({
+        authorId: row.user_id ?? '',
+        scheduledAt: row.scheduled_at ?? '',
+      })),
+    comments: commentRows.error || !commentRows.data ? null
+      : (commentRows.data as any[]).map((row) => ({
+        authorId: row.user_id ?? '',
+        body: row.body ?? '',
+        createdAt: row.created_at ?? '',
+      })),
+    saved: savedRows.error || !savedRows.data ? null
+      : (savedRows.data as any[]).map((row) => {
+        const post = Array.isArray(row.posts) ? row.posts[0] : row.posts;
+        return {
+          userId: row.user_id ?? '',
+          createdAt: row.created_at ?? '',
+          visibility: post?.visibility ?? '',
+        };
+      }),
+  });
+}
+
 export async function getAdminStats(): Promise<AdminStats> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
@@ -3125,7 +3186,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       `${titleColumn}.ilike.[Sample]%,${titleColumn}.ilike.[샘플]%`,
     ));
   }
-  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics, achievementMetrics, safetyMetrics, onboardingMetrics, batchMetrics, batch2Metrics, batch3Metrics, batch4Metrics, batch5Metrics, batch6Metrics, batch7Metrics, batch8Metrics, batch9Metrics, batch10Metrics, batch11Metrics, batch12Metrics, batch13Metrics, batch14Metrics, batch15Metrics, batch16Metrics, batch17Metrics, batch18Metrics, batch19Metrics, batch20Metrics, batch29Metrics, batch30Metrics, batch31Metrics, batch32Metrics, batch33Metrics, batch34Metrics, batch35Metrics, batch36Metrics, batch37Metrics] =
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics, achievementMetrics, safetyMetrics, onboardingMetrics, batchMetrics, batch2Metrics, batch3Metrics, batch4Metrics, batch5Metrics, batch6Metrics, batch7Metrics, batch8Metrics, batch9Metrics, batch10Metrics, batch11Metrics, batch12Metrics, batch13Metrics, batch14Metrics, batch15Metrics, batch16Metrics, batch17Metrics, batch18Metrics, batch19Metrics, batch20Metrics, batch29Metrics, batch30Metrics, batch31Metrics, batch32Metrics, batch33Metrics, batch34Metrics, batch35Metrics, batch36Metrics, batch37Metrics, batch38Metrics] =
     await Promise.all([
       count('profiles'),
       count('posts'),
@@ -3308,6 +3369,8 @@ export async function getAdminStats(): Promise<AdminStats> {
       getBatch36Metrics(supabase),
       // Batch unit 37: change notices/welcome/celebration.
       getBatch37Metrics(supabase),
+      // Batch unit 38: scheduled/comment mentions/saved sharing.
+      getBatch38Metrics(supabase),
     ]);
   return {
     members, posts, meetups, communities, pendingJoinRequests,
@@ -3634,6 +3697,16 @@ export async function getAdminStats(): Promise<AdminStats> {
       batch37Metrics.celebrationEndedChallenges,
     celebrationCompleters: batch37Metrics.celebrationCompleters,
     celebrationCheckins: batch37Metrics.celebrationCheckins,
+    scheduledUpcoming: batch38Metrics.scheduledUpcoming,
+    scheduledOverdue: batch38Metrics.scheduledOverdue,
+    scheduledAuthors: batch38Metrics.scheduledAuthors,
+    commentMentions90d: batch38Metrics.commentMentions90d,
+    commentMentionAuthors90d: batch38Metrics.commentMentionAuthors90d,
+    commentMentionedMembers90d:
+      batch38Metrics.commentMentionedMembers90d,
+    savedRows90d: batch38Metrics.savedRows90d,
+    savedMembers90d: batch38Metrics.savedMembers90d,
+    savedPublicRows: batch38Metrics.savedPublicRows,
   };
 }
 

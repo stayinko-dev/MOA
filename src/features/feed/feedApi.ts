@@ -5,6 +5,11 @@ import type { FeedFeedback } from './feedTools';
 import {
   normalizeLocationTag, type ComposeDraft,
 } from './composeTools';
+import {
+  filterMyCommentMentions, type CommentMentionRow,
+} from '../batch/batch38Tools';
+
+export type { CommentMentionRow };
 
 export type FeedPost = {
   id: string;
@@ -810,4 +815,103 @@ export async function getMyScheduledPosts(): Promise<FeedPost[]> {
     .limit(30);
   if (error || !data) return [];
   return Promise.all(data.map((row: any) => mapPostRow(supabase, row, myId)));
+}
+
+/**
+ * Batch unit 38: publish one of my scheduled posts right
+ * now. Same flip the publisher job performs (status,
+ * scheduled_at cleared, created_at moved to now so the
+ * post lands at the top of the feed), scoped to my own
+ * still-scheduled row so a live post is never touched.
+ * Mention indexing/notifications fire from the existing
+ * update trigger, exactly as at the scheduled time.
+ */
+export async function publishScheduledPostNow(
+  postId: string,
+): Promise<void> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  const user = await requireUser(supabase);
+  const now = new Date().toISOString();
+  const { data, error } = await supabase
+    .from('posts')
+    .update({
+      status: 'published', scheduled_at: null,
+      created_at: now, updated_at: now,
+    })
+    .eq('id', postId).eq('user_id', user.id)
+    .eq('status', 'scheduled')
+    .select('id');
+  if (error) throw error;
+  if (!data || data.length === 0) throw new Error('post-not-found');
+}
+
+/**
+ * Batch unit 38: move one of my scheduled posts to a new
+ * future time (the panel computes +1h / +1d inside the
+ * 75-day cap; the compose guard re-checks server-side).
+ */
+export async function rescheduleScheduledPost(
+  postId: string, scheduledAt: string,
+): Promise<void> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  const user = await requireUser(supabase);
+  const { data, error } = await supabase
+    .from('posts')
+    .update({
+      scheduled_at: scheduledAt,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', postId).eq('user_id', user.id)
+    .eq('status', 'scheduled')
+    .select('id');
+  if (error) throw error;
+  if (!data || data.length === 0) throw new Error('post-not-found');
+}
+
+/**
+ * Batch unit 38: comments by other members that @mention
+ * my username, newest first. Derived from visible
+ * comments (comments-visible RLS + block filter) because
+ * clients cannot insert notifications for other members
+ * without a new migration; the inbox labels itself as
+ * derived. The ilike pre-filter escapes LIKE wildcards in
+ * the username and exact matching happens in
+ * filterMyCommentMentions.
+ */
+export async function getMyCommentMentions(): Promise<CommentMentionRow[]> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return [];
+  const { data: sessionData } = await supabase.auth.getSession();
+  const myId = sessionData.session?.user.id ?? null;
+  if (!myId) return [];
+  const { data: profile, error: profileError } = await supabase
+    .from('profiles').select('username').eq('id', myId).maybeSingle();
+  const myUsername = profile?.username as string | undefined;
+  if (profileError || !myUsername) return [];
+  const escaped = myUsername.replace(/[\\%_]/g, (ch) => `\\${ch}`);
+  const { data, error } = await supabase
+    .from('comments')
+    .select('id,post_id,user_id,body,created_at,profiles(username,display_name)')
+    .ilike('body', `%@${escaped}%`)
+    .neq('user_id', myId)
+    .order('created_at', { ascending: false })
+    .limit(100);
+  if (error) throw error;
+  const blockedIds = await listBlockedIds();
+  const rows = (data ?? []).map((row: any): CommentMentionRow => {
+    const author = Array.isArray(row.profiles)
+      ? row.profiles[0] : row.profiles;
+    return {
+      id: row.id,
+      postId: row.post_id,
+      authorId: row.user_id,
+      displayName: author?.display_name || author?.username || 'MOA member',
+      username: author?.username || 'member',
+      body: row.body ?? '',
+      createdAt: row.created_at,
+    };
+  });
+  return filterMyCommentMentions(rows, myUsername, myId, blockedIds);
 }

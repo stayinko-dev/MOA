@@ -19,7 +19,7 @@ import {
   updatePost, deletePost, toggleSave, togglePin, recordFeedFeedback,
   clearFeedFeedback, getServerFeedFeedback, POST_TOPICS, MAX_POST_PHOTOS,
   getServerComposeDraft, saveServerComposeDraft, clearServerComposeDraft,
-  getMyScheduledPosts,
+  getMyScheduledPosts, publishScheduledPostNow, rescheduleScheduledPost,
   type FeedPost, type PostVisibility, type PostComment,
 } from './feedApi';
 import { ProfileScreen } from '../profile/ProfileScreen';
@@ -109,6 +109,10 @@ import {
 import { isEditableTarget, matchShortcut, shortcutFor } from '../batch/batch28Tools';
 import { ShortcutList } from '../batch/Batch28Panels';
 import { findMemberIdByUsername } from '../profile/profileApi';
+import { ScheduledDraftManager } from '../batch/Batch38Panels';
+import {
+  activeMentionQuery, applyMention, mentionCandidates,
+} from '../batch/batch38Tools';
 
 type Tab = 'home' | 'explore' | 'community' | 'profile';
 type FeedScope = 'all' | 'following';
@@ -444,6 +448,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   const [draftRestored, setDraftRestored] = useState(false);
   const [draftSavedNote, setDraftSavedNote] = useState(false);
   const [scheduledPosts, setScheduledPosts] = useState<FeedPost[]>([]);
+  const [scheduledBusyId, setScheduledBusyId] = useState<string | null>(null);
   const [exploreQuery, setExploreQuery] = useState('');
   const [exploreNonce, setExploreNonce] = useState(0);
   const draftLoadedRef = useRef(false);
@@ -899,6 +904,54 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
       setCommentError(copy.feed.commentDeleteError);
     } finally {
       setCommentBusy(false);
+    }
+  }
+
+  // Batch unit 38: scheduled-post management from the composer.
+  async function handlePublishScheduledNow(post: FeedPost) {
+    if (scheduledBusyId) return;
+    setScheduledBusyId(post.id); setComposeError(null);
+    try {
+      await publishScheduledPostNow(post.id);
+      setScheduledPosts((prev) => prev.filter((item) => item.id !== post.id));
+      setFeedNote(copy.batch38Tools.publishedNow);
+      void refreshFeed('apply');
+    } catch {
+      setComposeError(copy.batch38Tools.manageError);
+    } finally {
+      setScheduledBusyId(null);
+    }
+  }
+
+  async function handleRescheduleScheduled(
+    post: FeedPost, scheduledAt: string,
+  ) {
+    if (scheduledBusyId) return;
+    setScheduledBusyId(post.id); setComposeError(null);
+    try {
+      await rescheduleScheduledPost(post.id, scheduledAt);
+      setScheduledPosts((prev) => prev.map((item) => (
+        item.id === post.id ? { ...item, scheduledAt } : item
+      )));
+      setFeedNote(copy.batch38Tools.rescheduled);
+    } catch {
+      setComposeError(copy.batch38Tools.manageError);
+    } finally {
+      setScheduledBusyId(null);
+    }
+  }
+
+  async function handleCancelScheduled(post: FeedPost) {
+    if (scheduledBusyId) return;
+    setScheduledBusyId(post.id); setComposeError(null);
+    try {
+      await deletePost(post.id);
+      setScheduledPosts((prev) => prev.filter((item) => item.id !== post.id));
+      setFeedNote(copy.composeTools.scheduledCancelled);
+    } catch {
+      setComposeError(copy.feed.deleteError);
+    } finally {
+      setScheduledBusyId(null);
     }
   }
 
@@ -2052,7 +2105,19 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                               <span>@{item.username} · {relativeTime(item.createdAt, locale)}</span>
                             </button>
                           </p>
-                          <p className="feed-comment-body">{item.body}</p>
+                          <p className="feed-comment-body">
+                            {segmentBody(item.body).map((segment, segIndex) => (
+                              segment.kind === 'mention' ? (
+                                <button key={segIndex} type="button"
+                                  className="feed-mention-link"
+                                  onClick={() => openMention(segment.username)}>
+                                  {segment.text}
+                                </button>
+                              ) : (
+                                <Fragment key={segIndex}>{segment.text}</Fragment>
+                              )
+                            ))}
+                          </p>
                           <button type="button" className="feed-comment-reply"
                             onClick={() => setReplyTo(comment)}>
                             {copy.feed.reply}
@@ -2098,6 +2163,40 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                     </button>
                   </p>
                 )}
+                {(() => {
+                  const query = activeMentionQuery(commentDraft);
+                  if (query === null) return null;
+                  const people = [
+                    { username: selected.username, displayName: selected.displayName },
+                    ...(comments ?? []).flatMap((comment) => [
+                      { username: comment.username, displayName: comment.displayName },
+                      ...comment.replies.map((reply) => ({
+                        username: reply.username,
+                        displayName: reply.displayName,
+                      })),
+                    ]),
+                  ];
+                  const candidates = mentionCandidates(
+                    people, query, myProfile?.username ?? null);
+                  if (candidates.length === 0) return null;
+                  return (
+                    <div className="feed-chips batch38-mention-suggestions"
+                      role="group"
+                      aria-label={copy.batch38Tools.mentionSuggestions}>
+                      {candidates.map((person) => (
+                        <button key={person.username} type="button"
+                          className="feed-chip"
+                          onClick={() => setCommentDraft((prev) => (
+                            applyMention(prev, person.username)))}>
+                          @{person.username}
+                        </button>
+                      ))}
+                    </div>
+                  );
+                })()}
+                <p className="feed-photo-hint">
+                  {copy.batch38Tools.mentionHint}
+                </p>
                 <textarea
                   className="feed-comment-editor"
                   value={commentDraft}
@@ -2394,37 +2493,19 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                 : editingPost ? copy.feed.saveChanges : copy.feed.publish}
             </button>
 
-            {!editingPost && scheduledPosts.length > 0 && (
-              <section className="feed-scheduled" aria-label={copy.composeTools.scheduledTitle}>
-                <h3>{copy.composeTools.scheduledTitle}</h3>
-                <ul className="feed-scheduled-list">
-                  {scheduledPosts.map((post) => (
-                    <li key={post.id}>
-                      <span>
-                        <strong>
-                          {post.scheduledAt
-                            ? formatDateTime(post.scheduledAt, locale)
-                            : ''}
-                        </strong>
-                        <span>{post.body.slice(0, 80)}</span>
-                      </span>
-                      <button type="button" className="home-inline-link"
-                        onClick={() => void (async () => {
-                          try {
-                            await deletePost(post.id);
-                            setScheduledPosts((prev) => prev
-                              .filter((item) => item.id !== post.id));
-                            setFeedNote(copy.composeTools.scheduledCancelled);
-                          } catch {
-                            setComposeError(copy.feed.deleteError);
-                          }
-                        })()}>
-                        {copy.composeTools.scheduledCancel}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </section>
+            {!editingPost && (
+              <ScheduledDraftManager
+                draftBody={draft}
+                draftTopics={draftTopics}
+                locationTag={locationTag}
+                scheduledLocal={scheduledLocal}
+                scheduledPosts={scheduledPosts}
+                busyId={scheduledBusyId}
+                onPublishNow={(post) => void handlePublishScheduledNow(post)}
+                onReschedule={(post, at) => (
+                  void handleRescheduleScheduled(post, at))}
+                onCancel={(post) => void handleCancelScheduled(post)}
+              />
             )}
           </section>
         ) : tab === 'messages' ? (
