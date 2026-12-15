@@ -965,7 +965,10 @@ img, video, iframe { max-width: 100%; }
 }
 
 /* Menu 5 + home dashboard */
+/* Community tab unit: overview shortcuts + my-activity subtab counts. */
 .community-subtabs { margin-bottom: 14px; }
+.community-subtab-count { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-dark); font-size: 11.5px; font-weight: 700; }
+.feed-chip.is-on .community-subtab-count { background: var(--surface); }
 .feed-create-icon { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 999px; background: var(--text); color: var(--bg); }
 .feed-create-tab { color: var(--text) !important; }
 .create-sheet-options { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }

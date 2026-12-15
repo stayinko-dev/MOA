@@ -237,7 +237,7 @@ const CONNECTION_GROUPS: { key: ConnectionGroupKey; stats: (keyof AdminStats)[] 
   },
   {
     key: 'meetups',
-    stats: ['meetups', 'communities', 'pendingJoinRequests', 'waitlisted', 'announcements', 'meetupUpcoming30d', 'meetupReviewAverage', 'groupActive30d', 'groupCategorizedPosts', 'groupPhotoPosts', 'groupWithUpcoming'],
+    stats: ['meetups', 'communities', 'pendingJoinRequests', 'waitlisted', 'announcements', 'meetupUpcoming30d', 'meetupReviewAverage', 'groupActive30d', 'groupCategorizedPosts', 'groupPhotoPosts', 'groupWithUpcoming', 'communityActiveGroups', 'communityNewGroups30d', 'communityBoardPosts7d'],
   },
   {
     key: 'challenges',
@@ -245,7 +245,7 @@ const CONNECTION_GROUPS: { key: ConnectionGroupKey; stats: (keyof AdminStats)[] 
   },
   {
     key: 'social',
-    stats: ['conversations', 'messages', 'pinnedMessages', 'referrals', 'hiddenPosts', 'shorts', 'composeDrafts', 'composeScheduled', 'composeHashtagPosts'],
+    stats: ['conversations', 'messages', 'pinnedMessages', 'referrals', 'hiddenPosts', 'shorts', 'composeDrafts', 'composeScheduled', 'composeHashtagPosts', 'communityPopularReactions7d'],
   },
   {
     key: 'operations',

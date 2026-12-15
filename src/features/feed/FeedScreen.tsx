@@ -25,7 +25,7 @@ import { MessagesScreen, type MessageTarget } from '../social/MessagesScreen';
 import { claimPendingInvite, getUnreadMessageCount } from '../social/socialApi';
 import { relativeTime } from '../../lib/datetime';
 import { getSponsoredPostIds } from '../monetization/monetizationApi';
-import { getMeetups, type Meetup } from '../meetups/meetupsApi';
+import { getGroups, getMeetups, type Group, type Meetup } from '../meetups/meetupsApi';
 import { getChallenges, type Challenge } from '../challenges/challengesApi';
 import { completeOnboarding, getFirstActivity, getMyProfile, type FirstActivityState, type MyProfile } from '../profile/profileApi';
 import { OnboardingScreen } from '../onboarding/OnboardingScreen';
@@ -70,9 +70,13 @@ import {
   segmentBody, serializeComposeDraft,
   type ComposeDraft, type PhotoEdit,
 } from './composeTools';
+import {
+  COMMUNITY_SUB_KEY, communitySubCounts, myGroups, myMeetups,
+  newGroupRecommendations, parseCommunitySub, popularPosts,
+  type CommunitySub, type NewGroupReason,
+} from './communityTools';
 
 type Tab = 'home' | 'explore' | 'community' | 'profile';
-type CommunitySub = 'meetups' | 'groups' | 'challenges' | 'shorts' | 'feed';
 type FeedScope = 'all' | 'following';
 
 const TAB_ICON_PATHS: Record<Tab | 'create', string[]> = {
@@ -444,7 +448,10 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   const [followingStale, setFollowingStale] = useState(false);
   const [meetupFocusId, setMeetupFocusId] = useState<string | null>(null);
   const [challengeFocusId, setChallengeFocusId] = useState<string | null>(null);
-  const [communitySub, setCommunitySub] = useState<CommunitySub>('meetups');
+  const [communitySub, setCommunitySub] = useState<CommunitySub>(() => {
+    try { return parseCommunitySub(localStorage.getItem(COMMUNITY_SUB_KEY)); }
+    catch { return 'overview'; }
+  });
   const [createOpen, setCreateOpen] = useState(false);
   const deleteDialogRef = useRef<HTMLElement>(null);
   const createSheetRef = useRef<HTMLElement>(null);
@@ -459,6 +466,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   const [homeMeetups, setHomeMeetups] = useState<Meetup[] | null>(null);
   const [homeMeetupsSample, setHomeMeetupsSample] = useState(false);
   const [homeChallenges, setHomeChallenges] = useState<Challenge[] | null>(null);
+  const [communityGroups, setCommunityGroups] = useState<Group[] | null>(null);
   const [homeLayout, setHomeLayout] = useState<HomeLayout>(() => {
     try { return parseHomeLayout(localStorage.getItem(HOME_LAYOUT_KEY)); }
     catch { return DEFAULT_HOME_LAYOUT; }
@@ -538,10 +546,17 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   }, [composing, editingPost, draft, draftTopics, visibility,
     locationTag, scheduledLocal]);
 
-  const goCommunity = useCallback((sub: CommunitySub) => {
-    setCommunitySub(sub); setTab('community');
-    setComposing(false); setSelectedId(null); setMemberId(null); setCreateOpen(false);
+  const selectCommunitySub = useCallback((sub: CommunitySub) => {
+    setCommunitySub(sub);
+    // Device-only memory of the last subtab; never reported anywhere.
+    try { localStorage.setItem(COMMUNITY_SUB_KEY, sub); }
+    catch { /* private mode: lasts for this session */ }
   }, []);
+
+  const goCommunity = useCallback((sub: CommunitySub) => {
+    selectCommunitySub(sub); setTab('community');
+    setComposing(false); setSelectedId(null); setMemberId(null); setCreateOpen(false);
+  }, [selectCommunitySub]);
 
   // Home dashboard data: existing meetup/challenge/profile reads only,
   // no schema or admin change. Each section fails soft to its empty state.
@@ -582,6 +597,9 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
     getChallenges().then((result) => {
       if (!cancelled) setHomeChallenges(result.challenges);
     }).catch(() => { if (!cancelled) setHomeChallenges([]); });
+    getGroups().then((result) => {
+      if (!cancelled) setCommunityGroups(result.groups);
+    }).catch(() => { if (!cancelled) setCommunityGroups([]); });
     return () => { cancelled = true; };
   }, []);
 
@@ -620,6 +638,30 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
       unreadNotifications, unreadMessages, new Date()),
     [homeMeetups, homeChallenges, unreadNotifications, unreadMessages],
   );
+
+  const communityMyGroups = useMemo(
+    () => myGroups(communityGroups ?? []), [communityGroups]);
+  const communityMyMeetups = useMemo(
+    () => myMeetups(homeMeetups ?? [], new Date()), [homeMeetups]);
+  const communityPopular = useMemo(
+    () => popularPosts(
+      (posts ?? []).filter((post) => !isHidden(feedback, post.id)),
+      new Date()),
+    [posts, feedback],
+  );
+  const communityNewGroups = useMemo(
+    () => newGroupRecommendations(
+      communityGroups ?? [], homeInterests ?? [], new Date(), activityWeights),
+    [communityGroups, homeInterests, activityWeights],
+  );
+  const subCounts = useMemo(() => communitySubCounts({
+    meetups: homeMeetups,
+    groups: communityGroups,
+    joinedChallenges: homeChallenges
+      ? homeChallenges.filter((c) => c.joined || c.mine).length
+      : null,
+    now: new Date(),
+  }), [homeMeetups, communityGroups, homeChallenges]);
 
   const checklist = firstConnectionChecklist({
     hasInterests: (homeInterests?.length ?? 0) > 0,
@@ -898,6 +940,13 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
       : reason.kind === 'activity'
         ? copy.home.reasonActivity.replace('{topic}', topicLabel(reason.topic))
         : copy.home.reasonSameArea.replace('{city}', reason.city)
+  )).join(' · ');
+
+  const newGroupReasonLabel = (reasons: NewGroupReason[]) => reasons.map((reason) => (
+    reason === 'interest' ? copy.communityTools.reasonInterest
+      : reason === 'activity' ? copy.communityTools.reasonActivity
+      : reason === 'upcoming' ? copy.communityTools.reasonUpcoming
+      : copy.communityTools.reasonNew
   )).join(' · ');
 
   const refreshUnread = useCallback(async () => {
@@ -1519,6 +1568,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   };
 
   const communitySubs: { id: CommunitySub; label: string }[] = [
+    { id: 'overview', label: copy.communityTools.overview },
     { id: 'meetups', label: copy.feed.navMeetups },
     { id: 'groups', label: copy.groups.nav },
     { id: 'challenges', label: copy.challenges.nav },
@@ -2042,11 +2092,165 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
               {communitySubs.map((sub) => (
                 <button key={sub.id} type="button" role="tab"
                   aria-selected={communitySub === sub.id}
+                  aria-label={subCounts[sub.id]
+                    ? copy.communityTools.subtabCount
+                      .replace('{label}', sub.label)
+                      .replace('{count}', String(subCounts[sub.id]))
+                    : sub.label}
                   className={communitySub === sub.id ? 'feed-chip is-on' : 'feed-chip'}
-                  onClick={() => setCommunitySub(sub.id)}>{sub.label}</button>
+                  onClick={() => selectCommunitySub(sub.id)}>
+                  {sub.label}
+                  {subCounts[sub.id] ? (
+                    <span className="community-subtab-count" aria-hidden="true">
+                      {subCounts[sub.id]}
+                    </span>
+                  ) : null}
+                </button>
               ))}
             </div>
-            {communitySub === 'meetups' ? (
+            {communitySub === 'overview' ? (
+              <div className="home-dashboard community-overview">
+                <section className="home-section" aria-label={copy.communityTools.myGroups}>
+                  <div className="home-section-head">
+                    <h2 className="home-section-title">{copy.communityTools.myGroups}</h2>
+                    <button type="button" className="home-inline-link"
+                      onClick={() => selectCommunitySub('groups')}>{copy.home.seeAll}</button>
+                  </div>
+                  {communityGroups === null ? (
+                    <p className="feed-empty">{copy.feed.loading}</p>
+                  ) : communityMyGroups.length === 0 ? (
+                    <p className="feed-empty">{copy.communityTools.myGroupsEmpty}{' '}
+                      <button type="button" className="home-inline-link"
+                        onClick={() => setTab('explore')}>
+                        {copy.communityTools.exploreGroups}</button>{' · '}
+                      <button type="button" className="home-inline-link"
+                        onClick={() => { setGroupCreateNonce((n) => n + 1); setGroupFocusId(null); selectCommunitySub('groups'); }}>
+                        {copy.communityTools.createGroup}</button>
+                    </p>
+                  ) : (
+                    <div className="home-card-list">
+                      {communityMyGroups.map((group) => (
+                        <button key={group.id} type="button" className="home-card"
+                          onClick={() => { setGroupFocusId(group.id); selectCommunitySub('groups'); }}>
+                          {group.coverUrl && <LazyImage className="home-card-cover" src={group.coverUrl} alt="" />}
+                          <span className="home-card-main">
+                            <strong>{group.name}</strong>
+                            <span>{topicLabel(group.topic)}
+                              {group.memberCount !== null && group.memberCount > 0
+                                ? ` · ${copy.communityTools.members.replace('{count}', String(group.memberCount))}` : ''}
+                              {group.seed ? ` · ${copy.feed.sampleBadge}` : ''}</span>
+                            <span>{group.nextStartsAt
+                              ? copy.communityTools.nextMeetup.replace(
+                                '{date}', formatDateTime(group.nextStartsAt, locale))
+                              : copy.communityTools.noNextMeetup}</span>
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </section>
+
+                <section className="home-section" aria-label={copy.communityTools.myMeetups}>
+                  <div className="home-section-head">
+                    <h2 className="home-section-title">{copy.communityTools.myMeetups}</h2>
+                    <button type="button" className="home-inline-link"
+                      onClick={() => selectCommunitySub('meetups')}>{copy.home.seeAll}</button>
+                  </div>
+                  {homeMeetups === null ? (
+                    <p className="feed-empty">{copy.feed.loading}</p>
+                  ) : communityMyMeetups.length === 0 ? (
+                    <p className="feed-empty">{copy.communityTools.myMeetupsEmpty}{' '}
+                      <button type="button" className="home-inline-link"
+                        onClick={() => setTab('explore')}>
+                        {copy.communityTools.exploreMeetups}</button>
+                    </p>
+                  ) : (
+                    <div className="home-card-list">
+                      {communityMyMeetups.map((meetup) => (
+                        <button key={meetup.id} type="button" className="home-card"
+                          onClick={() => { setMeetupFocusId(meetup.id); selectCommunitySub('meetups'); }}>
+                          {meetup.coverUrl && <LazyImage className="home-card-cover" src={meetup.coverUrl} alt="" />}
+                          <span className="home-card-main">
+                            <strong>{meetup.title}</strong>
+                            <span>{formatDateTime(meetup.startsAt, locale, meetup.timezone)}
+                              {meetup.location ? ` · ${meetup.location}` : ''}</span>
+                            <span>{meetup.communityName}
+                              {meetup.mine ? ` · ${copy.communityTools.hosting}` : ''}
+                              {meetup.waitlistedByMe ? ` · ${copy.communityTools.waitlisted}` : ''}
+                              {meetup.seed ? ` · ${copy.feed.sampleBadge}` : ''}</span>
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </section>
+
+                <section className="home-section" aria-label={copy.communityTools.popularPosts}>
+                  <div className="home-section-head">
+                    <h2 className="home-section-title">{copy.communityTools.popularPosts}</h2>
+                    <button type="button" className="home-inline-link"
+                      onClick={() => selectCommunitySub('feed')}>{copy.communityTools.seeFeed}</button>
+                  </div>
+                  {posts === null ? (
+                    <p className="feed-empty">{copy.feed.loading}</p>
+                  ) : communityPopular.length === 0 ? (
+                    <p className="feed-empty">{copy.communityTools.popularEmpty}</p>
+                  ) : (
+                    <div className="home-card-list">
+                      {communityPopular.map((post) => (
+                        <button key={post.id} type="button" className="home-card"
+                          onClick={() => openPost(post)}>
+                          {post.imageUrls[0] && <LazyImage className="home-card-cover" src={post.imageUrls[0]} alt="" />}
+                          <span className="home-card-main">
+                            <strong>{post.body}</strong>
+                            <span>{post.displayName} · {relativeTime(post.createdAt, locale)}</span>
+                            <span className="home-card-reason">
+                              {copy.communityTools.reactions
+                                .replace('{likes}', String(post.likeCount))
+                                .replace('{comments}', String(post.commentCount))}
+                            </span>
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </section>
+
+                <section className="home-section" aria-label={copy.communityTools.newGroups}>
+                  <div className="home-section-head">
+                    <h2 className="home-section-title">{copy.communityTools.newGroups}</h2>
+                    <button type="button" className="home-inline-link"
+                      onClick={() => selectCommunitySub('groups')}>{copy.home.seeAll}</button>
+                  </div>
+                  {communityGroups === null ? (
+                    <p className="feed-empty">{copy.feed.loading}</p>
+                  ) : communityNewGroups.length === 0 ? (
+                    <p className="feed-empty">{copy.communityTools.newGroupsEmpty}{' '}
+                      <button type="button" className="home-inline-link"
+                        onClick={() => { setGroupCreateNonce((n) => n + 1); setGroupFocusId(null); selectCommunitySub('groups'); }}>
+                        {copy.communityTools.createGroup}</button>
+                    </p>
+                  ) : (
+                    <div className="home-card-list">
+                      {communityNewGroups.map(({ group, reasons }) => (
+                        <button key={group.id} type="button" className="home-card"
+                          onClick={() => { recordSearchQualityEvent('recommendation-click'); setGroupFocusId(group.id); selectCommunitySub('groups'); }}>
+                          {group.coverUrl && <LazyImage className="home-card-cover" src={group.coverUrl} alt="" />}
+                          <span className="home-card-main">
+                            <strong>{group.name}</strong>
+                            <span>{topicLabel(group.topic)}
+                              {group.upcomingCount > 0
+                                ? ` · ${copy.communityTools.upcomingMeetups.replace('{count}', String(group.upcomingCount))}` : ''}</span>
+                            {group.description && <span>{group.description}</span>}
+                            <span className="home-card-reason">{newGroupReasonLabel(reasons)}</span>
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              </div>
+            ) : communitySub === 'meetups' ? (
               <MeetupsScreen key={`meetups-${meetupCreateNonce}`}
                 focusMeetupId={meetupFocusId}
                 onOpenMember={(userId) => setMemberId(userId)}
