@@ -8,6 +8,7 @@ import { Toast } from './components/ui/Toast';
 import { InstallPrompt } from './components/InstallPrompt';
 import { FeedScreen } from './features/feed/FeedScreen';
 import { AdminScreen } from './features/admin/AdminScreen';
+import { ErrorBoundary } from './features/ops/ErrorBoundary';
 
 function AuthenticatedPreview() {
   const { session, logout } = useAuth();
@@ -58,6 +59,6 @@ export default function App() {
   // Save ?invite=CODE[&community=ID] before auth flows replace the URL;
   // it is claimed after sign-in (see FeedScreen).
   useEffect(() => { captureInviteFromUrl(); }, []);
-  return <LocaleProvider><AuthProvider><AppContent /><InstallPrompt /></AuthProvider></LocaleProvider>;
+  return <ErrorBoundary><LocaleProvider><AuthProvider><AppContent /><InstallPrompt /></AuthProvider></LocaleProvider></ErrorBoundary>;
 }
 
