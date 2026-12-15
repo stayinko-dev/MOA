@@ -64,6 +64,10 @@ describe('notification preferences', () => {
     expect(categoryForType('follow')).toBe('follows');
     expect(categoryForType('community_approved')).toBe('meetups');
     expect(categoryForType('challenge_completed')).toBe('challenges');
+    expect(categoryForType('meetup_announcement')).toBe('meetups');
+    expect(categoryForType('waitlist_promoted')).toBe('meetups');
+    expect(categoryForType('meetup_rescheduled')).toBe('meetups');
+    expect(categoryForType('review_request')).toBe('reminders');
   });
 
   it('defaults everything on and respects disabled categories', () => {

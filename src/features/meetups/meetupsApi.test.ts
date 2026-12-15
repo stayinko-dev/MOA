@@ -56,7 +56,7 @@ function meetup(overrides: Partial<Meetup> = {}): Meetup {
     id: 'event-1', communityId: 'community-1', communityName: 'Yeonnam Readers',
     topic: 'Books', title: 'Saturday reading', description: '',
     startsAt: '2026-12-20T01:00:00Z', timezone: 'Asia/Seoul', location: null,
-    capacity: 8, priceKrw: 0, goingCount: 1, rsvpedByMe: false, mine: false,
+    capacity: 8, priceKrw: 0, goingCount: 1, waitlistCount: 0, waitlistedByMe: false, rsvpedByMe: false, mine: false,
     member: false, joinPolicy: 'open', visibility: 'public', coverUrl: null, myRole: null, myStatus: null, past: false, sample: false, ...overrides,
   };
 }
@@ -210,5 +210,63 @@ describe('groups unit', () => {
     });
     await expect(createCommunityPost('community-1', 'Notice', 'announcement'))
       .rejects.toThrow('announcements-unavailable');
+  });
+});
+
+describe('host tools unit', () => {
+  it('joins the waitlist instead of dead-ending when the meetup is full', async () => {
+    state.results.set('community_members.select.maybeSingle', { data: { status: 'active' }, error: null });
+    const outcome = await toggleRsvp(meetup({ capacity: 1, goingCount: 1 }), false);
+    expect(outcome).toBe('waitlisted');
+    const upsert = state.calls.find((c) => c.startsWith('event_rsvps.upsert'));
+    expect(upsert).toContain('"status":"waitlisted"');
+  });
+
+  it('cancels a waitlist spot with the same toggle', async () => {
+    const outcome = await toggleRsvp(meetup({ waitlistedByMe: true, waitlistCount: 1 }), false);
+    expect(outcome).toBe('cancelled');
+    expect(state.calls.some((c) => c.startsWith('event_rsvps.delete'))).toBe(true);
+  });
+
+  it('counts waitlisted members separately from going', async () => {
+    state.results.set('community_events.select', {
+      data: [{
+        ...publicEvent, capacity: 1,
+        event_rsvps: [
+          { user_id: 'a', status: 'going' },
+          { user_id: 'me', status: 'waitlisted' },
+          { user_id: 'c', status: 'waitlisted' },
+        ],
+      }],
+      error: null,
+    });
+    state.results.set('community_members.select', { data: [], error: null });
+    const result = await getMeetups();
+    expect(result.meetups[0]).toMatchObject({
+      goingCount: 1, waitlistCount: 2, waitlistedByMe: true, rsvpedByMe: false,
+    });
+  });
+
+  it('duplicates a meetup into the same group a week later', async () => {
+    const { duplicateMeetup } = await import('./meetupsApi');
+    state.results.set('community_events.insert.single', { data: { id: 'event-copy' }, error: null });
+    const id = await duplicateMeetup(meetup({ startsAt: '2999-01-01T01:00:00Z' }));
+    expect(id).toBe('event-copy');
+    const insert = state.calls.find((c) => c.startsWith('community_events.insert'));
+    expect(insert).toContain('"community_id":"community-1"');
+    expect(insert).toContain('2999-01-08');
+  });
+
+  it('rejects rescheduling into the past', async () => {
+    const { rescheduleMeetup } = await import('./meetupsApi');
+    await expect(rescheduleMeetup(meetup(), '2000-01-01T00:00:00Z', 'Yeonnam'))
+      .rejects.toThrow('invalid-date');
+  });
+
+  it('reports manual promotion unavailable before the migration', async () => {
+    const { promoteWaitlisted } = await import('./meetupsApi');
+    state.results.set('event_rsvps.update', { data: [], error: null });
+    await expect(promoteWaitlisted('event-1', 'user-2'))
+      .rejects.toThrow('host-tools-unavailable');
   });
 });

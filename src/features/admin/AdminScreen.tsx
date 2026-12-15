@@ -233,6 +233,9 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { label: copy.admin.statPushSubscriptions, value: stats.pushSubscriptions },
     { label: copy.dataRights.adminExports, value: stats.dataExports },
     { label: copy.dataRights.adminExports30d, value: stats.dataExports30d },
+    { label: copy.hostTools.adminWaitlisted, value: stats.waitlisted },
+    { label: copy.hostTools.adminAnnouncements, value: stats.announcements },
+    { label: copy.hostTools.adminReviewRequests, value: stats.reviewRequests },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {
