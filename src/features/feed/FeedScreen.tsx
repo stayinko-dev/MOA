@@ -293,21 +293,6 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   const [myProfile, setMyProfile] = useState<MyProfile | null>(null);
   const [firstActivity, setFirstActivity] = useState<FirstActivityState | null>(null);
   const [onboardingDoneLocally, setOnboardingDoneLocally] = useState(false);
-  // First-visitor welcome card on home; dismissing is remembered on
-  // this device (Instagram/Facebook first-run card pattern).
-  const [welcomeDismissed, setWelcomeDismissed] = useState(() => {
-    try {
-      return localStorage.getItem('moa-welcome-dismissed-v1') === '1';
-    } catch {
-      return false;
-    }
-  });
-  const dismissWelcome = () => {
-    setWelcomeDismissed(true);
-    try {
-      localStorage.setItem('moa-welcome-dismissed-v1', '1');
-    } catch { /* private mode: hide for this session only */ }
-  };
   const startWriting = () => {
     setComposing(true); setSelectedId(null); setMemberId(null);
   };
@@ -1327,27 +1312,6 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
           </>
         ) : (
           <div className="home-dashboard">
-            {!welcomeDismissed && (
-              <section className="welcome-card" aria-label={copy.welcome.eyebrow}>
-                <button type="button" className="welcome-dismiss"
-                  aria-label={copy.welcome.dismiss} onClick={dismissWelcome}>
-                  ×
-                </button>
-                <p className="meetup-label">{copy.welcome.eyebrow}</p>
-                <h2>{copy.welcome.title}</h2>
-                <p>{copy.welcome.body}</p>
-                <div className="welcome-actions">
-                  <button type="button" className="welcome-primary"
-                    onClick={() => goCommunity('meetups')}>
-                    {copy.welcome.meetups}
-                  </button>
-                  <button type="button" className="welcome-secondary"
-                    onClick={startWriting}>
-                    {copy.welcome.write}
-                  </button>
-                </div>
-              </section>
-            )}
             {!checklistComplete(checklist) && (
               <section className="home-section onboarding-checklist"
                 aria-label={copy.home.checklistTitle}>
