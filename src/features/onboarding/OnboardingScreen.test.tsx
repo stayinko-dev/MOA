@@ -96,4 +96,39 @@ describe('OnboardingScreen chips and actions', () => {
     expect(onDone).toHaveBeenCalledTimes(1);
     expect(skip).not.toBeDisabled();
   });
+
+  it('guides instead of saving when nothing is picked', async () => {
+    const user = userEvent.setup();
+    const onDone = renderScreen();
+
+    await user.click(screen.getByRole('button', { name: '맞는 모임 보기' }));
+
+    expect(completeOnboarding).not.toHaveBeenCalled();
+    expect(onDone).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent('하나 이상 골라 주세요');
+  });
+
+  it('leaves the screen on skip even when saving fails', async () => {
+    const user = userEvent.setup();
+    vi.mocked(completeOnboarding).mockRejectedValue(new Error('profile-not-found'));
+    const onDone = renderScreen();
+
+    await user.click(screen.getByRole('button', { name: '지금은 건너뛰기' }));
+
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(onDone.mock.calls[0][0].onboardingSkippedAt).toBeTruthy();
+    expect(window.localStorage.getItem('moa-onboarding-done-user-1')).toBe('1');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('explains a missing profile instead of a generic save error', async () => {
+    const user = userEvent.setup();
+    vi.mocked(completeOnboarding).mockRejectedValue(new Error('profile-not-found'));
+    renderScreen();
+
+    await user.click(screen.getByRole('button', { name: '독서' }));
+    await user.click(screen.getByRole('button', { name: '맞는 모임 보기' }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('프로필이 아직 준비되지 않아');
+  });
 });
