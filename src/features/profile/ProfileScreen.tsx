@@ -37,6 +37,7 @@ import { ChallengeReminderCard } from '../batch/Batch6Panels';
 import { MyMediaPanels } from '../batch/Batch8Panels';
 import { ActivityCalendarPanel } from '../batch/Batch9Panels';
 import { MyAttendancePanel } from '../batch/Batch10Panels';
+import { InterestChangePanel } from '../batch/Batch13Panels';
 
 
 type FormState = {
@@ -531,6 +532,11 @@ export function ProfileScreen({
           <InterestChips
             interests={profile.interests}
             primaryInterest={profile.primaryInterest}
+          />
+
+          <InterestChangePanel
+            interests={profile.interests}
+            topicLabel={topicLabel}
           />
 
           <MyMenu />

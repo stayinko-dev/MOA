@@ -89,6 +89,7 @@ import {
   type ComposeTemplateId,
 } from '../batch/batch5Tools';
 import { ChallengeReminderCard } from '../batch/Batch6Panels';
+import { DailyQuestionCard } from '../batch/Batch13Panels';
 import { findMemberIdByUsername } from '../profile/profileApi';
 
 type Tab = 'home' | 'explore' | 'community' | 'profile';
@@ -1517,6 +1518,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
 
   const homeSectionLabel = (id: HomeSectionId): string => ({
     today: copy.homeTools.sectionToday,
+    question: copy.batch13Tools.questionTitle,
     weekly: copy.batch5Tools.weeklyTitle,
     schedule: copy.homeTools.sectionSchedule,
     interests: copy.homeTools.sectionInterests,
@@ -1563,6 +1565,16 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                 </div>
               )}
             </section>
+    ),
+    question: (
+      <DailyQuestionCard
+        onAnswer={(draftText) => {
+          setDraft((prev) => (prev.trim() && !prev.includes(draftText.trim())
+            ? `${draftText}\n${prev}` : draftText));
+          setSelectedId(null); setMemberId(null); setComposing(true);
+        }}
+        onSeeAnswers={openHashtag}
+      />
     ),
     weekly: (
             <section className="home-section" aria-label={copy.batch5Tools.weeklyTitle}>
