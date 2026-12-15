@@ -410,6 +410,15 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'groupBoardPosts7d', label: copy.batch6Tools.adminGroupBoardPosts7d, value: stats.groupBoardPosts7d },
     { key: 'groupBoardActiveGroups7d', label: copy.batch6Tools.adminGroupBoardActiveGroups7d, value: stats.groupBoardActiveGroups7d },
     { key: 'groupBoardAuthors7d', label: copy.batch6Tools.adminGroupBoardAuthors7d, value: stats.groupBoardAuthors7d },
+    { key: 'hashtagPosts30d', label: copy.batch7Tools.adminHashtagPosts30d, value: stats.hashtagPosts30d },
+    { key: 'distinctHashtags30d', label: copy.batch7Tools.adminDistinctHashtags30d, value: stats.distinctHashtags30d },
+    { key: 'topHashtagPosts30d', label: copy.batch7Tools.adminTopHashtagPosts30d, value: stats.topHashtagPosts30d },
+    { key: 'discoverableMembers', label: copy.batch7Tools.adminDiscoverableMembers, value: stats.discoverableMembers },
+    { key: 'discoverableWithInterests', label: copy.batch7Tools.adminDiscoverableWithInterests, value: stats.discoverableWithInterests },
+    { key: 'discoverableWithCity', label: copy.batch7Tools.adminDiscoverableWithCity, value: stats.discoverableWithCity },
+    { key: 'discoverableCities', label: copy.batch7Tools.adminDiscoverableCities, value: stats.discoverableCities },
+    { key: 'greetableMeetupsUpcoming', label: copy.batch7Tools.adminGreetableMeetups, value: stats.greetableMeetupsUpcoming },
+    { key: 'goingMembersUpcoming', label: copy.batch7Tools.adminGoingMembersUpcoming, value: stats.goingMembersUpcoming },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {

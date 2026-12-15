@@ -2502,6 +2502,10 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
               <MeetupsScreen key={`meetups-${meetupCreateNonce}`}
                 focusMeetupId={meetupFocusId}
                 onOpenMember={(userId) => setMemberId(userId)}
+                onMessageMember={(userId) => {
+                  setMessageTarget({ kind: 'direct', userId });
+                  setTab('messages');
+                }}
                 startCreating={meetupCreateNonce > 0}
                 onOpenGroup={(communityId) => { setGroupFocusId(communityId); goCommunity('groups'); }}
                 onOpenGroupChat={(communityId) => {

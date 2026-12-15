@@ -25,6 +25,14 @@ import {
   toggleFavoriteCategory, toggleFavoriteRegion,
   type ExploreFavorites,
 } from '../batch/batch5Tools';
+import {
+  MemberDiscoveryBar, PopularHashtagsPanel,
+} from '../batch/Batch7Panels';
+import { getMyDiscoveryProfile } from '../batch/batch7Api';
+import {
+  discoverMembers,
+  type DiscoveryProfile, type MemberDiscoveryOptions,
+} from '../batch/batch7Tools';
 
 const RECENT_KEY = 'moa-explore-recent-searches';
 
@@ -129,6 +137,11 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
   const [challenges, setChallenges] = useState<Challenge[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [popular, setPopular] = useState<{ topics: string[]; fromData: boolean } | null>(null);
+  // Batch unit 7: member discovery against my own profile signals.
+  const [myDiscovery, setMyDiscovery] = useState<DiscoveryProfile | null>(null);
+  const [discovery, setDiscovery] = useState<MemberDiscoveryOptions>({
+    sharedInterestsOnly: false, sameCityOnly: false,
+  });
   const requestSeq = useRef(0);
   const lastCountedSearch = useRef('');
 
@@ -150,6 +163,9 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
     getPopularTopics()
       .then((result) => { if (!cancelled) setPopular(result); })
       .catch(() => { if (!cancelled) setPopular({ topics: [...POST_TOPICS], fromData: false }); });
+    getMyDiscoveryProfile()
+      .then((result) => { if (!cancelled) setMyDiscovery(result); })
+      .catch(() => { if (!cancelled) setMyDiscovery(null); });
     return () => { cancelled = true; };
   }, []);
 
@@ -276,6 +292,19 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
   const weekdayLabels = Array.from({ length: 7 }, (_, index) =>
     new Intl.DateTimeFormat(locale, { weekday: 'short' })
       .format(new Date(2026, 11, 13 + index)));
+  // Batch unit 7: annotate members with real overlap; filtering
+  // re-ranks by match, otherwise the chosen sort order stands.
+  const discoveryActive = discovery.sharedInterestsOnly
+    || discovery.sameCityOnly;
+  const discovered = discoverMembers(members ?? [], myDiscovery, discovery);
+  const discoveryById = new Map(
+    discoverMembers(members ?? [], myDiscovery, {
+      sharedInterestsOnly: false, sameCityOnly: false,
+    }).map((entry) => [entry.member.id, entry]),
+  );
+  const shownMembers = discoveryActive
+    ? discovered.map((entry) => entry.member)
+    : (members ?? []);
   const meetupCard = (meetup: Meetup) => (
     <article key={meetup.id} className="meetup-card"
       onClick={() => onOpenMeetup(meetup)}>
@@ -567,6 +596,18 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
       )}
 
       {!searching && !categoryDetailId && (
+        <PopularHashtagsPanel onPick={(tag) => {
+          const term = `#${tag}`;
+          setTab('posts');
+          setTopic('all');
+          setCategory('all');
+          setQuery(term);
+          setDebouncedQuery(term);
+          saveRecent(term);
+        }} />
+      )}
+
+      {!searching && !categoryDetailId && (
         <div className="explore-home">
           {hasFavorites(favorites) && (
             <>
@@ -809,6 +850,11 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
         <p className="feed-sample-note">{copy.meetups.sampleNote}</p>
       )}
 
+      {tab === 'members' && !categoryDetailId && (
+        <MemberDiscoveryBar mine={myDiscovery} options={discovery}
+          onChange={setDiscovery} />
+      )}
+
       {categoryDetailId && !searching ? null : failed ? (
         <section className="feed-error" role="alert">
           <p>{x.loadError}</p>
@@ -855,9 +901,11 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
       ) : tab === 'members' ? (
         members && members.length === 0 ? (
           emptyBlock(x.emptyMembers)
+        ) : discoveryActive && shownMembers.length === 0 ? (
+          <p className="feed-empty">{copy.batch7Tools.discoveryEmpty}</p>
         ) : (
           <ul className="explore-member-list">
-            {(members ?? []).map((member) => (
+            {shownMembers.map((member) => (
               <li key={member.id}>
                 <button type="button" className="explore-member"
                   aria-label={copy.follow.viewProfile.replace('{name}', member.displayName)}
@@ -881,6 +929,28 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
                         {member.interests.slice(0, 4).map(topicLabel).join(' · ')}
                       </span>
                     )}
+                    {(() => {
+                      const match = discoveryById.get(member.id);
+                      if (!match
+                        || (match.sharedInterests.length === 0
+                          && !match.sameCity)) return null;
+                      return (
+                        <span className="explore-member-match">
+                          {match.sharedInterests.length > 0 && (
+                            <span className="meetup-open-badge">
+                              {copy.batch7Tools.discoverySharedBadge.replace(
+                                '{count}',
+                                String(match.sharedInterests.length))}
+                            </span>
+                          )}
+                          {match.sameCity && (
+                            <span className="meetup-open-badge">
+                              {copy.batch7Tools.discoveryCityBadge}
+                            </span>
+                          )}
+                        </span>
+                      );
+                    })()}
                   </span>
                 </button>
               </li>
