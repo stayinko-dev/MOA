@@ -4,7 +4,8 @@ import { mapPostRow, POST_SELECT, type FeedPost } from '../feed/feedApi';
 export type NotificationType =
   | 'like' | 'comment' | 'follow' | 'rsvp'
   | 'community_approved' | 'community_rejected'
-  | 'challenge_joined' | 'challenge_checkin' | 'challenge_completed';
+  | 'challenge_joined' | 'challenge_checkin' | 'challenge_completed'
+  | 'meetup_reminder' | 'challenge_reminder';
 
 /** Settings groups, mirroring Instagram/Facebook notification controls. */
 export type NotificationCategory =
@@ -22,6 +23,7 @@ export function categoryForType(type: NotificationType): NotificationCategory {
   if (type === 'rsvp' || type === 'community_approved' || type === 'community_rejected') {
     return 'meetups';
   }
+  if (type === 'meetup_reminder' || type === 'challenge_reminder') return 'reminders';
   return 'challenges';
 }
 
@@ -96,6 +98,7 @@ const NOTIFICATION_TYPES: NotificationType[] = [
   'like', 'comment', 'follow', 'rsvp',
   'community_approved', 'community_rejected',
   'challenge_joined', 'challenge_checkin', 'challenge_completed',
+  'meetup_reminder', 'challenge_reminder',
 ];
 
 /** PostgREST/Postgres errors that mean the table (or its columns) is absent. */

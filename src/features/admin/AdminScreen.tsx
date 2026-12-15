@@ -229,6 +229,7 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { label: copy.seed.statusGroups, value: stats.seedCommunities },
     { label: copy.seed.statusMeetups, value: stats.seedMeetups },
     { label: copy.seed.statusChallenges, value: stats.seedChallenges },
+    { label: copy.admin.statPushSubscriptions, value: stats.pushSubscriptions },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {
