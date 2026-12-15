@@ -45,6 +45,9 @@ export type AdminStats = {
   seedChallenges: number | null;
   /** Push unit: device subscriptions; null until its migration. */
   pushSubscriptions: number | null;
+  /** Data export unit: member data downloads; null until its migration. */
+  dataExports: number | null;
+  dataExports30d: number | null;
 };
 
 /**
@@ -116,7 +119,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       `${titleColumn}.ilike.[Sample]%,${titleColumn}.ilike.[샘플]%`,
     ));
   }
-  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions] =
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d] =
     await Promise.all([
       count('profiles'),
       count('posts'),
@@ -160,6 +163,13 @@ export async function getAdminStats(): Promise<AdminStats> {
       // read policy in 20261215_push_reminders_unit.sql; before it the
       // table is missing and this reads unavailable (null), not zero.
       count('push_subscriptions'),
+      // Data export unit: download volume connects account rights to
+      // the dashboard. Needs the admin read policy in
+      // 20261215_data_export_unit.sql; before it the table is missing
+      // and these read unavailable (null), not zero.
+      count('data_export_events'),
+      count('data_export_events', (q) => q.gte(
+        'created_at', new Date(Date.now() - 30 * 24 * 3600_000).toISOString())),
     ]);
   return {
     members, posts, meetups, communities, pendingJoinRequests,
@@ -167,6 +177,7 @@ export async function getAdminStats(): Promise<AdminStats> {
     conversations, messages, referrals,
     onboardingCompleted, onboardingSkipped, noShows90d,
     seedCommunities, seedMeetups, seedChallenges, pushSubscriptions,
+    dataExports, dataExports30d,
   };
 }
 
