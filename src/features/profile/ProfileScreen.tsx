@@ -31,6 +31,7 @@ import {
   FollowingActivityPanel, RecentlyViewedPanel, SavedCollectionsPanel,
 } from '../batch/Batch2Panels';
 import type { ActivityItem, RecentItem } from '../batch/batch2Tools';
+import { ReviewCollectionPanel } from '../batch/Batch3Panels';
 
 
 type FormState = {
@@ -567,6 +568,12 @@ export function ProfileScreen({
           <MemberRecommendPanel onOpenMember={onOpenMember} />
 
           <MyCommentsPanel />
+
+          <ReviewCollectionPanel
+            onOpenMeetup={(eventId, title) => onOpenRecent?.({
+              kind: 'meetup', id: eventId, title, detail: '', viewedAt: '',
+            })}
+          />
 
           <RecentlyViewedPanel onOpenRecent={onOpenRecent} />
 

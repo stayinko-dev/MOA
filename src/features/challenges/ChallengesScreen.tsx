@@ -1,5 +1,10 @@
 import { formatDay } from '../../lib/datetime';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  challengeDaysLeft, isChallengeClosingSoon, sortChallengesBySignal,
+  type ChallengeSortMode,
+} from '../batch/batch3Tools';
+import { ChallengeSignalPicks } from '../batch/Batch3Panels';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale } from '../../i18n/locale';
 import { ReportDialog, type ReportTarget } from '../safety/ReportDialog';
 import { EmptyState } from '../../components/EmptyState';
@@ -125,6 +130,7 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
   const [cheersPending, setCheersPending] = useState(false);
   const [cheerDrafts, setCheerDrafts] = useState<Record<string, string>>({});
   const [photoViewerIndex, setPhotoViewerIndex] = useState<number | null>(null);
+  const [sortMode, setSortMode] = useState<ChallengeSortMode>('default');
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -159,6 +165,11 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
   }, [focusChallengeId]);
 
   const selected = challenges?.find((item) => item.id === selectedId) ?? null;
+  const today = localDateString();
+  const visibleChallenges = useMemo(
+    () => sortChallengesBySignal(challenges ?? [], sortMode, today),
+    [challenges, sortMode, today],
+  );
 
   const loadCheckins = useCallback(async (challengeId: string) => {
     setCheckins(null); setCheckinsFailed(false);
@@ -1028,8 +1039,29 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
               onAction={() => setCreating(true)}
             />
           ) : (
+            <>
+              <div className="feed-chips" role="tablist" aria-label={copy.batch3Tools.challengePopularTitle}>
+                {(['default', 'popular', 'closing'] as const).map((mode) => (
+                  <button key={mode} type="button" role="tab"
+                    aria-selected={sortMode === mode}
+                    className={sortMode === mode ? 'feed-chip is-on' : 'feed-chip'}
+                    onClick={() => setSortMode(mode)}>
+                    {mode === 'default'
+                      ? copy.batch3Tools.challengeSortDefault
+                      : mode === 'popular'
+                        ? copy.batch3Tools.challengeSortPopular
+                        : copy.batch3Tools.challengeSortClosing}
+                  </button>
+                ))}
+              </div>
+              <ChallengeSignalPicks
+                challenges={challenges}
+                today={today}
+                topicLabel={topicLabel}
+                onOpenChallenge={(id) => setSelectedId(id)}
+              />
             <div className="meetup-list">
-              {challenges.map((challenge) => (
+              {visibleChallenges.map((challenge) => (
                 <article key={challenge.id} className="meetup-card"
                   onClick={() => setSelectedId(challenge.id)}>
                   {challenge.coverUrl && (
@@ -1041,6 +1073,14 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
                     {challenge.seed && <> · {copy.feed.sampleBadge}</>}
                     {challenge.joined && <> · {c.joinedBadge}</>}
                     {challenge.completedByMe && <> · 🏆 {c.completedBadge}</>}
+                    {!challenge.seed && isChallengeClosingSoon(challenge, today) && (
+                      <> · {(challengeDaysLeft(challenge.endsOn, today) ?? 0) === 0
+                        ? copy.batch3Tools.challengeClosingToday
+                        : copy.batch3Tools.challengeClosingBadge.replace(
+                          '{count}',
+                          String(challengeDaysLeft(challenge.endsOn, today)),
+                        )}</>
+                    )}
                   </p>
                   <h3>{challenge.title}</h3>
                   <p className="challenge-goal">{challenge.dailyGoal}</p>
@@ -1062,6 +1102,7 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
                 </article>
               ))}
             </div>
+            </>
           )}
         </>
       )}
