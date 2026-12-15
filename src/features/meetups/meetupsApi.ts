@@ -767,6 +767,9 @@ export type Attendee = {
   displayName: string;
   username: string;
   avatarUrl: string | null;
+  /** Batch unit 14: profile interests, for the shared-interest
+   *  summary. Already public on the member profile. */
+  interests: string[];
 };
 
 /** Going list (attendance record for past meetups). RLS mirrors event
@@ -776,7 +779,7 @@ export async function getAttendees(eventId: string): Promise<Attendee[]> {
   if (!supabase) throw new Error('not-configured');
   const { data, error } = await supabase
     .from('event_rsvps')
-    .select('user_id,profiles(username,display_name,avatar_path)')
+    .select('user_id,profiles(username,display_name,avatar_path,interests)')
     .eq('event_id', eventId)
     .eq('status', 'going')
     .order('created_at', { ascending: true });
@@ -788,6 +791,8 @@ export async function getAttendees(eventId: string): Promise<Attendee[]> {
       displayName: profile?.display_name || profile?.username || '',
       username: profile?.username || '',
       avatarUrl: await avatarUrl(supabase, profile?.avatar_path ?? null),
+      interests: Array.isArray(profile?.interests)
+        ? profile.interests.filter(Boolean) : [],
     };
   }));
 }

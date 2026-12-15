@@ -1628,3 +1628,24 @@ button.profile-follow-row { cursor: pointer; }
 .interest-change-row { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
 .interest-change-badge { flex: none; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-dark); font-size: 11.5px; font-weight: 750; white-space: nowrap; }
 .interest-change-badge.is-removed { background: var(--surface); border: 1px solid var(--border); color: var(--text-muted); }
+.attendee-common { margin: 0 0 14px; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+.attendee-common-title { margin: 0 0 10px; font-family: var(--font-display); font-size: 16px; font-weight: 600; }
+.attendee-common-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.attendee-common-chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 6px 12px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-dark); font-size: 13px; }
+.attendee-common-chip strong { font-weight: 800; }
+.attendee-common-chip span { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.attendee-common-note { margin: 10px 0 0; color: var(--text-muted); font-size: 12.5px; font-weight: 650; line-height: 1.55; }
+.group-welcome-card { margin: 0 0 16px; padding: 16px; border: 1px solid var(--accent); border-radius: var(--radius-card); background: var(--accent-soft); }
+.group-welcome-kicker { margin: 0 0 6px; color: var(--accent-dark); font-size: 11.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.group-welcome-body { margin: 0; font-family: var(--font-display); font-size: 17px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
+.group-welcome-note { margin: 8px 0 0; color: var(--text-muted); font-size: 12.5px; font-weight: 650; line-height: 1.55; }
+.group-welcome-actions { display: flex; align-items: center; gap: 14px; margin-top: 14px; flex-wrap: wrap; }
+.group-welcome-chat { min-height: 44px; padding: 10px 18px; border: 0; border-radius: var(--radius-button); background: var(--accent); color: var(--surface); font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
+.group-welcome-manager h3 { margin: 0 0 6px; font-family: var(--font-display); font-size: 17px; font-weight: 600; }
+.group-welcome-manager .group-welcome-note { margin: 0 0 8px; }
+.group-welcome-names { margin: 0 0 12px; font-size: 14px; font-weight: 700; line-height: 1.55; overflow-wrap: anywhere; }
+.challenge-photo-summary { margin: 0 0 10px; color: var(--text-muted); font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.challenge-photo-filters { margin-bottom: 14px; }
+.challenge-photo-date-group { margin-bottom: 16px; }
+.challenge-photo-date-group:last-child { margin-bottom: 0; }
+.challenge-photo-date { margin: 0 0 8px; color: var(--accent-dark); font-size: 12px; font-weight: 800; letter-spacing: .04em; font-variant-numeric: tabular-nums; }

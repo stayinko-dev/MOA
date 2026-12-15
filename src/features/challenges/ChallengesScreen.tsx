@@ -6,6 +6,7 @@ import {
 import { ChallengeSignalPicks } from '../batch/Batch3Panels';
 import { HallOfFamePanel } from '../batch/Batch10Panels';
 import { StreakCalendarPanel } from '../batch/Batch12Panels';
+import { ChallengePhotoCollection } from '../batch/Batch14Panels';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale } from '../../i18n/locale';
 import { ReportDialog, type ReportTarget } from '../safety/ReportDialog';
@@ -132,6 +133,7 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
   const [cheersPending, setCheersPending] = useState(false);
   const [cheerDrafts, setCheerDrafts] = useState<Record<string, string>>({});
   const [photoViewerIndex, setPhotoViewerIndex] = useState<number | null>(null);
+  const [viewerPhotos, setViewerPhotos] = useState<ChallengeCheckin[]>([]);
   const [sortMode, setSortMode] = useState<ChallengeSortMode>('default');
 
   const [title, setTitle] = useState('');
@@ -222,6 +224,7 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
     setCheersPending(false);
     setCheerDrafts({});
     setPhotoViewerIndex(null);
+    setViewerPhotos([]);
     if (selectedId) void loadCheers(selectedId);
     if (selected) void loadTools(selected);
     // Reload when the open challenge changes; loadTools is stable.
@@ -786,20 +789,18 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
               {photos.length === 0 ? (
                 <p className="feed-empty">{d.photoFeedEmpty}</p>
               ) : (
-                <ul className="challenge-photo-grid">
-                  {photos.map((checkin, index) => (
-                    <li key={checkin.id}>
-                      <button type="button" className="challenge-photo-tile"
-                        aria-label={d.photoOpen.replace('{name}', checkin.displayName)}
-                        onClick={() => setPhotoViewerIndex(index)}>
-                        <img src={checkin.photoUrl ?? ''} loading="lazy"
-                          decoding="async"
-                          alt={d.photoAlt.replace('{name}', checkin.displayName)} />
-                        <span>{checkin.displayName} · {formatDate(checkin.checkinDate)}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+                <ChallengePhotoCollection
+                  photos={photos}
+                  formatDate={formatDate}
+                  photoOpenLabel={(name) =>
+                    d.photoOpen.replace('{name}', name)}
+                  photoAltLabel={(name) =>
+                    d.photoAlt.replace('{name}', name)}
+                  onOpenPhoto={(list, index) => {
+                    setViewerPhotos(list);
+                    setPhotoViewerIndex(index);
+                  }}
+                />
               )}
             </section>
           )}
@@ -865,9 +866,13 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
                       ) : (
                         <button type="button" className="challenge-checkin-photo-button"
                           aria-label={d.photoOpen.replace('{name}', checkin.displayName)}
-                          onClick={() => setPhotoViewerIndex(
-                            photos.findIndex((photo) => photo.id === checkin.id),
-                          )}>
+                          onClick={() => {
+                            setViewerPhotos(photos);
+                            setPhotoViewerIndex(
+                              photos.findIndex(
+                                (photo) => photo.id === checkin.id),
+                            );
+                          }}>
                           <img className="challenge-checkin-photo" src={checkin.photoUrl}
                             alt={d.photoAlt.replace('{name}', checkin.displayName)}
                             loading="lazy" decoding="async" />
@@ -994,15 +999,17 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
             {c.reportChallenge}
           </button>
         )}
-        {photoViewerIndex !== null && photos.length > 0 && (
+        {photoViewerIndex !== null && viewerPhotos.length > 0 && (
           <ChallengePhotoViewer
-            photos={photos}
-            index={Math.max(0, Math.min(photoViewerIndex, photos.length - 1))}
+            photos={viewerPhotos}
+            index={Math.max(
+              0, Math.min(photoViewerIndex, viewerPhotos.length - 1))}
             copy={d}
             formatDate={formatDate}
             onStep={(delta) => setPhotoViewerIndex((prev) => {
               const current = prev ?? 0;
-              return (current + delta + photos.length) % photos.length;
+              return (current + delta + viewerPhotos.length)
+                % viewerPhotos.length;
             })}
             onClose={() => setPhotoViewerIndex(null)}
           />
