@@ -23,7 +23,7 @@ const SLOW_MS = 3000;
 const TIMEOUT_MS = 10000;
 
 const targets = [
-  { id: 'home', path: '', markers: ['MOA', 'id="root"', 'property="og:title"', 'rel="canonical"'] },
+  { id: 'home', path: '', markers: ['MOA', 'id="root"', 'property="og:title"', 'rel="canonical"', 'og-image.png'] },
   { id: 'terms', path: 'terms.html', markers: ['MOA 이용약관'] },
   { id: 'privacy', path: 'privacy.html', markers: ['MOA 개인정보 처리방침'] },
   { id: 'community-policy', path: 'community-policy.html', markers: ['MOA 커뮤니티 운영정책'] },

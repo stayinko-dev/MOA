@@ -1007,4 +1007,5 @@ export const ko: typeof en = {
       performance: '실기기 성능 측정',
     },
   },
+  themeTools: { title: '화면 테마', hint: '아이보리 라이트가 MOA 기본이에요. 다크는 같은 에스프레소와 골드를 밤 버전으로 보여줘요. 이 기기에만 저장돼요.', light: '라이트', dark: '다크', system: '시스템' },
 };

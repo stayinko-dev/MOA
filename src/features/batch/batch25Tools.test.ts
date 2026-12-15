@@ -38,7 +38,7 @@ describe('batch 25 share meta', () => {
     expect(html).toContain(`property="og:url" content="${SITE_URL}"`);
     expect(html).toContain('property="og:image"');
     expect(html).toContain('property="og:locale" content="ko_KR"');
-    expect(html).toContain('name="twitter:card" content="summary"');
+    expect(html).toContain('name="twitter:card" content="summary_large_image"');
     expect(html).toContain('name="robots" content="index, follow"');
   });
 });

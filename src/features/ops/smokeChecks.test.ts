@@ -11,7 +11,7 @@ const BODIES: Record<SmokeObservation['id'], string> = {
   'community-policy': '<title>MOA 커뮤니티 운영정책 | Community Policy</title>',
   manifest: '{"short_name":"MOA","display":"standalone"}',
   offline: '<title>MOA — Offline</title>',
-  'service-worker': "const CACHE = 'moa-shell-v4';",
+  'service-worker': "const CACHE = 'moa-shell-v5';",
   robots: 'User-agent: *\nSitemap: https://stayinko-dev.github.io/MOA/sitemap.xml',
   sitemap: '<urlset><loc>https://stayinko-dev.github.io/MOA/terms.html</loc></urlset>',
 };
