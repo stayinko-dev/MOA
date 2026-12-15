@@ -6,7 +6,7 @@
 .shorts-mute { flex: none; min-height: 40px; padding: 0 14px; border: 1px solid var(--border); border-radius: var(--radius-button); background: var(--surface); color: var(--text); font-weight: 700; cursor: pointer; }
 .shorts-mute:hover { border-color: var(--accent); color: var(--accent-dark); }
 .shorts-sample-note { margin: 14px 0 0; padding: 10px 13px; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: var(--radius-button); background: var(--surface); color: var(--text-muted); font-size: 12.5px; line-height: 1.55; }
-.shorts-like-error { margin: 12px 0 0; color: #9c3d2e; font-size: 13px; font-weight: 600; }
+.shorts-like-error { margin: 12px 0 0; color: var(--danger); font-size: 13px; font-weight: 600; }
 
 .shorts-feed {
   margin-top: 16px;

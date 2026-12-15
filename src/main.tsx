@@ -5,9 +5,11 @@ import './styles/global.css';
 import { installGlobalErrorHandlers } from './features/ops/errorReporting';
 import { recordPerformanceSnapshot } from './features/ops/performance';
 import { initTheme } from './lib/theme';
+import { initDisplay } from './lib/display';
 
 installGlobalErrorHandlers();
 initTheme();
+initDisplay();
 
 // Remember this device's load timing for the admin operations
 // panel. Deferred until after load so measuring never slows the

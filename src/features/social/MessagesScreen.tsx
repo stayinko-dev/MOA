@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { useLocale } from '../../i18n/locale';
+import { preferredScrollBehavior } from '../../lib/display';
 import { relativeTime } from '../../lib/datetime';
 import {
   deleteMessage, filterConversations, findMessageMatches,
@@ -467,7 +468,7 @@ function ChatThread({ conversation, onBack, onOpenMember }: {
 
   function jumpToMessage(id: string) {
     setActiveMatch(id);
-    messageRefs.current.get(id)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    messageRefs.current.get(id)?.scrollIntoView({ block: 'center', behavior: preferredScrollBehavior() });
   }
 
   return (

@@ -8,7 +8,11 @@
   --bg: #f7f3ec;
   --surface: #fffdf9;
   --text: #2b2118;
-  --text-muted: #6f604c; /* AA 4.5:1+ on ivory/surface/accent-soft */
+  --text-muted: #6f6152; /* AA 4.5:1+ on ivory/surface/accent-soft */
+  --danger: #9a3b2e; /* AA on ivory/surface/accent-soft */
+  --danger-bg: #9a3b2c;
+  --danger-bg-hover: #7e2f22;
+  --on-danger: #f7f3ec;
   --accent: #a67c37;
   --accent-dark: #85622a;
   --accent-soft: #f3ead9;
@@ -42,6 +46,10 @@
   --accent-dark: #dbb96e;
   --accent-soft: #33291b;
   --border: #3d332a;
+  --danger: #e79a85; /* lifted for AA on espresso grounds (batch 27 audit) */
+  --danger-bg: #8f4232;
+  --danger-bg-hover: #7e3a2b;
+  --on-danger: #f7f3ec;
   --lime: #33291b;
   --lavender: #2b241c;
   --bg-translucent: rgba(23, 19, 16, .92);

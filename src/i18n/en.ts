@@ -1006,4 +1006,11 @@ export const en = {
     },
   },
   themeTools: { title: 'Appearance', hint: 'Ivory light is the MOA default. Dark keeps the same espresso and gold after dark. Saved on this device only.', light: 'Light', dark: 'Dark', system: 'System' },
+  displayTools: {
+    textSizeTitle: 'Text size', textSizeHint: 'Scales text and layout together, like browser zoom. Saved on this device only.',
+    small: 'Small', defaultSize: 'Default', large: 'Large', xlarge: 'Extra large',
+    preview: 'Find your people through the things you love.',
+    motionTitle: 'Reduce motion', motionHint: 'System follows your device setting. Reduce turns off animation and smooth scrolling in MOA.',
+    motionSystem: 'System', motionReduce: 'Reduce', motionFull: 'Full motion',
+  },
 };

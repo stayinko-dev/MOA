@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale } from '../../i18n/locale';
+import { preferredScrollBehavior } from '../../lib/display';
 import {
   getGroups, createGroup, createGroupMeetup, getMeetups, requestMembership,
   getCommunityMembers, updateMembership, getCommunityPosts,
@@ -1162,7 +1163,7 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
             setBoardFilter('all');
             requestAnimationFrame(() => {
               document.getElementById(`group-post-${postId}`)
-                ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                ?.scrollIntoView({ behavior: preferredScrollBehavior(), block: 'center' });
             });
           }}
         />
