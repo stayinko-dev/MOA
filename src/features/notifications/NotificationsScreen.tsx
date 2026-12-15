@@ -2,9 +2,15 @@ import { useCallback, useEffect, useState } from 'react';
 import { useLocale } from '../../i18n/locale';
 import {
   getNotifications, markAllNotificationsRead, markNotificationRead,
+  markNotificationsRead,
   getNotificationPreferences, saveNotificationPreferences,
-  type AppNotification, type NotificationCategory, type NotificationPreferences,
+  type AppNotification, type NotificationPreferenceKey,
+  type NotificationPreferences,
 } from './notificationsApi';
+import {
+  bundleNotifications, filterNotifications, notificationFilterCounts,
+  type NotificationBundle, type NotificationFilter,
+} from './notificationsUnit';
 import { ActivitiesScreen } from '../activities/ActivitiesScreen';
 import {
   generateMyReminders, getPushStatus, subscribeToPush, unsubscribeFromPush,
@@ -32,6 +38,9 @@ export function NotificationsScreen({ onOpen, onUnreadChange, onOpenMeetup, onOp
   const [pushStatus, setPushStatus] = useState<PushStatus | null>(null);
   const [pushBusy, setPushBusy] = useState(false);
   const [pushNotice, setPushNotice] = useState<string | null>(null);
+  const [filter, setFilter] = useState<NotificationFilter>('all');
+  const [unreadOnly, setUnreadOnly] = useState(false);
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
 
   const load = useCallback(async () => {
     setItems(null); setFailed(false);
@@ -79,6 +88,31 @@ export function NotificationsScreen({ onOpen, onUnreadChange, onOpenMeetup, onOp
     return template.replace('{name}', notification.actorName);
   }
 
+  function bundleMessage(bundle: NotificationBundle): string {
+    const head = bundle.items[0];
+    if (bundle.items.length === 1) return messageFor(head);
+    const groupedName = copy.notificationTools.grouped
+      .replace('{name}', head.actorName)
+      .replace('{count}', String(bundle.items.length - 1));
+    return messageFor({ ...head, actorName: groupedName });
+  }
+
+  async function handleOpenBundle(bundle: NotificationBundle) {
+    const unreadIds = bundle.items.filter((n) => !n.read).map((n) => n.id);
+    if (unreadIds.length > 0) {
+      setItems((prev) => (prev ?? []).map((n) => (
+        unreadIds.includes(n.id) ? { ...n, read: true } : n
+      )));
+      onUnreadChange(Math.max(0, unread - unreadIds.length));
+      try {
+        await markNotificationsRead(unreadIds);
+      } catch {
+        setActionError(true);
+      }
+    }
+    onOpen(bundle.items[0]);
+  }
+
   async function handleOpen(notification: AppNotification) {
     if (!notification.read) {
       setItems((prev) => (prev ?? []).map((n) => (
@@ -109,7 +143,7 @@ export function NotificationsScreen({ onOpen, onUnreadChange, onOpenMeetup, onOp
     }
   }
 
-  async function togglePreference(category: NotificationCategory) {
+  async function togglePreference(category: NotificationPreferenceKey) {
     if (!prefs) return;
     const next = { ...prefs, [category]: !prefs[category] };
     setPrefs(next);
@@ -149,12 +183,26 @@ export function NotificationsScreen({ onOpen, onUnreadChange, onOpenMeetup, onOp
     }
   }
 
-  const settingRows: { category: NotificationCategory; label: string }[] = [
-    { category: 'social', label: copy.notifications.settingSocial },
+  const settingRows: { category: NotificationPreferenceKey; label: string }[] = [
+    { category: 'likes', label: copy.notificationTools.settingLikes },
+    { category: 'comments', label: copy.notificationTools.settingComments },
     { category: 'follows', label: copy.notifications.settingFollows },
     { category: 'meetups', label: copy.notifications.settingMeetups },
     { category: 'challenges', label: copy.notifications.settingChallenges },
     { category: 'reminders', label: copy.notifications.settingReminders },
+  ];
+
+  const counts = notificationFilterCounts(items ?? []);
+  const bundles = bundleNotifications(
+    filterNotifications(items ?? [], filter, unreadOnly),
+  );
+  const filterRows: { value: NotificationFilter; label: string }[] = [
+    { value: 'all', label: copy.notificationTools.filterAll },
+    { value: 'social', label: copy.notificationTools.filterSocial },
+    { value: 'follows', label: copy.notificationTools.filterFollows },
+    { value: 'meetups', label: copy.notificationTools.filterMeetups },
+    { value: 'challenges', label: copy.notificationTools.filterChallenges },
+    { value: 'reminders', label: copy.notificationTools.filterReminders },
   ];
 
   return (
@@ -189,6 +237,27 @@ export function NotificationsScreen({ onOpen, onUnreadChange, onOpenMeetup, onOp
           </button>
         ))}
       </div>
+
+      {view === 'notifications' && items !== null && !failed && (
+        <div className="feed-chips notifications-filters" role="group"
+          aria-label={copy.notifications.title}>
+          {filterRows.map(({ value, label }) => (
+            <button key={value} type="button" aria-pressed={filter === value}
+              className={filter === value ? 'feed-chip is-on' : 'feed-chip'}
+              onClick={() => setFilter(value)}>
+              {label}
+              {counts[value] > 0 && (
+                <span className="notification-filter-count">{counts[value]}</span>
+              )}
+            </button>
+          ))}
+          <button type="button" aria-pressed={unreadOnly}
+            className={unreadOnly ? 'feed-chip is-on' : 'feed-chip'}
+            onClick={() => setUnreadOnly((on) => !on)}>
+            {copy.notificationTools.unreadOnly}
+          </button>
+        </div>
+      )}
 
       {settingsOpen && prefs && (
         <section className="notification-settings" aria-label={copy.notifications.settings}>
@@ -257,30 +326,88 @@ export function NotificationsScreen({ onOpen, onUnreadChange, onOpenMeetup, onOp
           <p>{copy.notifications.empty}</p>
           <span>{unavailable ? copy.notifications.unavailable : copy.notifications.emptyHint}</span>
         </div>
+      ) : bundles.length === 0 ? (
+        <div className="notifications-empty">
+          <p>{copy.notificationTools.filterEmpty}</p>
+          <span>{copy.notificationTools.filterEmptyHint}</span>
+        </div>
       ) : (
         <ul className="notification-list">
-          {items.map((notification) => (
-            <li key={notification.id}>
-              <button type="button"
-                className={notification.read ? 'notification-row' : 'notification-row is-unread'}
-                aria-label={`${messageFor(notification)} · ${relativeTime(notification.createdAt, locale)}${notification.read ? '' : ` · ${copy.notifications.unread}`}`}
-                onClick={() => void handleOpen(notification)}>
-                <span className="feed-avatar" aria-hidden="true">
-                  {notification.actorName.slice(0, 1).toUpperCase()}
-                </span>
-                <span className="notification-main">
-                  <span className="notification-message">{messageFor(notification)}</span>
-                  {notification.targetLabel && (
-                    <span className="notification-target">{notification.targetLabel}</span>
+          {bundles.map((bundle) => {
+            const head = bundle.items[0];
+            const isExpanded = expanded.has(bundle.key);
+            return (
+              <li key={bundle.key}>
+                <div className="notification-bundle">
+                  <button type="button"
+                    className={bundle.read ? 'notification-row' : 'notification-row is-unread'}
+                    aria-label={`${bundleMessage(bundle)} · ${relativeTime(head.createdAt, locale)}${bundle.read ? '' : ` · ${copy.notifications.unread}`}`}
+                    onClick={() => void handleOpenBundle(bundle)}>
+                    <span className="feed-avatar" aria-hidden="true">
+                      {head.actorName.slice(0, 1).toUpperCase()}
+                    </span>
+                    <span className="notification-main">
+                      <span className="notification-message">{bundleMessage(bundle)}</span>
+                      {head.targetLabel && (
+                        <span className="notification-target">{head.targetLabel}</span>
+                      )}
+                      <span className="notification-meta">
+                        {relativeTime(head.createdAt, locale)}
+                        {bundle.items.length > 1 && (
+                          <> · {copy.notificationTools.expandBundle
+                            .replace('{count}', String(bundle.items.length))}</>
+                        )}
+                      </span>
+                    </span>
+                    {!bundle.read && <span className="notification-dot" aria-hidden="true" />}
+                  </button>
+                  {bundle.items.length > 1 && (
+                    <button type="button" className="notification-bundle-toggle"
+                      aria-expanded={isExpanded}
+                      onClick={() => setExpanded((prev) => {
+                        const next = new Set(prev);
+                        if (next.has(bundle.key)) next.delete(bundle.key);
+                        else next.add(bundle.key);
+                        return next;
+                      })}>
+                      {isExpanded
+                        ? copy.notificationTools.collapseBundle
+                        : copy.notificationTools.expandBundle
+                          .replace('{count}', String(bundle.items.length))}
+                    </button>
                   )}
-                  <span className="notification-meta">
-                    @{notification.actorUsername} · {relativeTime(notification.createdAt, locale)}
-                  </span>
-                </span>
-                {!notification.read && <span className="notification-dot" aria-hidden="true" />}
-              </button>
-            </li>
-          ))}
+                </div>
+                {isExpanded && (
+                  <ul className="notification-bundle-items">
+                    {bundle.items.map((notification) => (
+                      <li key={notification.id}>
+                        <button type="button"
+                          className={notification.read
+                            ? 'notification-row is-nested'
+                            : 'notification-row is-nested is-unread'}
+                          onClick={() => void handleOpen(notification)}>
+                          <span className="feed-avatar" aria-hidden="true">
+                            {notification.actorName.slice(0, 1).toUpperCase()}
+                          </span>
+                          <span className="notification-main">
+                            <span className="notification-message">
+                              {messageFor(notification)}
+                            </span>
+                            <span className="notification-meta">
+                              @{notification.actorUsername} · {relativeTime(notification.createdAt, locale)}
+                            </span>
+                          </span>
+                          {!notification.read && (
+                            <span className="notification-dot" aria-hidden="true" />
+                          )}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
       </>)}

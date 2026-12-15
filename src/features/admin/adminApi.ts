@@ -73,6 +73,13 @@ export type AdminStats = {
   pinnedMessages: number | null;
   messageReplies: number | null;
   groupChatAnnouncements: number | null;
+  /** Notifications unit: unread backlog, 7-day volume, and how many
+   *  members saved notification settings. Counts only; notification
+   *  bodies are never browsed here. Null until the admin read policy
+   *  in 20261214_activities_unit.sql covers every member. */
+  notificationsUnread: number | null;
+  notifications7d: number | null;
+  notificationPreferenceRows: number | null;
 };
 
 /**
@@ -144,7 +151,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       `${titleColumn}.ilike.[Sample]%,${titleColumn}.ilike.[샘플]%`,
     ));
   }
-  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements] =
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows] =
     await Promise.all([
       count('profiles'),
       count('posts'),
@@ -225,6 +232,13 @@ export async function getAdminStats(): Promise<AdminStats> {
       count('messages', (q) => q.not('pinned_at', 'is', null)),
       count('messages', (q) => q.not('reply_to_id', 'is', null)),
       count('conversations', (q) => q.not('announcement', 'is', null)),
+      // Notifications unit: unread backlog + recent volume show whether
+      // notifications are landing and being opened; preference rows show
+      // how many members tuned them. Aggregate counts only.
+      count('notifications', (q) => q.is('read_at', null)),
+      count('notifications', (q) => q.gte(
+        'created_at', new Date(Date.now() - 7 * 24 * 3600_000).toISOString())),
+      count('notification_preferences'),
     ]);
   return {
     members, posts, meetups, communities, pendingJoinRequests,
@@ -238,6 +252,7 @@ export async function getAdminStats(): Promise<AdminStats> {
     checkinsApproved, checkinsRejected,
     archivedGroups, pinnedAnnouncements, groupMembers, groupPosts,
     pinnedMessages, messageReplies, groupChatAnnouncements,
+    notificationsUnread, notifications7d, notificationPreferenceRows,
   };
 }
 

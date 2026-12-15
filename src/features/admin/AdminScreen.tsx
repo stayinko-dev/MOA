@@ -247,6 +247,9 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { label: copy.messageTools.adminPinned, value: stats.pinnedMessages },
     { label: copy.messageTools.adminReplies, value: stats.messageReplies },
     { label: copy.messageTools.adminAnnouncements, value: stats.groupChatAnnouncements },
+    { label: copy.notificationTools.adminUnread, value: stats.notificationsUnread },
+    { label: copy.notificationTools.adminLast7d, value: stats.notifications7d },
+    { label: copy.notificationTools.adminPreferenceRows, value: stats.notificationPreferenceRows },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {

@@ -390,6 +390,16 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .notification-target { color: var(--text-muted); font-size: 13px; line-height: 1.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .notification-meta { color: var(--text-muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .notification-dot { flex: none; width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: var(--accent); }
+/* Notifications unit: filter chips with unread counts, bundled rows. */
+.notifications-filters { margin: 4px 0 14px; }
+.notification-filter-count { margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-dark); font-size: 11.5px; font-weight: 800; }
+.feed-chip.is-on .notification-filter-count { background: var(--surface); }
+.notification-bundle { display: flex; align-items: stretch; }
+.notification-bundle .notification-row { flex: 1; min-width: 0; }
+.notification-bundle-toggle { flex: none; align-self: center; min-height: 44px; padding: 0 12px; border: 0; background: none; font: inherit; font-size: 12.5px; font-weight: 700; color: var(--accent-dark); cursor: pointer; }
+.notification-bundle-items { list-style: none; margin: 0; padding: 0 0 0 34px; }
+.notification-bundle-items li { border-bottom: 0; border-top: 1px solid var(--border); }
+.notification-row.is-nested { padding: 11px 10px; }
 .feed-like { border: 0; background: none; padding: 4px 2px; color: var(--text-muted); font: inherit; font-weight: 600; cursor: pointer; }
 .feed-like.is-liked { color: var(--accent-dark); }
 .feed-composer h2 { margin: 14px 0 4px; letter-spacing: -.03em; }
