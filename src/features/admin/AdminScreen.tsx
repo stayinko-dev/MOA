@@ -358,6 +358,10 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'inviteCommunityJoins', label: copy.inviteTools.adminInviteCommunity, value: stats.inviteCommunityJoins },
     { key: 'inviteFriendJoins', label: copy.inviteTools.adminInviteFriend, value: stats.inviteFriendJoins },
     { key: 'distinctInviters', label: copy.inviteTools.adminInviters, value: stats.distinctInviters },
+    { key: 'achievementMembers', label: copy.achievementTools.adminMembersWith, value: stats.achievementMembers },
+    { key: 'achievementsEarned', label: copy.achievementTools.adminTotalEarned, value: stats.achievementsEarned },
+    { key: 'averageLevel', label: copy.achievementTools.adminAverageLevel, value: stats.averageLevel },
+    { key: 'level3PlusMembers', label: copy.achievementTools.adminLevel3Plus, value: stats.level3PlusMembers },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {

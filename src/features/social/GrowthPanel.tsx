@@ -7,6 +7,10 @@ import {
   type Achievement, type InviteShareDetails, type InviteShareKind,
   type MyInvite, type Recommendations,
 } from './socialApi';
+import {
+  SEEN_ACHIEVEMENTS_KEY, diffCelebration, groupAchievements,
+  parseSeenAchievements, serializeSeenAchievements, summarizeLevel,
+} from './achievementTools';
 
 /**
  * Growth surfaces on the profile: friend invite link + referral count,
@@ -22,7 +26,7 @@ export function GrowthPanel({ userId, onOpenMember }: {
   return (
     <>
       <InvitePanel />
-      <AchievementsList userId={userId} />
+      <AchievementsList userId={userId} celebrate />
       <RecommendationsPanel onOpenMember={onOpenMember} />
     </>
   );
@@ -162,50 +166,159 @@ function InvitePanel() {
   );
 }
 
-/** Achievements for a member (own profile and member profiles). */
-export function AchievementsList({ userId }: { userId: string }) {
+/**
+ * Achievements for a member (own profile and member profiles): level
+ * card, category groups with progress bars, and — on my own profile
+ * only — a one-time celebration banner for achievements earned since
+ * this device last looked (seen ids live in localStorage; there is no
+ * server notification without new schema).
+ */
+export function AchievementsList({ userId, celebrate = false }: {
+  userId: string;
+  celebrate?: boolean;
+}) {
   const { copy } = useLocale();
   const s = copy.social;
+  const t = copy.achievementTools;
   const [achievements, setAchievements] = useState<Achievement[] | null>(null);
+  const [celebrating, setCelebrating] = useState<Achievement[]>([]);
 
   useEffect(() => {
     let cancelled = false;
     getAchievements(userId)
-      .then((list) => { if (!cancelled) setAchievements(list); })
+      .then((list) => {
+        if (cancelled) return;
+        setAchievements(list);
+        if (celebrate && list.length > 0) {
+          try {
+            const raw = localStorage.getItem(SEEN_ACHIEVEMENTS_KEY);
+            const diff = diffCelebration(
+              list, parseSeenAchievements(raw, userId),
+            );
+            localStorage.setItem(
+              SEEN_ACHIEVEMENTS_KEY,
+              serializeSeenAchievements(raw, userId, diff.nextSeen),
+            );
+            if (diff.celebrate.length > 0) setCelebrating(diff.celebrate);
+          } catch {
+            // Device storage unavailable: skip the banner, keep the list.
+          }
+        }
+      })
       .catch(() => { if (!cancelled) setAchievements([]); });
     return () => { cancelled = true; };
-  }, [userId]);
+  }, [userId, celebrate]);
+
+  const level = achievements && achievements.length > 0
+    ? summarizeLevel(achievements)
+    : null;
 
   return (
     <section className="growth-section">
       <h3 className="profile-posts-title">{s.achievementsTitle}</h3>
+      {celebrating.length > 0 && (
+        <div className="achievement-celebration" role="status">
+          <strong>{t.celebrateTitle}</strong>
+          <p>
+            {t.celebrateBody.replace(
+              '{names}',
+              celebrating.map((a) => s.achievements[a.id]).join(' · '),
+            )}
+          </p>
+          <button type="button" className="feed-chip is-on"
+            onClick={() => setCelebrating([])}>
+            {t.celebrateDismiss}
+          </button>
+        </div>
+      )}
       {achievements === null ? (
         <p className="feed-empty" role="status">{copy.profile.loading}</p>
-      ) : achievements.length === 0 ? (
+      ) : achievements.length === 0 || !level ? (
         <p className="feed-empty">{s.achievementsEmpty}</p>
       ) : (
-        <ul className="challenge-badges">
-          {achievements.map((achievement) => (
-            <li
-              key={achievement.id}
-              className={achievement.earned
-                ? 'challenge-badge-card'
-                : 'challenge-badge-card is-locked'}
-            >
-              <span aria-hidden="true">{achievement.earned ? '🏆' : '☆'}</span>
+        <>
+          <div className="achievement-level">
+            <div className="achievement-level-head">
+              <strong>
+                {t.levelLabel.replace('{level}', String(level.level))}
+              </strong>
               <span>
-                <strong>{s.achievements[achievement.id]}</strong>
-                <small>
-                  {achievement.earned
-                    ? s.achievementEarned
-                    : s.achievementProgress
-                      .replace('{current}', String(achievement.current))
-                      .replace('{target}', String(achievement.target))}
-                </small>
+                {t.levelScore
+                  .replace('{score}', String(level.score))
+                  .replace('{max}', String(level.maxScore))}
               </span>
-            </li>
+            </div>
+            <div
+              className="achievement-progress"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(level.progressToNext * 100)}
+              aria-label={t.levelLabel.replace('{level}', String(level.level))}
+            >
+              <span style={{ width: `${Math.round(level.progressToNext * 100)}%` }} />
+            </div>
+            <p className="achievement-level-note">
+              {t.earnedCount
+                .replace('{earned}', String(level.earnedCount))
+                .replace('{total}', String(level.totalCount))}
+              {' · '}
+              {level.remainingToNext === null
+                ? t.topLevel
+                : t.nextLevel
+                  .replace('{points}', String(level.remainingToNext))
+                  .replace('{level}', String(level.level + 1))}
+            </p>
+            <p className="feed-sample-note">{t.levelNote}</p>
+          </div>
+          {groupAchievements(achievements).map((group) => (
+            <div key={group.category}>
+              <h4 className="growth-subtitle">{t.categories[group.category]}</h4>
+              <ul className="challenge-badges">
+                {group.items.map((achievement) => (
+                  <li
+                    key={achievement.id}
+                    className={achievement.earned
+                      ? 'challenge-badge-card'
+                      : 'challenge-badge-card is-locked'}
+                  >
+                    <span aria-hidden="true">{achievement.earned ? '🏆' : '☆'}</span>
+                    <span className="achievement-card-main">
+                      <strong>{s.achievements[achievement.id]}</strong>
+                      <small>
+                        {achievement.earned
+                          ? s.achievementEarned
+                          : `${s.achievementProgress
+                            .replace('{current}', String(achievement.current))
+                            .replace('{target}', String(achievement.target))} · ${t.remaining
+                            .replace(
+                              '{count}',
+                              String(achievement.target - achievement.current),
+                            )}`}
+                      </small>
+                      {!achievement.earned && (
+                        <span
+                          className="achievement-progress is-small"
+                          role="progressbar"
+                          aria-valuemin={0}
+                          aria-valuemax={achievement.target}
+                          aria-valuenow={achievement.current}
+                          aria-label={s.achievements[achievement.id]}
+                        >
+                          <span style={{
+                            width: `${Math.round(
+                              100 * achievement.current / achievement.target,
+                            )}%`,
+                          }} />
+                        </span>
+                      )}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           ))}
-        </ul>
+        </>
       )}
     </section>
   );

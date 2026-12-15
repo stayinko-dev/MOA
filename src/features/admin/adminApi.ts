@@ -6,6 +6,8 @@ import { summarizeChallengeDetailMetrics } from '../challenges/challengeDetail';
 import { summarizeGroupDetailMetrics } from '../meetups/groupDetail';
 import { summarizeCommunityAdminMetrics } from '../feed/communityTools';
 import { summarizeAdminInviteMetrics } from '../social/inviteTools';
+import { summarizeAdminAchievementMetrics } from '../social/achievementTools';
+import { evaluateAchievements } from '../social/socialApi';
 import { localDateString } from '../challenges/challengesApi';
 import { summarizeProfileCompleteness } from '../profile/profileUnit';
 import {
@@ -201,6 +203,15 @@ export type AdminStats = {
   inviteCommunityJoins: number | null;
   inviteFriendJoins: number | null;
   distinctInviters: number | null;
+  /** Achievement & level unit: earned-achievement and level aggregates
+   *  derived per member from core activity rows (no new schema).
+   *  Challenge badges are not derived per member here, so that rule is
+   *  omitted rather than scored zero. Counts only; null when rows
+   *  cannot be read, average null when there are no members. */
+  achievementMembers: number | null;
+  achievementsEarned: number | null;
+  averageLevel: number | null;
+  level3PlusMembers: number | null;
 };
 
 /**
@@ -722,6 +733,65 @@ async function getInviteMetrics(
   };
 }
 
+async function getAchievementMetrics(
+  supabase: NonNullable<ReturnType<typeof getSupabaseClient>>,
+): Promise<{
+  achievementMembers: number | null;
+  achievementsEarned: number | null;
+  averageLevel: number | null;
+  level3PlusMembers: number | null;
+}> {
+  const unavailable = {
+    achievementMembers: null, achievementsEarned: null,
+    averageLevel: null, level3PlusMembers: null,
+  };
+  const [profiles, posts, follows, memberships, rsvps, referrals] =
+    await Promise.all([
+      supabase.from('profiles').select('id').limit(1000),
+      supabase.from('posts').select('user_id').limit(5000),
+      supabase.from('follows').select('followed_id')
+        .eq('status', 'active').limit(5000),
+      supabase.from('community_members').select('user_id')
+        .eq('status', 'active').limit(5000),
+      supabase.from('event_rsvps').select('user_id')
+        .eq('status', 'going').limit(5000),
+      supabase.from('referrals').select('referrer_id').limit(5000),
+    ]);
+  const results = [profiles, posts, follows, memberships, rsvps, referrals];
+  if (results.some((result) => result.error || !result.data)) {
+    return unavailable;
+  }
+  const tally = (rows: any[], key: string) => {
+    const counts = new Map<string, number>();
+    rows.forEach((row) => {
+      const id = row[key] as string | null;
+      if (id) counts.set(id, (counts.get(id) ?? 0) + 1);
+    });
+    return counts;
+  };
+  const postCounts = tally(posts.data as any[], 'user_id');
+  const followerCounts = tally(follows.data as any[], 'followed_id');
+  const communityCounts = tally(memberships.data as any[], 'user_id');
+  const rsvpCounts = tally(rsvps.data as any[], 'user_id');
+  const inviteCounts = tally(referrals.data as any[], 'referrer_id');
+  const perMember = (profiles.data as any[]).map((profile) =>
+    evaluateAchievements({
+      posts: postCounts.get(profile.id) ?? 0,
+      followers: followerCounts.get(profile.id) ?? 0,
+      communities: communityCounts.get(profile.id) ?? 0,
+      meetupsGoing: rsvpCounts.get(profile.id) ?? 0,
+      challengeBadges: null,
+      invited: inviteCounts.get(profile.id) ?? 0,
+    }));
+  const metrics = summarizeAdminAchievementMetrics(perMember);
+  return {
+    achievementMembers: metrics.membersWithAchievement,
+    achievementsEarned: metrics.totalEarned,
+    averageLevel: metrics.averageLevel,
+    level3PlusMembers: metrics.level3Plus,
+  };
+}
+
 export async function getAdminStats(): Promise<AdminStats> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
@@ -742,7 +812,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       `${titleColumn}.ilike.[Sample]%,${titleColumn}.ilike.[샘플]%`,
     ));
   }
-  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics] =
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics, achievementMetrics] =
     await Promise.all([
       count('profiles'),
       count('posts'),
@@ -862,6 +932,8 @@ export async function getAdminStats(): Promise<AdminStats> {
       getCommunityMetrics(supabase),
       // Invite & share unit: derived from referrals rows, no migration.
       getInviteMetrics(supabase),
+      // Achievement & level unit: derived per member, no migration.
+      getAchievementMetrics(supabase),
     ]);
   return {
     members, posts, meetups, communities, pendingJoinRequests,
@@ -921,6 +993,10 @@ export async function getAdminStats(): Promise<AdminStats> {
     inviteCommunityJoins: inviteMetrics.inviteCommunityJoins,
     inviteFriendJoins: inviteMetrics.inviteFriendJoins,
     distinctInviters: inviteMetrics.distinctInviters,
+    achievementMembers: achievementMetrics.achievementMembers,
+    achievementsEarned: achievementMetrics.achievementsEarned,
+    averageLevel: achievementMetrics.averageLevel,
+    level3PlusMembers: achievementMetrics.level3PlusMembers,
   };
 }
 
