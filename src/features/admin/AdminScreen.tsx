@@ -1,15 +1,20 @@
 import { formatDate, formatDateTime } from '../../lib/datetime';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocale } from '../../i18n/locale';
 import {
-  deleteReportedContent, getAdminStats, getFirstConnectionMetrics,
-  getMemberDetail, getReportMedia,
+  bulkUpdateReports, deleteReportedContent, getAdminStats, getAdminTrend,
+  getFirstConnectionMetrics, getMemberDetail, getReportMedia,
   listAuditLog, listMembers, listReports, reportAuthorId, setMediaModeration,
   suspendMember, unsuspendMember, updateReportStatus,
-  type AdminMember, type AdminReport, type AdminStats, type AuditEntry,
-  type FirstConnectionMetrics, type MemberDetail, type ReportMedia,
-  type ReportStatus,
+  type AdminMember, type AdminReport, type AdminStats, type AdminTrend,
+  type AuditEntry, type FirstConnectionMetrics, type MemberDetail,
+  type ReportMedia, type ReportStatus,
 } from './adminApi';
+import {
+  TREND_METRICS, connectionChecklist, filterReportQueue, reportFacets,
+  reportTargetCounts, reportTargetKey, reportsCsv, statsCsv, trendCsv,
+  trendMax, type ReportQueueFilter, type TrendMetricKey,
+} from './adminDashboard';
 import { onboardingCompletionRate } from '../onboarding/onboarding';
 import { SeedPanel } from './SeedPanel';
 import { OpsPanel } from '../ops/OpsPanel';
@@ -54,6 +59,14 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
   const [auditMissing, setAuditMissing] = useState(false);
   const [revenue, setRevenue] = useState<RevenueSummary | null>(null);
   const [sponsored, setSponsored] = useState<SponsoredRequest[] | null>(null);
+  const [trendDays, setTrendDays] = useState<7 | 30>(7);
+  const [trend, setTrend] = useState<AdminTrend | null>(null);
+  const [queueSearch, setQueueSearch] = useState('');
+  const [queueReason, setQueueReason] = useState('');
+  const [queueType, setQueueType] = useState('');
+  const [queueSort, setQueueSort] = useState<ReportQueueFilter['sort']>('newest');
+  const [checkedReports, setCheckedReports] = useState<string[]>([]);
+  const [bulkBusy, setBulkBusy] = useState(false);
 
   const load = useCallback(async (status: ReportStatus | 'all') => {
     setReports(null); setFailed(false);
@@ -71,6 +84,15 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
   }, []);
 
   useEffect(() => { void load(filter); }, [load, filter]);
+
+  useEffect(() => {
+    setTrend(null);
+    let cancelled = false;
+    getAdminTrend(trendDays)
+      .then((next) => { if (!cancelled) setTrend(next); })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [trendDays]);
 
   const loadMembers = useCallback(async (search: string) => {
     setMembers(null);
@@ -153,6 +175,41 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     });
   }
 
+  function downloadCsv(filename: string, csv: string) {
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function handleBulkStatus(status: ReportStatus) {
+    if (bulkBusy || checkedReports.length === 0) return;
+    if (!window.confirm(copy.admin.confirmAction)) return;
+    setBulkBusy(true); setActionError(null); setNotice(null);
+    try {
+      const result = await bulkUpdateReports(checkedReports, status);
+      const updated = new Set(result.updated);
+      setReports((prev) => (prev ?? []).map((r) => (
+        updated.has(r.id) ? { ...r, status } : r
+      )));
+      setCheckedReports(result.failed);
+      if (result.failed.length > 0) {
+        setActionError(copy.adminTools.bulkPartial
+          .replace('{done}', String(result.updated.length))
+          .replace('{failed}', String(result.failed.length)));
+      } else {
+        setNotice(copy.adminTools.bulkDone.replace('{count}', String(result.updated.length)));
+      }
+      void getAdminStats().then(setStats).catch(() => undefined);
+    } catch (error) {
+      setActionError(describeError(error));
+    } finally {
+      setBulkBusy(false);
+    }
+  }
+
   async function handleDeleteContent(report: AdminReport) {
     if (!window.confirm(copy.admin.confirmAction)) return;
     await runAction(report.id, async () => {
@@ -211,54 +268,54 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
   }
 
   const statusLabel = (status: ReportStatus | 'all') => copy.admin.status[status];
-  const statItems: { label: string; value: number | null }[] = stats ? [
-    { label: copy.admin.statMembers, value: stats.members },
-    { label: copy.admin.statPosts, value: stats.posts },
-    { label: copy.admin.statMeetups, value: stats.meetups },
-    { label: copy.admin.statCommunities, value: stats.communities },
-    { label: copy.admin.statPendingRequests, value: stats.pendingJoinRequests },
-    { label: copy.admin.statChallenges, value: stats.challenges },
-    { label: copy.admin.statCheckins, value: stats.checkins },
-    { label: copy.admin.statNotifications, value: stats.notifications },
-    { label: copy.admin.statOpenReports, value: stats.openReports },
-    { label: copy.admin.statConversations, value: stats.conversations },
-    { label: copy.admin.statMessages, value: stats.messages },
-    { label: copy.admin.statReferrals, value: stats.referrals },
-    { label: copy.admin.statOnboardingCompleted, value: stats.onboardingCompleted },
-    { label: copy.admin.statOnboardingSkipped, value: stats.onboardingSkipped },
-    { label: copy.trust.adminNoShows, value: stats.noShows90d },
-    { label: copy.seed.statusGroups, value: stats.seedCommunities },
-    { label: copy.seed.statusMeetups, value: stats.seedMeetups },
-    { label: copy.seed.statusChallenges, value: stats.seedChallenges },
-    { label: copy.admin.statPushSubscriptions, value: stats.pushSubscriptions },
-    { label: copy.dataRights.adminExports, value: stats.dataExports },
-    { label: copy.dataRights.adminExports30d, value: stats.dataExports30d },
-    { label: copy.hostTools.adminWaitlisted, value: stats.waitlisted },
-    { label: copy.hostTools.adminAnnouncements, value: stats.announcements },
-    { label: copy.hostTools.adminReviewRequests, value: stats.reviewRequests },
-    { label: copy.challengeTools.adminAnnouncements, value: stats.challengeAnnouncements },
-    { label: copy.challengeTools.adminReviewPending, value: stats.checkinsPendingReview },
-    { label: copy.challengeTools.adminReviewApproved, value: stats.checkinsApproved },
-    { label: copy.challengeTools.adminReviewRejected, value: stats.checkinsRejected },
-    { label: copy.groupTools.adminArchived, value: stats.archivedGroups },
-    { label: copy.groupTools.adminPinned, value: stats.pinnedAnnouncements },
-    { label: copy.groupTools.adminGroupMembers, value: stats.groupMembers },
-    { label: copy.groupTools.adminGroupPosts, value: stats.groupPosts },
-    { label: copy.messageTools.adminPinned, value: stats.pinnedMessages },
-    { label: copy.messageTools.adminReplies, value: stats.messageReplies },
-    { label: copy.messageTools.adminAnnouncements, value: stats.groupChatAnnouncements },
-    { label: copy.notificationTools.adminUnread, value: stats.notificationsUnread },
-    { label: copy.notificationTools.adminLast7d, value: stats.notifications7d },
-    { label: copy.notificationTools.adminPreferenceRows, value: stats.notificationPreferenceRows },
-    { label: copy.profileTools.adminCompleteProfiles, value: stats.completeProfiles },
-    { label: copy.profileTools.adminAverageCompleteness, value: stats.averageCompleteness },
-    { label: copy.profileTools.adminWithPrimary, value: stats.profilesWithPrimary },
-    { label: copy.feedTools.adminHidden, value: stats.hiddenPosts },
-    { label: copy.feedTools.adminNotInterested, value: stats.notInterestedSignals },
-    { label: copy.feedTools.adminPinnedPosts, value: stats.pinnedPosts },
-    { label: copy.exploreTools.adminUpcoming30d, value: stats.exploreUpcoming30d },
-    { label: copy.exploreTools.adminRegions, value: stats.exploreRegions },
-    { label: copy.exploreTools.adminActiveCategories, value: stats.exploreActiveCategories },
+  const statItems: { key: keyof AdminStats; label: string; value: number | null }[] = stats ? [
+    { key: 'members', label: copy.admin.statMembers, value: stats.members },
+    { key: 'posts', label: copy.admin.statPosts, value: stats.posts },
+    { key: 'meetups', label: copy.admin.statMeetups, value: stats.meetups },
+    { key: 'communities', label: copy.admin.statCommunities, value: stats.communities },
+    { key: 'pendingJoinRequests', label: copy.admin.statPendingRequests, value: stats.pendingJoinRequests },
+    { key: 'challenges', label: copy.admin.statChallenges, value: stats.challenges },
+    { key: 'checkins', label: copy.admin.statCheckins, value: stats.checkins },
+    { key: 'notifications', label: copy.admin.statNotifications, value: stats.notifications },
+    { key: 'openReports', label: copy.admin.statOpenReports, value: stats.openReports },
+    { key: 'conversations', label: copy.admin.statConversations, value: stats.conversations },
+    { key: 'messages', label: copy.admin.statMessages, value: stats.messages },
+    { key: 'referrals', label: copy.admin.statReferrals, value: stats.referrals },
+    { key: 'onboardingCompleted', label: copy.admin.statOnboardingCompleted, value: stats.onboardingCompleted },
+    { key: 'onboardingSkipped', label: copy.admin.statOnboardingSkipped, value: stats.onboardingSkipped },
+    { key: 'noShows90d', label: copy.trust.adminNoShows, value: stats.noShows90d },
+    { key: 'seedCommunities', label: copy.seed.statusGroups, value: stats.seedCommunities },
+    { key: 'seedMeetups', label: copy.seed.statusMeetups, value: stats.seedMeetups },
+    { key: 'seedChallenges', label: copy.seed.statusChallenges, value: stats.seedChallenges },
+    { key: 'pushSubscriptions', label: copy.admin.statPushSubscriptions, value: stats.pushSubscriptions },
+    { key: 'dataExports', label: copy.dataRights.adminExports, value: stats.dataExports },
+    { key: 'dataExports30d', label: copy.dataRights.adminExports30d, value: stats.dataExports30d },
+    { key: 'waitlisted', label: copy.hostTools.adminWaitlisted, value: stats.waitlisted },
+    { key: 'announcements', label: copy.hostTools.adminAnnouncements, value: stats.announcements },
+    { key: 'reviewRequests', label: copy.hostTools.adminReviewRequests, value: stats.reviewRequests },
+    { key: 'challengeAnnouncements', label: copy.challengeTools.adminAnnouncements, value: stats.challengeAnnouncements },
+    { key: 'checkinsPendingReview', label: copy.challengeTools.adminReviewPending, value: stats.checkinsPendingReview },
+    { key: 'checkinsApproved', label: copy.challengeTools.adminReviewApproved, value: stats.checkinsApproved },
+    { key: 'checkinsRejected', label: copy.challengeTools.adminReviewRejected, value: stats.checkinsRejected },
+    { key: 'archivedGroups', label: copy.groupTools.adminArchived, value: stats.archivedGroups },
+    { key: 'pinnedAnnouncements', label: copy.groupTools.adminPinned, value: stats.pinnedAnnouncements },
+    { key: 'groupMembers', label: copy.groupTools.adminGroupMembers, value: stats.groupMembers },
+    { key: 'groupPosts', label: copy.groupTools.adminGroupPosts, value: stats.groupPosts },
+    { key: 'pinnedMessages', label: copy.messageTools.adminPinned, value: stats.pinnedMessages },
+    { key: 'messageReplies', label: copy.messageTools.adminReplies, value: stats.messageReplies },
+    { key: 'groupChatAnnouncements', label: copy.messageTools.adminAnnouncements, value: stats.groupChatAnnouncements },
+    { key: 'notificationsUnread', label: copy.notificationTools.adminUnread, value: stats.notificationsUnread },
+    { key: 'notifications7d', label: copy.notificationTools.adminLast7d, value: stats.notifications7d },
+    { key: 'notificationPreferenceRows', label: copy.notificationTools.adminPreferenceRows, value: stats.notificationPreferenceRows },
+    { key: 'completeProfiles', label: copy.profileTools.adminCompleteProfiles, value: stats.completeProfiles },
+    { key: 'averageCompleteness', label: copy.profileTools.adminAverageCompleteness, value: stats.averageCompleteness },
+    { key: 'profilesWithPrimary', label: copy.profileTools.adminWithPrimary, value: stats.profilesWithPrimary },
+    { key: 'hiddenPosts', label: copy.feedTools.adminHidden, value: stats.hiddenPosts },
+    { key: 'notInterestedSignals', label: copy.feedTools.adminNotInterested, value: stats.notInterestedSignals },
+    { key: 'pinnedPosts', label: copy.feedTools.adminPinnedPosts, value: stats.pinnedPosts },
+    { key: 'exploreUpcoming30d', label: copy.exploreTools.adminUpcoming30d, value: stats.exploreUpcoming30d },
+    { key: 'exploreRegions', label: copy.exploreTools.adminRegions, value: stats.exploreRegions },
+    { key: 'exploreActiveCategories', label: copy.exploreTools.adminActiveCategories, value: stats.exploreActiveCategories },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {
@@ -319,6 +376,28 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     },
   ] : [];
 
+  const trendLabels: Record<TrendMetricKey, string> = {
+    members: copy.adminTools.trendMembers,
+    posts: copy.adminTools.trendPosts,
+    meetups: copy.adminTools.trendMeetups,
+    challenges: copy.adminTools.trendChallenges,
+    reports: copy.adminTools.trendReports,
+  };
+  const facets = useMemo(() => reportFacets(reports ?? []), [reports]);
+  const visibleReports = useMemo(() => filterReportQueue(reports ?? [], {
+    reason: queueReason, targetType: queueType, search: queueSearch, sort: queueSort,
+  }), [reports, queueReason, queueType, queueSearch, queueSort]);
+  const targetCounts = useMemo(() => reportTargetCounts(reports ?? []), [reports]);
+  const connectionGroups = useMemo(
+    () => (stats ? connectionChecklist(stats) : []), [stats],
+  );
+  const statLabelByKey = useMemo(
+    () => new Map(statItems.map((item) => [item.key, item.label])),
+    // statItems is rebuilt each render from stats/copy.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [stats, copy],
+  );
+
   const tabs: { id: AdminTab; label: string }[] = [
     { id: 'reports', label: copy.admin.tabReports },
     { id: 'members', label: copy.admin.tabMembers },
@@ -374,6 +453,138 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
           </section>
         )}
 
+        <section className="admin-metrics" aria-label={copy.adminTools.trendTitle}>
+          <h3 className="home-section-title">{copy.adminTools.trendTitle}</h3>
+          <p className="feed-sample-note">
+            {copy.adminTools.trendNote}
+            {trend?.truncated ? ` · ${copy.adminTools.trendTruncated}` : ''}
+          </p>
+          <div className="admin-actions admin-export-actions">
+            {([7, 30] as const).map((days) => (
+              <button
+                key={days}
+                type="button"
+                className={trendDays === days ? 'feed-chip is-on' : 'feed-chip'}
+                aria-pressed={trendDays === days}
+                onClick={() => setTrendDays(days)}
+              >
+                {days === 7 ? copy.adminTools.trend7d : copy.adminTools.trend30d}
+              </button>
+            ))}
+            <button
+              type="button"
+              className="feed-chip"
+              disabled={!stats}
+              onClick={() => downloadCsv('moa-admin-stats.csv', statsCsv(statItems, {
+                metric: copy.adminTools.csvMetric,
+                value: copy.adminTools.csvValue,
+                preparing: copy.admin.metricsPreparing,
+              }))}
+            >
+              {copy.adminTools.exportStats}
+            </button>
+            <button
+              type="button"
+              className="feed-chip"
+              disabled={!trend}
+              onClick={() => trend && downloadCsv(
+                `moa-admin-trend-${trend.days}d.csv`,
+                trendCsv(trend, {
+                  ...trendLabels,
+                  date: copy.adminTools.csvDate,
+                  preparing: copy.admin.metricsPreparing,
+                }),
+              )}
+            >
+              {copy.adminTools.exportTrend}
+            </button>
+          </div>
+          {trend === null ? (
+            <div className="feed-skeleton" role="status" aria-label={copy.admin.loading}>
+              <div className="feed-skeleton-card">
+                <div className="feed-skeleton-line short" />
+                <div className="feed-skeleton-line" />
+              </div>
+            </div>
+          ) : (
+            <div className="admin-trend">
+              {TREND_METRICS.map((metric) => {
+                const max = trendMax(trend.points, metric);
+                const unavailable = trend.unavailable.includes(metric);
+                return (
+                  <div key={metric} className="admin-trend-row">
+                    <span className="admin-trend-label">{trendLabels[metric]}</span>
+                    {unavailable ? (
+                      <span className="admin-trend-preparing">
+                        {copy.adminTools.trendPreparing}
+                      </span>
+                    ) : (
+                      <span
+                        className="admin-trend-bars"
+                        role="img"
+                        aria-label={`${trendLabels[metric]}: ${trend.points
+                          .map((point) => `${point.date} ${point[metric] ?? 0}`).join(', ')}`}
+                      >
+                        {trend.points.map((point) => (
+                          <span
+                            key={point.date}
+                            className="admin-trend-bar"
+                            title={`${point.date}: ${point[metric] ?? 0}`}
+                            style={{
+                              height: `${max === 0 ? 4 : Math.max(4, ((point[metric] ?? 0) / max) * 100)}%`,
+                            }}
+                          />
+                        ))}
+                      </span>
+                    )}
+                    <span className="admin-trend-total">
+                      {unavailable
+                        ? '—'
+                        : trend.points.reduce((sum, point) => sum + (point[metric] ?? 0), 0)
+                          .toLocaleString(locale)}
+                    </span>
+                  </div>
+                );
+              })}
+              <div className="admin-trend-dates">
+                <span>{trend.points[0]?.date}</span>
+                <span>{trend.points[trend.points.length - 1]?.date}</span>
+              </div>
+            </div>
+          )}
+        </section>
+
+        {stats && (
+          <section className="admin-metrics" aria-label={copy.adminTools.connectionTitle}>
+            <h3 className="home-section-title">{copy.adminTools.connectionTitle}</h3>
+            <p className="feed-sample-note">{copy.adminTools.connectionNote}</p>
+            <ul className="admin-connection-list">
+              {connectionGroups.map((group) => (
+                <li key={group.key} className="admin-connection">
+                  <span className="admin-connection-name">
+                    {copy.adminTools.connectionGroups[group.key]}
+                  </span>
+                  <span className="admin-connection-count">
+                    {copy.adminTools.connectionReady
+                      .replace('{ready}', String(group.ready))
+                      .replace('{total}', String(group.total))}
+                  </span>
+                  <span className="admin-connection-detail">
+                    {group.preparing.length === 0
+                      ? copy.adminTools.connectionAllReady
+                      : copy.adminTools.connectionPreparing.replace(
+                        '{items}',
+                        group.preparing
+                          .map((key) => statLabelByKey.get(key) ?? key)
+                          .join(', '),
+                      )}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         <div className="feed-chips admin-filters" role="tablist" aria-label={copy.admin.title}>
           {tabs.map((item) => (
             <button
@@ -402,12 +613,112 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
                   role="tab"
                   aria-selected={filter === status}
                   className={filter === status ? 'feed-chip is-on' : 'feed-chip'}
-                  onClick={() => { setFilter(status); setSelectedId(null); }}
+                  onClick={() => {
+                    setFilter(status); setSelectedId(null); setCheckedReports([]);
+                  }}
                 >
                   {statusLabel(status)}
                 </button>
               ))}
             </div>
+
+            <div className="admin-queue-tools">
+              <input
+                className="admin-search admin-queue-search"
+                type="search"
+                value={queueSearch}
+                placeholder={copy.adminTools.queueSearch}
+                aria-label={copy.adminTools.queueSearch}
+                onChange={(event) => setQueueSearch(event.target.value)}
+              />
+              <select
+                className="admin-queue-select"
+                value={queueReason}
+                aria-label={copy.adminTools.queueReasonAll}
+                onChange={(event) => setQueueReason(event.target.value)}
+              >
+                <option value="">{copy.adminTools.queueReasonAll}</option>
+                {facets.reasons.map((reason) => (
+                  <option key={reason} value={reason}>{reason}</option>
+                ))}
+              </select>
+              <select
+                className="admin-queue-select"
+                value={queueType}
+                aria-label={copy.adminTools.queueTypeAll}
+                onChange={(event) => setQueueType(event.target.value)}
+              >
+                <option value="">{copy.adminTools.queueTypeAll}</option>
+                {facets.targetTypes.map((type) => (
+                  <option key={type} value={type}>
+                    {copy.admin.targetType[type as keyof typeof copy.admin.targetType] ?? type}
+                  </option>
+                ))}
+              </select>
+              <select
+                className="admin-queue-select"
+                value={queueSort}
+                aria-label={copy.adminTools.queueSortNewest}
+                onChange={(event) => setQueueSort(
+                  event.target.value as ReportQueueFilter['sort'],
+                )}
+              >
+                <option value="newest">{copy.adminTools.queueSortNewest}</option>
+                <option value="oldest">{copy.adminTools.queueSortOldest}</option>
+                <option value="mostReported">{copy.adminTools.queueSortMostReported}</option>
+              </select>
+              <button
+                type="button"
+                className="feed-chip"
+                disabled={visibleReports.length === 0}
+                onClick={() => downloadCsv('moa-admin-reports.csv', reportsCsv(visibleReports, {
+                  createdAt: copy.adminTools.csvCreatedAt,
+                  targetType: copy.adminTools.csvTargetType,
+                  targetId: copy.adminTools.csvTargetId,
+                  reason: copy.adminTools.csvReason,
+                  status: copy.adminTools.csvStatus,
+                  sameTarget: copy.adminTools.csvSameTarget,
+                }))}
+              >
+                {copy.adminTools.exportReports}
+              </button>
+            </div>
+
+            {visibleReports.length > 0 && (
+              <div className="admin-actions admin-bulk-actions">
+                <button
+                  type="button"
+                  className="feed-chip"
+                  onClick={() => setCheckedReports(visibleReports.map((r) => r.id))}
+                >
+                  {copy.adminTools.selectVisible}
+                </button>
+                <button
+                  type="button"
+                  className="feed-chip"
+                  disabled={checkedReports.length === 0}
+                  onClick={() => setCheckedReports([])}
+                >
+                  {copy.adminTools.clearSelection}
+                </button>
+                <span className="admin-bulk-count">
+                  {copy.adminTools.selectedCount.replace(
+                    '{count}', String(checkedReports.length),
+                  )}
+                </span>
+                {NEXT_STATUSES.map((status) => (
+                  <button
+                    key={status}
+                    type="button"
+                    className="feed-chip"
+                    disabled={bulkBusy || checkedReports.length === 0}
+                    onClick={() => void handleBulkStatus(status)}
+                  >
+                    {copy.adminTools.bulkMark.replace('{status}', statusLabel(status))}
+                  </button>
+                ))}
+              </div>
+            )}
 
             {failed ? (
               <section className="feed-error" role="alert">
@@ -425,26 +736,51 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
               </div>
             ) : reports.length === 0 ? (
               <p className="feed-empty">{copy.admin.empty}</p>
+            ) : visibleReports.length === 0 ? (
+              <p className="feed-empty">{copy.adminTools.queueEmpty}</p>
             ) : (
               <ul className="admin-report-list">
-                {reports.map((report) => (
+                {visibleReports.map((report) => (
                   <li key={report.id} className="admin-report">
-                    <button
-                      type="button"
-                      className="admin-report-head"
-                      aria-expanded={selectedId === report.id}
-                      onClick={() => setSelectedId(selectedId === report.id ? null : report.id)}
-                    >
-                      <span className="admin-report-type">
-                        {copy.admin.targetType[report.targetType as keyof typeof copy.admin.targetType]
-                          ?? report.targetType}
-                      </span>
-                      <span className="admin-report-reason">{report.reason}</span>
-                      <span className="admin-report-status">{statusLabel(report.status)}</span>
-                      <span className="admin-report-date">
-                        {formatDate(report.createdAt, locale)}
-                      </span>
-                    </button>
+                    <div className="admin-report-row">
+                      <input
+                        type="checkbox"
+                        className="admin-report-check"
+                        aria-label={copy.adminTools.selectReport}
+                        checked={checkedReports.includes(report.id)}
+                        onChange={(event) => setCheckedReports((prev) => (
+                          event.target.checked
+                            ? [...prev, report.id]
+                            : prev.filter((id) => id !== report.id)
+                        ))}
+                      />
+                      <button
+                        type="button"
+                        className="admin-report-head"
+                        aria-expanded={selectedId === report.id}
+                        onClick={() => setSelectedId(selectedId === report.id ? null : report.id)}
+                      >
+                        <span className="admin-report-type">
+                          {copy.admin.targetType[report.targetType as keyof typeof copy.admin.targetType]
+                            ?? report.targetType}
+                        </span>
+                        <span className="admin-report-reason">
+                          {report.reason}
+                          {(targetCounts.get(reportTargetKey(report)) ?? 1) > 1 && (
+                            <span className="admin-report-group">
+                              {' · '}{copy.adminTools.sameTarget.replace(
+                                '{count}',
+                                String(targetCounts.get(reportTargetKey(report))),
+                              )}
+                            </span>
+                          )}
+                        </span>
+                        <span className="admin-report-status">{statusLabel(report.status)}</span>
+                        <span className="admin-report-date">
+                          {formatDate(report.createdAt, locale)}
+                        </span>
+                      </button>
+                    </div>
                     {selected?.id === report.id && (
                       <div className="admin-report-detail">
                         <p className="admin-detail-label">{copy.admin.snapshot}</p>

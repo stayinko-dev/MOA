@@ -1,0 +1,275 @@
+import type { AdminReport, AdminStats, ReportStatus } from './adminApi';
+
+/**
+ * Pure helpers for the admin dashboard upgrade: daily trend buckets,
+ * CSV exports, report-queue filtering/grouping, and the connection
+ * checklist. Kept free of Supabase so every rule is unit-testable.
+ * Unreadable metrics stay null ("preparing") end to end — the chart,
+ * the CSV, and the checklist never invent a zero.
+ */
+
+export type TrendMetricKey = 'members' | 'posts' | 'meetups' | 'challenges' | 'reports';
+
+export const TREND_METRICS: TrendMetricKey[] = [
+  'members', 'posts', 'meetups', 'challenges', 'reports',
+];
+
+export type TrendPoint = { date: string } & Record<TrendMetricKey, number | null>;
+
+export type AdminTrend = {
+  days: number;
+  points: TrendPoint[];
+  /** Metrics whose table could not be read (missing migration/policy). */
+  unavailable: TrendMetricKey[];
+  /** True when any table hit the row cap, so counts may under-report. */
+  truncated: boolean;
+};
+
+function dayKey(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
+
+/**
+ * Bucket created_at timestamps into the last `days` UTC days, oldest
+ * first. A metric whose rows are null (unreadable table) stays null on
+ * every point instead of becoming a flat zero line.
+ */
+export function buildDailyTrend(
+  rowsByMetric: Record<TrendMetricKey, string[] | null>,
+  days: number,
+  now: Date = new Date(),
+): TrendPoint[] {
+  const start = new Date(Date.UTC(
+    now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - (days - 1),
+  ));
+  const points: TrendPoint[] = [];
+  const byDate = new Map<string, TrendPoint>();
+  for (let i = 0; i < days; i += 1) {
+    const date = dayKey(new Date(start.getTime() + i * 86_400_000));
+    const point = {
+      date, members: null, posts: null, meetups: null, challenges: null, reports: null,
+    } as TrendPoint;
+    points.push(point);
+    byDate.set(date, point);
+  }
+  for (const metric of TREND_METRICS) {
+    const rows = rowsByMetric[metric];
+    if (rows === null) continue;
+    for (const point of points) point[metric] = 0;
+    for (const createdAt of rows) {
+      const point = byDate.get(createdAt.slice(0, 10));
+      if (point) point[metric] = (point[metric] ?? 0) + 1;
+    }
+  }
+  return points;
+}
+
+/** Largest daily count across readable metrics, for bar scaling. */
+export function trendMax(points: TrendPoint[], metric: TrendMetricKey): number {
+  return points.reduce((max, point) => Math.max(max, point[metric] ?? 0), 0);
+}
+
+// ------------------------------------------------------------------- CSV
+
+/** Quote a CSV cell and neutralize spreadsheet formula injection. */
+export function csvCell(value: string | number | null): string {
+  if (value === null) return '';
+  let text = String(value);
+  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+/** CSV document with a BOM so Excel opens Korean text correctly. */
+export function buildCsv(rows: (string | number | null)[][]): string {
+  return `\uFEFF${rows.map((row) => row.map(csvCell).join(',')).join('\r\n')}\r\n`;
+}
+
+export function statsCsv(
+  items: { label: string; value: number | null }[],
+  labels: { metric: string; value: string; preparing: string },
+): string {
+  return buildCsv([
+    [labels.metric, labels.value],
+    ...items.map((item) => [item.label, item.value ?? labels.preparing]),
+  ]);
+}
+
+export function trendCsv(
+  trend: AdminTrend,
+  labels: Record<TrendMetricKey, string> & { date: string; preparing: string },
+): string {
+  return buildCsv([
+    [labels.date, ...TREND_METRICS.map((metric) => labels[metric])],
+    ...trend.points.map((point) => [
+      point.date,
+      ...TREND_METRICS.map((metric) => point[metric] ?? labels.preparing),
+    ]),
+  ]);
+}
+
+/**
+ * Report queue export. Reporter ids and content snapshots stay out:
+ * the CSV is for volume/triage review, not for carrying personal data
+ * or reported content around outside the dashboard.
+ */
+export function reportsCsv(
+  reports: AdminReport[],
+  labels: {
+    createdAt: string; targetType: string; targetId: string;
+    reason: string; status: string; sameTarget: string;
+  },
+): string {
+  const counts = reportTargetCounts(reports);
+  return buildCsv([
+    [labels.createdAt, labels.targetType, labels.targetId, labels.reason, labels.status, labels.sameTarget],
+    ...reports.map((report) => [
+      report.createdAt, report.targetType, report.targetId, report.reason,
+      report.status, counts.get(reportTargetKey(report)) ?? 1,
+    ]),
+  ]);
+}
+
+// ------------------------------------------------------------ report queue
+
+export function reportTargetKey(report: AdminReport): string {
+  return `${report.targetType}:${report.targetId}`;
+}
+
+/** How many loaded reports point at the same target. */
+export function reportTargetCounts(reports: AdminReport[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const report of reports) {
+    const key = reportTargetKey(report);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return counts;
+}
+
+export type ReportQueueFilter = {
+  reason: string;
+  targetType: string;
+  search: string;
+  sort: 'newest' | 'oldest' | 'mostReported';
+};
+
+/** Client-side queue refinement over the loaded reports. */
+export function filterReportQueue(
+  reports: AdminReport[], filter: ReportQueueFilter,
+): AdminReport[] {
+  const term = filter.search.trim().toLowerCase();
+  const counts = reportTargetCounts(reports);
+  const visible = reports.filter((report) => {
+    if (filter.reason && report.reason !== filter.reason) return false;
+    if (filter.targetType && report.targetType !== filter.targetType) return false;
+    if (!term) return true;
+    const haystack = [
+      report.reason, report.targetType, report.targetId,
+      JSON.stringify(report.snapshot),
+    ].join(' ').toLowerCase();
+    return haystack.includes(term);
+  });
+  return [...visible].sort((a, b) => {
+    if (filter.sort === 'oldest') return a.createdAt.localeCompare(b.createdAt);
+    if (filter.sort === 'mostReported') {
+      const byCount = (counts.get(reportTargetKey(b)) ?? 0)
+        - (counts.get(reportTargetKey(a)) ?? 0);
+      if (byCount !== 0) return byCount;
+    }
+    return b.createdAt.localeCompare(a.createdAt);
+  });
+}
+
+/** Distinct reasons / target types present in the loaded queue. */
+export function reportFacets(reports: AdminReport[]): {
+  reasons: string[]; targetTypes: string[];
+} {
+  return {
+    reasons: [...new Set(reports.map((r) => r.reason).filter(Boolean))].sort(),
+    targetTypes: [...new Set(reports.map((r) => r.targetType).filter(Boolean))].sort(),
+  };
+}
+
+export type BulkReportResult = {
+  updated: string[];
+  failed: string[];
+};
+
+/**
+ * Apply one status to many reports, one update at a time so a single
+ * RLS/policy failure does not silently swallow the rest. The caller
+ * records one audit summary for the batch.
+ */
+export async function bulkUpdateReportStatus(
+  ids: string[],
+  status: ReportStatus,
+  update: (id: string, status: ReportStatus) => Promise<void>,
+): Promise<BulkReportResult> {
+  const updated: string[] = [];
+  const failed: string[] = [];
+  for (const id of ids) {
+    try {
+      await update(id, status);
+      updated.push(id);
+    } catch {
+      failed.push(id);
+    }
+  }
+  return { updated, failed };
+}
+
+// ------------------------------------------------------- connection check
+
+export type ConnectionGroupKey =
+  | 'core' | 'meetups' | 'challenges' | 'social' | 'operations' | 'growth';
+
+export type ConnectionGroup = {
+  key: ConnectionGroupKey;
+  ready: number;
+  total: number;
+  /** Stat keys still null: migration or admin policy not applied yet. */
+  preparing: (keyof AdminStats)[];
+};
+
+const CONNECTION_GROUPS: { key: ConnectionGroupKey; stats: (keyof AdminStats)[] }[] = [
+  {
+    key: 'core',
+    stats: ['members', 'posts', 'openReports', 'notifications', 'notificationsUnread'],
+  },
+  {
+    key: 'meetups',
+    stats: ['meetups', 'communities', 'pendingJoinRequests', 'waitlisted', 'announcements'],
+  },
+  {
+    key: 'challenges',
+    stats: ['challenges', 'checkins', 'challengeAnnouncements', 'checkinsPendingReview'],
+  },
+  {
+    key: 'social',
+    stats: ['conversations', 'messages', 'pinnedMessages', 'referrals', 'hiddenPosts'],
+  },
+  {
+    key: 'operations',
+    stats: ['pushSubscriptions', 'dataExports', 'noShows90d', 'seedCommunities'],
+  },
+  {
+    key: 'growth',
+    stats: ['onboardingCompleted', 'completeProfiles', 'exploreUpcoming30d', 'pinnedPosts'],
+  },
+];
+
+/**
+ * Which dashboard areas are actually connected to data. A null stat
+ * means its migration or admin read policy is not applied yet, so the
+ * checklist names the gap instead of showing a fake zero.
+ */
+export function connectionChecklist(stats: AdminStats): ConnectionGroup[] {
+  return CONNECTION_GROUPS.map((group) => {
+    const preparing = group.stats.filter((key) => stats[key] === null);
+    return {
+      key: group.key,
+      ready: group.stats.length - preparing.length,
+      total: group.stats.length,
+      preparing,
+    };
+  });
+}
