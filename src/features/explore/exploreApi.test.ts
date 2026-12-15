@@ -74,7 +74,7 @@ function feedPost(overrides: Partial<FeedPost> = {}): FeedPost {
     id: 'p1', authorId: 'a1', mine: false, displayName: 'A', username: 'a',
     body: 'hello', createdAt: '2026-12-14T00:00:00Z', likeCount: 0,
     likedByMe: false, commentCount: 0, topics: [], imageUrls: [],
-    sample: false, visibility: 'public', savedByMe: false, edited: false,
+    sample: false, visibility: 'public', savedByMe: false, edited: false, pinned: false,
     ...overrides,
   };
 }

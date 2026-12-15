@@ -47,6 +47,8 @@ export type MyPost = {
   commentCount: number;
   topics: string[];
   imageUrls: string[];
+  /** Feed unit pin; null before 20261215_feed_unit.sql / unpinned. */
+  pinnedAt: string | null;
 };
 
 type SupabaseLike = NonNullable<ReturnType<typeof getSupabaseClient>>;
@@ -264,12 +266,17 @@ export async function getMyPosts(): Promise<MyPost[]> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
   const user = await requireUser(supabase);
-  const { data, error } = await supabase
+  // pinned_at exists only after the feed unit migration; retry
+  // without it so my posts keep loading before it is applied.
+  const runQuery = (select: string) => supabase
     .from('posts')
-    .select('id,body,created_at,likes(user_id),comments(id),post_topics(topic),post_media(storage_path,media_type,position)')
+    .select(select)
     .eq('user_id', user.id)
     .order('created_at', { ascending: false })
     .limit(30);
+  const baseSelect = 'id,body,created_at,likes(user_id),comments(id),post_topics(topic),post_media(storage_path,media_type,position)';
+  let { data, error } = await runQuery(`${baseSelect},pinned_at`);
+  if (error) ({ data, error } = await runQuery(baseSelect));
   if (error) throw error;
 
   return Promise.all((data ?? []).map(async (row: any): Promise<MyPost> => {
@@ -289,6 +296,7 @@ export async function getMyPosts(): Promise<MyPost[]> {
       topics: (Array.isArray(row.post_topics) ? row.post_topics : [])
         .map((t: any) => t.topic).filter(Boolean),
       imageUrls,
+      pinnedAt: row.pinned_at ?? null,
     };
   }));
 }

@@ -354,6 +354,9 @@ export function MemberProfileScreen({ userId, onBack, onFollowChange, onBlocked,
                 <span className="feed-author">
                   <span>{relativeTime(post.createdAt, locale)}</span>
                 </span>
+                {post.pinnedAt && (
+                  <span className="feed-pinned-badge">{copy.feedTools.pinnedBadge}</span>
+                )}
               </header>
               {post.imageUrls.length > 0 && (
                 <div className={post.imageUrls.length > 1 ? 'feed-gallery is-multi' : 'feed-gallery'}>

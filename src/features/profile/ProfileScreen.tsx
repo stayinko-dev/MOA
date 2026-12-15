@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocale } from '../../i18n/locale';
-import { POST_TOPICS, getSavedPosts, toggleSave, type FeedPost } from '../feed/feedApi';
+import { POST_TOPICS, getSavedPosts, togglePin, toggleSave, type FeedPost } from '../feed/feedApi';
+import { sortProfilePosts } from '../feed/feedTools';
 import {
   getMyPosts, getMyProfile, updateMyProfile, uploadAvatar,
   type MyPost, type MyProfile, type ProfileVisibility,
@@ -74,6 +75,7 @@ export function ProfileScreen({ onLogout, onOpenMember }: {
   const [badges, setBadges] = useState<ChallengeBadge[] | null>(null);
   const [followList, setFollowList] = useState<'followers' | 'following' | null>(null);
   const [primaryPreparing, setPrimaryPreparing] = useState(false);
+  const [pinError, setPinError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setProfile(null); setLoadFailed(false); setPostsFailed(false);
@@ -128,6 +130,25 @@ export function ProfileScreen({ onLogout, onOpenMember }: {
     } catch {
       setSavedPosts((prev) => [post, ...(prev ?? [])]);
       setSavedError(copy.feed.saveError);
+    }
+  }
+
+  async function handleTogglePin(post: MyPost) {
+    setPinError(null);
+    const pinned = !!post.pinnedAt;
+    const apply = (pinnedAt: string | null) => setPosts((prev) => (prev ?? []).map(
+      (item) => (item.id === post.id ? { ...item, pinnedAt } : item)));
+    apply(pinned ? null : new Date().toISOString());
+    try {
+      await togglePin(post.id, pinned);
+    } catch (error) {
+      apply(post.pinnedAt);
+      const message = error instanceof Error ? error.message : '';
+      setPinError(message === 'pin-limit'
+        ? copy.feedTools.pinLimit
+        : message === 'pin-unavailable'
+          ? copy.feedTools.pinUnavailable
+          : copy.feedTools.pinError);
     }
   }
 
@@ -536,6 +557,7 @@ export function ProfileScreen({ onLogout, onOpenMember }: {
           )}
 
           <h3 className="profile-posts-title">{copy.profile.myPosts}</h3>
+          {pinError && <p className="feed-compose-error" role="alert">{pinError}</p>}
           {postsFailed ? (
             <p className="feed-empty">{copy.profile.postsError}</p>
           ) : posts === null ? (
@@ -544,12 +566,20 @@ export function ProfileScreen({ onLogout, onOpenMember }: {
             <p className="feed-empty">{copy.profile.noPosts}</p>
           ) : (
             <div className="feed-list">
-              {posts.map((post) => (
+              {sortProfilePosts(posts).map((post) => (
                 <article key={post.id} className="feed-card">
                   <header className="feed-card-head">
                     <span className="feed-author">
                       <span>{relativeTime(post.createdAt, locale)}</span>
                     </span>
+                    {post.pinnedAt && (
+                      <span className="feed-pinned-badge">{copy.feedTools.pinnedBadge}</span>
+                    )}
+                    <button type="button" className="feed-pin-button"
+                      aria-pressed={!!post.pinnedAt}
+                      onClick={() => void handleTogglePin(post)}>
+                      {post.pinnedAt ? copy.feedTools.unpin : copy.feedTools.pin}
+                    </button>
                   </header>
                   {post.imageUrls.length > 0 && (
                     <div className={post.imageUrls.length > 1 ? 'feed-gallery is-multi' : 'feed-gallery'}>
