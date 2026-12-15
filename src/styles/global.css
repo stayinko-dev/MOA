@@ -1481,3 +1481,35 @@ button.profile-follow-row { cursor: pointer; }
 .explore-category-wrap .explore-category-tile { width: 100%; padding-right: 44px; }
 .explore-category-wrap .explore-favorite-star { position: absolute; top: 2px; right: 2px; }
 .compose-templates { display: grid; gap: 6px; margin-bottom: 10px; }
+
+/* Batch unit 6: host checklist, challenge reminder, group new-post
+   badge. Ivory luxury tokens only; gold accent, hairline borders. */
+.host-checklist { margin: 0 0 18px; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--bg); }
+.host-checklist h4 { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 17px; }
+.host-checklist-hint { margin: 4px 0 10px; color: var(--text-muted); font-size: 12.5px; line-height: 1.5; }
+.host-checklist-progress { display: flex; align-items: center; gap: 10px; color: var(--text-muted); font-size: 12.5px; font-weight: 700; }
+.host-checklist-bar { flex: 1; height: 6px; border-radius: 999px; background: var(--accent-soft); overflow: hidden; }
+.host-checklist-bar span { display: block; height: 100%; background: var(--accent); transition: width .2s ease; }
+.host-checklist-done { margin: 10px 0 0; color: var(--accent-dark); font-size: 13.5px; font-weight: 700; }
+.host-checklist-items { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 4px; }
+.host-checklist-items li { display: flex; align-items: center; gap: 6px; }
+.host-checklist-items label { flex: 1; display: flex; align-items: center; gap: 10px; min-height: 44px; color: var(--text); font-size: 14.5px; cursor: pointer; }
+.host-checklist-items input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accent-dark); flex: none; }
+.host-checklist-items .is-done { color: var(--text-muted); text-decoration: line-through; }
+.host-checklist-remove { min-width: 44px; min-height: 44px; border: 0; background: none; color: var(--text-muted); font-size: 18px; cursor: pointer; }
+.host-checklist-add { display: flex; gap: 8px; margin-top: 10px; }
+.host-checklist-add input { flex: 1; min-width: 0; min-height: 44px; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); color: var(--text); font: inherit; font-size: 16px; }
+.host-checklist-add input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.host-checklist-note { margin: 8px 0 0; color: var(--text-muted); font-size: 12.5px; }
+.challenge-reminder { margin: 0 0 18px; padding: 16px; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: var(--radius-card); background: var(--surface); }
+.challenge-reminder h3 { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 19px; }
+.challenge-reminder p { margin: 6px 0 0; color: var(--text-muted); font-size: 13.5px; line-height: 1.55; }
+.challenge-reminder.is-done p { margin: 0; color: var(--accent-dark); font-weight: 700; }
+.challenge-reminder-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.challenge-reminder-item { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; box-sizing: border-box; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--bg); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.challenge-reminder-main { display: grid; gap: 2px; min-width: 0; }
+.challenge-reminder-main strong { font-size: 14.5px; overflow-wrap: anywhere; }
+.challenge-reminder-main span { color: var(--accent-dark); font-size: 12px; font-weight: 700; }
+.challenge-reminder-go { flex: none; color: var(--accent-dark); font-size: 12.5px; font-weight: 700; }
+.challenge-reminder-more { margin-top: 10px; }
+.group-new-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--accent); color: var(--surface); font-size: 10.5px; font-weight: 700; letter-spacing: .06em; vertical-align: middle; }

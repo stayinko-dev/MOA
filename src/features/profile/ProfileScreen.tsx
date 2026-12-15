@@ -33,6 +33,7 @@ import {
 import type { ActivityItem, RecentItem } from '../batch/batch2Tools';
 import { ReviewCollectionPanel } from '../batch/Batch3Panels';
 import { ProfileShareCard } from '../batch/Batch4Panels';
+import { ChallengeReminderCard } from '../batch/Batch6Panels';
 
 
 type FormState = {
@@ -61,7 +62,7 @@ function toForm(profile: MyProfile): FormState {
 
 export function ProfileScreen({
   onLogout, onOpenMember, onOpenNotifications,
-  onOpenRecent, onOpenSavedPost, onOpenActivity,
+  onOpenRecent, onOpenSavedPost, onOpenActivity, onOpenChallenge,
 }: {
   onLogout?: () => void;
   /** Open a recommended member's profile. */
@@ -74,6 +75,8 @@ export function ProfileScreen({
   onOpenSavedPost?: (post: FeedPost) => void;
   /** Open a followed member's activity target. */
   onOpenActivity?: (item: ActivityItem) => void;
+  /** Open a challenge from today's check-in reminder. */
+  onOpenChallenge?: (challengeId: string) => void;
 }) {
   const { copy, locale } = useLocale();
   const [profile, setProfile] = useState<MyProfile | null>(null);
@@ -563,6 +566,8 @@ export function ProfileScreen({
               ))}
             </ul>
           )}
+
+          <ChallengeReminderCard onOpenChallenge={onOpenChallenge} />
 
           <MySchedulePanel />
 
