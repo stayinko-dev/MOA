@@ -766,6 +766,35 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .admin-media-img.is-blurred { filter: blur(18px); }
 .admin-media figcaption { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 12.5px; color: var(--text-muted); }
 .admin-audit-head { cursor: default; }
+.admin-export-actions { margin-top: 12px; }
+.admin-trend { margin-top: 14px; border-top: 1px solid var(--border); }
+.admin-trend-row { display: grid; grid-template-columns: 88px 1fr 44px; align-items: end; gap: 12px; padding: 12px 2px; border-bottom: 1px solid var(--border); }
+.admin-trend-label { font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--accent-dark); }
+.admin-trend-bars { display: flex; align-items: flex-end; gap: 2px; height: 44px; min-width: 0; }
+.admin-trend-bar { flex: 1 1 0; min-width: 2px; border-radius: 2px 2px 0 0; background: var(--accent); opacity: .82; }
+.admin-trend-preparing { color: var(--text-muted); font-size: 12.5px; line-height: 1.45; }
+.admin-trend-total { text-align: right; font-family: var(--font-display); font-size: 18px; font-variant-numeric: tabular-nums; }
+.admin-trend-dates { display: flex; justify-content: space-between; padding: 8px 2px 0; color: var(--text-muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.admin-connection-list { list-style: none; margin: 12px 0 0; padding: 0; border-top: 1px solid var(--border); }
+.admin-connection { display: grid; grid-template-columns: 130px 120px 1fr; gap: 12px; align-items: baseline; padding: 12px 2px; border-bottom: 1px solid var(--border); }
+.admin-connection-name { font-weight: 800; font-size: 13.5px; }
+.admin-connection-count { color: var(--accent-dark); font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.admin-connection-detail { color: var(--text-muted); font-size: 12.5px; line-height: 1.5; overflow-wrap: anywhere; }
+.admin-queue-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; }
+.admin-queue-search { flex: 1 1 220px; margin: 0; }
+.admin-queue-select { min-height: 44px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; font-size: 14px; }
+.admin-queue-select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.admin-bulk-actions { align-items: center; }
+.admin-bulk-count { color: var(--text-muted); font-size: 12.5px; font-weight: 700; }
+.admin-report-row { display: flex; align-items: center; gap: 8px; }
+.admin-report-row .admin-report-head { flex: 1; min-width: 0; }
+.admin-report-check { flex: none; width: 20px; height: 20px; accent-color: var(--accent-dark); }
+.admin-report-group { color: var(--accent-dark); font-size: 12px; font-weight: 700; }
+@media (max-width: 640px) {
+  .admin-trend-row { grid-template-columns: 68px 1fr 36px; gap: 8px; }
+  .admin-connection { grid-template-columns: 1fr auto; }
+  .admin-connection-detail { grid-column: 1 / -1; }
+}
 
 /* Global & mobile unit: accessibility, touch targets, small screens, PWA. */
 /* Darker muted text: #8a7d6b on ivory was ~3.4:1; this passes 4.5:1. */

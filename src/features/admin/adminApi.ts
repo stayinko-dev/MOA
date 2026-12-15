@@ -5,6 +5,12 @@ import {
   computeFirstConnectionMetrics,
   type ConnectionEvent, type FirstConnectionMetrics,
 } from './firstConnectionMetrics';
+import {
+  buildDailyTrend, bulkUpdateReportStatus,
+  type AdminTrend, type BulkReportResult, type TrendMetricKey,
+} from './adminDashboard';
+
+export type { AdminTrend, BulkReportResult };
 
 export type { FirstConnectionMetrics };
 
@@ -131,7 +137,7 @@ export async function listReports(status: ReportStatus | 'all'): Promise<AdminRe
   }));
 }
 
-export async function updateReportStatus(id: string, status: ReportStatus): Promise<void> {
+async function updateReportStatusRow(id: string, status: ReportStatus): Promise<void> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
   const { data, error } = await supabase
@@ -143,7 +149,78 @@ export async function updateReportStatus(id: string, status: ReportStatus): Prom
   // No row updated means RLS blocked it: the admin update policy from
   // 20261213_admin_reports.sql has not been applied yet.
   if (!data || data.length === 0) throw new Error('admin-policy-missing');
+}
+
+export async function updateReportStatus(id: string, status: ReportStatus): Promise<void> {
+  await updateReportStatusRow(id, status);
   await recordAudit('report.status', 'report', id, { status });
+}
+
+/**
+ * Bulk queue action: update each report on its own so partial failure
+ * is visible, then write one audit summary for the batch instead of
+ * one row per report.
+ */
+export async function bulkUpdateReports(
+  ids: string[], status: ReportStatus,
+): Promise<BulkReportResult> {
+  const result = await bulkUpdateReportStatus(ids, status, updateReportStatusRow);
+  if (result.updated.length > 0) {
+    await recordAudit('report.bulk_status', 'report', null, {
+      status, updated: result.updated, failed: result.failed,
+    });
+  }
+  return result;
+}
+
+const TREND_TABLES: Record<TrendMetricKey, string> = {
+  members: 'profiles',
+  posts: 'posts',
+  meetups: 'community_events',
+  challenges: 'challenges',
+  reports: 'reports',
+};
+
+/**
+ * Daily creation trend for the dashboard graph. Derived from real
+ * created_at rows the admin can already read; a table that errors
+ * (missing migration or admin policy) stays unavailable instead of
+ * charting a fake flat zero.
+ */
+export async function getAdminTrend(days: 7 | 30): Promise<AdminTrend> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  const now = new Date();
+  const start = new Date(Date.UTC(
+    now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - (days - 1),
+  ));
+  const CAP = 5000;
+  const entries = await Promise.all(
+    (Object.entries(TREND_TABLES) as [TrendMetricKey, string][]).map(
+      async ([metric, table]) => {
+        const { data, error } = await supabase
+          .from(table)
+          .select('created_at')
+          .gte('created_at', start.toISOString())
+          .order('created_at', { ascending: true })
+          .limit(CAP);
+        return {
+          metric,
+          rows: error ? null : (data ?? []).map((row: any) => row.created_at as string),
+          truncated: (data?.length ?? 0) >= CAP,
+        };
+      },
+    ),
+  );
+  const rowsByMetric = Object.fromEntries(
+    entries.map((entry) => [entry.metric, entry.rows]),
+  ) as Record<TrendMetricKey, string[] | null>;
+  return {
+    days,
+    points: buildDailyTrend(rowsByMetric, days, now),
+    unavailable: entries.filter((entry) => entry.rows === null).map((entry) => entry.metric),
+    truncated: entries.some((entry) => entry.truncated),
+  };
 }
 
 /**
