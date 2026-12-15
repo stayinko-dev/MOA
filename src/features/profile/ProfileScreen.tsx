@@ -38,6 +38,7 @@ import { MyMediaPanels } from '../batch/Batch8Panels';
 import { ActivityCalendarPanel } from '../batch/Batch9Panels';
 import { MyAttendancePanel } from '../batch/Batch10Panels';
 import { InterestChangePanel } from '../batch/Batch13Panels';
+import { MyContributionPanel } from '../batch/Batch16Panels';
 
 
 type FormState = {
@@ -610,6 +611,8 @@ export function ProfileScreen({
           <MyAttendancePanel />
 
           <MyMediaPanels />
+
+          <MyContributionPanel posts={posts} topicLabel={topicLabel} />
 
           <h3 className="profile-posts-title">{copy.profile.myPosts}</h3>
           {pinError && <p className="feed-compose-error" role="alert">{pinError}</p>}
