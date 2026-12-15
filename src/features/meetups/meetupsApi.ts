@@ -2,6 +2,9 @@ import { getSupabaseClient } from '../../lib/supabase/client';
 import { POST_TOPICS } from '../feed/feedApi';
 import { compressPhoto } from '../feed/photo';
 import { duplicateStartsAt, sortRoster, type RosterEntry } from './hostTools';
+import { normalizeBoardCategory, type BoardCategory } from './groupDetail';
+
+export type { BoardCategory };
 
 export type { RosterEntry };
 
@@ -438,6 +441,8 @@ export type CommunityMember = {
   /** Group tools unit: marks my own row so manager actions never
    *  target myself. Optional for older fixtures. */
   mine?: boolean;
+  /** Group detail unit: join/request date for the roster. */
+  joinedAt?: string | null;
 };
 
 async function avatarUrl(supabase: SupabaseLike, path: string | null): Promise<string | null> {
@@ -488,7 +493,7 @@ export async function getCommunityMembers(communityId: string): Promise<Communit
   const myId = sessionData.session?.user.id ?? null;
   const { data, error } = await supabase
     .from('community_members')
-    .select('user_id,role,status,profiles(username,display_name,avatar_path)')
+    .select('user_id,role,status,created_at,profiles(username,display_name,avatar_path)')
     .eq('community_id', communityId)
     .order('created_at', { ascending: true });
   if (error) throw error;
@@ -502,6 +507,7 @@ export async function getCommunityMembers(communityId: string): Promise<Communit
       role: row.role,
       status: row.status,
       mine: !!myId && row.user_id === myId,
+      joinedAt: row.created_at ?? null,
     };
   }));
 }
@@ -564,6 +570,12 @@ export type CommunityPost = {
   /** Group tools unit: pinned announcements sort first. The column
    *  arrives with 20261215_group_tools_unit.sql; null before that. */
   pinnedAt: string | null;
+  /** Group detail unit: board category + optional photo. Columns
+   *  arrive with 20261215_group_detail_unit.sql; before that every
+   *  post reads as 'general' with no photo. */
+  category: BoardCategory;
+  photoUrl: string | null;
+  photoPath: string | null;
 };
 
 /** Community board. RLS: active members read and write; owner or manager
@@ -586,20 +598,36 @@ export async function getCommunityPosts(communityId: string): Promise<CommunityP
   // kind column simply means no announcements.
   const kindByPost = new Map<string, string>();
   const pinnedByPost = new Map<string, string | null>();
+  const categoryByPost = new Map<string, BoardCategory>();
+  const photoPathByPost = new Map<string, string | null>();
   const postIds = (data ?? []).map((row: any) => row.id);
-  const { data: pinnedRows, error: pinnedError } = await supabase
-    .from('community_posts').select('id,kind,pinned_at')
+  // Widest read first; each missing migration column drops one level
+  // instead of breaking the board (detail -> tools -> groups -> core).
+  const detailRead = await supabase
+    .from('community_posts').select('id,kind,pinned_at,category,photo_path')
     .in('id', postIds);
-  if (!pinnedError && pinnedRows) {
-    pinnedRows.forEach((row: any) => {
+  if (!detailRead.error && detailRead.data) {
+    detailRead.data.forEach((row: any) => {
       kindByPost.set(row.id, row.kind);
       pinnedByPost.set(row.id, row.pinned_at ?? null);
+      categoryByPost.set(row.id, normalizeBoardCategory(row.category));
+      photoPathByPost.set(row.id, row.photo_path ?? null);
     });
   } else {
-    const { data: kindRows } = await supabase
-      .from('community_posts').select('id,kind')
+    const { data: pinnedRows, error: pinnedError } = await supabase
+      .from('community_posts').select('id,kind,pinned_at')
       .in('id', postIds);
-    (kindRows ?? []).forEach((row: any) => kindByPost.set(row.id, row.kind));
+    if (!pinnedError && pinnedRows) {
+      pinnedRows.forEach((row: any) => {
+        kindByPost.set(row.id, row.kind);
+        pinnedByPost.set(row.id, row.pinned_at ?? null);
+      });
+    } else {
+      const { data: kindRows } = await supabase
+        .from('community_posts').select('id,kind')
+        .in('id', postIds);
+      (kindRows ?? []).forEach((row: any) => kindByPost.set(row.id, row.kind));
+    }
   }
   return Promise.all((data ?? []).map(async (row: any): Promise<CommunityPost> => {
     const profile = profileOf(row);
@@ -614,46 +642,86 @@ export async function getCommunityPosts(communityId: string): Promise<CommunityP
       mine: !!myId && row.user_id === myId,
       kind: kindByPost.get(row.id) === 'announcement' ? 'announcement' : 'post',
       pinnedAt: pinnedByPost.get(row.id) ?? null,
+      category: categoryByPost.get(row.id) ?? 'general',
+      photoPath: photoPathByPost.get(row.id) ?? null,
+      photoUrl: await avatarUrl(supabase, photoPathByPost.get(row.id) ?? null),
     };
   }));
 }
+
+export type CommunityPostOptions = {
+  /** Group detail unit board category; announcements stay 'general'. */
+  category?: BoardCategory;
+  /** Optional board photo (compressed, EXIF stripped). */
+  photoFile?: File | null;
+};
 
 export async function createCommunityPost(
   communityId: string,
   body: string,
   kind: 'post' | 'announcement' = 'post',
+  options: CommunityPostOptions = {},
 ): Promise<void> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
   const trimmed = body.trim();
-  if (!trimmed) throw new Error('empty-post');
+  if (!trimmed && !options.photoFile) throw new Error('empty-post');
   const userId = await requireUserId(supabase);
-  const row = {
+  const category = kind === 'announcement'
+    ? 'general'
+    : normalizeBoardCategory(options.category);
+  // A photo post still needs body text for the core check constraint;
+  // the screen supplies a localized placeholder when only a photo is
+  // attached, so an empty body here is a caller error.
+  if (!trimmed) throw new Error('empty-post');
+  let photoPath: string | null = null;
+  if (options.photoFile) {
+    const blob = await compressPhoto(options.photoFile);
+    photoPath = `${userId}/community-posts/${communityId}/${crypto.randomUUID()}.jpg`;
+    const { error: uploadError } = await supabase.storage
+      .from('moa-media').upload(photoPath, blob, { contentType: 'image/jpeg' });
+    if (uploadError) throw uploadError;
+  }
+  const row: Record<string, unknown> = {
     community_id: communityId, user_id: userId, body: trimmed.slice(0, 5000),
   };
-  if (kind === 'announcement') {
-    const { error } = await supabase.from('community_posts')
-      .insert({ ...row, kind });
-    if (!error) return;
-    // Before the groups migration there is no kind column (and no
-    // manager-only announcement policy). Surface that instead of
-    // silently downgrading an announcement to a plain post.
-    if (error.code === '42703' || /kind/.test(error.message ?? '')) {
-      throw new Error('announcements-unavailable');
-    }
-    throw error;
+  const wantsDetail = category !== 'general' || !!photoPath;
+  if (kind === 'announcement') row.kind = kind;
+  if (wantsDetail) {
+    row.category = category;
+    row.photo_path = photoPath;
   }
   const { error } = await supabase.from('community_posts').insert(row);
-  if (error) throw error;
+  if (!error) return;
+  if (photoPath) await supabase.storage.from('moa-media').remove([photoPath]);
+  // Before the groups migration there is no kind column (and no
+  // manager-only announcement policy). Surface that instead of
+  // silently downgrading an announcement to a plain post.
+  if (kind === 'announcement'
+    && (error.code === '42703' || /kind/.test(error.message ?? ''))) {
+    throw new Error('announcements-unavailable');
+  }
+  // Same honesty for category/photo: never drop them silently.
+  if (wantsDetail
+    && (error.code === '42703' || /category|photo_path/.test(error.message ?? ''))) {
+    throw new Error('group-detail-unavailable');
+  }
+  throw error;
 }
 
 export async function deleteCommunityPost(postId: string): Promise<void> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
+  // Photo cleanup is best-effort and separate: before the detail
+  // migration there is no photo_path column to read.
+  const { data: photoRows } = await supabase
+    .from('community_posts').select('photo_path').eq('id', postId);
+  const photoPath = photoRows?.[0]?.photo_path ?? null;
   const { data, error } = await supabase
     .from('community_posts').delete().eq('id', postId).select('id');
   if (error) throw error;
   if (!data || data.length === 0) throw new Error('not-allowed');
+  if (photoPath) await supabase.storage.from('moa-media').remove([photoPath]);
 }
 
 /**

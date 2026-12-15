@@ -211,6 +211,18 @@ describe('groups unit', () => {
     await expect(createCommunityPost('community-1', 'Notice', 'announcement'))
       .rejects.toThrow('announcements-unavailable');
   });
+
+  it('reports board categories unavailable before the detail migration', async () => {
+    const { createCommunityPost } = await import('./meetupsApi');
+    state.results.set('community_posts.insert', {
+      data: null, error: { code: '42703', message: 'column category does not exist' },
+    });
+    await expect(createCommunityPost(
+      'community-1', 'Which book next?', 'post', { category: 'question' },
+    )).rejects.toThrow('group-detail-unavailable');
+    const insert = state.calls.find((c) => c.startsWith('community_posts.insert'));
+    expect(insert).toContain('"category":"question"');
+  });
 });
 
 describe('host tools unit', () => {

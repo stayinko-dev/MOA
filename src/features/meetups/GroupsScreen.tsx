@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale } from '../../i18n/locale';
 import {
   getGroups, createGroup, createGroupMeetup, getMeetups, requestMembership,
@@ -6,6 +6,7 @@ import {
   createCommunityPost, deleteCommunityPost, removeCommunityMember,
   setCommunityPostPinned, duplicateGroup, setGroupArchived, MEETUP_TOPICS,
   type Group, type Meetup, type CommunityMember, type CommunityPost,
+  type BoardCategory,
 } from './meetupsApi';
 import { ReportDialog } from '../safety/ReportDialog';
 import { EmptyState } from '../../components/EmptyState';
@@ -13,8 +14,76 @@ import { CommunityInviteButton } from '../social/GrowthPanel';
 import { formatDateTime, viewerTimeZone } from '../../lib/datetime';
 import {
   canAdministerGroup, canChangeMemberRole, canRemoveMember,
-  duplicateGroupName, isArchivedGroup, sortAnnouncements, summarizeGroup,
+  duplicateGroupName, isArchivedGroup, sortAnnouncements,
 } from './groupTools';
+import {
+  BOARD_CATEGORIES, boardCategoryCounts, filterBoardPosts, galleryPhotos,
+  groupMembers, searchMembers, summarizeGroupActivity,
+  type BoardCategoryFilter,
+} from './groupDetail';
+import { useFocusTrap } from '../../components/ui/useFocusTrap';
+
+/**
+ * Full-screen group photo viewer: swipe or arrow buttons/keys to
+ * move, Escape or the close button to leave, focus trapped while
+ * open. Same pattern as the feed/challenge viewers.
+ */
+function GroupPhotoViewer({ photos, index, copy, onStep, onClose }: {
+  photos: { url: string; caption: string; alt: string }[];
+  index: number;
+  copy: ReturnType<typeof useLocale>['copy']['groupDetail'];
+  onStep: (delta: number) => void;
+  onClose: () => void;
+}) {
+  const dialogRef = useRef<HTMLElement>(null);
+  const touchStartX = useRef<number | null>(null);
+  useFocusTrap(dialogRef, true, onClose);
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'ArrowRight') onStep(1);
+      else if (event.key === 'ArrowLeft') onStep(-1);
+    }
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [onStep]);
+  const current = photos[index];
+  if (!current) return null;
+  return (
+    <div className="media-viewer-backdrop" role="presentation" onClick={onClose}>
+      <section className="media-viewer" ref={dialogRef} role="dialog" aria-modal="true"
+        aria-label={copy.viewerLabel} tabIndex={-1}
+        onClick={(event) => event.stopPropagation()}
+        onTouchStart={(event) => { touchStartX.current = event.touches[0]?.clientX ?? null; }}
+        onTouchEnd={(event) => {
+          const start = touchStartX.current;
+          touchStartX.current = null;
+          if (start === null) return;
+          const delta = (event.changedTouches[0]?.clientX ?? start) - start;
+          if (delta <= -40) onStep(1);
+          else if (delta >= 40) onStep(-1);
+        }}>
+        <img className="media-viewer-image" src={current.url} alt={current.alt} draggable={false} />
+        {current.caption && (
+          <p className="challenge-photo-viewer-caption">{current.caption}</p>
+        )}
+        <button type="button" className="media-viewer-close"
+          aria-label={copy.viewerClose} onClick={onClose}>×</button>
+        {photos.length > 1 && (
+          <>
+            <button type="button" className="media-viewer-nav is-prev"
+              aria-label={copy.viewerPrev} onClick={() => onStep(-1)}>‹</button>
+            <button type="button" className="media-viewer-nav is-next"
+              aria-label={copy.viewerNext} onClick={() => onStep(1)}>›</button>
+            <span className="media-viewer-count" aria-live="polite">
+              {copy.viewerCount.replace('{current}', String(index + 1))
+                .replace('{total}', String(photos.length))}
+            </span>
+          </>
+        )}
+      </section>
+    </div>
+  );
+}
 
 /**
  * Groups are the persistent space; meetups are dated events inside a
@@ -22,16 +91,18 @@ import {
  * announcements, the board, and upcoming/past meetups together so the
  * group lives on after a meetup ends (reviews stay on the past meetup).
  */
-export function GroupsScreen({ focusGroupId, startCreating = false, onOpenMeetup, onOpenGroupChat }: {
+export function GroupsScreen({ focusGroupId, startCreating = false, onOpenMeetup, onOpenGroupChat, onOpenMember }: {
   focusGroupId?: string | null;
   startCreating?: boolean;
   onOpenMeetup?: (meetupId: string) => void;
   onOpenGroupChat?: (communityId: string) => void;
+  onOpenMember?: (userId: string) => void;
 } = {}) {
   const { copy, locale } = useLocale();
   const g = copy.groups;
   const m = copy.meetups;
   const gt = copy.groupTools;
+  const gd = copy.groupDetail;
   const [groups, setGroups] = useState<Group[] | null>(null);
   const [isSample, setIsSample] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -217,6 +288,31 @@ export function GroupsScreen({ focusGroupId, startCreating = false, onOpenMeetup
             : g.noUpcoming}
         </p>
         {selected.description && <p className="profile-bio">{selected.description}</p>}
+        <section className="group-detail-info" aria-label={gd.infoTitle}>
+          {([
+            [gd.topic, topicLabel(selected.topic)],
+            [gd.visibility, selected.visibility === 'private' ? gd.visibilityPrivate : gd.visibilityPublic],
+            [gd.joinPolicy, selected.joinPolicy === 'approval' ? m.approvalBadge : m.openBadge],
+            [gd.members, selected.memberCount !== null && selected.memberCount > 0
+              ? String(selected.memberCount) : '—'],
+            [gd.nextMeetup, selected.nextStartsAt
+              ? formatDateTime(selected.nextStartsAt, locale, viewerTimeZone())
+              : gd.noNextMeetup],
+            [gd.myRole, selected.myStatus === 'pending'
+              ? gd.rolePending
+              : selected.myRole === 'host' ? m.roleHost
+                : selected.myRole === 'moderator' ? m.roleModerator
+                  : selected.member ? m.roleMember : gd.roleGuest],
+            ...(selected.createdAt
+              ? [[gd.created, formatDateTime(selected.createdAt, locale, viewerTimeZone())] as const]
+              : []),
+          ] as const).map(([label, value]) => (
+            <div key={label} className="group-detail-info-item">
+              <span>{label}</span>
+              <strong>{value}</strong>
+            </div>
+          ))}
+        </section>
         {selected.sample && <p className="feed-sample-note">{g.sampleNote}</p>}
         {note && <p className="meetup-join-note" role="status">{note}</p>}
         {actionError && <p className="feed-compose-error" role="alert">{actionError}</p>}
@@ -244,6 +340,7 @@ export function GroupsScreen({ focusGroupId, startCreating = false, onOpenMeetup
           <GroupSections
             group={selected}
             onOpenMeetup={onOpenMeetup}
+            onOpenMember={onOpenMember}
             onMeetupCreated={() => { setNote(g.meetupCreated); void load(); }}
             onDuplicated={(id) => {
               setNote(gt.duplicated);
@@ -371,9 +468,10 @@ export function GroupsScreen({ focusGroupId, startCreating = false, onOpenMeetup
  * reviews), announcements, board, and members with manager controls.
  * Managers create the next meetup here, optionally as a weekly series.
  */
-function GroupSections({ group, onOpenMeetup, onMeetupCreated, onDuplicated, onArchiveChanged }: {
+function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onDuplicated, onArchiveChanged }: {
   group: Group;
   onOpenMeetup?: (meetupId: string) => void;
+  onOpenMember?: (userId: string) => void;
   onMeetupCreated: () => void;
   onDuplicated: (groupId: string) => void;
   onArchiveChanged: (archived: boolean) => void;
@@ -382,6 +480,7 @@ function GroupSections({ group, onOpenMeetup, onMeetupCreated, onDuplicated, onA
   const g = copy.groups;
   const m = copy.meetups;
   const gt = copy.groupTools;
+  const gd = copy.groupDetail;
   const isManager = group.myRole === 'host' || group.myRole === 'moderator';
   const isHost = canAdministerGroup(group.myRole);
   const archived = isArchivedGroup(group.status);
@@ -392,6 +491,12 @@ function GroupSections({ group, onOpenMeetup, onMeetupCreated, onDuplicated, onA
   const [posts, setPosts] = useState<CommunityPost[] | null>(null);
   const [postsFailed, setPostsFailed] = useState(false);
   const [draft, setDraft] = useState('');
+  const [draftCategory, setDraftCategory] = useState<BoardCategory>('general');
+  const [draftPhoto, setDraftPhoto] = useState<File | null>(null);
+  const [draftPhotoPreview, setDraftPhotoPreview] = useState<string | null>(null);
+  const [boardFilter, setBoardFilter] = useState<BoardCategoryFilter>('all');
+  const [memberQuery, setMemberQuery] = useState('');
+  const [photoViewerIndex, setPhotoViewerIndex] = useState<number | null>(null);
   const [announcementDraft, setAnnouncementDraft] = useState('');
   const [posting, setPosting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -453,18 +558,28 @@ function GroupSections({ group, onOpenMeetup, onMeetupCreated, onDuplicated, onA
   }
 
   async function handlePost(kind: 'post' | 'announcement') {
-    const body = kind === 'announcement' ? announcementDraft : draft;
-    if (posting || !body.trim()) return;
+    const rawBody = kind === 'announcement' ? announcementDraft : draft;
+    const body = rawBody.trim() || (kind === 'post' && draftPhoto ? gd.photoOnlyBody : '');
+    if (posting || !body) return;
     setPosting(true); setActionError(null);
     try {
-      await createCommunityPost(group.id, body, kind);
-      if (kind === 'announcement') setAnnouncementDraft(''); else setDraft('');
+      await createCommunityPost(group.id, body, kind, kind === 'post'
+        ? { category: draftCategory, photoFile: draftPhoto }
+        : {});
+      if (kind === 'announcement') {
+        setAnnouncementDraft('');
+      } else {
+        setDraft(''); setDraftCategory('general');
+        setDraftPhoto(null); setDraftPhotoPreview(null);
+      }
       await loadPosts();
     } catch (error) {
       setActionError(
         error instanceof Error && error.message === 'announcements-unavailable'
           ? g.announcementsUnavailable
-          : m.boardPostError,
+          : error instanceof Error && error.message === 'group-detail-unavailable'
+            ? gd.detailUnavailable
+            : m.boardPostError,
       );
     } finally {
       setPosting(false);
@@ -579,11 +694,28 @@ function GroupSections({ group, onOpenMeetup, onMeetupCreated, onDuplicated, onA
   const announcements = sortAnnouncements(
     (posts ?? []).filter((x) => x.kind === 'announcement'),
   );
-  const stats = summarizeGroup({
+  const activity = summarizeGroupActivity({
     members: members ?? [], meetups: meetups ?? [], posts: posts ?? [],
   });
-  const boardPosts = (posts ?? []).filter((x) => x.kind !== 'announcement');
-  const pending = (members ?? []).filter((x) => x.status === 'pending');
+  const boardPosts = filterBoardPosts(posts ?? [], boardFilter);
+  const categoryCounts = boardCategoryCounts(posts ?? []);
+  const gallery = galleryPhotos(posts ?? []);
+  const galleryItems = [
+    ...gallery.map(({ post, photoUrl }) => ({
+      postId: post.id,
+      url: photoUrl,
+      caption: `${post.displayName || post.username} · ${post.body}`,
+      alt: gd.photoAlt.replace('{name}', post.displayName || post.username),
+    })),
+    ...(group.coverUrl ? [{
+      postId: '',
+      url: group.coverUrl,
+      caption: gd.galleryCover,
+      alt: gd.galleryCover,
+    }] : []),
+  ];
+  const searchedMembers = searchMembers(members ?? [], memberQuery);
+  const memberGroups = groupMembers(searchedMembers);
   const active = (members ?? []).filter((x) => x.status === 'active');
   const roleLabel = (role: CommunityMember['role']) =>
     role === 'host' ? m.roleHost : role === 'moderator' ? m.roleModerator : m.roleMember;
@@ -616,6 +748,9 @@ function GroupSections({ group, onOpenMeetup, onMeetupCreated, onDuplicated, onA
         {post.pinnedAt && (
           <span className="meetup-open-badge">{gt.pinnedBadge}</span>
         )}
+        {post.kind !== 'announcement' && (
+          <span className="meetup-open-badge">{gd.categories[post.category]}</span>
+        )}
         <span>{formatDateTime(post.createdAt, locale, viewerTimeZone())}</span>
         {isManager && post.kind === 'announcement' && !archived && (
           <button type="button" className="safety-action"
@@ -631,6 +766,76 @@ function GroupSections({ group, onOpenMeetup, onMeetupCreated, onDuplicated, onA
         )}
       </p>
       <p>{post.body}</p>
+      {post.photoUrl && (
+        <button type="button" className="group-post-photo"
+          aria-label={gd.photoAlt.replace('{name}', post.displayName || post.username)}
+          onClick={() => setPhotoViewerIndex(
+            Math.max(0, galleryItems.findIndex((item) => item.postId === post.id)),
+          )}>
+          <img src={post.photoUrl} alt="" loading="lazy" decoding="async" />
+        </button>
+      )}
+    </li>
+  );
+
+  const memberName = (person: CommunityMember) => (
+    <>
+      {person.avatarUrl && <img src={person.avatarUrl} alt="" />}
+      <span>
+        {person.displayName || person.username}
+        {person.username && <small>@{person.username}</small>}
+        {person.joinedAt && (
+          <small>
+            {(person.status === 'pending' ? gd.requestedOn : gd.joinedOn)
+              .replace('{date}', formatDateTime(person.joinedAt, locale, viewerTimeZone()))}
+          </small>
+        )}
+      </span>
+      <span className="meetup-open-badge">{roleLabel(person.role)}</span>
+    </>
+  );
+
+  const memberRow = (person: CommunityMember) => (
+    <li key={person.userId}>
+      {onOpenMember ? (
+        <button type="button" className="meetup-member-name group-member-link"
+          onClick={() => onOpenMember(person.userId)}>
+          {memberName(person)}
+        </button>
+      ) : (
+        <span className="meetup-member-name">{memberName(person)}</span>
+      )}
+      <span className="meetup-member-actions">
+        {person.status === 'pending' && isManager ? (
+          <>
+            <button type="button" className="feed-chip is-on"
+              onClick={() => void handleMembership(person.userId, { status: 'active' })}>
+              {m.approve}
+            </button>
+            <button type="button" className="feed-chip"
+              onClick={() => void handleMembership(person.userId, { status: 'rejected' })}>
+              {m.reject}
+            </button>
+          </>
+        ) : (
+          <>
+            {canChangeMemberRole(group.myRole, person.role) && (
+              <button type="button" className="safety-action"
+                onClick={() => void handleMembership(person.userId, {
+                  role: person.role === 'moderator' ? 'member' : 'moderator',
+                })}>
+                {person.role === 'moderator' ? m.removeModerator : m.makeModerator}
+              </button>
+            )}
+            {canRemoveMember(group.myRole, person.role, person.mine ?? false) && (
+              <button type="button" className="safety-action"
+                onClick={() => void handleRemoveMember(person)}>
+                {gt.removeMember}
+              </button>
+            )}
+          </>
+        )}
+      </span>
     </li>
   );
 
@@ -640,17 +845,15 @@ function GroupSections({ group, onOpenMeetup, onMeetupCreated, onDuplicated, onA
 
       {group.member && (
         <section className="meetup-section">
-          <h3>{gt.stats}</h3>
+          <h3>{gd.activityTitle}</h3>
           <div className="group-stats">
             {([
-              [gt.statMembers, stats.activeMembers],
-              [gt.statPending, stats.pendingMembers],
-              [gt.statModerators, stats.moderators],
-              [gt.statUpcoming, stats.upcomingMeetups],
-              [gt.statPast, stats.pastMeetups],
-              [gt.statBoardPosts, stats.boardPosts],
-              [gt.statAnnouncements, stats.announcements],
-              [gt.statPinned, stats.pinnedAnnouncements],
+              [gd.activityRecentPosts, activity.recentPosts],
+              [gd.activityNewMembers, activity.newMembers30d],
+              [gd.activityUpcoming, activity.upcomingMeetups],
+              [gd.activityPast, activity.pastMeetups],
+              [gd.activityPhotos, activity.photoPosts],
+              [gt.statMembers, active.length],
             ] as const).map(([label, value]) => (
               <div key={label} className="group-stat">
                 <strong>{value}</strong>
@@ -658,6 +861,11 @@ function GroupSections({ group, onOpenMeetup, onMeetupCreated, onDuplicated, onA
               </div>
             ))}
           </div>
+          <p className="meetup-meta">
+            {activity.latestActivityAt
+              ? `${gd.activityLatest} · ${formatDateTime(activity.latestActivityAt, locale, viewerTimeZone())}`
+              : gd.activityQuiet}
+          </p>
         </section>
       )}
 
@@ -770,12 +978,53 @@ function GroupSections({ group, onOpenMeetup, onMeetupCreated, onDuplicated, onA
       {group.member && (
         <section className="meetup-section">
           <h3>{m.board}</h3>
+          <div className="feed-chips" role="tablist" aria-label={gd.boardCategory}>
+            <button type="button" role="tab" aria-selected={boardFilter === 'all'}
+              className={boardFilter === 'all' ? 'feed-chip is-on' : 'feed-chip'}
+              onClick={() => setBoardFilter('all')}>
+              {gd.categoryAll}
+            </button>
+            {BOARD_CATEGORIES.map((category) => (
+              <button key={category} type="button" role="tab"
+                aria-selected={boardFilter === category}
+                className={boardFilter === category ? 'feed-chip is-on' : 'feed-chip'}
+                onClick={() => setBoardFilter(category)}>
+                {gd.categories[category]}
+                {categoryCounts[category] > 0 && <> · {categoryCounts[category]}</>}
+              </button>
+            ))}
+          </div>
           {!archived && (
           <div className="meetup-board-form">
+            <p className="feed-field-label">{gd.boardCategory}</p>
+            <div className="feed-chips feed-topic-picker" role="radiogroup" aria-label={gd.boardCategory}>
+              {BOARD_CATEGORIES.map((category) => (
+                <button key={category} type="button" role="radio"
+                  aria-checked={draftCategory === category}
+                  className={draftCategory === category ? 'feed-chip is-on' : 'feed-chip'}
+                  onClick={() => setDraftCategory(category)}>
+                  {gd.categories[category]}
+                </button>
+              ))}
+            </div>
             <textarea value={draft} rows={3} maxLength={5000}
               placeholder={m.boardPlaceholder}
               onChange={(e) => setDraft(e.target.value)} />
-            <button type="button" className="feed-publish" disabled={posting || !draft.trim()}
+            <label className="profile-field">
+              <span>{gd.photoLabel}</span>
+              <input type="file" accept="image/*"
+                onChange={(e) => {
+                  const file = e.target.files?.[0] ?? null;
+                  setDraftPhoto(file);
+                  setDraftPhotoPreview(file ? URL.createObjectURL(file) : null);
+                  if (file && draftCategory === 'general') setDraftCategory('photo');
+                }} />
+            </label>
+            {draftPhotoPreview
+              ? <img className="meetup-cover-preview" src={draftPhotoPreview} alt="" />
+              : <p className="meetup-field-hint">{gd.photoHint}</p>}
+            <button type="button" className="feed-publish"
+              disabled={posting || (!draft.trim() && !draftPhoto)}
               onClick={() => void handlePost('post')}>
               {m.boardPost}
             </button>
@@ -786,9 +1035,34 @@ function GroupSections({ group, onOpenMeetup, onMeetupCreated, onDuplicated, onA
           ) : posts === null ? (
             <p className="feed-empty" role="status">{m.loadingSection}</p>
           ) : boardPosts.length === 0 ? (
-            <p className="feed-empty">{m.boardEmpty}</p>
+            <p className="feed-empty">
+              {boardFilter === 'all' ? m.boardEmpty : gd.categoryEmpty}
+            </p>
           ) : (
             <ul className="meetup-board">{boardPosts.map(postRow)}</ul>
+          )}
+        </section>
+      )}
+
+      {group.member && (
+        <section className="meetup-section">
+          <h3>{gd.galleryTitle}</h3>
+          {postsFailed ? (
+            <p className="feed-empty" role="alert">{m.boardError}</p>
+          ) : posts === null ? (
+            <p className="feed-empty" role="status">{m.loadingSection}</p>
+          ) : galleryItems.length === 0 ? (
+            <p className="feed-empty">{gd.galleryEmpty}</p>
+          ) : (
+            <div className="group-gallery">
+              {galleryItems.map((item, index) => (
+                <button key={`${item.postId}-${item.url}`} type="button"
+                  className="group-gallery-item" aria-label={item.alt}
+                  onClick={() => setPhotoViewerIndex(index)}>
+                  <img src={item.url} alt="" loading="lazy" decoding="async" />
+                </button>
+              ))}
+            </div>
           )}
         </section>
       )}
@@ -801,59 +1075,39 @@ function GroupSections({ group, onOpenMeetup, onMeetupCreated, onDuplicated, onA
           <p className="feed-empty" role="status">{m.loadingSection}</p>
         ) : (
           <>
-            {isManager && pending.length > 0 && (
+            <label className="profile-field">
+              <span>{gd.memberSearch}</span>
+              <input value={memberQuery} type="search" placeholder={gd.memberSearch}
+                onChange={(e) => setMemberQuery(e.target.value)} />
+            </label>
+            {searchedMembers.length === 0 ? (
+              <p className="feed-empty">
+                {memberQuery.trim() ? gd.memberSearchEmpty : gd.membersEmpty}
+              </p>
+            ) : (
               <>
-                <p className="meetup-label">{m.pendingRequests} · {pending.length}</p>
-                <ul className="meetup-members">
-                  {pending.map((person) => (
-                    <li key={person.userId}>
-                      <span className="meetup-member-name">
-                        {person.displayName || person.username}
-                        {person.username && <small>@{person.username}</small>}
-                      </span>
-                      <span className="meetup-member-actions">
-                        <button type="button" className="feed-chip is-on"
-                          onClick={() => void handleMembership(person.userId, { status: 'active' })}>
-                          {m.approve}
-                        </button>
-                        <button type="button" className="feed-chip"
-                          onClick={() => void handleMembership(person.userId, { status: 'rejected' })}>
-                          {m.reject}
-                        </button>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+                {isManager && memberGroups.pending.length > 0 && (
+                  <>
+                    <p className="meetup-label">
+                      {m.pendingRequests} · {memberGroups.pending.length}
+                    </p>
+                    <ul className="meetup-members">
+                      {memberGroups.pending.map(memberRow)}
+                    </ul>
+                  </>
+                )}
+                {([
+                  [gd.hosts, memberGroups.hosts],
+                  [gd.moderators, memberGroups.moderators],
+                  [m.members, memberGroups.members],
+                ] as const).map(([label, people]) => people.length > 0 && (
+                  <div key={label}>
+                    <p className="meetup-label">{label} · {people.length}</p>
+                    <ul className="meetup-members">{people.map(memberRow)}</ul>
+                  </div>
+                ))}
               </>
             )}
-            <ul className="meetup-members">
-              {active.map((person) => (
-                <li key={person.userId}>
-                  <span className="meetup-member-name">
-                    {person.avatarUrl && <img src={person.avatarUrl} alt="" />}
-                    {person.displayName || person.username}
-                    {person.username && <small>@{person.username}</small>}
-                    <span className="meetup-open-badge">{roleLabel(person.role)}</span>
-                  </span>
-                  <span className="meetup-member-actions">
-                    {canChangeMemberRole(group.myRole, person.role) && (
-                      <button type="button" className="safety-action"
-                        onClick={() => void handleMembership(person.userId, {
-                          role: person.role === 'moderator' ? 'member' : 'moderator',
-                        })}>
-                        {person.role === 'moderator' ? m.removeModerator : m.makeModerator}
-                      </button>
-                    )}
-                    {canRemoveMember(group.myRole, person.role, person.mine ?? false) && (
-                      <button type="button" className="safety-action"
-                        onClick={() => void handleRemoveMember(person)}>
-                        {gt.removeMember}
-                      </button>
-                    )}
-                  </span>
-                </li>
-              ))}
-            </ul>
           </>
         )}
       </section>
@@ -880,6 +1134,18 @@ function GroupSections({ group, onOpenMeetup, onMeetupCreated, onDuplicated, onA
             </div>
           )}
         </section>
+      )}
+      {photoViewerIndex !== null && galleryItems[photoViewerIndex] && (
+        <GroupPhotoViewer
+          photos={galleryItems}
+          index={photoViewerIndex}
+          copy={gd}
+          onStep={(delta) => setPhotoViewerIndex((prev) => {
+            if (prev === null || galleryItems.length === 0) return prev;
+            return (prev + delta + galleryItems.length) % galleryItems.length;
+          })}
+          onClose={() => setPhotoViewerIndex(null)}
+        />
       )}
     </div>
   );
