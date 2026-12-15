@@ -897,3 +897,4 @@ img, video, iframe { max-width: 100%; }
 .home-card-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-size: 13px; color: var(--text-muted); }
 .home-card-main strong { font-size: 15px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .home-card-main span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-card-reason { color: var(--accent-dark); font-weight: 700; }

@@ -2,11 +2,13 @@ import { formatDate, formatDateTime } from '../../lib/datetime';
 import { useCallback, useEffect, useState } from 'react';
 import { useLocale } from '../../i18n/locale';
 import {
-  deleteReportedContent, getAdminStats, getMemberDetail, getReportMedia,
+  deleteReportedContent, getAdminStats, getFirstConnectionMetrics,
+  getMemberDetail, getReportMedia,
   listAuditLog, listMembers, listReports, reportAuthorId, setMediaModeration,
   suspendMember, unsuspendMember, updateReportStatus,
   type AdminMember, type AdminReport, type AdminStats, type AuditEntry,
-  type MemberDetail, type ReportMedia, type ReportStatus,
+  type FirstConnectionMetrics, type MemberDetail, type ReportMedia,
+  type ReportStatus,
 } from './adminApi';
 import {
   decideSponsored, formatPriceKrw, getRevenueSummary, listSponsoredRequests,
@@ -31,6 +33,7 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
   const { copy, locale } = useLocale();
   const [tab, setTab] = useState<AdminTab>('reports');
   const [stats, setStats] = useState<AdminStats | null>(null);
+  const [metrics, setMetrics] = useState<FirstConnectionMetrics | null>(null);
   const [filter, setFilter] = useState<ReportStatus | 'all'>('open');
   const [reports, setReports] = useState<AdminReport[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -58,6 +61,7 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
       ]);
       setStats(nextStats);
       setReports(nextReports);
+      void getFirstConnectionMetrics().then(setMetrics).catch(() => undefined);
     } catch {
       setFailed(true);
     }
@@ -219,6 +223,57 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { label: copy.admin.statReferrals, value: stats.referrals },
   ] : [];
 
+  const formatMinutes = (value: number | null): string => {
+    if (value === null) return copy.admin.metricsPreparing;
+    if (value < 60) {
+      return copy.admin.metricsMinutes.replace('{count}', String(Math.round(value)));
+    }
+    if (value < 24 * 60) {
+      return copy.admin.metricsHours.replace('{count}', (value / 60).toFixed(1));
+    }
+    return copy.admin.metricsDays.replace('{count}', (value / (24 * 60)).toFixed(1));
+  };
+  const formatRate = (value: number | null): string => (value === null
+    ? copy.admin.metricsPreparing
+    : `${(value * 100).toFixed(1)}%`);
+  const metricItems: { label: string; value: string; hint?: string }[] = metrics ? [
+    {
+      label: copy.admin.metricsConnected,
+      value: `${metrics.connectedCount.toLocaleString(locale)} / ${metrics.sampleSize.toLocaleString(locale)}`,
+    },
+    { label: copy.admin.metricsMedian, value: formatMinutes(metrics.medianMinutes) },
+    {
+      label: copy.admin.metricsMedianMeetup,
+      value: formatMinutes(metrics.medianMinutesByKind.meetup),
+      hint: `n=${metrics.countByKind.meetup}`,
+    },
+    {
+      label: copy.admin.metricsMedianPost,
+      value: formatMinutes(metrics.medianMinutesByKind.post),
+      hint: `n=${metrics.countByKind.post}`,
+    },
+    {
+      label: copy.admin.metricsMedianMessage,
+      value: formatMinutes(metrics.medianMinutesByKind.message),
+      hint: `n=${metrics.countByKind.message}`,
+    },
+    {
+      label: copy.admin.metricsFirstDay,
+      value: formatRate(metrics.firstDayRate),
+      hint: `n=${metrics.firstDayEligible}`,
+    },
+    {
+      label: copy.admin.metricsSevenDay,
+      value: formatRate(metrics.sevenDayReturnRate),
+      hint: `n=${metrics.sevenDayEligible}`,
+    },
+    {
+      label: copy.admin.metricsSignup,
+      value: formatRate(metrics.signupCompletionRate),
+      hint: copy.admin.metricsSignupNote,
+    },
+  ] : [];
+
   const tabs: { id: AdminTab; label: string }[] = [
     { id: 'reports', label: copy.admin.tabReports },
     { id: 'members', label: copy.admin.tabMembers },
@@ -250,6 +305,26 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
               </div>
             ))}
           </div>
+        )}
+
+        {metrics && (
+          <section className="admin-metrics" aria-label={copy.admin.metricsTitle}>
+            <h3 className="home-section-title">{copy.admin.metricsTitle}</h3>
+            <p className="feed-sample-note">
+              {copy.admin.metricsNote}{' '}
+              {copy.admin.metricsSample.replace('{count}', String(metrics.sampleSize))}
+              {metrics.truncated ? ` · ${copy.admin.metricsTruncated}` : ''}
+            </p>
+            <div className="admin-stats">
+              {metricItems.map((item) => (
+                <div key={item.label} className="admin-stat">
+                  <strong>{item.value}</strong>
+                  <span>{item.label}</span>
+                  {item.hint && <span>{item.hint}</span>}
+                </div>
+              ))}
+            </div>
+          </section>
         )}
 
         <div className="feed-chips admin-filters" role="tablist" aria-label={copy.admin.title}>

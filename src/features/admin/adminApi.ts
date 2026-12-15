@@ -1,4 +1,10 @@
 import { getSupabaseClient } from '../../lib/supabase/client';
+import {
+  computeFirstConnectionMetrics,
+  type ConnectionEvent, type FirstConnectionMetrics,
+} from './firstConnectionMetrics';
+
+export type { FirstConnectionMetrics };
 
 export type ReportStatus = 'open' | 'reviewing' | 'resolved' | 'dismissed';
 
@@ -123,6 +129,76 @@ export async function getAdminStats(): Promise<AdminStats> {
     challenges, checkins, notifications, openReports,
     conversations, messages, referrals,
   };
+}
+
+/**
+ * First-connection metrics for the dashboard. Preferred path is the
+ * admin-only RPC in 20261215_first_connection_metrics.sql (exact at any
+ * scale, no message bodies). Until it is applied, derive from the same
+ * tables the dashboard already reads, capped per table and flagged
+ * truncated instead of pretending to be exact.
+ */
+export async function getFirstConnectionMetrics(): Promise<FirstConnectionMetrics> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  const rpc = await supabase.rpc('admin_first_connection_metrics');
+  if (!rpc.error && rpc.data) {
+    const d = rpc.data as Record<string, unknown>;
+    const num = (key: string): number | null =>
+      typeof d[key] === 'number' ? d[key] as number : null;
+    return {
+      sampleSize: num('sample_size') ?? 0,
+      connectedCount: num('connected_count') ?? 0,
+      medianMinutes: num('median_minutes'),
+      medianMinutesByKind: {
+        meetup: num('median_meetup_minutes'),
+        post: num('median_post_minutes'),
+        message: num('median_message_minutes'),
+      },
+      countByKind: {
+        meetup: num('meetup_count') ?? 0,
+        post: num('post_count') ?? 0,
+        message: num('message_count') ?? 0,
+      },
+      firstDayEligible: num('first_day_eligible') ?? 0,
+      firstDayRate: num('first_day_rate'),
+      sevenDayEligible: num('seven_day_eligible') ?? 0,
+      sevenDayReturnRate: num('seven_day_return_rate'),
+      signupCompletionRate: null,
+      truncated: false,
+    };
+  }
+  const CAP = 1000;
+  const [profiles, rsvps, posts, messages] = await Promise.all([
+    supabase.from('profiles').select('id,created_at')
+      .order('created_at', { ascending: true }).limit(CAP),
+    supabase.from('event_rsvps').select('user_id,created_at')
+      .eq('status', 'going').order('created_at', { ascending: true }).limit(CAP),
+    supabase.from('posts').select('user_id,created_at')
+      .order('created_at', { ascending: true }).limit(CAP),
+    supabase.from('messages').select('sender_id,created_at')
+      .order('created_at', { ascending: true }).limit(CAP),
+  ]);
+  if (profiles.error) throw profiles.error;
+  const events: ConnectionEvent[] = [
+    ...(rsvps.data ?? []).map((r: any) => ({
+      userId: r.user_id, kind: 'meetup' as const, createdAt: r.created_at,
+    })),
+    ...(posts.data ?? []).map((r: any) => ({
+      userId: r.user_id, kind: 'post' as const, createdAt: r.created_at,
+    })),
+    // Messages table may not exist before the social migration; then
+    // message connections simply do not count yet.
+    ...(messages.error ? [] : (messages.data ?? []).map((r: any) => ({
+      userId: r.sender_id, kind: 'message' as const, createdAt: r.created_at,
+    }))),
+  ];
+  const truncated = [profiles, rsvps, posts, messages]
+    .some((r) => (r.data?.length ?? 0) >= CAP);
+  return computeFirstConnectionMetrics(
+    (profiles.data ?? []).map((r: any) => ({ id: r.id, createdAt: r.created_at })),
+    events, new Date(), truncated,
+  );
 }
 
 // ------------------------------------------------------------ admin safety

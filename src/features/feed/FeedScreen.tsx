@@ -25,7 +25,11 @@ import { getMeetups, type Meetup } from '../meetups/meetupsApi';
 import { getChallenges, type Challenge } from '../challenges/challengesApi';
 import { getMyProfile } from '../profile/profileApi';
 import { formatDateTime, formatDay } from '../../lib/datetime';
-import { recommendMeetups, popularChallenges as rankChallenges } from './homeDashboard';
+import {
+  recommendMeetups, popularChallenges as rankChallenges,
+  meetupRecommendationReasons, challengeRecommendationReasons,
+  type RecommendationReason,
+} from './homeDashboard';
 import {
   getNotificationPost, getUnreadNotificationCount, type AppNotification,
 } from '../notifications/notificationsApi';
@@ -291,7 +295,8 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   );
 
   const popularChallenges = useMemo(
-    () => rankChallenges(homeChallenges ?? []), [homeChallenges],
+    () => rankChallenges(homeChallenges ?? [], homeInterests ?? []),
+    [homeChallenges, homeInterests],
   );
 
   const selected = (posts ?? []).find((p) => p.id === selectedId) ?? null;
@@ -435,6 +440,12 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
 
   const topicLabel = (t: string) =>
     copy.feed.topicLabels[t as keyof typeof copy.feed.topicLabels] ?? t;
+
+  const reasonLabel = (reasons: RecommendationReason[]) => reasons.map((reason) => (
+    reason.kind === 'interest'
+      ? copy.home.reasonInterest.replace('{topic}', topicLabel(reason.topic))
+      : copy.home.reasonSameArea.replace('{city}', reason.city)
+  )).join(' · ');
 
   const refreshUnread = useCallback(async () => {
     try {
@@ -1212,6 +1223,11 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                         <span>{topicLabel(m.topic)}
                           {m.goingCount > 0 ? ` · ${copy.home.going.replace('{count}', String(m.goingCount))}` : ''}
                           {m.sample ? ` · ${copy.feed.sampleBadge}` : ''}</span>
+                        {meetupRecommendationReasons(m, homeInterests ?? [], homeCity).length > 0 && (
+                          <span className="home-card-reason">
+                            {reasonLabel(meetupRecommendationReasons(m, homeInterests ?? [], homeCity))}
+                          </span>
+                        )}
                       </span>
                     </button>
                   ))}
@@ -1244,6 +1260,11 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                         <span>{formatDay(c.startsOn, locale)} – {formatDay(c.endsOn, locale)}</span>
                         <span>{topicLabel(c.topic)}
                           {c.participantCount > 0 ? ` · ${copy.home.participants.replace('{count}', String(c.participantCount))}` : ''}</span>
+                        {challengeRecommendationReasons(c, homeInterests ?? []).length > 0 && (
+                          <span className="home-card-reason">
+                            {reasonLabel(challengeRecommendationReasons(c, homeInterests ?? []))}
+                          </span>
+                        )}
                       </span>
                     </button>
                   ))}

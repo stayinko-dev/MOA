@@ -207,10 +207,9 @@ function RecommendationsPanel({ onOpenMember }: {
                       <span className="conversation-main">
                         <strong>{member.displayName} <span className="conversation-kind">@{member.username}</span></strong>
                         <span>
-                          {s.sharedInterests.replace(
-                            '{topics}',
-                            member.sharedInterests.map(topicLabel).join(' · '),
-                          )}
+                          {s.sharedInterests
+                            .replace('{count}', String(member.sharedInterests.length))
+                            .replace('{topics}', member.sharedInterests.map(topicLabel).join(' · '))}
                           {member.sameCity && member.city
                             ? ` · ${s.sameCity} (${member.city})` : ''}
                         </span>
@@ -236,6 +235,9 @@ function RecommendationsPanel({ onOpenMember }: {
                       )}
                     <span className="conversation-main">
                       <strong>{community.name} <span className="conversation-kind">{topicLabel(community.topic)}</span></strong>
+                      <span className="home-card-reason">
+                        {s.communityReason.replace('{topic}', topicLabel(community.topic))}
+                      </span>
                       {community.description && <span>{community.description}</span>}
                     </span>
                   </li>
