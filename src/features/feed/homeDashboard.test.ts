@@ -44,3 +44,33 @@ describe('home dashboard ordering', () => {
     expect(result.map((c) => c.id)).toEqual(['big', 'small']);
   });
 });
+
+import {
+  meetupRecommendationReasons, challengeRecommendationReasons,
+} from './homeDashboard';
+
+describe('recommendation reasons', () => {
+  it('derives meetup reasons from interest and city only', () => {
+    expect(meetupRecommendationReasons(
+      meetup({ topic: 'Running', location: 'Seoul, Yeouido' }),
+      ['Running', 'Cafes'], 'Seoul',
+    )).toEqual([
+      { kind: 'interest', topic: 'Running' },
+      { kind: 'same-area', city: 'Seoul' },
+    ]);
+    expect(meetupRecommendationReasons(
+      meetup({ topic: 'Movies', location: 'Busan' }), ['Running'], 'Seoul',
+    )).toEqual([]);
+  });
+
+  it('derives challenge reasons and ranks interest matches first', () => {
+    expect(challengeRecommendationReasons(
+      challenge({ topic: 'Running' }), ['Running'],
+    )).toEqual([{ kind: 'interest', topic: 'Running' }]);
+    const result = popularChallenges([
+      challenge({ id: 'popular', topic: 'Movies', participantCount: 50 }),
+      challenge({ id: 'interest', topic: 'Running', participantCount: 1 }),
+    ], ['Running']);
+    expect(result.map((c) => c.id)).toEqual(['interest', 'popular']);
+  });
+});
