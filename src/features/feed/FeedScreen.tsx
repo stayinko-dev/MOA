@@ -90,6 +90,7 @@ import {
 } from '../batch/batch5Tools';
 import { ChallengeReminderCard } from '../batch/Batch6Panels';
 import { DailyQuestionCard } from '../batch/Batch13Panels';
+import { WeeklyHighlightsPanel } from '../batch/Batch16Panels';
 import { findMemberIdByUsername } from '../profile/profileApi';
 
 type Tab = 'home' | 'explore' | 'community' | 'profile';
@@ -2865,6 +2866,19 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
               onOpenChallenge={(challengeId) => {
                 setChallengeFocusId(challengeId); goCommunity('challenges');
               }} />
+            <WeeklyHighlightsPanel
+              posts={posts}
+              meetups={homeMeetups}
+              challenges={homeChallenges}
+              topicLabel={topicLabel}
+              onOpenPost={(postId) => void openPostById(postId)}
+              onOpenMeetup={(meetupId) => {
+                setMeetupFocusId(meetupId); goCommunity('meetups');
+              }}
+              onOpenChallenge={(challengeId) => {
+                setChallengeFocusId(challengeId); goCommunity('challenges');
+              }}
+            />
             <div className="home-customize-row">
               <button type="button" className="home-inline-link"
                 onClick={() => setCustomizeOpen(true)}>

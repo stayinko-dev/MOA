@@ -485,6 +485,14 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'challengeOpsActive7d', label: copy.batch15Tools.adminChallengeOpsActive7d, value: stats.challengeOpsActive7d },
     { key: 'challengeOpsMembers7d', label: copy.batch15Tools.adminChallengeOpsMembers7d, value: stats.challengeOpsMembers7d },
     { key: 'challengePendingReviewTotal', label: copy.batch15Tools.adminChallengePendingReviewTotal, value: stats.challengePendingReviewTotal },
+    { key: 'highlightPosts7d', label: copy.batch16Tools.adminHighlightPosts7d, value: stats.highlightPosts7d },
+    { key: 'highlightReactions7d', label: copy.batch16Tools.adminHighlightReactions7d, value: stats.highlightReactions7d },
+    { key: 'highlightMeetupsNext7d', label: copy.batch16Tools.adminHighlightMeetupsNext7d, value: stats.highlightMeetupsNext7d },
+    { key: 'highlightActiveChallenges', label: copy.batch16Tools.adminHighlightActiveChallenges, value: stats.highlightActiveChallenges },
+    { key: 'contributionAuthors30d', label: copy.batch16Tools.adminContributionAuthors30d, value: stats.contributionAuthors30d },
+    { key: 'comboRegionsUpcoming', label: copy.batch16Tools.adminComboRegionsUpcoming, value: stats.comboRegionsUpcoming },
+    { key: 'comboCategoriesUpcoming', label: copy.batch16Tools.adminComboCategoriesUpcoming, value: stats.comboCategoriesUpcoming },
+    { key: 'comboLocatedUpcoming', label: copy.batch16Tools.adminComboLocatedUpcoming, value: stats.comboLocatedUpcoming },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {
