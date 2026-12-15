@@ -15,7 +15,8 @@
 
 export type SmokeTargetId =
   | 'home' | 'terms' | 'privacy' | 'community-policy'
-  | 'manifest' | 'offline' | 'service-worker' | 'robots' | 'sitemap';
+  | 'manifest' | 'offline' | 'service-worker' | 'robots' | 'sitemap'
+  | 'og-image' | 'icon-192' | 'icon-512' | 'apple-touch-icon';
 
 export type SmokeTarget = {
   id: SmokeTargetId;
@@ -26,7 +27,7 @@ export type SmokeTarget = {
 };
 
 export const SMOKE_TARGETS: SmokeTarget[] = [
-  { id: 'home', path: '', markers: ['MOA', 'id="root"', 'property="og:title"', 'rel="canonical"'] },
+  { id: 'home', path: '', markers: ['MOA', 'id="root"', 'property="og:title"', 'rel="canonical"', 'og-image.png', 'application/ld+json'] },
   { id: 'terms', path: 'terms.html', markers: ['MOA 이용약관'] },
   { id: 'privacy', path: 'privacy.html', markers: ['MOA 개인정보 처리방침'] },
   { id: 'community-policy', path: 'community-policy.html', markers: ['MOA 커뮤니티 운영정책'] },
@@ -35,6 +36,14 @@ export const SMOKE_TARGETS: SmokeTarget[] = [
   { id: 'service-worker', path: 'sw.js', markers: ['moa-shell'] },
   { id: 'robots', path: 'robots.txt', markers: ['User-agent: *', 'Sitemap: https://stayinko-dev.github.io/MOA/sitemap.xml'] },
   { id: 'sitemap', path: 'sitemap.xml', markers: ['<urlset', 'https://stayinko-dev.github.io/MOA/terms.html'] },
+  // Batch unit 39: share/install images are generated into dist at
+  // build time, so a broken image step used to pass smoke while
+  // messengers and home screens showed nothing. PNG bodies are
+  // checked by their signature text; a soft-404 HTML page has none.
+  { id: 'og-image', path: 'og-image.png', markers: ['PNG'] },
+  { id: 'icon-192', path: 'icons/icon-192.png', markers: ['PNG'] },
+  { id: 'icon-512', path: 'icons/icon-512.png', markers: ['PNG'] },
+  { id: 'apple-touch-icon', path: 'icons/apple-touch-icon.png', markers: ['PNG'] },
 ];
 
 /** A passing page slower than this is reported as slow, not failed. */

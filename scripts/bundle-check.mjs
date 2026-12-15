@@ -18,7 +18,7 @@ const BUDGETS = [
   { pattern: /^react-.*\.js$/, label: 'react vendor', targetBytes: 250 * 1024, maxBytes: 250 * 1024 },
   { pattern: /^supabase-.*\.js$/, label: 'supabase vendor', targetBytes: 250 * 1024, maxBytes: 250 * 1024 },
   { pattern: /\.js$/, label: 'lazy chunk', targetBytes: 320 * 1024, maxBytes: 340 * 1024 },
-  { pattern: /\.css$/, label: 'css', targetBytes: 120 * 1024, maxBytes: 140 * 1024 },
+  { pattern: /\.css$/, label: 'css', targetBytes: 120 * 1024, maxBytes: 125 * 1024 },
 ];
 
 let files;

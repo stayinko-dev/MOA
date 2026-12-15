@@ -1,0 +1,148 @@
+/* Member-app styles for batch units 30-38, split out of
+   global.css in batch unit 39 so the signed-out first screen no
+   longer downloads them: FeedScreen (the lazy member app) imports
+   this file, so it loads with the feed chunk after sign-in.
+   Every selector here is scoped to a .batchNN class (plus scoped
+   descendants), and these blocks sat at the end of global.css, so
+   moving them after global.css keeps the cascade order they had.
+   New member-only batch styles belong here, not in global.css;
+   shared/auth/admin styles stay in global.css (docs/performance.md). */
+
+/* Batch unit 30: backup guide, account security, session. */
+.batch30-card { margin-top: 14px; }
+.batch30-checklist { margin: 12px 0 0; padding: 0; list-style: none; }
+.batch30-checklist li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--border); font-size: 13.5px; color: var(--text); }
+.batch30-checklist strong { color: var(--accent-dark); text-align: right; }
+.batch30-checklist strong[data-status='attention'] { color: var(--danger, #b3261e); }
+.batch30-checklist strong[data-status='unknown'] { color: var(--text-muted); }
+.batch30-cancel { width: 100%; min-height: 44px; margin-top: 8px; border: 1px solid var(--border); border-radius: var(--radius-button); background: transparent; color: var(--text-muted); font: inherit; font-weight: 700; cursor: pointer; }
+
+/* Batch unit 31: weather links, supplies list, group rules. */
+.batch31-links, .batch31-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.batch31-links a { text-decoration: none; }
+.batch31-chips .feed-chip[aria-pressed='true'] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-dark); font-weight: 700; }
+.batch31-checklist { margin: 8px 0; padding: 0; list-style: none; }
+.batch31-checklist li { border-top: 1px solid var(--border); }
+.batch31-checklist label { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 0; cursor: pointer; color: var(--text); }
+.batch31-checklist input { width: 20px; height: 20px; accent-color: var(--accent-dark); }
+.batch31-builder { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+.batch31-custom { display: flex; gap: 8px; margin: 8px 0; }
+.batch31-custom input { flex: 1; min-height: 44px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--radius-button); background: var(--surface); color: var(--text); font: inherit; }
+.batch31-picked { margin: 8px 0; padding: 0; list-style: none; }
+.batch31-picked li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; border-top: 1px solid var(--border); color: var(--text); }
+.batch31-rules { margin: 8px 0; padding-left: 22px; color: var(--text); }
+.batch31-rules li { padding: 5px 0; line-height: 1.55; }
+
+/* Batch unit 32: team battle, meetup album, intro cards. */
+.batch32-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.batch32-actions .feed-chip[aria-pressed='true'] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-dark); font-weight: 700; }
+.batch32-teams { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
+.batch32-team { border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); padding: 14px; }
+.batch32-team h4 { margin: 0 0 6px; font-family: var(--font-display); font-size: 17px; }
+.batch32-team-score { margin: 0; font-size: 22px; font-weight: 700; color: var(--accent-dark); }
+.batch32-team-members { margin: 10px 0 0; padding: 0; list-style: none; }
+.batch32-team-members li { display: flex; justify-content: space-between; gap: 10px; min-height: 36px; align-items: center; border-top: 1px solid var(--border); color: var(--text); }
+.batch32-assign { margin: 8px 0; padding: 0; list-style: none; }
+.batch32-assign li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; border-top: 1px solid var(--border); color: var(--text); }
+.batch32-assign small { display: block; color: var(--text-muted); }
+.batch32-assign-buttons { display: flex; gap: 6px; flex-shrink: 0; }
+.batch32-assign-buttons .feed-chip { min-width: 52px; min-height: 44px; }
+.batch32-assign-buttons .feed-chip[aria-pressed='true'] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-dark); font-weight: 700; }
+.batch32-intro-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0; padding: 0; list-style: none; }
+.batch32-intro-card { border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); padding: 14px; color: var(--text); }
+.batch32-intro-card p { margin: 8px 0; line-height: 1.55; }
+.batch32-intro-head { display: flex; align-items: center; gap: 10px; }
+.batch32-intro-head img, .batch32-intro-initial { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+.batch32-intro-initial { display: inline-flex; align-items: center; justify-content: center; background: var(--accent-soft); color: var(--accent-dark); font-family: var(--font-display); font-weight: 700; }
+.batch32-intro-name { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.batch32-intro-name small { color: var(--text-muted); }
+@media (max-width: 560px) {
+  .batch32-teams, .batch32-intro-cards { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Batch unit 33: week strip, region cards, interest digest. */
+.batch33-note { margin: 0 0 12px; color: var(--text-muted); font-size: 13.5px; line-height: 1.55; }
+.batch33-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin: 0 0 12px; }
+.batch33-week-day { display: grid; justify-items: center; gap: 2px; min-height: 64px; padding: 8px 2px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
+.batch33-week-day strong { font-size: 17px; font-variant-numeric: tabular-nums; }
+.batch33-week-day.is-today { border-color: var(--accent); }
+.batch33-week-day.is-on { background: var(--accent-soft); border-color: var(--accent); }
+.batch33-week-weekday { color: var(--text-muted); font-size: 11.5px; font-weight: 700; letter-spacing: .04em; }
+.batch33-week-count { color: var(--accent-dark); font-size: 12.5px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.batch33-week-day.has-mine .batch33-week-count { text-decoration: underline; text-underline-offset: 3px; }
+.batch33-region-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
+.batch33-region-card { border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); padding: 14px; color: var(--text); }
+.batch33-region-card.is-on { border-color: var(--accent); background: var(--accent-soft); }
+.batch33-region-head { display: flex; align-items: center; gap: 8px; }
+.batch33-region-head strong { font-family: var(--font-display); font-size: 18px; font-weight: 600; flex: 1; min-width: 0; }
+.batch33-region-badge { padding: 3px 8px; border: 1px solid var(--accent); border-radius: 999px; color: var(--accent-dark); font-size: 11.5px; font-weight: 800; letter-spacing: .03em; }
+.batch33-region-meta, .batch33-region-topics, .batch33-region-next { margin: 8px 0; font-size: 13.5px; line-height: 1.55; }
+.batch33-region-topics, .batch33-region-next { color: var(--text-muted); }
+.batch33-digest { margin: 0; padding: 0; list-style: none; }
+.batch33-digest li { border-top: 1px solid var(--border); }
+.batch33-digest li:last-child { border-bottom: 1px solid var(--border); }
+.batch33-digest-main { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 52px; padding: 8px 2px; border: 0; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.batch33-digest-main strong { flex: none; }
+.batch33-digest-main span { color: var(--text-muted); font-size: 13px; text-align: right; line-height: 1.5; }
+.batch33-digest li.is-quiet .batch33-digest-main strong { color: var(--text-muted); font-weight: 600; }
+@media (max-width: 560px) {
+  .batch33-region-cards { grid-template-columns: minmax(0, 1fr); }
+}
+.batch34-note { margin: 0 0 12px; color: var(--text-muted); font-size: 13.5px; line-height: 1.55; }
+.batch34-recap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; margin: 0 0 12px; padding: 0; list-style: none; }
+.batch34-recap li { display: flex; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; }
+.batch34-recap span { color: var(--text-muted); }
+.batch34-recap strong { font-variant-numeric: tabular-nums; text-align: right; }
+.batch35-months { display: flex; align-items: flex-end; gap: 4px; height: 72px; margin: 0 0 12px; }
+.batch35-month { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; }
+.batch35-month-bar { display: block; width: 100%; min-height: 4px; background: var(--accent); border-radius: 3px 3px 0 0; }
+.batch35-month small { color: var(--text-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.batch35-steps { margin: 0 0 12px; padding-left: 20px; color: var(--text-muted); font-size: 13.5px; line-height: 1.6; }
+
+/* Batch unit 36: today picks, category populars, weekly best. */
+.batch36-note { margin: 0 0 12px; color: var(--text-muted); font-size: 13.5px; line-height: 1.55; }
+.batch36-categories { display: grid; gap: 12px; margin: 12px 0; padding: 0; list-style: none; }
+.batch36-category { border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); padding: 14px; color: var(--text); }
+.batch36-category-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 0 8px; }
+.batch36-category-name { border: 0; background: transparent; padding: 0; color: var(--text); font: inherit; font-family: var(--font-display); font-size: 18px; font-weight: 600; cursor: pointer; min-height: 44px; }
+.batch36-category-counts { color: var(--text-muted); font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.batch36-category-row { display: grid; gap: 2px; width: 100%; min-height: 52px; padding: 8px 2px; border: 0; border-top: 1px solid var(--border); background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.batch36-category-row strong { font-size: 15px; }
+.batch36-category-row span:last-child { color: var(--text-muted); font-size: 13px; line-height: 1.5; }
+.batch36-category-kicker { color: var(--accent-dark); font-size: 11.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.batch36-weekly-highlights { margin-top: 12px; }
+
+/* Batch unit 37: change notice, welcome templates, celebration. */
+.batch37-card { display: grid; gap: 10px; }
+.batch37-card h3 { margin: 0; }
+.batch37-preview-label { margin: 0; color: var(--text-muted); font-size: 12.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.batch37-preview { margin: 0; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--accent-soft); color: var(--text); font-size: 14px; line-height: 1.6; white-space: pre-line; }
+.batch37-change-banner { border: 1px solid var(--accent); border-radius: var(--radius-card); background: var(--accent-soft); padding: 14px; }
+.batch37-change-banner h3 { margin: 0 0 6px; font-family: var(--font-display); font-size: 17px; }
+.batch37-change-banner p { margin: 0 0 6px; line-height: 1.55; }
+.batch37-celebration { border: 1px solid var(--accent); border-radius: var(--radius-card); background: var(--surface); padding: 18px; text-align: left; }
+.batch37-celebration-kicker { margin: 0 0 4px; color: var(--accent-dark); font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.batch37-celebration h3 { margin: 0 0 4px; font-family: var(--font-display); font-size: 22px; font-weight: 600; }
+.batch37-celebration-name { margin: 0 0 12px; color: var(--text-muted); line-height: 1.5; }
+.batch37-celebration-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; margin: 0 0 12px; padding: 0; list-style: none; }
+.batch37-celebration-stats li { display: flex; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; }
+.batch37-celebration-stats span { color: var(--text-muted); }
+.batch37-celebration-stats strong { font-variant-numeric: tabular-nums; }
+
+/* Batch unit 38: scheduled/draft manager, comment mentions, collection share. */
+.batch38-manager { display: grid; gap: 8px; }
+.batch38-draft-summary { margin: 0; color: var(--text-muted); font-size: 13.5px; line-height: 1.55; }
+.batch38-scheduled-title { margin: 4px 0 0; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); }
+.batch38-scheduled-item { align-items: flex-start !important; }
+.batch38-scheduled-actions { display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: flex-end; }
+.batch38-scheduled-actions button { min-height: 44px; }
+.batch38-mention-suggestions { margin-bottom: 6px; }
+.feed-mention-link { border: 0; background: transparent; padding: 0; color: var(--accent-dark); font: inherit; font-weight: 700; cursor: pointer; min-height: 44px; }
+.batch38-mention-inbox { display: grid; gap: 8px; margin: 14px 0; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+.batch38-mention-inbox h3 { margin: 0; font-family: var(--font-display); font-size: 17px; font-weight: 600; }
+.batch38-mention-row { display: grid; gap: 2px; width: 100%; min-height: 52px; padding: 8px 2px; border: 0; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.batch38-mention-row span { color: var(--text-muted); font-size: 13.5px; line-height: 1.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.batch38-mention-row small { color: var(--text-muted); font-size: 12.5px; }
+.batch38-collection-share { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 10px 0; }
+.batch38-collection-share .feed-sample-note { flex-basis: 100%; margin: 0; }
+.batch38-share-empty { color: var(--text-muted); font-size: 13px; }

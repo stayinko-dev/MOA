@@ -75,7 +75,7 @@ export const BUNDLE_BUDGETS = [
   { id: 'react', targetKb: 250, ceilingKb: 250 },
   { id: 'supabase', targetKb: 250, ceilingKb: 250 },
   { id: 'lazy', targetKb: 320, ceilingKb: 340 },
-  { id: 'css', targetKb: 120, ceilingKb: 140 },
+  { id: 'css', targetKb: 120, ceilingKb: 125 },
 ] as const;
 
 export type BundleBudgetId = (typeof BUNDLE_BUDGETS)[number]['id'];

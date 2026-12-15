@@ -29,8 +29,15 @@ MOA_BASE_URL=http://localhost:5173/ npm run smoke
 
 첫 화면, 이용약관(`terms.html`), 개인정보(`privacy.html`),
 운영정책(`community-policy.html`), 매니페스트(`manifest.webmanifest`),
-오프라인 페이지(`offline.html`), 서비스 워커(`sw.js`)가 HTTP 200이고
-본문에 페이지별 마커가 전부 있어야 통과한다. 요청은 10초에서
+오프라인 페이지(`offline.html`), 서비스 워커(`sw.js`),
+`robots.txt`, `sitemap.xml`, 빌드 때 생성되는 공유·설치 이미지
+(`og-image.png`, `icons/icon-192.png`, `icons/icon-512.png`,
+`icons/apple-touch-icon.png`)까지 13개 대상이 HTTP 200이고
+본문에 대상별 마커가 전부 있어야 통과한다. PNG는 서명 텍스트로
+확인하므로 soft-404 HTML이 이미지 자리에 와도 실패한다.
+대상 목록은 `src/features/ops/smokeChecks.ts`와
+`scripts/smoke-check.mjs` 양쪽에 있고, 테스트가 둘의 일치를
+고정한다. 요청은 10초에서
 끊기고, 3초 넘게 걸린 통과 페이지는 느림으로 따로 표시한다.
 실패하면 페이지별 원인(HTTP 상태, 빠진 마커, 타임아웃·네트워크
 오류)을 출력하고 종료 코드 1을 반환한다.
