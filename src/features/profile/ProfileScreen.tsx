@@ -12,6 +12,7 @@ import { GrowthPanel } from '../social/GrowthPanel';
 import {
   listBlockedMembers, unblockMember, type BlockedMember,
 } from '../safety/safetyApi';
+import { SafetyPanel } from '../safety/SafetyPanel';
 import { getFollowCounts } from '../follow/followApi';
 import { relativeTime } from '../../lib/datetime';
 import {
@@ -70,7 +71,7 @@ export function ProfileScreen({ onLogout, onOpenMember, onOpenNotifications }: {
   const [photoError, setPhotoError] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const [blocked, setBlocked] = useState<BlockedMember[] | null>(null);
-  const [blockedError, setBlockedError] = useState<string | null>(null);
+  const [blockedFailed, setBlockedFailed] = useState(false);
   const [counts, setCounts] = useState<{ followerCount: number; followingCount: number } | null>(null);
   const [savedPosts, setSavedPosts] = useState<FeedPost[] | null>(null);
   const [savedFailed, setSavedFailed] = useState(false);
@@ -105,7 +106,10 @@ export function ProfileScreen({ onLogout, onOpenMember, onOpenNotifications }: {
   useEffect(() => { void load(); }, [load]);
 
   useEffect(() => {
-    listBlockedMembers().then(setBlocked).catch(() => setBlocked([]));
+    listBlockedMembers().then(setBlocked).catch(() => {
+      setBlocked([]);
+      setBlockedFailed(true);
+    });
   }, []);
 
   // Completion badges are derived from check-in rows; before the
@@ -156,13 +160,8 @@ export function ProfileScreen({ onLogout, onOpenMember, onOpenNotifications }: {
   }
 
   async function handleUnblock(member: BlockedMember) {
-    setBlockedError(null);
-    try {
-      await unblockMember(member.id);
-      setBlocked((prev) => (prev ?? []).filter((m) => m.id !== member.id));
-    } catch {
-      setBlockedError(copy.safety.unblockError);
-    }
+    await unblockMember(member.id);
+    setBlocked((prev) => (prev ?? []).filter((m) => m.id !== member.id));
   }
 
   const topicLabel = (t: string) =>
@@ -521,7 +520,7 @@ export function ProfileScreen({ onLogout, onOpenMember, onOpenNotifications }: {
             badgeCount: badges?.length ?? null,
             followerCount: counts?.followerCount ?? null,
             followingCount: counts?.followingCount ?? null,
-            blockedCount: blocked?.length ?? null,
+            blockedCount: blockedFailed ? null : blocked?.length ?? null,
           }} />
 
           <h3 className="profile-posts-title">{copy.challenges.badgesTitle}</h3>
@@ -671,29 +670,11 @@ export function ProfileScreen({ onLogout, onOpenMember, onOpenNotifications }: {
             )}
           </div>
 
-          <h4 className="my-subsection-title">{copy.safety.blockedTitle}</h4>
-          <p className="feed-sample-note">{copy.safety.blockedNote}</p>
-          {blockedError && <p className="feed-compose-error" role="alert">{blockedError}</p>}
-          {blocked === null ? (
-            <p className="feed-empty" role="status">{copy.profile.loading}</p>
-          ) : blocked.length === 0 ? (
-            <p className="feed-empty">{copy.safety.blockedEmpty}</p>
-          ) : (
-            <ul className="blocked-list">
-              {blocked.map((member) => (
-                <li key={member.id} className="blocked-row">
-                  <span>
-                    <strong>{member.displayName || copy.safety.blockedMember}</strong>
-                    {member.username && <span> @{member.username}</span>}
-                  </span>
-                  <button type="button" className="feed-chip"
-                    onClick={() => void handleUnblock(member)}>
-                    {copy.safety.unblock}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+          <SafetyPanel
+            blocked={blocked}
+            blockedFailed={blockedFailed}
+            onUnblock={handleUnblock}
+          />
 
           <DataRightsSection />
 

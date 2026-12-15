@@ -132,6 +132,43 @@ export async function listBlockedMembers(): Promise<BlockedMember[]> {
   });
 }
 
+export type MyReportStatus = 'open' | 'reviewing' | 'resolved' | 'dismissed';
+
+export type MyReport = {
+  id: string;
+  targetType: ReportTargetType;
+  /** Raw "category: detail" reason column; parse with parseReportReason. */
+  reason: string;
+  status: MyReportStatus;
+  createdAt: string;
+};
+
+/**
+ * Reports I filed, newest first. RLS: "reporter read own" already
+ * allows this, so no migration is needed. target_id and the content
+ * snapshot are deliberately not selected: the history shows what kind
+ * of thing I reported and where it stands, never who it was about.
+ */
+export async function listMyReports(): Promise<MyReport[]> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  const reporterId = await requireUserId();
+  const { data, error } = await supabase
+    .from('reports')
+    .select('id,target_type,reason,status,created_at')
+    .eq('reporter_id', reporterId)
+    .order('created_at', { ascending: false })
+    .limit(100);
+  if (error) throw error;
+  return (data ?? []).map((row: any): MyReport => ({
+    id: row.id,
+    targetType: row.target_type as ReportTargetType,
+    reason: row.reason ?? '',
+    status: row.status as MyReportStatus,
+    createdAt: row.created_at,
+  }));
+}
+
 /** Ids I blocked, for hiding their comments client-side. */
 export async function listBlockedIds(): Promise<Set<string>> {
   const supabase = getSupabaseClient();

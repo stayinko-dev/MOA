@@ -362,6 +362,12 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'achievementsEarned', label: copy.achievementTools.adminTotalEarned, value: stats.achievementsEarned },
     { key: 'averageLevel', label: copy.achievementTools.adminAverageLevel, value: stats.averageLevel },
     { key: 'level3PlusMembers', label: copy.achievementTools.adminLevel3Plus, value: stats.level3PlusMembers },
+    { key: 'safetyReportsTotal', label: copy.safetyTools.adminReportsTotal, value: stats.safetyReportsTotal },
+    { key: 'safetyReports7d', label: copy.safetyTools.adminReports7d, value: stats.safetyReports7d },
+    { key: 'safetyReportsPending', label: copy.safetyTools.adminReportsPending, value: stats.safetyReportsPending },
+    { key: 'safetyReportsClosed', label: copy.safetyTools.adminReportsClosed, value: stats.safetyReportsClosed },
+    { key: 'safetyReportsClosedRate', label: copy.safetyTools.adminReportsClosedRate, value: stats.safetyReportsClosedRate },
+    { key: 'safetyTopReasonCount', label: copy.safetyTools.adminTopReason, value: stats.safetyTopReasonCount },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {

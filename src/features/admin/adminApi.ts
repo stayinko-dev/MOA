@@ -7,6 +7,7 @@ import { summarizeGroupDetailMetrics } from '../meetups/groupDetail';
 import { summarizeCommunityAdminMetrics } from '../feed/communityTools';
 import { summarizeAdminInviteMetrics } from '../social/inviteTools';
 import { summarizeAdminAchievementMetrics } from '../social/achievementTools';
+import { summarizeAdminSafetyMetrics } from '../safety/safetyTools';
 import { evaluateAchievements } from '../social/socialApi';
 import { localDateString } from '../challenges/challengesApi';
 import { summarizeProfileCompleteness } from '../profile/profileUnit';
@@ -212,6 +213,17 @@ export type AdminStats = {
   achievementsEarned: number | null;
   averageLevel: number | null;
   level3PlusMembers: number | null;
+  /** Safety & blocking unit: report volume/windows/closure derived
+   *  from reports rows (admin read policy, no new schema). Counts
+   *  only — who reported whom stays in the report queue. Closure
+   *  rate stays null with no reports; all stay null when rows cannot
+   *  be read. Block totals come from blocksTotal above. */
+  safetyReportsTotal: number | null;
+  safetyReports7d: number | null;
+  safetyReportsPending: number | null;
+  safetyReportsClosed: number | null;
+  safetyReportsClosedRate: number | null;
+  safetyTopReasonCount: number | null;
 };
 
 /**
@@ -792,6 +804,46 @@ async function getAchievementMetrics(
   };
 }
 
+async function getSafetyMetrics(
+  supabase: NonNullable<ReturnType<typeof getSupabaseClient>>,
+): Promise<{
+  safetyReportsTotal: number | null;
+  safetyReports7d: number | null;
+  safetyReportsPending: number | null;
+  safetyReportsClosed: number | null;
+  safetyReportsClosedRate: number | null;
+  safetyTopReasonCount: number | null;
+}> {
+  const unavailable = {
+    safetyReportsTotal: null, safetyReports7d: null,
+    safetyReportsPending: null, safetyReportsClosed: null,
+    safetyReportsClosedRate: null, safetyTopReasonCount: null,
+  };
+  // Aggregate inputs only: no reporter/target ids, no snapshots.
+  const { data, error } = await supabase
+    .from('reports')
+    .select('reason,status,created_at')
+    .order('created_at', { ascending: false })
+    .limit(5000);
+  if (error || !data) return unavailable;
+  const metrics = summarizeAdminSafetyMetrics((data as any[]).map((row) => ({
+    reason: row.reason ?? '',
+    status: row.status as string,
+    createdAt: row.created_at as string,
+  })));
+  return {
+    safetyReportsTotal: metrics.total,
+    safetyReports7d: metrics.last7d,
+    safetyReportsPending: metrics.pending,
+    safetyReportsClosed: metrics.closed,
+    // Percent for the stat card; null (preparing) with no reports.
+    safetyReportsClosedRate: metrics.closedRate === null
+      ? null
+      : Math.round(metrics.closedRate * 100),
+    safetyTopReasonCount: metrics.topReasonCount,
+  };
+}
+
 export async function getAdminStats(): Promise<AdminStats> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
@@ -812,7 +864,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       `${titleColumn}.ilike.[Sample]%,${titleColumn}.ilike.[샘플]%`,
     ));
   }
-  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics, achievementMetrics] =
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics, achievementMetrics, safetyMetrics] =
     await Promise.all([
       count('profiles'),
       count('posts'),
@@ -934,6 +986,8 @@ export async function getAdminStats(): Promise<AdminStats> {
       getInviteMetrics(supabase),
       // Achievement & level unit: derived per member, no migration.
       getAchievementMetrics(supabase),
+      // Safety & blocking unit: derived from reports rows, no migration.
+      getSafetyMetrics(supabase),
     ]);
   return {
     members, posts, meetups, communities, pendingJoinRequests,
@@ -997,6 +1051,12 @@ export async function getAdminStats(): Promise<AdminStats> {
     achievementsEarned: achievementMetrics.achievementsEarned,
     averageLevel: achievementMetrics.averageLevel,
     level3PlusMembers: achievementMetrics.level3PlusMembers,
+    safetyReportsTotal: safetyMetrics.safetyReportsTotal,
+    safetyReports7d: safetyMetrics.safetyReports7d,
+    safetyReportsPending: safetyMetrics.safetyReportsPending,
+    safetyReportsClosed: safetyMetrics.safetyReportsClosed,
+    safetyReportsClosedRate: safetyMetrics.safetyReportsClosedRate,
+    safetyTopReasonCount: safetyMetrics.safetyTopReasonCount,
   };
 }
 
