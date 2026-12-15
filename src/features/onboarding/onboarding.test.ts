@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import {
+  checklistComplete, firstConnectionChecklist, needsOnboarding,
+  onboardingCompletionRate, toggleInterest,
+} from './onboarding';
+
+const fresh = { interests: [], city: '', onboardingCompletedAt: null, onboardingSkippedAt: null };
+
+describe('needsOnboarding', () => {
+  it('shows onboarding to a fresh profile', () => {
+    expect(needsOnboarding(fresh)).toBe(true);
+  });
+  it('never re-shows after completion or skip', () => {
+    expect(needsOnboarding({ ...fresh, onboardingCompletedAt: '2026-12-15T00:00:00Z' })).toBe(false);
+    expect(needsOnboarding({ ...fresh, onboardingSkippedAt: '2026-12-15T00:00:00Z' })).toBe(false);
+  });
+  it('treats an already set-up profile as done (pre-migration fallback)', () => {
+    expect(needsOnboarding({ ...fresh, interests: ['Books'] })).toBe(false);
+    expect(needsOnboarding({ ...fresh, city: 'Seoul' })).toBe(false);
+  });
+});
+
+describe('toggleInterest', () => {
+  it('adds and removes, capped at 10', () => {
+    expect(toggleInterest([], 'Books')).toEqual(['Books']);
+    expect(toggleInterest(['Books'], 'Books')).toEqual([]);
+    const ten = Array.from({ length: 10 }, (_, i) => `t${i}`);
+    expect(toggleInterest(ten, 'extra')).toEqual(ten);
+  });
+});
+
+describe('firstConnectionChecklist', () => {
+  it('maps activity to done flags', () => {
+    const items = firstConnectionChecklist({
+      hasInterests: true, joinedMeetup: false, wrotePost: true, joinedChallenge: false,
+    });
+    expect(items.map((i) => i.done)).toEqual([true, false, true, false]);
+    expect(checklistComplete(items)).toBe(false);
+    expect(checklistComplete(firstConnectionChecklist({
+      hasInterests: true, joinedMeetup: true, wrotePost: true, joinedChallenge: true,
+    }))).toBe(true);
+  });
+});
+
+describe('onboardingCompletionRate', () => {
+  it('is null until there is data, never a fake zero', () => {
+    expect(onboardingCompletionRate(null, 3)).toBeNull();
+    expect(onboardingCompletionRate(0, 0)).toBeNull();
+    expect(onboardingCompletionRate(3, 1)).toBe(0.75);
+  });
+});

@@ -24,7 +24,11 @@ import { relativeTime } from '../../lib/datetime';
 import { getSponsoredPostIds } from '../monetization/monetizationApi';
 import { getMeetups, type Meetup } from '../meetups/meetupsApi';
 import { getChallenges, type Challenge } from '../challenges/challengesApi';
-import { getMyProfile } from '../profile/profileApi';
+import { getFirstActivity, getMyProfile, type FirstActivityState, type MyProfile } from '../profile/profileApi';
+import { OnboardingScreen } from '../onboarding/OnboardingScreen';
+import {
+  checklistComplete, firstConnectionChecklist, needsOnboarding,
+} from '../onboarding/onboarding';
 import { formatDateTime, formatDay } from '../../lib/datetime';
 import {
   recommendMeetups, popularChallenges as rankChallenges,
@@ -268,6 +272,9 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   const [homeMeetups, setHomeMeetups] = useState<Meetup[] | null>(null);
   const [homeMeetupsSample, setHomeMeetupsSample] = useState(false);
   const [homeChallenges, setHomeChallenges] = useState<Challenge[] | null>(null);
+  const [myProfile, setMyProfile] = useState<MyProfile | null>(null);
+  const [firstActivity, setFirstActivity] = useState<FirstActivityState | null>(null);
+  const [onboardingDoneLocally, setOnboardingDoneLocally] = useState(false);
 
   const goCommunity = useCallback((sub: CommunitySub) => {
     setCommunitySub(sub); setTab('community');
@@ -280,8 +287,17 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
     let cancelled = false;
     getMyProfile().then((profile) => {
       if (cancelled) return;
+      setMyProfile(profile);
       setHomeInterests(profile.interests); setHomeCity(profile.city);
+      // Pre-migration skip memory: timestamps may not persist yet.
+      try {
+        setOnboardingDoneLocally(
+          localStorage.getItem(`moa-onboarding-done-${profile.id}`) === '1');
+      } catch { /* private mode: profile state still gates */ }
     }).catch(() => { if (!cancelled) setHomeInterests([]); });
+    getFirstActivity().then((activity) => {
+      if (!cancelled) setFirstActivity(activity);
+    }).catch(() => undefined);
     getMeetups().then((result) => {
       if (cancelled) return;
       setHomeMeetups(result.meetups); setHomeMeetupsSample(result.sample);
@@ -301,6 +317,18 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
     () => rankChallenges(homeChallenges ?? [], homeInterests ?? []),
     [homeChallenges, homeInterests],
   );
+
+  const checklist = firstConnectionChecklist({
+    hasInterests: (homeInterests?.length ?? 0) > 0,
+    joinedMeetup: firstActivity?.joinedMeetup
+      ?? (homeMeetups ?? []).some((m) => !m.sample && (m.rsvpedByMe || m.mine)),
+    wrotePost: firstActivity?.wrotePost
+      ?? (posts ?? []).some((post) => !post.sample && post.mine),
+    joinedChallenge: firstActivity?.joinedChallenge
+      ?? (homeChallenges ?? []).some((c) => c.joined || c.mine),
+  });
+  const showOnboarding = !!myProfile && !onboardingDoneLocally
+    && needsOnboarding(myProfile);
 
   const selected = (posts ?? []).find((p) => p.id === selectedId) ?? null;
 
@@ -806,7 +834,15 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
         {safetyNote && <p className="profile-saved" role="status">{safetyNote}</p>}
         {feedNote && <p className="profile-saved" role="status">{feedNote}</p>}
         {safetyError && <p className="feed-compose-error" role="alert">{safetyError}</p>}
-        {memberId ? (
+        {showOnboarding && myProfile ? (
+          <OnboardingScreen profile={myProfile} onDone={(saved) => {
+            setMyProfile(saved);
+            setHomeInterests(saved.interests); setHomeCity(saved.city);
+            setOnboardingDoneLocally(true);
+            try { localStorage.setItem(`moa-onboarding-done-${saved.id}`, '1'); } catch { /* ignore */ }
+            setTab('home');
+          }} />
+        ) : memberId ? (
           <MemberProfileScreen
             userId={memberId}
             onBack={closeMember}
@@ -1188,6 +1224,33 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
           </>
         ) : (
           <div className="home-dashboard">
+            {!checklistComplete(checklist) && (
+              <section className="home-section onboarding-checklist"
+                aria-label={copy.home.checklistTitle}>
+                <h2 className="home-section-title">{copy.home.checklistTitle}</h2>
+                <p className="onboarding-hint">{copy.home.checklistBody}</p>
+                <ul className="onboarding-checklist-items">
+                  {checklist.map((item) => (
+                    <li key={item.id} className={item.done ? 'is-done' : ''}>
+                      <span aria-hidden="true">{item.done ? '✓' : '○'}</span>
+                      <button type="button" className="home-inline-link"
+                        disabled={item.done}
+                        onClick={() => {
+                          if (item.id === 'interests') setTab('profile');
+                          else if (item.id === 'meetup') goCommunity('meetups');
+                          else if (item.id === 'challenge') goCommunity('challenges');
+                          else { setComposing(true); setSelectedId(null); setMemberId(null); }
+                        }}>
+                        {item.id === 'interests' ? copy.home.checklistInterests
+                          : item.id === 'meetup' ? copy.home.checklistMeetup
+                          : item.id === 'post' ? copy.home.checklistPost
+                          : copy.home.checklistChallenge}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
             <section className="home-section" aria-label={copy.home.myInterests}>
               <h2 className="home-section-title">{copy.home.myInterests}</h2>
               {homeInterests === null ? (
@@ -1220,6 +1283,9 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                 <p className="feed-empty">{copy.feed.loading}</p>
               ) : recommendedMeetups.length === 0 ? (
                 <p className="feed-empty">{copy.home.noMeetups}{' '}
+                  <button type="button" className="home-inline-link"
+                    onClick={() => setTab('explore')}>
+                    {copy.home.exploreMeetups}</button>{' · '}
                   <button type="button" className="home-inline-link"
                     onClick={() => { setMeetupCreateNonce((n) => n + 1); goCommunity('meetups'); }}>
                     {copy.home.createFirstMeetup}</button>
