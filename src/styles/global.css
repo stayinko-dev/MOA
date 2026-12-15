@@ -587,6 +587,17 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; t
   font-weight: 700; cursor: pointer; }
 .install-prompt-dismiss { pointer-events: auto; flex: none; min-height: 44px; padding: 0 8px; border: 0;
   background: none; color: var(--text-muted); font-weight: 600; cursor: pointer; }
+/* Batch unit 25: connection banner. Ivory luxury tokens, never blocks
+   taps (pointer-events none), sits under the top safe area. */
+.offline-banner { position: fixed; left: 12px; right: 12px; z-index: 41; pointer-events: none;
+  top: calc(12px + env(safe-area-inset-top));
+  display: flex; flex-direction: column; gap: 2px; padding: 12px 16px;
+  border: 1px solid var(--border); border-radius: var(--radius-card);
+  background: var(--surface); color: var(--text);
+  box-shadow: 0 8px 28px rgba(43, 33, 24, .14); }
+.offline-banner strong { font-size: 14px; letter-spacing: -.01em; }
+.offline-banner span { color: var(--text-muted); font-size: 13px; line-height: 1.45; }
+.offline-banner.is-back { border-color: var(--accent); background: var(--accent-soft); }
 @media (max-width: 420px) {
   /* Six bottom tabs at 375/390px: keep labels on one line, icons tappable. */
   .feed-bottom-nav button { font-size: 10px; padding: 0 1px; white-space: nowrap; }

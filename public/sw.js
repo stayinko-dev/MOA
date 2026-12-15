@@ -1,8 +1,9 @@
 /* MOA service worker: app-shell cache + offline fallback.
    API and auth traffic (Supabase) is never cached, so members always see
    live data and no private response is stored on the device. */
-const CACHE = 'moa-shell-v3';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './offline.html'];
+const CACHE = 'moa-shell-v4';
+const SHELL = ['./', './index.html', './manifest.webmanifest', './offline.html',
+  './icons/icon-192.svg', './icons/icon-512.svg', './robots.txt', './sitemap.xml'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -26,8 +27,18 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
 
   if (request.mode === 'navigate') {
+    // Network-first so deploys land at once; offline, serve the cached
+    // app shell (already-loaded screens stay readable) and only fall
+    // back to the offline page when no shell was ever cached.
     event.respondWith(
-      fetch(request).catch(() => caches.match('./offline.html')),
+      fetch(request).then((response) => {
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE).then((cache) => cache.put('./index.html', copy));
+        }
+        return response;
+      }).catch(async () => (await caches.match('./index.html'))
+        || caches.match('./offline.html')),
     );
     return;
   }

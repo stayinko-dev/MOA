@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLocale } from '../i18n/locale';
 import { useAuth } from '../features/auth/AuthProvider';
+import { shouldShowInstall } from '../features/batch/batch25Tools';
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -30,13 +31,17 @@ export function InstallPrompt() {
       || (window.navigator as { standalone?: boolean }).standalone === true;
     if (standalone) return;
     try {
-      if (window.localStorage.getItem(DISMISS_KEY)) return;
+      // "Not now" silences the prompt for 30 days, then it may offer
+      // once more (batch unit 25); it never nags inside the window.
+      if (!shouldShowInstall(window.localStorage.getItem(DISMISS_KEY))) return;
     } catch { /* show once for this session */ }
 
+    const onInstalled = () => setVisible(false);
+    window.addEventListener('appinstalled', onInstalled);
     const isIos = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
     if (isIos) {
       setVisible(true);
-      return;
+      return () => window.removeEventListener('appinstalled', onInstalled);
     }
     const onPrompt = (event: Event) => {
       event.preventDefault();
@@ -44,14 +49,17 @@ export function InstallPrompt() {
       setVisible(true);
     };
     window.addEventListener('beforeinstallprompt', onPrompt);
-    return () => window.removeEventListener('beforeinstallprompt', onPrompt);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onPrompt);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
   }, [status]);
 
   if (!visible || status !== 'signedIn') return null;
 
   function dismiss() {
     setVisible(false);
-    try { window.localStorage.setItem(DISMISS_KEY, '1'); } catch { /* session only */ }
+    try { window.localStorage.setItem(DISMISS_KEY, String(Date.now())); } catch { /* session only */ }
   }
 
   async function install() {
