@@ -19,6 +19,12 @@ import type { Group } from '../meetups/meetupsApi';
 import {
   emptySearchSuggestions, recordSearchQualityEvent,
 } from './searchQuality';
+import {
+  EXPLORE_FAVORITES_KEY, MAX_FAVORITE_CATEGORIES, MAX_FAVORITE_REGIONS,
+  hasFavorites, parseExploreFavorites, serializeExploreFavorites,
+  toggleFavoriteCategory, toggleFavoriteRegion,
+  type ExploreFavorites,
+} from '../batch/batch5Tools';
 
 const RECENT_KEY = 'moa-explore-recent-searches';
 
@@ -71,6 +77,42 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
   const [selectedDate, setSelectedDate] = useState(() => localDateKey(new Date()));
   const [categoryDetailId, setCategoryDetailId] = useState<string | null>(null);
   const [categoryDetail, setCategoryDetail] = useState<ExploreCategoryDetail | null>(null);
+  // Batch unit 5: favorite categories/regions, this device only.
+  const [favorites, setFavorites] = useState<ExploreFavorites>(() => {
+    try {
+      return parseExploreFavorites(
+        window.localStorage.getItem(EXPLORE_FAVORITES_KEY),
+        EXPLORE_CATEGORIES.map((c) => c.id));
+    } catch { return { categories: [], regions: [] }; }
+  });
+  const [favoriteNote, setFavoriteNote] = useState<string | null>(null);
+  const updateFavorites = (next: ExploreFavorites) => {
+    setFavorites(next);
+    try {
+      window.localStorage.setItem(
+        EXPLORE_FAVORITES_KEY, serializeExploreFavorites(next));
+    } catch { /* private mode: favorites last for this session */ }
+  };
+  const toggleCategoryFavorite = (categoryId: string) => {
+    const result = toggleFavoriteCategory(favorites, categoryId);
+    if (!result.changed) {
+      setFavoriteNote(copy.batch5Tools.favoriteFull
+        .replace('{count}', String(MAX_FAVORITE_CATEGORIES)));
+      return;
+    }
+    setFavoriteNote(null);
+    updateFavorites(result.favorites);
+  };
+  const toggleRegionFavorite = (regionName: string) => {
+    const result = toggleFavoriteRegion(favorites, regionName);
+    if (!result.changed) {
+      setFavoriteNote(copy.batch5Tools.favoriteFull
+        .replace('{count}', String(MAX_FAVORITE_REGIONS)));
+      return;
+    }
+    setFavoriteNote(null);
+    updateFavorites(result.favorites);
+  };
 
   const saveRecent = (term: string) => {
     setRecent((prev) => {
@@ -526,16 +568,69 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
 
       {!searching && !categoryDetailId && (
         <div className="explore-home">
+          {hasFavorites(favorites) && (
+            <>
+              <h3>{copy.batch5Tools.favoritesTitle}</h3>
+              <p className="explore-browse-hint">{copy.batch5Tools.favoritesHint}</p>
+              <div className="feed-chips explore-favorites">
+                {favorites.categories.map((id) => (
+                  <span key={`cat-${id}`} className="explore-favorite-chip">
+                    <button type="button" className="feed-chip is-on"
+                      onClick={() => setCategoryDetailId(id)}>
+                      ★ {x.categories[id as keyof typeof x.categories]}
+                    </button>
+                    <button type="button" className="explore-favorite-remove"
+                      aria-label={copy.batch5Tools.favoriteRemove.replace(
+                        '{name}', x.categories[id as keyof typeof x.categories])}
+                      onClick={() => toggleCategoryFavorite(id)}>×</button>
+                  </span>
+                ))}
+                {favorites.regions.map((name) => (
+                  <span key={`region-${name}`} className="explore-favorite-chip">
+                    <button type="button"
+                      aria-pressed={browseRegion === name}
+                      className={browseRegion === name ? 'feed-chip is-on' : 'feed-chip'}
+                      onClick={() => setBrowseRegion(
+                        browseRegion === name ? 'all' : name)}>
+                      ★ {name}
+                    </button>
+                    <button type="button" className="explore-favorite-remove"
+                      aria-label={copy.batch5Tools.favoriteRemove.replace(
+                        '{name}', name)}
+                      onClick={() => toggleRegionFavorite(name)}>×</button>
+                  </span>
+                ))}
+              </div>
+            </>
+          )}
+          {favoriteNote && (
+            <p className="feed-sample-note" role="status">{favoriteNote}</p>
+          )}
           <h3>{x.categoryLabel}</h3>
           <div className="explore-category-grid" role="group" aria-label={x.categoryLabel}>
-            {EXPLORE_CATEGORIES.map((c) => (
-              <button key={c.id} type="button" aria-pressed={(category as string) === c.id}
-                className={(category as string) === c.id ? 'explore-category-tile is-on' : 'explore-category-tile'}
-                onClick={() => setCategoryDetailId(c.id)}>
-                <strong>{x.categories[c.id]}</strong>
-                <span>{c.topics.map(topicLabel).join(' · ')}</span>
-              </button>
-            ))}
+            {EXPLORE_CATEGORIES.map((c) => {
+              const favorite = favorites.categories.includes(c.id);
+              return (
+                <div key={c.id} className="explore-category-wrap">
+                  <button type="button" aria-pressed={(category as string) === c.id}
+                    className={(category as string) === c.id ? 'explore-category-tile is-on' : 'explore-category-tile'}
+                    onClick={() => setCategoryDetailId(c.id)}>
+                    <strong>{x.categories[c.id]}</strong>
+                    <span>{c.topics.map(topicLabel).join(' · ')}</span>
+                  </button>
+                  <button type="button" aria-pressed={favorite}
+                    className={favorite
+                      ? 'explore-favorite-star is-on' : 'explore-favorite-star'}
+                    aria-label={(favorite
+                      ? copy.batch5Tools.favoriteRemove
+                      : copy.batch5Tools.favoriteAdd).replace(
+                      '{name}', x.categories[c.id])}
+                    onClick={() => toggleCategoryFavorite(c.id)}>
+                    {favorite ? '★' : '☆'}
+                  </button>
+                </div>
+              );
+            })}
           </div>
 
           <h3>{xt.regionTitle}</h3>
@@ -545,15 +640,30 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
                 <button type="button" aria-pressed={browseRegion === 'all'}
                   className={browseRegion === 'all' ? 'feed-chip is-on' : 'feed-chip'}
                   onClick={() => setBrowseRegion('all')}>{xt.regionAll}</button>
-                {regionGroups.map((group) => (
-                  <button key={group.region} type="button"
-                    aria-pressed={browseRegion === group.region}
-                    className={browseRegion === group.region ? 'feed-chip is-on' : 'feed-chip'}
-                    onClick={() => setBrowseRegion(
-                      browseRegion === group.region ? 'all' : group.region)}>
-                    {group.region} · {group.meetups.length}
-                  </button>
-                ))}
+                {regionGroups.map((group) => {
+                  const favorite = favorites.regions.includes(group.region);
+                  return (
+                    <span key={group.region} className="explore-favorite-chip">
+                      <button type="button"
+                        aria-pressed={browseRegion === group.region}
+                        className={browseRegion === group.region ? 'feed-chip is-on' : 'feed-chip'}
+                        onClick={() => setBrowseRegion(
+                          browseRegion === group.region ? 'all' : group.region)}>
+                        {group.region} · {group.meetups.length}
+                      </button>
+                      <button type="button" aria-pressed={favorite}
+                        className={favorite
+                          ? 'explore-favorite-star is-on' : 'explore-favorite-star'}
+                        aria-label={(favorite
+                          ? copy.batch5Tools.favoriteRemove
+                          : copy.batch5Tools.favoriteAdd).replace(
+                          '{name}', group.region)}
+                        onClick={() => toggleRegionFavorite(group.region)}>
+                        {favorite ? '★' : '☆'}
+                      </button>
+                    </span>
+                  );
+                })}
               </div>
               {regionMeetups.length > 0 ? (
                 <div className="meetup-list">{regionMeetups.slice(0, 6).map(meetupCard)}</div>

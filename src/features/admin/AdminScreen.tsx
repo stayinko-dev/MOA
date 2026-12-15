@@ -397,6 +397,12 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'messages7d', label: copy.batch4Tools.adminMessages7d, value: stats.messages7d },
     { key: 'messageReplies7d', label: copy.batch4Tools.adminMessageReplies7d, value: stats.messageReplies7d },
     { key: 'profilesShareable', label: copy.batch4Tools.adminProfilesShareable, value: stats.profilesShareable },
+    { key: 'weeklyPosts7d', label: copy.batch5Tools.adminWeeklyPosts7d, value: stats.weeklyPosts7d },
+    { key: 'weeklyActiveAuthors7d', label: copy.batch5Tools.adminWeeklyActiveAuthors7d, value: stats.weeklyActiveAuthors7d },
+    { key: 'exploreCategorizedPosts7d', label: copy.batch5Tools.adminExploreCategorizedPosts7d, value: stats.exploreCategorizedPosts7d },
+    { key: 'exploreRegionsUpcoming', label: copy.batch5Tools.adminExploreRegionsUpcoming, value: stats.exploreRegionsUpcoming },
+    { key: 'exploreLocatedMeetupsUpcoming', label: copy.batch5Tools.adminExploreLocatedMeetupsUpcoming, value: stats.exploreLocatedMeetupsUpcoming },
+    { key: 'composeTopicsUsed7d', label: copy.batch5Tools.adminComposeTopicsUsed7d, value: stats.composeTopicsUsed7d },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {

@@ -245,7 +245,7 @@ const CONNECTION_GROUPS: { key: ConnectionGroupKey; stats: (keyof AdminStats)[] 
   },
   {
     key: 'social',
-    stats: ['conversations', 'messages', 'pinnedMessages', 'referrals', 'hiddenPosts', 'shorts', 'composeDrafts', 'composeScheduled', 'composeHashtagPosts', 'communityPopularReactions7d', 'batchComments7d', 'batchCommentAuthors7d', 'batchFollows7d', 'batchDistinctFollowers', 'batchScheduleMeetups', 'batchScheduleChallengeMembers', 'librarySaved7d', 'libraryDistinctSavers', 'libraryActiveFollows', 'libraryFollowedPosts7d', 'libraryFollowedAuthors7d', 'messages7d', 'messageReplies7d'],
+    stats: ['conversations', 'messages', 'pinnedMessages', 'referrals', 'hiddenPosts', 'shorts', 'composeDrafts', 'composeScheduled', 'composeHashtagPosts', 'communityPopularReactions7d', 'batchComments7d', 'batchCommentAuthors7d', 'batchFollows7d', 'batchDistinctFollowers', 'batchScheduleMeetups', 'batchScheduleChallengeMembers', 'librarySaved7d', 'libraryDistinctSavers', 'libraryActiveFollows', 'libraryFollowedPosts7d', 'libraryFollowedAuthors7d', 'messages7d', 'messageReplies7d', 'exploreCategorizedPosts7d', 'exploreRegionsUpcoming', 'exploreLocatedMeetupsUpcoming', 'composeTopicsUsed7d'],
   },
   {
     key: 'operations',
@@ -253,7 +253,7 @@ const CONNECTION_GROUPS: { key: ConnectionGroupKey; stats: (keyof AdminStats)[] 
   },
   {
     key: 'growth',
-    stats: ['onboardingCompleted', 'completeProfiles', 'exploreUpcoming30d', 'pinnedPosts', 'homeUpcoming7d', 'homePosts7d', 'homeNewMembers7d', 'invites7d', 'distinctInviters', 'achievementMembers', 'achievementsEarned', 'level3PlusMembers', 'onboardingWithInterests', 'onboardingCompleted7d', 'onboardingNotStarted', 'profilesShareable'],
+    stats: ['onboardingCompleted', 'completeProfiles', 'exploreUpcoming30d', 'pinnedPosts', 'homeUpcoming7d', 'homePosts7d', 'homeNewMembers7d', 'invites7d', 'distinctInviters', 'achievementMembers', 'achievementsEarned', 'level3PlusMembers', 'onboardingWithInterests', 'onboardingCompleted7d', 'onboardingNotStarted', 'profilesShareable', 'weeklyPosts7d', 'weeklyActiveAuthors7d'],
   },
 ];
 
