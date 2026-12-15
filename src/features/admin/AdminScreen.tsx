@@ -559,6 +559,15 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'introReadyPublicProfiles', label: copy.batch32Tools.adminIntroReadyPublicProfiles, value: stats.introReadyPublicProfiles },
     { key: 'introWithBioPublic', label: copy.batch32Tools.adminIntroWithBioPublic, value: stats.introWithBioPublic },
     { key: 'introWithInterestsPublic', label: copy.batch32Tools.adminIntroWithInterestsPublic, value: stats.introWithInterestsPublic },
+    { key: 'weekStripMeetups7d', label: copy.batch33Tools.adminWeekStripMeetups7d, value: stats.weekStripMeetups7d },
+    { key: 'weekStripBusyDays7d', label: copy.batch33Tools.adminWeekStripBusyDays7d, value: stats.weekStripBusyDays7d },
+    { key: 'weekStripGoing7d', label: copy.batch33Tools.adminWeekStripGoing7d, value: stats.weekStripGoing7d },
+    { key: 'regionCardsActive', label: copy.batch33Tools.adminRegionCardsActive, value: stats.regionCardsActive },
+    { key: 'regionCardsLocatedUpcoming', label: copy.batch33Tools.adminRegionCardsLocatedUpcoming, value: stats.regionCardsLocatedUpcoming },
+    { key: 'regionCardsLargest', label: copy.batch33Tools.adminRegionCardsLargest, value: stats.regionCardsLargest },
+    { key: 'digestMembersWithInterests', label: copy.batch33Tools.adminDigestMembersWithInterests, value: stats.digestMembersWithInterests },
+    { key: 'digestMembers3PlusInterests', label: copy.batch33Tools.adminDigestMembers3PlusInterests, value: stats.digestMembers3PlusInterests },
+    { key: 'digestDistinctInterests', label: copy.batch33Tools.adminDigestDistinctInterests, value: stats.digestDistinctInterests },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {
