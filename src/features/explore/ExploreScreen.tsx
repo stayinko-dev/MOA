@@ -5,10 +5,16 @@ import type { Meetup } from '../meetups/meetupsApi';
 import type { Challenge } from '../challenges/challengesApi';
 import { formatDateTime } from '../../lib/datetime';
 import {
-  addRecentSearch, EXPLORE_CATEGORIES, getExploreHome, getPopularTopics,
-  parseRecentSearches, searchChallenges, searchMeetups, searchMembers, searchPosts,
-  type ExploreFilters, type ExploreHome, type ExploreMember, type ExploreSort,
+  addRecentSearch, EXPLORE_CATEGORIES, getExploreCategory, getExploreHome,
+  getPopularTopics, parseRecentSearches, searchChallenges, searchMeetups,
+  searchMembers, searchPosts,
+  type ExploreCategoryDetail, type ExploreFilters, type ExploreHome,
+  type ExploreMember, type ExploreSort,
 } from './exploreApi';
+import {
+  buildCalendarMonth, groupMeetupsByRegion, localDateKey, meetupsOnDate,
+  shiftMonth,
+} from './exploreBrowse';
 import type { Group } from '../meetups/meetupsApi';
 import {
   emptySearchSuggestions, recordSearchQualityEvent,
@@ -37,6 +43,7 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
 }) {
   const { copy, locale } = useLocale();
   const x = copy.explore;
+  const xt = copy.exploreTools;
   const [tab, setTab] = useState<ExploreTab>('posts');
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
@@ -54,6 +61,14 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
     catch { return []; }
   });
   const [home, setHome] = useState<ExploreHome | null>(null);
+  const [browseRegion, setBrowseRegion] = useState<string>('all');
+  const [calendarCursor, setCalendarCursor] = useState(() => {
+    const now = new Date();
+    return { year: now.getFullYear(), month: now.getMonth() };
+  });
+  const [selectedDate, setSelectedDate] = useState(() => localDateKey(new Date()));
+  const [categoryDetailId, setCategoryDetailId] = useState<string | null>(null);
+  const [categoryDetail, setCategoryDetail] = useState<ExploreCategoryDetail | null>(null);
 
   const saveRecent = (term: string) => {
     setRecent((prev) => {
@@ -93,6 +108,15 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
       .catch(() => { if (!cancelled) setPopular({ topics: [...POST_TOPICS], fromData: false }); });
     return () => { cancelled = true; };
   }, []);
+
+  useEffect(() => {
+    if (!categoryDetailId || !home) { setCategoryDetail(null); return; }
+    let cancelled = false;
+    getExploreCategory(categoryDetailId, home)
+      .then((result) => { if (!cancelled) setCategoryDetail(result); })
+      .catch(() => { if (!cancelled) setCategoryDetail(null); });
+    return () => { cancelled = true; };
+  }, [categoryDetailId, home]);
 
   const load = useCallback(async () => {
     const seq = ++requestSeq.current;
@@ -194,6 +218,37 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
     { id: 'meetups', label: x.tabMeetups },
     { id: 'challenges', label: x.tabChallenges },
   ];
+
+  const regionGroups = groupMeetupsByRegion(home?.allMeetups ?? []);
+  const regionMeetups = browseRegion === 'all'
+    ? (home?.allMeetups ?? [])
+    : regionGroups.find((group) => group.region === browseRegion)?.meetups ?? [];
+  const calendarCells = buildCalendarMonth(
+    calendarCursor.year, calendarCursor.month, home?.allMeetups ?? []);
+  const dateMeetups = meetupsOnDate(home?.allMeetups ?? [], selectedDate);
+  const monthLabel = new Intl.DateTimeFormat(locale, {
+    year: 'numeric', month: 'long',
+  }).format(new Date(calendarCursor.year, calendarCursor.month, 1));
+  const weekdayLabels = Array.from({ length: 7 }, (_, index) =>
+    new Intl.DateTimeFormat(locale, { weekday: 'short' })
+      .format(new Date(2026, 11, 13 + index)));
+  const meetupCard = (meetup: Meetup) => (
+    <article key={meetup.id} className="meetup-card"
+      onClick={() => onOpenMeetup(meetup)}>
+      <p className="meetup-label">
+        {topicLabel(meetup.topic)} · {formatDateTime(meetup.startsAt, locale, meetup.timezone)}
+        {(meetup.sample || meetup.seed) && <> · {copy.feed.sampleBadge}</>}
+      </p>
+      <h3>{meetup.title}</h3>
+      <p className="meetup-meta">
+        {meetup.communityName}
+        {meetup.location && <> · {meetup.location}</>}
+        {' · '}{meetup.priceKrw > 0
+          ? `₩${meetup.priceKrw.toLocaleString()}`
+          : x.freeBadge}
+      </p>
+    </article>
+  );
 
   return (
     <section className="explore-screen">
@@ -341,7 +396,116 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
         </div>
       )}
 
-      {!searching && popular && (
+      {!searching && categoryDetailId && (
+        <div className="explore-home explore-category-detail">
+          <button type="button" className="feed-chip"
+            onClick={() => setCategoryDetailId(null)}>
+            ‹ {xt.categoryBack}
+          </button>
+          <h3>{x.categories[categoryDetailId as keyof typeof x.categories]}</h3>
+          <p className="explore-category-description">
+            {xt.categoryDescriptions[categoryDetailId as keyof typeof xt.categoryDescriptions]}
+          </p>
+          <div className="feed-chips">
+            {(EXPLORE_CATEGORIES.find((c) => c.id === categoryDetailId)?.topics ?? [])
+              .map((t) => (
+                <button key={t} type="button" className="feed-chip"
+                  onClick={() => { setCategoryDetailId(null); setTopic(t); }}>
+                  {topicLabel(t)}
+                </button>
+              ))}
+          </div>
+
+          <h3>{xt.categoryMeetups}</h3>
+          {categoryDetail && categoryDetail.meetups.length > 0 ? (
+            <div className="meetup-list">{categoryDetail.meetups.map(meetupCard)}</div>
+          ) : (
+            <p className="explore-home-empty">{xt.categoryEmpty}{' '}
+              {onCreate && (
+                <button type="button" className="home-inline-link"
+                  onClick={() => onCreate('meetup')}>{copy.meetups.create}</button>
+              )}
+            </p>
+          )}
+
+          <h3>{xt.categoryGroups}</h3>
+          {categoryDetail && categoryDetail.groups.length > 0 ? (
+            <div className="meetup-list">
+              {categoryDetail.groups.map((group) => (
+                <article key={group.id} className="meetup-card"
+                  onClick={() => onOpenGroup?.(group)}>
+                  <p className="meetup-label">
+                    {topicLabel(group.topic)}
+                    {(group.sample || group.seed) && <> · {copy.feed.sampleBadge}</>}
+                  </p>
+                  <h3>{group.name}</h3>
+                  <p className="meetup-meta">{group.description}</p>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <p className="explore-home-empty">{xt.categoryEmpty}{' '}
+              {onCreate && (
+                <button type="button" className="home-inline-link"
+                  onClick={() => onCreate('group')}>{copy.groups.create}</button>
+              )}
+            </p>
+          )}
+
+          <h3>{xt.categoryChallenges}</h3>
+          {categoryDetail && categoryDetail.challenges.length > 0 ? (
+            <div className="meetup-list">
+              {categoryDetail.challenges.map((challenge) => (
+                <article key={challenge.id} className="meetup-card"
+                  onClick={() => onOpenChallenge(challenge)}>
+                  <p className="meetup-label">{topicLabel(challenge.topic)}</p>
+                  <h3>{challenge.title}</h3>
+                  <p className="meetup-meta">
+                    {copy.challenges.participants.replace(
+                      '{count}', String(challenge.participantCount))}
+                  </p>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <p className="explore-home-empty">{xt.categoryEmpty}{' '}
+              {onCreate && (
+                <button type="button" className="home-inline-link"
+                  onClick={() => onCreate('challenge')}>{copy.challenges.create}</button>
+              )}
+            </p>
+          )}
+
+          <h3>{xt.categoryPosts}</h3>
+          {categoryDetail && categoryDetail.posts.length > 0 ? (
+            <div className="explore-post-list">
+              {categoryDetail.posts.map((post) => (
+                <article key={post.id} className="explore-post-card"
+                  onClick={() => onOpenPost(post)}>
+                  {post.imageUrls[0] && (
+                    <img className="explore-post-photo" src={post.imageUrls[0]}
+                      alt="" loading="lazy" decoding="async" />
+                  )}
+                  <div className="explore-post-main">
+                    <p className="explore-post-author">
+                      <strong>{post.displayName}</strong>
+                      <span>@{post.username}</span>
+                    </p>
+                    <p className="explore-post-body">{post.body}</p>
+                    <p className="explore-post-meta">
+                      ♥ {post.likeCount} · 💬 {post.commentCount}
+                    </p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <p className="explore-home-empty">{xt.categoryEmpty}</p>
+          )}
+        </div>
+      )}
+
+      {!searching && !categoryDetailId && popular && (
         <div className="explore-popular">
           <h3>{popular.fromData ? x.popularTopics : x.suggestedTopics}</h3>
           <p>{popular.fromData ? x.popularNote : x.suggestedNote}</p>
@@ -358,18 +522,89 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
         </div>
       )}
 
-      {!searching && (
+      {!searching && !categoryDetailId && (
         <div className="explore-home">
           <h3>{x.categoryLabel}</h3>
           <div className="explore-category-grid" role="group" aria-label={x.categoryLabel}>
             {EXPLORE_CATEGORIES.map((c) => (
               <button key={c.id} type="button" aria-pressed={(category as string) === c.id}
                 className={(category as string) === c.id ? 'explore-category-tile is-on' : 'explore-category-tile'}
-                onClick={() => { setCategory(c.id); setTopic('all'); }}>
+                onClick={() => setCategoryDetailId(c.id)}>
                 <strong>{x.categories[c.id]}</strong>
                 <span>{c.topics.map(topicLabel).join(' · ')}</span>
               </button>
             ))}
+          </div>
+
+          <h3>{xt.regionTitle}</h3>
+          {regionGroups.length > 0 ? (
+            <>
+              <div className="feed-chips" role="group" aria-label={xt.regionTitle}>
+                <button type="button" aria-pressed={browseRegion === 'all'}
+                  className={browseRegion === 'all' ? 'feed-chip is-on' : 'feed-chip'}
+                  onClick={() => setBrowseRegion('all')}>{xt.regionAll}</button>
+                {regionGroups.map((group) => (
+                  <button key={group.region} type="button"
+                    aria-pressed={browseRegion === group.region}
+                    className={browseRegion === group.region ? 'feed-chip is-on' : 'feed-chip'}
+                    onClick={() => setBrowseRegion(
+                      browseRegion === group.region ? 'all' : group.region)}>
+                    {group.region} · {group.meetups.length}
+                  </button>
+                ))}
+              </div>
+              {regionMeetups.length > 0 ? (
+                <div className="meetup-list">{regionMeetups.slice(0, 6).map(meetupCard)}</div>
+              ) : (
+                <p className="explore-home-empty">{xt.regionEmpty}</p>
+              )}
+            </>
+          ) : (
+            <p className="explore-home-empty">{xt.regionEmpty}</p>
+          )}
+
+          <h3>{xt.calendarTitle}</h3>
+          <div className="explore-calendar">
+            <div className="explore-calendar-head">
+              <button type="button" className="feed-chip" aria-label={xt.calendarPrev}
+                onClick={() => setCalendarCursor(
+                  shiftMonth(calendarCursor.year, calendarCursor.month, -1))}>‹</button>
+              <strong>{monthLabel}</strong>
+              <button type="button" className="feed-chip" aria-label={xt.calendarNext}
+                onClick={() => setCalendarCursor(
+                  shiftMonth(calendarCursor.year, calendarCursor.month, 1))}>›</button>
+            </div>
+            <div className="explore-calendar-weekdays" aria-hidden="true">
+              {weekdayLabels.map((label) => <span key={label}>{label}</span>)}
+            </div>
+            <div className="explore-calendar-grid" role="group" aria-label={xt.calendarTitle}>
+              {calendarCells.map((cell, index) => cell.dateKey === null ? (
+                <span key={`blank-${index}`} className="explore-calendar-blank" />
+              ) : (
+                <button key={cell.dateKey} type="button"
+                  aria-pressed={selectedDate === cell.dateKey}
+                  aria-label={`${cell.dateKey} · ${xt.regionCount.replace('{count}', String(cell.count))}`}
+                  className={[
+                    'explore-calendar-day',
+                    cell.isToday ? 'is-today' : '',
+                    selectedDate === cell.dateKey ? 'is-on' : '',
+                  ].filter(Boolean).join(' ')}
+                  onClick={() => setSelectedDate(cell.dateKey as string)}>
+                  <span>{cell.day}</span>
+                  {cell.count > 0 && (
+                    <span className="explore-calendar-count">{cell.count}</span>
+                  )}
+                </button>
+              ))}
+            </div>
+            <p className="explore-term-label">
+              {xt.meetupsOnDate.replace('{date}', selectedDate)}
+            </p>
+            {dateMeetups.length > 0 ? (
+              <div className="meetup-list">{dateMeetups.map(meetupCard)}</div>
+            ) : (
+              <p className="explore-home-empty">{xt.calendarEmpty}</p>
+            )}
           </div>
 
           <h3>{x.upcomingMeetups}</h3>
@@ -462,7 +697,7 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
         <p className="feed-sample-note">{copy.meetups.sampleNote}</p>
       )}
 
-      {failed ? (
+      {categoryDetailId && !searching ? null : failed ? (
         <section className="feed-error" role="alert">
           <p>{x.loadError}</p>
           <button type="button" onClick={() => void load()}>{x.retry}</button>
