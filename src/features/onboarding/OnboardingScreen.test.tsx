@@ -1,0 +1,99 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { LocaleProvider } from '../../i18n/locale';
+import { OnboardingScreen } from './OnboardingScreen';
+import { completeOnboarding, type MyProfile } from '../profile/profileApi';
+
+vi.mock('../profile/profileApi', () => ({
+  completeOnboarding: vi.fn(),
+}));
+
+const profile: MyProfile = {
+  id: 'user-1',
+  username: 'member',
+  displayName: 'Member',
+  avatarPath: null,
+  avatarUrl: null,
+  bio: '',
+  city: '',
+  language: 'ko',
+  interests: [],
+  visibility: 'public',
+  onboardingCompletedAt: null,
+  onboardingSkippedAt: null,
+};
+
+function renderScreen(onDone = vi.fn()) {
+  window.localStorage.setItem('moa-locale', 'ko');
+  render(
+    <LocaleProvider>
+      <OnboardingScreen profile={profile} onDone={onDone} />
+    </LocaleProvider>,
+  );
+  return onDone;
+}
+
+describe('OnboardingScreen chips and actions', () => {
+  beforeEach(() => {
+    vi.mocked(completeOnboarding).mockReset();
+    vi.mocked(completeOnboarding).mockResolvedValue({
+      ...profile,
+      interests: ['Books'],
+      city: 'Seoul',
+      onboardingCompletedAt: '2026-12-15T00:00:00Z',
+    });
+  });
+
+  it('toggles interest and city chips on tap', async () => {
+    const user = userEvent.setup();
+    renderScreen();
+
+    const books = screen.getByRole('button', { name: '독서' });
+    expect(books).toHaveAttribute('aria-pressed', 'false');
+    await user.click(books);
+    expect(books).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText(/1 \/ 10개 골랐어요/)).toBeInTheDocument();
+    await user.click(books);
+    expect(books).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByText(/0 \/ 10개 골랐어요/)).toBeInTheDocument();
+
+    const seoul = screen.getByRole('button', { name: '서울' });
+    await user.click(seoul);
+    expect(seoul).toHaveAttribute('aria-pressed', 'true');
+    await user.click(seoul);
+    expect(seoul).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('saves the picked interests and city on start', async () => {
+    const user = userEvent.setup();
+    const onDone = renderScreen();
+
+    await user.click(screen.getByRole('button', { name: '독서' }));
+    await user.click(screen.getByRole('button', { name: '서울' }));
+    await user.click(screen.getByRole('button', { name: '맞는 모임 보기' }));
+
+    expect(completeOnboarding).toHaveBeenCalledWith({
+      interests: ['Books'],
+      city: 'Seoul',
+      skipped: false,
+    });
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('records a skip and releases the buttons afterwards', async () => {
+    const user = userEvent.setup();
+    const onDone = renderScreen();
+
+    const skip = screen.getByRole('button', { name: '지금은 건너뛰기' });
+    await user.click(skip);
+
+    expect(completeOnboarding).toHaveBeenCalledWith({
+      interests: [],
+      city: '',
+      skipped: true,
+    });
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(skip).not.toBeDisabled();
+  });
+});
