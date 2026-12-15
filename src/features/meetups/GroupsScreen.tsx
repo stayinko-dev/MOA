@@ -23,6 +23,12 @@ import {
 } from './groupDetail';
 import { useFocusTrap } from '../../components/ui/useFocusTrap';
 import { recordRecentView } from '../batch/batch2Api';
+import { getGroupActivitySignals } from '../batch/batch3Api';
+import {
+  groupActivityScore, sortGroupsByActivity,
+  type GroupActivitySignal, type GroupSortMode,
+} from '../batch/batch3Tools';
+import { GroupActivityPicks } from '../batch/Batch3Panels';
 
 /**
  * Full-screen group photo viewer: swipe or arrow buttons/keys to
@@ -112,6 +118,10 @@ export function GroupsScreen({ focusGroupId, startCreating = false, onOpenMeetup
   const [note, setNote] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
+  const [activitySignals, setActivitySignals] = useState<
+    Record<string, GroupActivitySignal>
+  >({});
+  const [sortMode, setSortMode] = useState<GroupSortMode>('default');
 
   const [creating, setCreating] = useState(startCreating);
   const [name, setName] = useState('');
@@ -137,6 +147,19 @@ export function GroupsScreen({ focusGroupId, startCreating = false, onOpenMeetup
 
   useEffect(() => { void load(); }, [load]);
 
+  // Fresh-post signals from board rows I can read (batch unit 3).
+  // Failure just leaves groups without badges, never fake activity.
+  useEffect(() => {
+    if (!groups || isSample) return;
+    const ids = groups.filter((x) => !x.sample).map((x) => x.id);
+    if (ids.length === 0) return;
+    let cancelled = false;
+    getGroupActivitySignals(ids)
+      .then((next) => { if (!cancelled) setActivitySignals(next); })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [groups, isSample]);
+
   useEffect(() => {
     if (focusGroupId && groups?.some((x) => x.id === focusGroupId)) {
       setSelectedId(focusGroupId);
@@ -159,8 +182,12 @@ export function GroupsScreen({ focusGroupId, startCreating = false, onOpenMeetup
   }, [groups]);
 
   const visible = useMemo(
-    () => (groups ?? []).filter((x) => topic === 'all' || x.topic === topic),
-    [groups, topic],
+    () => sortGroupsByActivity(
+      (groups ?? []).filter((x) => topic === 'all' || x.topic === topic),
+      activitySignals,
+      sortMode,
+    ),
+    [groups, topic, activitySignals, sortMode],
   );
 
   const topicLabel = (t: string) =>
@@ -427,6 +454,31 @@ export function GroupsScreen({ focusGroupId, startCreating = false, onOpenMeetup
         ))}
       </div>
 
+      {!isSample && groups && groups.length > 0 && (
+        <>
+          <div className="feed-chips" role="tablist" aria-label={copy.batch3Tools.groupActiveTitle}>
+            {(['default', 'active', 'fresh'] as const).map((mode) => (
+              <button key={mode} type="button" role="tab"
+                aria-selected={sortMode === mode}
+                className={sortMode === mode ? 'feed-chip is-on' : 'feed-chip'}
+                onClick={() => setSortMode(mode)}>
+                {mode === 'default'
+                  ? copy.batch3Tools.groupSortDefault
+                  : mode === 'active'
+                    ? copy.batch3Tools.groupSortActive
+                    : copy.batch3Tools.groupSortFresh}
+              </button>
+            ))}
+          </div>
+          <GroupActivityPicks
+            groups={groups}
+            signals={activitySignals}
+            topicLabel={topicLabel}
+            onOpenGroup={(id) => { setSelectedId(id); setNote(null); setActionError(null); }}
+          />
+        </>
+      )}
+
       {isSample && groups && (
         <p className="feed-sample-note">{g.sampleNote}{' '}
           {copy.emptyState.sampleCta}{' '}
@@ -469,6 +521,14 @@ export function GroupsScreen({ focusGroupId, startCreating = false, onOpenMeetup
                 {x.member && <> · {g.joinedBadge}</>}
                 {(x.sample || x.seed) && <> · {copy.feed.sampleBadge}</>}
                 {isArchivedGroup(x.status) && <> · {gt.archivedBadge}</>}
+                {!x.sample && (activitySignals[x.id]?.posts7d ?? 0) > 0 && (
+                  <> · {copy.batch3Tools.groupFreshPosts.replace(
+                    '{count}', String(activitySignals[x.id].posts7d))}</>
+                )}
+                {!x.sample && !x.seed && !isArchivedGroup(x.status)
+                  && groupActivityScore(x, activitySignals[x.id]) >= 8 && (
+                  <> · {copy.batch3Tools.groupBusyBadge}</>
+                )}
               </p>
               <h3>{x.name}</h3>
               {x.description && <p className="meetup-meta">{x.description}</p>}

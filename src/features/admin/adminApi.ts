@@ -17,6 +17,10 @@ import {
   BATCH2_ADMIN_UNAVAILABLE, summarizeBatch2AdminMetrics,
   type Batch2AdminMetrics,
 } from '../batch/batch2Tools';
+import {
+  BATCH3_ADMIN_UNAVAILABLE, summarizeBatch3AdminMetrics,
+  type Batch3AdminMetrics,
+} from '../batch/batch3Tools';
 import { evaluateAchievements } from '../social/socialApi';
 import { localDateString } from '../challenges/challengesApi';
 import { summarizeProfileCompleteness } from '../profile/profileUnit';
@@ -260,6 +264,16 @@ export type AdminStats = {
   libraryActiveFollows: number | null;
   libraryFollowedPosts7d: number | null;
   libraryFollowedAuthors7d: number | null;
+  /** Batch unit 3: review collection, group activity, and
+   *  challenge recommendation signals from core rows (no new
+   *  schema). Aggregate counts only; review bodies and who
+   *  reviewed whom are never exposed. */
+  reviewCollection7d: number | null;
+  reviewCollectionEvents: number | null;
+  groupFreshGroups7d: number | null;
+  groupUpcomingGroups: number | null;
+  challengeClosingSoon: number | null;
+  challengeActiveParticipants: number | null;
 };
 
 /**
@@ -994,6 +1008,61 @@ async function getBatch2Metrics(
   });
 }
 
+async function getBatch3Metrics(
+  supabase: NonNullable<ReturnType<typeof getSupabaseClient>>,
+): Promise<Batch3AdminMetrics> {
+  const [reviews, boardPosts, events, challenges, participants] =
+    await Promise.all([
+      supabase.from('event_reviews')
+        .select('created_at,event_id')
+        .order('created_at', { ascending: false }).limit(5000),
+      supabase.from('community_posts')
+        .select('created_at,community_id')
+        .order('created_at', { ascending: false }).limit(5000),
+      supabase.from('community_events')
+        .select('community_id,starts_at')
+        .order('starts_at', { ascending: false }).limit(5000),
+      supabase.from('challenges')
+        .select('id,starts_on,ends_on,status').limit(5000),
+      supabase.from('challenge_participants')
+        .select('challenge_id,user_id').limit(5000),
+    ]);
+  if (reviews.error && boardPosts.error && events.error
+    && challenges.error && participants.error) {
+    return BATCH3_ADMIN_UNAVAILABLE;
+  }
+  return summarizeBatch3AdminMetrics({
+    reviews: reviews.error || !reviews.data ? null
+      : (reviews.data as any[]).map((row) => ({
+        createdAt: row.created_at,
+        eventId: row.event_id,
+      })),
+    boardPosts: boardPosts.error || !boardPosts.data ? null
+      : (boardPosts.data as any[]).map((row) => ({
+        createdAt: row.created_at,
+        communityId: row.community_id,
+      })),
+    events: events.error || !events.data ? null
+      : (events.data as any[]).map((row) => ({
+        communityId: row.community_id,
+        startsAt: row.starts_at,
+      })),
+    challenges: challenges.error || !challenges.data ? null
+      : (challenges.data as any[]).map((row) => ({
+        id: row.id,
+        startsOn: row.starts_on,
+        endsOn: row.ends_on,
+        status: row.status ?? 'active',
+      })),
+    participants: participants.error || !participants.data ? null
+      : (participants.data as any[]).map((row) => ({
+        challengeId: row.challenge_id,
+        userId: row.user_id,
+      })),
+    today: localDateString(),
+  });
+}
+
 export async function getAdminStats(): Promise<AdminStats> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
@@ -1014,7 +1083,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       `${titleColumn}.ilike.[Sample]%,${titleColumn}.ilike.[샘플]%`,
     ));
   }
-  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics, achievementMetrics, safetyMetrics, onboardingMetrics, batchMetrics, batch2Metrics] =
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics, achievementMetrics, safetyMetrics, onboardingMetrics, batchMetrics, batch2Metrics, batch3Metrics] =
     await Promise.all([
       count('profiles'),
       count('posts'),
@@ -1143,6 +1212,8 @@ export async function getAdminStats(): Promise<AdminStats> {
       // Batch unit 1: comments/follows/schedule, no migration.
       getBatchMetrics(supabase),
       getBatch2Metrics(supabase),
+      // Batch unit 3: reviews/group activity/challenge signals.
+      getBatch3Metrics(supabase),
     ]);
   return {
     members, posts, meetups, communities, pendingJoinRequests,
@@ -1229,6 +1300,12 @@ export async function getAdminStats(): Promise<AdminStats> {
     libraryActiveFollows: batch2Metrics.activeFollows,
     libraryFollowedPosts7d: batch2Metrics.followedPosts7d,
     libraryFollowedAuthors7d: batch2Metrics.followedAuthors7d,
+    reviewCollection7d: batch3Metrics.reviews7d,
+    reviewCollectionEvents: batch3Metrics.reviewEvents,
+    groupFreshGroups7d: batch3Metrics.groupFreshGroups7d,
+    groupUpcomingGroups: batch3Metrics.groupUpcomingGroups,
+    challengeClosingSoon: batch3Metrics.challengeClosingSoon,
+    challengeActiveParticipants: batch3Metrics.challengeActiveParticipants,
   };
 }
 
