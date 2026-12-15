@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { useLocale } from '../../i18n/locale';
 import { relativeTime } from '../../lib/datetime';
 import {
@@ -13,6 +13,11 @@ import {
 } from './socialApi';
 import { ReportDialog, type ReportTarget } from '../safety/ReportDialog';
 import { blockMember, unblockMember } from '../safety/safetyApi';
+import {
+  MAX_PINNED_CONVERSATIONS, PINNED_CONVERSATIONS_KEY,
+  parsePinnedConversationIds, sortConversationsWithPins,
+  summarizeUnread, togglePinnedConversation, unreadConversations,
+} from '../batch/batch4Tools';
 
 export type MessageTarget =
   | { kind: 'direct'; userId: string }
@@ -43,6 +48,34 @@ export function MessagesScreen({ target, onUnreadChange, onOpenMember }: {
   const [startError, setStartError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [hits, setHits] = useState<MessageSearchHit[]>([]);
+  // Batch unit 4: unread-only collection and device-pinned
+  // conversations (localStorage only, no schema change; pins are
+  // a personal list preference like Instagram DM pins).
+  const [unreadOnly, setUnreadOnly] = useState(false);
+  const [pinNotice, setPinNotice] = useState<string | null>(null);
+  const [pinnedIds, setPinnedIds] = useState<string[]>(() => {
+    try {
+      return parsePinnedConversationIds(
+        localStorage.getItem(PINNED_CONVERSATIONS_KEY),
+      );
+    } catch { return []; }
+  });
+
+  function handleTogglePinConversation(id: string) {
+    const result = togglePinnedConversation(pinnedIds, id);
+    if (!result.changed) {
+      setPinNotice(copy.batch4Tools.pinFull
+        .replace('{count}', String(MAX_PINNED_CONVERSATIONS)));
+      return;
+    }
+    setPinNotice(null);
+    setPinnedIds(result.ids);
+    try {
+      localStorage.setItem(PINNED_CONVERSATIONS_KEY, JSON.stringify(result.ids));
+    } catch {
+      // Storage unavailable (private mode): pins last this session.
+    }
+  }
 
   const load = useCallback(async () => {
     setLoadFailed(false);
@@ -103,7 +136,14 @@ export function MessagesScreen({ target, onUnreadChange, onOpenMember }: {
   }, [query]);
 
   const open = (conversations ?? []).find((c) => c.id === openId) ?? null;
-  const visibleConversations = filterConversations(conversations ?? [], query);
+  const filteredConversations = filterConversations(conversations ?? [], query);
+  const unreadSummary = summarizeUnread(conversations ?? []);
+  const visibleConversations = unreadOnly
+    ? unreadConversations(filteredConversations)
+    : filteredConversations;
+  const { pinned: pinnedConversations, rest: restConversations } = unreadOnly
+    ? { pinned: [] as ConversationSummary[], rest: visibleConversations }
+    : sortConversationsWithPins(visibleConversations, pinnedIds);
   const titleByConversation = new Map(
     (conversations ?? []).map((c) => [c.id, c.title]),
   );
@@ -130,6 +170,27 @@ export function MessagesScreen({ target, onUnreadChange, onOpenMember }: {
         aria-label={copy.messageTools.searchConversations}
         onChange={(event) => setQuery(event.target.value)}
       />
+      <div className="feed-chips messages-filters" role="group"
+        aria-label={s.messagesTitle}>
+        <button type="button" aria-pressed={unreadOnly}
+          className={unreadOnly ? 'feed-chip is-on' : 'feed-chip'}
+          onClick={() => setUnreadOnly((on) => !on)}>
+          {copy.batch4Tools.unreadOnly}
+          {unreadSummary.unreadMessages > 0 && (
+            <span className="notification-filter-count">
+              {unreadSummary.unreadMessages}
+            </span>
+          )}
+        </button>
+        {unreadOnly && unreadSummary.unreadMessages > 0 && (
+          <span className="messages-unread-summary" role="status">
+            {copy.batch4Tools.unreadSummary
+              .replace('{conversations}', String(unreadSummary.unreadConversations))
+              .replace('{count}', String(unreadSummary.unreadMessages))}
+          </span>
+        )}
+      </div>
+      {pinNotice && <p className="feed-compose-error" role="alert">{pinNotice}</p>}
       {startError && <p className="feed-compose-error" role="alert">{startError}</p>}
       {!available ? (
         <p className="feed-empty">{s.unavailable}</p>
@@ -153,12 +214,28 @@ export function MessagesScreen({ target, onUnreadChange, onOpenMember }: {
           <p className="feed-sample-note">{s.emptyHint}</p>
         </>
       ) : visibleConversations.length === 0 && hits.length === 0 ? (
-        <p className="feed-empty">{copy.messageTools.searchNoResults}</p>
+        <p className="feed-empty">
+          {unreadOnly && !query.trim()
+            ? copy.batch4Tools.unreadEmpty
+            : copy.messageTools.searchNoResults}
+        </p>
       ) : (
         <>
+        {pinnedConversations.length > 0 && (
+          <p className="meetup-label chat-search-hits-label">
+            {copy.batch4Tools.pinnedConversations}
+          </p>
+        )}
         <ul className="conversation-list">
-          {visibleConversations.map((conversation) => (
-            <li key={conversation.id}>
+          {[...pinnedConversations, ...restConversations].map((conversation, index) => (
+            <Fragment key={conversation.id}>
+            {pinnedConversations.length > 0
+              && index === pinnedConversations.length && (
+              <li className="conversation-section-label" aria-hidden="true">
+                {copy.batch4Tools.allConversations}
+              </li>
+            )}
+            <li className="conversation-item">
               <button
                 type="button"
                 className="conversation-row"
@@ -200,7 +277,20 @@ export function MessagesScreen({ target, onUnreadChange, onOpenMember }: {
                   )}
                 </span>
               </button>
+              <button
+                type="button"
+                className={pinnedIds.includes(conversation.id)
+                  ? 'conversation-pin is-on' : 'conversation-pin'}
+                aria-pressed={pinnedIds.includes(conversation.id)}
+                aria-label={pinnedIds.includes(conversation.id)
+                  ? copy.batch4Tools.unpinConversation
+                  : copy.batch4Tools.pinConversation}
+                onClick={() => handleTogglePinConversation(conversation.id)}
+              >
+                {pinnedIds.includes(conversation.id) ? '★' : '☆'}
+              </button>
             </li>
+            </Fragment>
           ))}
         </ul>
         {hits.length > 0 && (

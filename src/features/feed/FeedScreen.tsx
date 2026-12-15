@@ -82,6 +82,8 @@ import {
   type CommunitySub, type NewGroupReason,
 } from './communityTools';
 import { sortComments, type CommentSortMode } from '../batch/batchTools';
+import { notificationTarget, parseMemberParam } from '../batch/batch4Tools';
+import { findMemberIdByUsername } from '../profile/profileApi';
 
 type Tab = 'home' | 'explore' | 'community' | 'profile';
 type FeedScope = 'all' | 'following';
@@ -1067,43 +1069,84 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   useEffect(() => { void refreshUnread(); }, [refreshUnread, tab]);
 
   async function openNotification(notification: AppNotification) {
-    if (notification.type === 'follow' && notification.actorId) {
-      setSelectedId(null); setComposing(false);
-      setMemberId(notification.actorId);
-      return;
-    }
-    if (notification.type === 'rsvp'
-      || notification.type === 'community_approved'
-      || notification.type === 'community_rejected'
-      || notification.type === 'meetup_reminder'
-      || notification.type === 'meetup_announcement'
-      || notification.type === 'waitlist_promoted'
-      || notification.type === 'meetup_rescheduled'
-      || notification.type === 'review_request') {
+    // Batch unit 4: one resolver decides the exact destination, so
+    // group approvals open the group (not the meetup list) and a
+    // gone post falls back to the actor instead of a dead tap.
+    const target = notificationTarget(notification);
+    const reset = () => {
       setSelectedId(null); setComposing(false); setMemberId(null);
-      if (notification.eventId) setMeetupFocusId(notification.eventId);
-      goCommunity('meetups');
-      return;
-    }
-    if (notification.challengeId) {
-      setSelectedId(null); setComposing(false); setMemberId(null);
-      setChallengeFocusId(notification.challengeId);
-      goCommunity('challenges');
-      return;
-    }
-    if (notification.postId) {
-      const existing = (posts ?? []).find((post) => post.id === notification.postId);
-      const post = existing ?? await getNotificationPost(notification.postId);
-      if (post) {
-        if (!existing) setPosts((prev) => [post, ...(prev ?? [])]);
-        setComposing(false); setMemberId(null); goCommunity('feed');
-        openPost(post);
+    };
+    switch (target.kind) {
+      case 'member':
+        reset(); setMemberId(target.id);
+        return;
+      case 'meetup':
+        reset(); setMeetupFocusId(target.id); goCommunity('meetups');
+        return;
+      case 'group':
+        reset(); setGroupFocusId(target.id); goCommunity('groups');
+        return;
+      case 'challenge':
+        reset(); setChallengeFocusId(target.id); goCommunity('challenges');
+        return;
+      case 'meetups':
+        reset(); goCommunity('meetups');
+        return;
+      case 'groups':
+        reset(); goCommunity('groups');
+        return;
+      case 'challenges':
+        reset(); goCommunity('challenges');
+        return;
+      case 'post': {
+        const existing = (posts ?? []).find((post) => post.id === target.id);
+        const post = existing ?? await getNotificationPost(target.id!);
+        if (post) {
+          if (!existing) setPosts((prev) => [post, ...(prev ?? [])]);
+          setComposing(false); setMemberId(null); goCommunity('feed');
+          openPost(post);
+          return;
+        }
+        // Post is gone or no longer visible: land on the actor
+        // when we know them, and say why either way.
+        setFeedNote(copy.batch4Tools.targetGone);
+        if (notification.actorId) {
+          reset(); setMemberId(notification.actorId);
+        }
         return;
       }
+      default:
+        setFeedNote(copy.batch4Tools.targetGone);
     }
-    // No target to open (e.g. the post is gone); stay on the list
-    // after marking read.
   }
+
+  // Shared profile link (?member=<username>, also the QR code):
+  // open that member once, then clean the parameter so a refresh
+  // or back navigation does not reopen it.
+  const memberParamHandled = useRef(false);
+  useEffect(() => {
+    if (memberParamHandled.current) return;
+    memberParamHandled.current = true;
+    const username = parseMemberParam(window.location.search);
+    if (!username) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete('member');
+    window.history.replaceState(null, '', url.toString());
+    let cancelled = false;
+    findMemberIdByUsername(username)
+      .then((id) => {
+        if (cancelled) return;
+        if (id) {
+          setSelectedId(null); setComposing(false); setMemberId(id);
+        } else {
+          setFeedNote(copy.batch4Tools.targetGone);
+        }
+      })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+    // Runs once on entry; copy only picks the note language.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function applyLike(postId: string, liked: boolean) {
     setPosts((prev) => (prev ?? []).map((p) => (

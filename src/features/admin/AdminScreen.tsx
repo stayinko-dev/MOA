@@ -391,6 +391,12 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'groupUpcomingGroups', label: copy.batch3Tools.adminGroupUpcoming, value: stats.groupUpcomingGroups },
     { key: 'challengeClosingSoon', label: copy.batch3Tools.adminChallengeClosingSoon, value: stats.challengeClosingSoon },
     { key: 'challengeActiveParticipants', label: copy.batch3Tools.adminChallengeActiveParticipants, value: stats.challengeActiveParticipants },
+    { key: 'notificationExact7d', label: copy.batch4Tools.adminNotificationExact7d, value: stats.notificationExact7d },
+    { key: 'notificationListOnly7d', label: copy.batch4Tools.adminNotificationListOnly7d, value: stats.notificationListOnly7d },
+    { key: 'notificationUnreadTotal', label: copy.batch4Tools.adminNotificationUnread, value: stats.notificationUnreadTotal },
+    { key: 'messages7d', label: copy.batch4Tools.adminMessages7d, value: stats.messages7d },
+    { key: 'messageReplies7d', label: copy.batch4Tools.adminMessageReplies7d, value: stats.messageReplies7d },
+    { key: 'profilesShareable', label: copy.batch4Tools.adminProfilesShareable, value: stats.profilesShareable },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {
