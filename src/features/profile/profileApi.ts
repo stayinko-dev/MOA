@@ -366,6 +366,7 @@ export async function completeOnboarding(input: {
 
 export type FirstActivityState = {
   joinedMeetup: boolean;
+  joinedGroup: boolean;
   wrotePost: boolean;
   joinedChallenge: boolean;
 };
@@ -387,10 +388,12 @@ export async function getFirstActivity(): Promise<FirstActivityState> {
     const { data, error } = await query.limit(1);
     return !error && (data?.length ?? 0) > 0;
   }
-  const [joinedMeetup, wrotePost, joinedChallenge] = await Promise.all([
+  const [joinedMeetup, joinedGroup, wrotePost, joinedChallenge] = await Promise.all([
     exists('event_rsvps', 'user_id', (q) => q.eq('status', 'going')),
+    // Active membership only: a pending request is not a connection yet.
+    exists('community_members', 'user_id', (q) => q.eq('status', 'active')),
     exists('posts', 'user_id'),
     exists('challenge_participants', 'user_id'),
   ]);
-  return { joinedMeetup, wrotePost, joinedChallenge };
+  return { joinedMeetup, joinedGroup, wrotePost, joinedChallenge };
 }

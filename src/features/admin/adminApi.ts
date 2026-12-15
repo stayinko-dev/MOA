@@ -8,6 +8,7 @@ import { summarizeCommunityAdminMetrics } from '../feed/communityTools';
 import { summarizeAdminInviteMetrics } from '../social/inviteTools';
 import { summarizeAdminAchievementMetrics } from '../social/achievementTools';
 import { summarizeAdminSafetyMetrics } from '../safety/safetyTools';
+import { summarizeAdminOnboardingMetrics } from '../onboarding/onboardingTools';
 import { evaluateAchievements } from '../social/socialApi';
 import { localDateString } from '../challenges/challengesApi';
 import { summarizeProfileCompleteness } from '../profile/profileUnit';
@@ -224,6 +225,14 @@ export type AdminStats = {
   safetyReportsClosed: number | null;
   safetyReportsClosedRate: number | null;
   safetyTopReasonCount: number | null;
+  /** Onboarding unit 2: setup coverage and recent completion derived
+   *  from readable profile rows (no new schema). Counts only — who is
+   *  in which bucket is never exposed. Null when the onboarding
+   *  columns cannot be read yet. */
+  onboardingWithInterests: number | null;
+  onboardingWithCity: number | null;
+  onboardingCompleted7d: number | null;
+  onboardingNotStarted: number | null;
 };
 
 /**
@@ -844,6 +853,38 @@ async function getSafetyMetrics(
   };
 }
 
+async function getOnboardingMetrics(
+  supabase: NonNullable<ReturnType<typeof getSupabaseClient>>,
+): Promise<{
+  onboardingWithInterests: number | null;
+  onboardingWithCity: number | null;
+  onboardingCompleted7d: number | null;
+  onboardingNotStarted: number | null;
+}> {
+  const unavailable = {
+    onboardingWithInterests: null, onboardingWithCity: null,
+    onboardingCompleted7d: null, onboardingNotStarted: null,
+  };
+  // Aggregate inputs only: interest count and stamps, no identities.
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('interests,city,onboarding_completed_at,onboarding_skipped_at')
+    .limit(5000);
+  if (error || !data) return unavailable;
+  const metrics = summarizeAdminOnboardingMetrics((data as any[]).map((row) => ({
+    interestCount: Array.isArray(row.interests) ? row.interests.length : 0,
+    hasCity: typeof row.city === 'string' && row.city.trim().length > 0,
+    completedAt: row.onboarding_completed_at ?? null,
+    skippedAt: row.onboarding_skipped_at ?? null,
+  })));
+  return {
+    onboardingWithInterests: metrics.withInterests,
+    onboardingWithCity: metrics.withCity,
+    onboardingCompleted7d: metrics.completed7d,
+    onboardingNotStarted: metrics.notStarted,
+  };
+}
+
 export async function getAdminStats(): Promise<AdminStats> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
@@ -864,7 +905,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       `${titleColumn}.ilike.[Sample]%,${titleColumn}.ilike.[샘플]%`,
     ));
   }
-  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics, achievementMetrics, safetyMetrics] =
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics, achievementMetrics, safetyMetrics, onboardingMetrics] =
     await Promise.all([
       count('profiles'),
       count('posts'),
@@ -988,6 +1029,8 @@ export async function getAdminStats(): Promise<AdminStats> {
       getAchievementMetrics(supabase),
       // Safety & blocking unit: derived from reports rows, no migration.
       getSafetyMetrics(supabase),
+      // Onboarding unit 2: derived from profile rows, no migration.
+      getOnboardingMetrics(supabase),
     ]);
   return {
     members, posts, meetups, communities, pendingJoinRequests,
@@ -1057,6 +1100,10 @@ export async function getAdminStats(): Promise<AdminStats> {
     safetyReportsClosed: safetyMetrics.safetyReportsClosed,
     safetyReportsClosedRate: safetyMetrics.safetyReportsClosedRate,
     safetyTopReasonCount: safetyMetrics.safetyTopReasonCount,
+    onboardingWithInterests: onboardingMetrics.onboardingWithInterests,
+    onboardingWithCity: onboardingMetrics.onboardingWithCity,
+    onboardingCompleted7d: onboardingMetrics.onboardingCompleted7d,
+    onboardingNotStarted: onboardingMetrics.onboardingNotStarted,
   };
 }
 

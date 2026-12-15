@@ -14,12 +14,17 @@ import {
  * where recommended meetups use exactly these values. Skipping records
  * the skip so the screen never comes back.
  */
-export function OnboardingScreen({ profile, onDone }: {
+export function OnboardingScreen({ profile, onDone, mode = 'first', onCancel }: {
   profile: MyProfile;
   onDone: (profile: MyProfile) => void;
+  /** 'redo' re-enters setup from home/MY to edit interests later;
+   *  cancelling there records nothing (no skip stamp). */
+  mode?: 'first' | 'redo';
+  onCancel?: () => void;
 }) {
   const { copy } = useLocale();
   const c = copy.onboarding;
+  const t = copy.onboardingTools;
   const [interests, setInterests] = useState<string[]>(profile.interests);
   const [city, setCity] = useState(profile.city);
   const [busy, setBusy] = useState(false);
@@ -73,8 +78,8 @@ export function OnboardingScreen({ profile, onDone }: {
   return (
     <section className="onboarding">
       <p className="onboarding-eyebrow">{c.eyebrow}</p>
-      <h1 className="onboarding-title">{c.title}</h1>
-      <p className="onboarding-body">{c.body}</p>
+      <h1 className="onboarding-title">{mode === 'redo' ? t.redoTitle : c.title}</h1>
+      <p className="onboarding-body">{mode === 'redo' ? t.redoBody : c.body}</p>
 
       <section aria-label={c.interestsLabel}>
         <h2 className="home-section-title">{c.interestsLabel}</h2>
@@ -115,14 +120,21 @@ export function OnboardingScreen({ profile, onDone }: {
       <div className="onboarding-actions">
         <button type="button" className="button button--primary" disabled={busy}
           onClick={() => void finish(false)}>
-          {busy ? c.saving : c.start}
+          {busy ? c.saving : mode === 'redo' ? t.redoSave : c.start}
         </button>
-        <button type="button" className="button button--secondary" disabled={busy}
-          onClick={() => void finish(true)}>
-          {c.skip}
-        </button>
+        {mode === 'redo' ? (
+          <button type="button" className="button button--secondary" disabled={busy}
+            onClick={() => onCancel?.()}>
+            {t.redoCancel}
+          </button>
+        ) : (
+          <button type="button" className="button button--secondary" disabled={busy}
+            onClick={() => void finish(true)}>
+            {c.skip}
+          </button>
+        )}
       </div>
-      <p className="onboarding-hint">{c.skipHint}</p>
+      {mode !== 'redo' && <p className="onboarding-hint">{c.skipHint}</p>}
     </section>
   );
 }

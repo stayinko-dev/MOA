@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  checklistComplete, firstConnectionChecklist, needsOnboarding,
+  checklistComplete, checklistProgress, firstConnectionChecklist,
+  needsOnboarding, nextChecklistItem,
   onboardingCompletionRate, parsePendingOnboarding, pendingOnboardingKey,
   serializePendingOnboarding, toggleInterest,
 } from './onboarding';
@@ -31,15 +32,23 @@ describe('toggleInterest', () => {
 });
 
 describe('firstConnectionChecklist', () => {
-  it('maps activity to done flags', () => {
+  it('maps activity to done flags, group included', () => {
     const items = firstConnectionChecklist({
-      hasInterests: true, joinedMeetup: false, wrotePost: true, joinedChallenge: false,
+      hasInterests: true, joinedMeetup: false, joinedGroup: true,
+      wrotePost: true, joinedChallenge: false,
     });
-    expect(items.map((i) => i.done)).toEqual([true, false, true, false]);
+    expect(items.map((i) => i.id))
+      .toEqual(['interests', 'meetup', 'group', 'post', 'challenge']);
+    expect(items.map((i) => i.done)).toEqual([true, false, true, true, false]);
     expect(checklistComplete(items)).toBe(false);
-    expect(checklistComplete(firstConnectionChecklist({
-      hasInterests: true, joinedMeetup: true, wrotePost: true, joinedChallenge: true,
-    }))).toBe(true);
+    expect(checklistProgress(items)).toEqual({ done: 3, total: 5 });
+    expect(nextChecklistItem(items)?.id).toBe('meetup');
+    const complete = firstConnectionChecklist({
+      hasInterests: true, joinedMeetup: true, joinedGroup: true,
+      wrotePost: true, joinedChallenge: true,
+    });
+    expect(checklistComplete(complete)).toBe(true);
+    expect(nextChecklistItem(complete)).toBeNull();
   });
 });
 

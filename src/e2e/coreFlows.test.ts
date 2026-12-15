@@ -79,13 +79,13 @@ describe('core journey: signup -> onboarding -> first connection', () => {
       ]);
   });
 
-  it('checklist completes as meetup, post and challenge happen', () => {
+  it('checklist completes as meetup, group, post and challenge happen', () => {
     const start = firstConnectionChecklist({
-      hasInterests: true, joinedMeetup: false, wrotePost: false, joinedChallenge: false,
+      hasInterests: true, joinedMeetup: false, joinedGroup: false, wrotePost: false, joinedChallenge: false,
     });
     expect(checklistComplete(start)).toBe(false);
     const end = firstConnectionChecklist({
-      hasInterests: true, joinedMeetup: true, wrotePost: true, joinedChallenge: true,
+      hasInterests: true, joinedMeetup: true, joinedGroup: true, wrotePost: true, joinedChallenge: true,
     });
     expect(checklistComplete(end)).toBe(true);
     expect(onboardingCompletionRate(3, 1)).toBe(0.75);

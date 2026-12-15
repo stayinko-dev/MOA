@@ -78,12 +78,13 @@ export function toggleInterest(selected: string[], topic: string): string[] {
 export type FirstActivity = {
   hasInterests: boolean;
   joinedMeetup: boolean;
+  joinedGroup: boolean;
   wrotePost: boolean;
   joinedChallenge: boolean;
 };
 
 export type ChecklistItem = {
-  id: 'interests' | 'meetup' | 'post' | 'challenge';
+  id: 'interests' | 'meetup' | 'group' | 'post' | 'challenge';
   done: boolean;
 };
 
@@ -91,6 +92,7 @@ export function firstConnectionChecklist(activity: FirstActivity): ChecklistItem
   return [
     { id: 'interests', done: activity.hasInterests },
     { id: 'meetup', done: activity.joinedMeetup },
+    { id: 'group', done: activity.joinedGroup },
     { id: 'post', done: activity.wrotePost },
     { id: 'challenge', done: activity.joinedChallenge },
   ];
@@ -98,6 +100,18 @@ export function firstConnectionChecklist(activity: FirstActivity): ChecklistItem
 
 export function checklistComplete(items: ChecklistItem[]): boolean {
   return items.every((item) => item.done);
+}
+
+/** Done/total for the progress line; total is never zero in practice. */
+export function checklistProgress(items: ChecklistItem[]): {
+  done: number; total: number;
+} {
+  return { done: items.filter((item) => item.done).length, total: items.length };
+}
+
+/** The one next step to highlight: first unfinished item, or null. */
+export function nextChecklistItem(items: ChecklistItem[]): ChecklistItem | null {
+  return items.find((item) => !item.done) ?? null;
 }
 
 /** Admin onboarding completion: completed / (completed + skipped). */
