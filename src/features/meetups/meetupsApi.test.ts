@@ -146,3 +146,69 @@ describe('meetups unit', () => {
     expect(result).toEqual({ reviews: [], available: false });
   });
 });
+
+describe('groups unit', () => {
+  it('builds weekly occurrence starts and clamps the series length', async () => {
+    const { weeklyStarts } = await import('./meetupsApi');
+    expect(weeklyStarts('2026-12-20T01:00:00Z', 3)).toEqual([
+      '2026-12-20T01:00:00.000Z',
+      '2026-12-27T01:00:00.000Z',
+      '2027-01-03T01:00:00.000Z',
+    ]);
+    expect(weeklyStarts('2026-12-20T01:00:00Z', 99)).toHaveLength(12);
+    expect(weeklyStarts('2026-12-20T01:00:00Z', 0)).toHaveLength(1);
+    expect(weeklyStarts('not-a-date', 4)).toEqual([]);
+  });
+
+  it('lists groups with upcoming counts and my membership', async () => {
+    const { getGroups } = await import('./meetupsApi');
+    state.results.set('communities.select', {
+      data: [{
+        id: 'community-1', created_by: 'host-1', name: 'Yeonnam Readers',
+        description: 'Quiet reading', topic: 'Books', cover_path: null,
+        visibility: 'public', join_policy: 'open', status: 'active',
+      }],
+      error: null,
+    });
+    state.results.set('community_members.select', {
+      data: [{ community_id: 'community-1', role: 'member', status: 'active' }],
+      error: null,
+    });
+    state.results.set('community_events.select', {
+      data: [
+        { community_id: 'community-1', starts_at: '2999-01-01T01:00:00Z' },
+        { community_id: 'community-1', starts_at: '2000-01-01T01:00:00Z' },
+      ],
+      error: null,
+    });
+    const result = await getGroups();
+    expect(result.sample).toBe(false);
+    expect(result.groups[0]).toMatchObject({
+      member: true, upcomingCount: 1, pastCount: 1,
+      nextStartsAt: '2999-01-01T01:00:00Z',
+    });
+  });
+
+  it('creates weekly meetups inside a group as separate event rows', async () => {
+    const { createGroupMeetup } = await import('./meetupsApi');
+    state.results.set('community_events.insert.single', { data: { id: 'event-x' }, error: null });
+    const ids = await createGroupMeetup('community-1', {
+      title: 'Saturday reading', description: '', startsAt: '2026-12-20T01:00:00Z',
+      timezone: 'Asia/Seoul', location: 'Yeonnam', capacity: 8, repeatWeeks: 4,
+    });
+    expect(ids).toHaveLength(4);
+    const inserts = state.calls.filter((c) => c.startsWith('community_events.insert'));
+    expect(inserts).toHaveLength(4);
+    expect(inserts[0]).toContain('"community_id":"community-1"');
+    expect(inserts[1]).toContain('2026-12-27');
+  });
+
+  it('reports announcements unavailable before the migration', async () => {
+    const { createCommunityPost } = await import('./meetupsApi');
+    state.results.set('community_posts.insert', {
+      data: null, error: { code: '42703', message: 'column kind does not exist' },
+    });
+    await expect(createCommunityPost('community-1', 'Notice', 'announcement'))
+      .rejects.toThrow('announcements-unavailable');
+  });
+});

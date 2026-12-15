@@ -14,12 +14,14 @@ import { formatDateTime, viewerTimeZone } from '../../lib/datetime';
 import { formatPriceKrw, isPaidMeetup } from '../monetization/monetizationApi';
 
 
-export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, startCreating = false }: {
+export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, startCreating = false }: {
   focusMeetupId?: string | null;
   /** Open straight into the create form (center Create menu). */
   startCreating?: boolean;
   /** Open the host community's group chat (members only). */
   onOpenGroupChat?: (communityId: string) => void;
+  /** Open the persistent group this meetup belongs to. */
+  onOpenGroup?: (communityId: string) => void;
 } = {}) {
   const { copy, locale } = useLocale();
   const m = copy.meetups;
@@ -302,6 +304,7 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, startCreating = 
           {topicLabel(selected.topic)} · {selected.communityName}
           {!selected.member && !selected.sample && selected.joinPolicy === 'open' && <> · {m.openBadge}</>}
           {!selected.member && !selected.sample && selected.joinPolicy === 'approval' && <> · {m.approvalBadge}</>}
+          {selected.seriesId && <> · {copy.groups.seriesBadge}</>}
           {selected.sample && <> · {copy.feed.sampleBadge}</>}
         </p>
         <h2 className="meetup-title">{selected.title}</h2>
@@ -350,6 +353,12 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, startCreating = 
         )}
         {!selected.sample && (
           <div className="growth-actions meetup-social-actions">
+            {onOpenGroup && (
+              <button type="button" className="feed-chip"
+                onClick={() => onOpenGroup(selected.communityId)}>
+                {copy.groups.viewGroup} · {selected.communityName}
+              </button>
+            )}
             {selected.member && onOpenGroupChat && (
               <button type="button" className="feed-chip is-on"
                 onClick={() => onOpenGroupChat(selected.communityId)}>
