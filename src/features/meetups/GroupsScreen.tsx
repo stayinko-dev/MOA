@@ -36,6 +36,7 @@ import { GroupMemberRankingPanel } from '../batch/Batch12Panels';
 import {
   GroupWelcomeCard, GroupWelcomeManagerPanel,
 } from '../batch/Batch14Panels';
+import { GroupOpsStatsPanel } from '../batch/Batch15Panels';
 
 /**
  * Full-screen group photo viewer: swipe or arrow buttons/keys to
@@ -1004,6 +1005,14 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
               : gd.activityQuiet}
           </p>
         </section>
+      )}
+
+      {group.member && isManager && (
+        <GroupOpsStatsPanel
+          members={members}
+          posts={posts}
+          meetups={meetups}
+        />
       )}
 
       {group.member && isManager && !archived && (

@@ -29,6 +29,7 @@ import { ReviewPhotosPanel } from '../batch/Batch8Panels';
 import { AttendeeCommonInterestsPanel } from '../batch/Batch14Panels';
 import { sharedInterestsWithMe } from '../batch/batch14Tools';
 import { getMyInterests } from '../batch/batch14Api';
+import { MyHostingStatsPanel } from '../batch/Batch15Panels';
 
 
 export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onOpenMember, onMessageMember, startCreating = false }: {
@@ -502,6 +503,16 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onO
           {m.create}
         </button>
       </div>
+
+      {!isSample && meetups && (
+        <MyHostingStatsPanel
+          meetups={meetups}
+          topicLabel={topicLabel}
+          onOpenMeetup={(id) => {
+            setSelectedId(id); setRsvpError(null); setJoinNote(null);
+          }}
+        />
+      )}
 
       <div className="feed-chips" role="tablist" aria-label={m.title}>
         {(['upcoming', 'past'] as const).map((tab) => (

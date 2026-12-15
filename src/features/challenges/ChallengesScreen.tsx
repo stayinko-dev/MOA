@@ -7,6 +7,7 @@ import { ChallengeSignalPicks } from '../batch/Batch3Panels';
 import { HallOfFamePanel } from '../batch/Batch10Panels';
 import { StreakCalendarPanel } from '../batch/Batch12Panels';
 import { ChallengePhotoCollection } from '../batch/Batch14Panels';
+import { ChallengeOpsStatsPanel } from '../batch/Batch15Panels';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale } from '../../i18n/locale';
 import { ReportDialog, type ReportTarget } from '../safety/ReportDialog';
@@ -654,6 +655,14 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
               {t.duplicate}
             </button>
           </section>
+        )}
+
+        {selected.mine && (
+          <ChallengeOpsStatsPanel
+            challenge={selected}
+            progress={progress}
+            checkins={checkins}
+          />
         )}
 
         {selected.joined && (

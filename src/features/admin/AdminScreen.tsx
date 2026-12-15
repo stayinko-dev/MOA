@@ -476,6 +476,15 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'photoCheckins7d', label: copy.batch14Tools.adminPhotoCheckins7d, value: stats.photoCheckins7d },
     { key: 'photoCheckinAuthors7d', label: copy.batch14Tools.adminPhotoCheckinAuthors7d, value: stats.photoCheckinAuthors7d },
     { key: 'photoChallenges7d', label: copy.batch14Tools.adminPhotoChallenges7d, value: stats.photoChallenges7d },
+    { key: 'hostsWithUpcoming', label: copy.batch15Tools.adminHostsWithUpcoming, value: stats.hostsWithUpcoming },
+    { key: 'cappedUpcomingMeetups', label: copy.batch15Tools.adminCappedUpcomingMeetups, value: stats.cappedUpcomingMeetups },
+    { key: 'upcomingFillRatePercent', label: copy.batch15Tools.adminUpcomingFillRatePercent, value: stats.upcomingFillRatePercent },
+    { key: 'groupOpsActiveGroups30d', label: copy.batch15Tools.adminGroupOpsActiveGroups30d, value: stats.groupOpsActiveGroups30d },
+    { key: 'groupOpsAuthors30d', label: copy.batch15Tools.adminGroupOpsAuthors30d, value: stats.groupOpsAuthors30d },
+    { key: 'groupsWithPendingRequests', label: copy.batch15Tools.adminGroupsWithPendingRequests, value: stats.groupsWithPendingRequests },
+    { key: 'challengeOpsActive7d', label: copy.batch15Tools.adminChallengeOpsActive7d, value: stats.challengeOpsActive7d },
+    { key: 'challengeOpsMembers7d', label: copy.batch15Tools.adminChallengeOpsMembers7d, value: stats.challengeOpsMembers7d },
+    { key: 'challengePendingReviewTotal', label: copy.batch15Tools.adminChallengePendingReviewTotal, value: stats.challengePendingReviewTotal },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {
