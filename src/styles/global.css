@@ -1649,3 +1649,15 @@ button.profile-follow-row { cursor: pointer; }
 .challenge-photo-date-group { margin-bottom: 16px; }
 .challenge-photo-date-group:last-child { margin-bottom: 0; }
 .challenge-photo-date { margin: 0 0 8px; color: var(--accent-dark); font-size: 12px; font-weight: 800; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+.ops-panel { margin: 0 0 16px; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+.ops-panel h3 { margin: 0 0 6px; font-family: var(--font-display); font-size: 17px; font-weight: 600; }
+.ops-panel-note { margin: 8px 0 0; color: var(--text-muted); font-size: 12.5px; font-weight: 650; line-height: 1.55; overflow-wrap: anywhere; }
+.ops-stats { margin-top: 12px; }
+.ops-trend-title { margin: 16px 0 8px; color: var(--accent-dark); font-size: 12px; font-weight: 800; letter-spacing: .04em; }
+.ops-trend { display: flex; align-items: flex-end; gap: 8px; min-height: 84px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--bg); }
+.ops-trend + .ops-trend { margin-top: 8px; }
+.ops-trend-col { flex: 1; display: grid; justify-items: center; gap: 4px; min-width: 0; }
+.ops-trend-value { font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.ops-trend-bar { display: flex; align-items: flex-end; width: 100%; max-width: 34px; height: 44px; border-radius: 6px; background: var(--accent-soft); overflow: hidden; }
+.ops-trend-bar span { display: block; width: 100%; min-height: 3px; border-radius: 6px 6px 0 0; background: var(--accent); }
+.ops-trend-label { color: var(--text-muted); font-size: 10.5px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
