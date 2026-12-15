@@ -74,9 +74,18 @@ describe('notification preferences', () => {
     expect(parsePreferences(null)).toEqual(DEFAULT_NOTIFICATION_PREFERENCES);
     const prefs = parsePreferences({ meetups_enabled: false });
     expect(prefs.meetups).toBe(false);
-    expect(prefs.social).toBe(true);
+    expect(prefs.likes).toBe(true);
     expect(isTypeEnabled('rsvp', prefs)).toBe(false);
     expect(isTypeEnabled('like', prefs)).toBe(true);
+  });
+
+  it('splits likes and comments, seeding both from legacy social', () => {
+    const legacy = parsePreferences({ social_enabled: false });
+    expect(legacy.likes).toBe(false);
+    expect(legacy.comments).toBe(false);
+    const split = parsePreferences({ social_enabled: true, likes_enabled: false });
+    expect(isTypeEnabled('like', split)).toBe(false);
+    expect(isTypeEnabled('comment', split)).toBe(true);
   });
 
   it('maps approval and challenge notifications with their targets', () => {

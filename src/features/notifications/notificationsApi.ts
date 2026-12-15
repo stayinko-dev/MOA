@@ -15,10 +15,21 @@ export type NotificationType =
 export type NotificationCategory =
   | 'social' | 'follows' | 'meetups' | 'challenges' | 'reminders';
 
-export type NotificationPreferences = Record<NotificationCategory, boolean>;
+/**
+ * Settings granularity (notifications unit): likes and comments are
+ * separate switches, like Instagram/Facebook. The filter categories
+ * above stay grouped ('social' covers both) so chips stay short.
+ * Rows written before the split only have social_enabled; it seeds
+ * both switches until the member changes one.
+ */
+export type NotificationPreferenceKey =
+  | 'likes' | 'comments' | 'follows' | 'meetups' | 'challenges' | 'reminders';
+
+export type NotificationPreferences = Record<NotificationPreferenceKey, boolean>;
 
 export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
-  social: true, follows: true, meetups: true, challenges: true, reminders: true,
+  likes: true, comments: true, follows: true,
+  meetups: true, challenges: true, reminders: true,
 };
 
 export function categoryForType(type: NotificationType): NotificationCategory {
@@ -37,15 +48,19 @@ export function categoryForType(type: NotificationType): NotificationCategory {
 export function isTypeEnabled(
   type: NotificationType, prefs: NotificationPreferences,
 ): boolean {
-  return prefs[categoryForType(type)] !== false;
+  if (type === 'like') return prefs.likes !== false;
+  if (type === 'comment') return prefs.comments !== false;
+  return prefs[categoryForType(type) as Exclude<NotificationCategory, 'social'>] !== false;
 }
 
 export function parsePreferences(value: unknown): NotificationPreferences {
   const row = (value && typeof value === 'object' ? value : {}) as Record<string, unknown>;
   const pick = (key: string, fallback: boolean) =>
     typeof row[key] === 'boolean' ? row[key] as boolean : fallback;
+  const legacySocial = pick('social_enabled', pick('social', true));
   return {
-    social: pick('social_enabled', pick('social', true)),
+    likes: pick('likes_enabled', pick('likes', legacySocial)),
+    comments: pick('comments_enabled', pick('comments', legacySocial)),
     follows: pick('follows_enabled', pick('follows', true)),
     meetups: pick('meetups_enabled', pick('meetups', true)),
     challenges: pick('challenges_enabled', pick('challenges', true)),
@@ -175,11 +190,22 @@ export async function getNotificationPreferences(): Promise<NotificationPreferen
   if (!supabase) return readLocalPreferences();
   const userId = await myId(supabase);
   if (!userId) return readLocalPreferences();
-  const { data, error } = await supabase
+  // likes_enabled/comments_enabled arrive with the notifications unit
+  // migration; fall back to the legacy grouped select until applied.
+  let { data, error } = await supabase
     .from('notification_preferences')
-    .select('social_enabled,follows_enabled,meetups_enabled,challenges_enabled,reminders_enabled')
+    .select('social_enabled,likes_enabled,comments_enabled,follows_enabled,meetups_enabled,challenges_enabled,reminders_enabled')
     .eq('user_id', userId)
     .maybeSingle();
+  if (error) {
+    const fallback = await supabase
+      .from('notification_preferences')
+      .select('social_enabled,follows_enabled,meetups_enabled,challenges_enabled,reminders_enabled')
+      .eq('user_id', userId)
+      .maybeSingle();
+    data = fallback.data as typeof data;
+    error = fallback.error;
+  }
   if (error || !data) return readLocalPreferences();
   const prefs = parsePreferences(data);
   writeLocalPreferences(prefs);
@@ -194,15 +220,25 @@ export async function saveNotificationPreferences(
   if (!supabase) return;
   const userId = await myId(supabase);
   if (!userId) return;
-  const { error } = await supabase.from('notification_preferences').upsert({
+  const base = {
     user_id: userId,
-    social_enabled: prefs.social,
+    // Legacy grouped column kept in sync so pre-migration triggers
+    // still create rows the client then filters exactly.
+    social_enabled: prefs.likes || prefs.comments,
     follows_enabled: prefs.follows,
     meetups_enabled: prefs.meetups,
     challenges_enabled: prefs.challenges,
     reminders_enabled: prefs.reminders,
     updated_at: new Date().toISOString(),
+  };
+  let { error } = await supabase.from('notification_preferences').upsert({
+    ...base, likes_enabled: prefs.likes, comments_enabled: prefs.comments,
   });
+  if (error) {
+    // Split columns missing = migration pending; save the legacy shape.
+    const fallback = await supabase.from('notification_preferences').upsert(base);
+    error = fallback.error;
+  }
   // Missing table = migration pending; the local copy above still applies.
   if (error && !isNotificationsUnavailable(error)
     && !/notification_preferences/.test(error.message ?? '')) {
@@ -277,6 +313,18 @@ export async function markNotificationRead(id: string): Promise<void> {
     .from('notifications')
     .update({ read_at: new Date().toISOString() })
     .eq('id', id)
+    .is('read_at', null);
+  if (error && !isNotificationsUnavailable(error)) throw error;
+}
+
+/** Mark every row in a bundle read in one update. */
+export async function markNotificationsRead(ids: string[]): Promise<void> {
+  const supabase = getSupabaseClient();
+  if (!supabase || ids.length === 0) return;
+  const { error } = await supabase
+    .from('notifications')
+    .update({ read_at: new Date().toISOString() })
+    .in('id', ids)
     .is('read_at', null);
   if (error && !isNotificationsUnavailable(error)) throw error;
 }
