@@ -467,6 +467,15 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'interestDistinctUsed', label: copy.batch13Tools.adminInterestDistinctUsed, value: stats.interestDistinctUsed },
     { key: 'interestMembers3Plus', label: copy.batch13Tools.adminInterestMembers3Plus, value: stats.interestMembers3Plus },
     { key: 'interestTopMembers', label: copy.batch13Tools.adminInterestTopMembers, value: stats.interestTopMembers },
+    { key: 'attendeeCommonMeetupsUpcoming', label: copy.batch14Tools.adminAttendeeCommonMeetupsUpcoming, value: stats.attendeeCommonMeetupsUpcoming },
+    { key: 'attendeeSharedPairsUpcoming', label: copy.batch14Tools.adminAttendeeSharedPairsUpcoming, value: stats.attendeeSharedPairsUpcoming },
+    { key: 'attendeeWithInterestsUpcoming', label: copy.batch14Tools.adminAttendeeWithInterestsUpcoming, value: stats.attendeeWithInterestsUpcoming },
+    { key: 'groupNewMembers7d', label: copy.batch14Tools.adminGroupNewMembers7d, value: stats.groupNewMembers7d },
+    { key: 'groupsWithNewMembers7d', label: copy.batch14Tools.adminGroupsWithNewMembers7d, value: stats.groupsWithNewMembers7d },
+    { key: 'groupWelcomeAnnouncements30d', label: copy.batch14Tools.adminGroupWelcomeAnnouncements30d, value: stats.groupWelcomeAnnouncements30d },
+    { key: 'photoCheckins7d', label: copy.batch14Tools.adminPhotoCheckins7d, value: stats.photoCheckins7d },
+    { key: 'photoCheckinAuthors7d', label: copy.batch14Tools.adminPhotoCheckinAuthors7d, value: stats.photoCheckinAuthors7d },
+    { key: 'photoChallenges7d', label: copy.batch14Tools.adminPhotoChallenges7d, value: stats.photoChallenges7d },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {

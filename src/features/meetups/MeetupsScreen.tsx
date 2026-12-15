@@ -26,6 +26,9 @@ import { recordRecentView } from '../batch/batch2Api';
 import { HostChecklistPanel } from '../batch/Batch6Panels';
 import { canGreetAttendee } from '../batch/batch7Tools';
 import { ReviewPhotosPanel } from '../batch/Batch8Panels';
+import { AttendeeCommonInterestsPanel } from '../batch/Batch14Panels';
+import { sharedInterestsWithMe } from '../batch/batch14Tools';
+import { getMyInterests } from '../batch/batch14Api';
 
 
 export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onOpenMember, onMessageMember, startCreating = false }: {
@@ -709,6 +712,8 @@ function MeetupCommunitySections({ meetup, onOpenMember, onMessageMember, onMeet
 }) {
   const { copy, locale } = useLocale();
   const m = copy.meetups;
+  const topicLabel = (t: string) =>
+    copy.feed.topicLabels[t as keyof typeof copy.feed.topicLabels] ?? t;
   const isManager = meetup.myRole === 'host' || meetup.myRole === 'moderator';
   const [members, setMembers] = useState<CommunityMember[] | null>(null);
   const [membersFailed, setMembersFailed] = useState(false);
@@ -730,6 +735,7 @@ function MeetupCommunitySections({ meetup, onOpenMember, onMessageMember, onMeet
   const [hostBusy, setHostBusy] = useState(false);
   const [newWhen, setNewWhen] = useState('');
   const [newPlace, setNewPlace] = useState(meetup.location ?? '');
+  const [myInterests, setMyInterests] = useState<string[]>([]);
 
   const loadMembers = useCallback(async () => {
     try {
@@ -753,6 +759,9 @@ function MeetupCommunitySections({ meetup, onOpenMember, onMessageMember, onMeet
     void loadMembers();
     if (meetup.member) void loadPosts();
     getAttendees(meetup.id).then(setAttendees).catch(() => setAttendees([]));
+    if (!meetup.sample) {
+      getMyInterests().then(setMyInterests).catch(() => setMyInterests([]));
+    }
     getEventRoster(meetup.id).then(setRoster).catch(() => setRoster([]));
     if (meetup.past) {
       getAttendance(meetup.id)
@@ -770,7 +779,7 @@ function MeetupCommunitySections({ meetup, onOpenMember, onMessageMember, onMeet
         })
         .catch(() => { setReviews([]); setReviewsAvailable(false); });
     }
-  }, [loadMembers, loadPosts, meetup.id, meetup.member, meetup.past]);
+  }, [loadMembers, loadPosts, meetup.id, meetup.member, meetup.past, meetup.sample]);
 
   async function handleMembership(
     userId: string,
@@ -1028,6 +1037,12 @@ function MeetupCommunitySections({ meetup, onOpenMember, onMessageMember, onMeet
             {attendanceAvailable ? copy.trust.attendanceHint : copy.trust.attendanceUnavailable}
           </p>
         )}
+        {attendees !== null && attendees.length > 1 && (
+          <AttendeeCommonInterestsPanel
+            attendees={attendees}
+            topicLabel={topicLabel}
+          />
+        )}
         {attendees === null ? (
           <p className="feed-empty" role="status">{m.loadingSection}</p>
         ) : attendeeGroups.length === 0 ? (
@@ -1061,6 +1076,30 @@ function MeetupCommunitySections({ meetup, onOpenMember, onMessageMember, onMeet
                       <span>{person.displayName || person.username}</span>
                     )}
                     {person.username && <small>@{person.username}</small>}
+                    {(() => {
+                      const myId = (members ?? [])
+                        .find((member) => member.mine)?.userId;
+                      if (!myId || person.userId === myId
+                        || myInterests.length === 0) return null;
+                      const theirs = (attendees ?? [])
+                        .find((row) => row.userId === person.userId)
+                        ?.interests ?? [];
+                      const shared = sharedInterestsWithMe(
+                        myInterests, theirs);
+                      if (shared.length === 0) return null;
+                      const shownTopics = shared.slice(0, 3)
+                        .map(topicLabel).join(' · ');
+                      return (
+                        <span className="meetup-open-badge">
+                          {copy.batch14Tools.sharedWithMe.replace(
+                            '{topics}', shownTopics)}
+                          {shared.length > 3 && (
+                            <> {copy.batch14Tools.sharedMore.replace(
+                              '{count}', String(shared.length - 3))}</>
+                          )}
+                        </span>
+                      );
+                    })()}
                     {attendance[person.userId] && (
                       <span className="meetup-open-badge">
                         {attendance[person.userId] === 'no_show'

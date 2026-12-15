@@ -33,6 +33,9 @@ import { GroupNewPostBadge } from '../batch/Batch6Panels';
 import { getGroupNewPostCounts, markGroupOpened } from '../batch/batch6Api';
 import { GroupSchedulePanel } from '../batch/Batch10Panels';
 import { GroupMemberRankingPanel } from '../batch/Batch12Panels';
+import {
+  GroupWelcomeCard, GroupWelcomeManagerPanel,
+} from '../batch/Batch14Panels';
 
 /**
  * Full-screen group photo viewer: swipe or arrow buttons/keys to
@@ -127,6 +130,7 @@ export function GroupsScreen({ focusGroupId, startCreating = false, onOpenMeetup
   >({});
   const [sortMode, setSortMode] = useState<GroupSortMode>('default');
   const [newPostCounts, setNewPostCounts] = useState<Record<string, number>>({});
+  const [justJoinedId, setJustJoinedId] = useState<string | null>(null);
 
   const [creating, setCreating] = useState(startCreating);
   const [name, setName] = useState('');
@@ -256,6 +260,7 @@ export function GroupsScreen({ focusGroupId, startCreating = false, onOpenMeetup
           : x
       )));
       setNote(status === 'pending' ? m.requestSent : null);
+      setJustJoinedId(status === 'active' ? group.id : null);
     } catch {
       setActionError(m.requestError);
     }
@@ -382,6 +387,18 @@ export function GroupsScreen({ focusGroupId, startCreating = false, onOpenMeetup
         {selected.sample && <p className="feed-sample-note">{g.sampleNote}</p>}
         {note && <p className="meetup-join-note" role="status">{note}</p>}
         {actionError && <p className="feed-compose-error" role="alert">{actionError}</p>}
+        {justJoinedId === selected.id && selected.member && (
+          <GroupWelcomeCard
+            groupName={selected.name}
+            nextMeetupLabel={selected.nextStartsAt
+              ? formatDateTime(
+                selected.nextStartsAt, locale, viewerTimeZone())
+              : null}
+            onOpenChat={onOpenGroupChat
+              ? () => onOpenGroupChat(selected.id) : undefined}
+            onDismiss={() => setJustJoinedId(null)}
+          />
+        )}
         {!selected.member && !selected.sample && (
           <button type="button" className="feed-publish"
             disabled={selected.myStatus === 'pending'}
@@ -987,6 +1004,18 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
               : gd.activityQuiet}
           </p>
         </section>
+      )}
+
+      {group.member && isManager && !archived && (
+        <GroupWelcomeManagerPanel
+          groupName={group.name}
+          members={members}
+          posts={posts}
+          onPostWelcome={async (body) => {
+            await createCommunityPost(group.id, body, 'announcement');
+            await loadPosts();
+          }}
+        />
       )}
 
       {group.member && (
