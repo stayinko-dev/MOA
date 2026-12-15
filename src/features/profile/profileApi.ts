@@ -87,9 +87,14 @@ function mapProfile(row: any, avatarUrl: string | null): MyProfile {
 
 async function requireUser(supabase: SupabaseLike) {
   const { data: { user }, error } = await supabase.auth.getUser();
+  if (user) return user;
+  // A transient network failure (Safari "Load failed") must not strand a
+  // signed-in member: the local session still identifies the account and
+  // RLS remains the real authorization check on every write.
+  const { data: { session } } = await supabase.auth.getSession();
+  if (session?.user) return session.user;
   if (error) throw error;
-  if (!user) throw new Error('not-signed-in');
-  return user;
+  throw new Error('not-signed-in');
 }
 
 export async function getMyProfile(): Promise<MyProfile> {
@@ -262,24 +267,47 @@ export async function completeOnboarding(input: {
   const user = await requireUser(supabase);
   const now = new Date().toISOString();
   const base = {
-    interests: [...new Set(input.interests)].slice(0, 10),
-    city: input.city.trim() || null,
+    interests: [...new Set(input.interests.map((t) => t.trim()).filter(Boolean))].slice(0, 10),
+    city: input.city.trim().slice(0, 100) || null,
     updated_at: now,
   };
   const stamped = input.skipped
     ? { ...base, onboarding_skipped_at: now }
     : { ...base, onboarding_completed_at: now, onboarding_skipped_at: null };
-  let { data, error } = await supabase
-    .from('profiles').update(stamped).eq('id', user.id)
-    .select(PROFILE_COLUMNS_ONBOARDING).single();
-  if (error && isMissingOnboardingColumn(error)) {
-    ({ data, error } = await supabase
-      .from('profiles').update(base).eq('id', user.id)
-      .select(PROFILE_COLUMNS).single());
+
+  async function updateProfile(): Promise<{ data: any; error: any }> {
+    let result = await supabase!
+      .from('profiles').update(stamped).eq('id', user.id)
+      .select(PROFILE_COLUMNS_ONBOARDING).maybeSingle();
+    if (result.error && isMissingOnboardingColumn(result.error)) {
+      // Onboarding migration not applied yet: interests/city still save.
+      result = await supabase!
+        .from('profiles').update(base).eq('id', user.id)
+        .select(PROFILE_COLUMNS).maybeSingle();
+    }
+    return result;
+  }
+
+  let { data, error } = await updateProfile();
+  if (!error && !data) {
+    // Zero rows updated: the profile row is missing (pre-trigger account)
+    // or RLS hid it. Try to create the row the signup trigger would have
+    // made, then save once more instead of failing with a generic error.
+    const meta = user.user_metadata ?? {};
+    const raw = typeof meta.username === 'string' ? meta.username : '';
+    const cleaned = raw.replace(/[^a-zA-Z0-9_.]/g, '').slice(0, 30);
+    const username = cleaned.length >= 3 ? cleaned : `member_${user.id.slice(0, 8)}`;
+    const displayName = typeof meta.display_name === 'string' ? meta.display_name : '';
+    await supabase.from('profiles')
+      .insert({ id: user.id, username, display_name: displayName });
+    ({ data, error } = await updateProfile());
   }
   if (error) throw error;
   if (!data) throw new Error('profile-not-found');
-  const profile = mapProfile(data, await signedAvatarUrl(supabase, data.avatar_path));
+  // Avatar signing must never turn a successful save into a failure.
+  let avatarUrl: string | null = null;
+  try { avatarUrl = await signedAvatarUrl(supabase, data.avatar_path); } catch { /* keep null */ }
+  const profile = mapProfile(data, avatarUrl);
   // Reflect the stamp locally even pre-migration so this session moves on.
   if (input.skipped) profile.onboardingSkippedAt = profile.onboardingSkippedAt ?? now;
   else profile.onboardingCompletedAt = profile.onboardingCompletedAt ?? now;
