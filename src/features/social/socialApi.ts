@@ -809,7 +809,8 @@ export type AchievementStats = {
   followers: number;
   communities: number;
   meetupsGoing: number;
-  challengeBadges: number;
+  /** Null when unknown (another member's badges are not derived). */
+  challengeBadges: number | null;
   /** Null when unknown (another member's referrals are not public). */
   invited: number | null;
 };
@@ -879,7 +880,7 @@ export async function getAchievements(userId: string): Promise<Achievement[]> {
         : Promise.resolve(null),
       me === userId
         ? getMyChallengeBadges().then((list) => list.length).catch(() => 0)
-        : Promise.resolve(0),
+        : Promise.resolve(null),
     ]);
   return evaluateAchievements({
     posts, followers, communities, meetupsGoing,

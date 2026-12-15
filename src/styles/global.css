@@ -887,6 +887,20 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; t
 .growth-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: center; }
 .invite-history-facts { margin-top: 4px; }
 .invite-history-facts dd { font-variant-numeric: tabular-nums; }
+/* Achievement & level unit: level card, progress bars, celebration. */
+.achievement-level { padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--accent-soft); }
+.achievement-level-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.achievement-level-head strong { font-family: var(--font-display); font-size: 22px; font-weight: 600; color: var(--text); }
+.achievement-level-head span { color: var(--text-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.achievement-progress { display: block; height: 8px; margin-top: 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); overflow: hidden; }
+.achievement-progress > span { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
+.achievement-progress.is-small { height: 6px; margin-top: 8px; background: var(--bg); }
+.achievement-level-note { margin: 10px 0 0; font-size: 13.5px; color: var(--text); font-variant-numeric: tabular-nums; }
+.achievement-level .feed-sample-note { margin-top: 4px; }
+.achievement-card-main { flex: 1; min-width: 0; }
+.achievement-celebration { margin-bottom: 14px; padding: 16px; border: 1px solid var(--accent); border-radius: var(--radius-card); background: var(--accent-soft); }
+.achievement-celebration strong { display: block; font-family: var(--font-display); font-size: 18px; font-weight: 600; }
+.achievement-celebration p { margin: 6px 0 12px; font-size: 14.5px; line-height: 1.55; }
 .meetup-social-actions { margin-bottom: 20px; }
 .challenge-badge-card.is-locked { background: var(--surface); opacity: .72; }
 .member-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
