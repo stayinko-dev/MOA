@@ -6,6 +6,7 @@ import {
 } from './followApi';
 import { blockMember, unblockMember } from '../safety/safetyApi';
 import { AchievementsList } from '../social/GrowthPanel';
+import { TrustPanel } from '../trust/TrustPanel';
 import { relativeTime } from '../../lib/datetime';
 
 
@@ -234,6 +235,8 @@ export function MemberProfileScreen({ userId, onBack, onFollowChange, onBlocked,
           </button>
         </p>
       )}
+
+      <TrustPanel userId={userId} />
 
       <AchievementsList userId={userId} />
 

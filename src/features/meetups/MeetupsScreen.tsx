@@ -12,6 +12,9 @@ import { ReportDialog } from '../safety/ReportDialog';
 import { CommunityInviteButton } from '../social/GrowthPanel';
 import { formatDateTime, viewerTimeZone } from '../../lib/datetime';
 import { formatPriceKrw, isPaidMeetup } from '../monetization/monetizationApi';
+import { TrustPanel } from '../trust/TrustPanel';
+import { getAttendance, markAttendance } from '../trust/trustApi';
+import type { AttendanceStatus } from '../trust/trust';
 
 
 export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, startCreating = false }: {
@@ -126,6 +129,7 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, sta
         code === 'meetup-full' ? m.fullError
           : code === 'membership-required' ? m.membershipError
             : code === 'payment-preparing' ? m.paymentPreparing
+              : code === 'no-show-limit' ? copy.trust.noShowLimitError
               : code === 'profile-missing' ? copy.feed.profileMissing
                 : m.rsvpError,
       );
@@ -280,6 +284,11 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, sta
           ))}
         </div>
 
+        <p className="meetup-field-hint">{copy.trust.cancelPolicy}</p>
+        {Number(price || 0) > 0 && (
+          <p className="meetup-field-hint">{copy.trust.refundPolicy}</p>
+        )}
+
         {createError && <p className="feed-compose-error" role="alert">{createError}</p>}
 
         <button type="button" className="feed-publish" disabled={saving}
@@ -317,6 +326,13 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, sta
           <div><dt>{m.fieldPrice}</dt><dd>{isPaidMeetup(selected.priceKrw) ? formatPriceKrw(selected.priceKrw, locale) : m.priceFree}</dd></div>
         </dl>
         {selected.description && <p className="profile-bio">{selected.description}</p>}
+        {!selected.past && <p className="meetup-join-note">{copy.trust.cancelPolicy}</p>}
+        {isPaidMeetup(selected.priceKrw) && (
+          <p className="meetup-join-note">{copy.trust.refundPolicy}</p>
+        )}
+        {!selected.sample && selected.hostId && (
+          <TrustPanel userId={selected.hostId} title={copy.trust.hostTitle} />
+        )}
         {isPaidMeetup(selected.priceKrw) && !selected.rsvpedByMe && (
           <p className="meetup-join-note">{m.pricePaidNote}</p>
         )}
@@ -504,6 +520,8 @@ function MeetupCommunitySections({ meetup }: { meetup: Meetup }) {
   const [rating, setRating] = useState(5);
   const [reviewBody, setReviewBody] = useState('');
   const [actionError, setActionError] = useState<string | null>(null);
+  const [attendance, setAttendance] = useState<Record<string, AttendanceStatus>>({});
+  const [attendanceAvailable, setAttendanceAvailable] = useState(true);
 
   const loadMembers = useCallback(async () => {
     try {
@@ -527,6 +545,14 @@ function MeetupCommunitySections({ meetup }: { meetup: Meetup }) {
     void loadMembers();
     if (meetup.member) void loadPosts();
     getAttendees(meetup.id).then(setAttendees).catch(() => setAttendees([]));
+    if (meetup.past) {
+      getAttendance(meetup.id)
+        .then((result) => {
+          setAttendance(result.marks);
+          setAttendanceAvailable(result.available);
+        })
+        .catch(() => setAttendanceAvailable(false));
+    }
     if (meetup.past) {
       getEventReviews(meetup.id)
         .then((result) => {
@@ -574,6 +600,28 @@ function MeetupCommunitySections({ meetup }: { meetup: Meetup }) {
     }
   }
 
+  async function handleAttendance(userId: string, status: AttendanceStatus) {
+    const next = attendance[userId] === status ? null : status;
+    const previous = attendance;
+    setActionError(null);
+    setAttendance((prev) => {
+      const copyMarks = { ...prev };
+      if (next === null) delete copyMarks[userId];
+      else copyMarks[userId] = next;
+      return copyMarks;
+    });
+    try {
+      await markAttendance(meetup.id, userId, next);
+    } catch (error) {
+      setAttendance(previous);
+      setActionError(
+        error instanceof Error && error.message === 'attendance-unavailable'
+          ? copy.trust.attendanceUnavailable
+          : copy.trust.attendanceError,
+      );
+    }
+  }
+
   async function handleReview() {
     setActionError(null);
     try {
@@ -604,13 +652,43 @@ function MeetupCommunitySections({ meetup }: { meetup: Meetup }) {
       {attendees && attendees.length > 0 && (
         <section className="meetup-section">
           <h3>{m.attendees} · {attendees.length}</h3>
-          <ul className="meetup-people">
+          {meetup.past && isManager && (
+            <p className="meetup-field-hint">
+              {attendanceAvailable ? copy.trust.attendanceHint : copy.trust.attendanceUnavailable}
+            </p>
+          )}
+          <ul className={meetup.past && isManager ? 'meetup-members' : 'meetup-people'}>
             {attendees.map((person) => (
               <li key={person.userId}>
-                {person.avatarUrl
-                  ? <img src={person.avatarUrl} alt="" />
-                  : <span className="meetup-avatar-fallback">{(person.displayName || '?').slice(0, 1)}</span>}
-                <span>{person.displayName || person.username}</span>
+                <span className="meetup-member-name">
+                  {person.avatarUrl
+                    ? <img src={person.avatarUrl} alt="" />
+                    : <span className="meetup-avatar-fallback">{(person.displayName || '?').slice(0, 1)}</span>}
+                  <span>{person.displayName || person.username}</span>
+                  {attendance[person.userId] && (
+                    <span className="meetup-open-badge">
+                      {attendance[person.userId] === 'no_show'
+                        ? copy.trust.markNoShow
+                        : copy.trust.markAttended}
+                    </span>
+                  )}
+                </span>
+                {meetup.past && isManager && attendanceAvailable && (
+                  <span className="meetup-member-actions" role="group" aria-label={copy.trust.attendance}>
+                    <button type="button"
+                      aria-pressed={attendance[person.userId] === 'attended'}
+                      className={attendance[person.userId] === 'attended' ? 'feed-chip is-on' : 'feed-chip'}
+                      onClick={() => void handleAttendance(person.userId, 'attended')}>
+                      {copy.trust.markAttended}
+                    </button>
+                    <button type="button"
+                      aria-pressed={attendance[person.userId] === 'no_show'}
+                      className={attendance[person.userId] === 'no_show' ? 'feed-chip is-on' : 'feed-chip'}
+                      onClick={() => void handleAttendance(person.userId, 'no_show')}>
+                      {copy.trust.markNoShow}
+                    </button>
+                  </span>
+                )}
               </li>
             ))}
           </ul>

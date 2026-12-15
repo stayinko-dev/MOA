@@ -15,6 +15,7 @@ import { relativeTime } from '../../lib/datetime';
 import {
   getMyChallengeBadges, type ChallengeBadge,
 } from '../challenges/challengesApi';
+import { TrustPanel } from '../trust/TrustPanel';
 
 
 type FormState = {
@@ -253,6 +254,8 @@ export function ProfileScreen({ onLogout, onOpenMember }: {
           </div>
         </dl>
       )}
+
+      {!editing && <TrustPanel userId={profile.id} />}
 
       {savedNote && !editing && <p className="profile-saved" role="status">{copy.profile.saved}</p>}
 

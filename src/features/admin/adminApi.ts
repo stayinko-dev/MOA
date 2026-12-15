@@ -35,6 +35,8 @@ export type AdminStats = {
   /** Onboarding unit: null until 20261215_onboarding_unit.sql. */
   onboardingCompleted: number | null;
   onboardingSkipped: number | null;
+  /** Trust unit: no-show marks in 90 days; null until its migration. */
+  noShows90d: number | null;
 };
 
 /**
@@ -99,7 +101,7 @@ export async function getAdminStats(): Promise<AdminStats> {
   // dashboard: hosts approve requests in-app, admins watch the totals.
   // Full counts need the admin read policies in
   // 20261214_meetups_unit.sql; until then these may under-report.
-  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped] =
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d] =
     await Promise.all([
       count('profiles'),
       count('posts'),
@@ -130,12 +132,18 @@ export async function getAdminStats(): Promise<AdminStats> {
       // do not exist before its migration, so these read null, not zero.
       count('profiles', (q) => q.not('onboarding_completed_at', 'is', null)),
       count('profiles', (q) => q.not('onboarding_skipped_at', 'is', null)),
+      // Trust & safety unit: recent no-show volume. Needs the admin
+      // read policy in 20261215_trust_safety_unit.sql; before it the
+      // table is missing and this reads unavailable (null), not zero.
+      count('event_attendance', (q) => q
+        .eq('status', 'no_show')
+        .gte('created_at', new Date(Date.now() - 90 * 24 * 3600_000).toISOString())),
     ]);
   return {
     members, posts, meetups, communities, pendingJoinRequests,
     challenges, checkins, notifications, openReports,
     conversations, messages, referrals,
-    onboardingCompleted, onboardingSkipped,
+    onboardingCompleted, onboardingSkipped, noShows90d,
   };
 }
 

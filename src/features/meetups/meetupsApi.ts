@@ -37,6 +37,8 @@ export type Meetup = {
   /** Set when this meetup is one occurrence of a weekly series created
    *  inside a group (20261215_groups_meetups_unit.sql). */
   seriesId?: string | null;
+  /** Event creator, for the host trust panel. Null on samples. */
+  hostId?: string | null;
 };
 
 export type MeetupsResult = { meetups: Meetup[]; sample: boolean };
@@ -161,6 +163,7 @@ export async function getMeetups(): Promise<MeetupsResult> {
         goingCount: rsvps.length,
         rsvpedByMe: !!myId && rsvps.some((r: any) => r.user_id === myId),
         mine: !!myId && row.created_by === myId,
+        hostId: row.created_by ?? null,
         member: memberCommunityIds === null
           || memberCommunityIds.has(row.community_id)
           || (!!myId && row.created_by === myId),
@@ -258,7 +261,11 @@ export async function toggleRsvp(meetup: Meetup, currentlyGoing: boolean): Promi
       { event_id: meetup.id, user_id: userId, status: 'going' },
       { onConflict: 'event_id,user_id' },
     );
-  if (error) throw error;
+  if (error) {
+    // No-show limit trigger (20261215_trust_safety_unit.sql).
+    if (/no-show-limit/.test(error.message ?? '')) throw new Error('no-show-limit');
+    throw error;
+  }
 }
 
 export type CreateMeetupInput = {
