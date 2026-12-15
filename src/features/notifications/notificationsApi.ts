@@ -9,7 +9,7 @@ export type NotificationType =
   | 'meetup_announcement' | 'waitlist_promoted'
   | 'meetup_rescheduled' | 'review_request'
   | 'challenge_announcement' | 'challenge_checkin_approved'
-  | 'challenge_checkin_rejected' | 'challenge_checkin_comment';
+  | 'challenge_checkin_rejected' | 'challenge_checkin_comment' | 'mention';
 
 /** Settings groups, mirroring Instagram/Facebook notification controls. */
 export type NotificationCategory =
@@ -33,7 +33,7 @@ export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
 };
 
 export function categoryForType(type: NotificationType): NotificationCategory {
-  if (type === 'like' || type === 'comment') return 'social';
+  if (type === 'like' || type === 'comment' || type === 'mention') return 'social';
   if (type === 'follow') return 'follows';
   if (type === 'rsvp' || type === 'community_approved' || type === 'community_rejected'
     || type === 'meetup_announcement' || type === 'waitlist_promoted'
@@ -49,7 +49,7 @@ export function isTypeEnabled(
   type: NotificationType, prefs: NotificationPreferences,
 ): boolean {
   if (type === 'like') return prefs.likes !== false;
-  if (type === 'comment') return prefs.comments !== false;
+  if (type === 'comment' || type === 'mention') return prefs.comments !== false;
   return prefs[categoryForType(type) as Exclude<NotificationCategory, 'social'>] !== false;
 }
 
@@ -124,7 +124,7 @@ const NOTIFICATION_TYPES: NotificationType[] = [
   'meetup_announcement', 'waitlist_promoted',
   'meetup_rescheduled', 'review_request',
   'challenge_announcement', 'challenge_checkin_approved',
-  'challenge_checkin_rejected', 'challenge_checkin_comment',
+  'challenge_checkin_rejected', 'challenge_checkin_comment', 'mention',
 ];
 
 /** PostgREST/Postgres errors that mean the table (or its columns) is absent. */

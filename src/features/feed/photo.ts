@@ -1,3 +1,5 @@
+import { cropRect, type PhotoEdit } from './composeTools';
+
 export const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 // 1440px at quality 0.8 stays crisp on phones while cutting roughly
 // a third of the bytes versus the old 1600px/0.82 settings.
@@ -40,6 +42,38 @@ export async function compressPhoto(file: File): Promise<Blob> {
       canvas.toBlob(resolve, 'image/jpeg', JPEG_QUALITY));
     if (!blob) throw new Error('photo-process-failed');
     return blob;
+  } finally {
+    bitmap.close();
+  }
+}
+
+/**
+ * Apply a basic edit (quarter-turn rotation + center crop ratio) to
+ * an already-compressed photo blob, re-encoding to JPEG. Runs at
+ * publish time so the preview edit stays reversible until posting;
+ * re-encoding also keeps EXIF (including location) stripped.
+ */
+export async function applyPhotoEdit(blob: Blob, edit: PhotoEdit): Promise<Blob> {
+  if (edit.rotation === 0 && edit.crop === 'original') return blob;
+  const bitmap = await createImageBitmap(blob);
+  try {
+    const rect = cropRect(bitmap.width, bitmap.height, edit.crop);
+    const turned = edit.rotation % 2 === 1;
+    const canvas = document.createElement('canvas');
+    canvas.width = turned ? rect.height : rect.width;
+    canvas.height = turned ? rect.width : rect.height;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('photo-process-failed');
+    context.translate(canvas.width / 2, canvas.height / 2);
+    context.rotate((edit.rotation * Math.PI) / 2);
+    context.drawImage(
+      bitmap, rect.x, rect.y, rect.width, rect.height,
+      -rect.width / 2, -rect.height / 2, rect.width, rect.height,
+    );
+    const edited = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, 'image/jpeg', JPEG_QUALITY));
+    if (!edited) throw new Error('photo-process-failed');
+    return edited;
   } finally {
     bitmap.close();
   }

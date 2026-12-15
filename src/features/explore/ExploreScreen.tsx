@@ -32,7 +32,7 @@ type ExploreTab = 'posts' | 'members' | 'meetups' | 'challenges';
  * pattern. Distance search and personalized recommendations are out
  * of scope and are not faked on screen.
  */
-export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenChallenge, onOpenGroup, onCreate }: {
+export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenChallenge, onOpenGroup, onCreate, initialQuery = '' }: {
   onOpenPost: (post: FeedPost) => void;
   onOpenMember: (member: ExploreMember) => void;
   onOpenMeetup: (meetup: Meetup) => void;
@@ -40,13 +40,15 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
   onOpenGroup?: (group: Group) => void;
   /** Empty-section next action: create the first group/meetup/challenge. */
   onCreate?: (kind: 'group' | 'meetup' | 'challenge') => void;
+  /** Compose unit: hashtag taps land here with the tag as the query. */
+  initialQuery?: string;
 }) {
   const { copy, locale } = useLocale();
   const x = copy.explore;
   const xt = copy.exploreTools;
   const [tab, setTab] = useState<ExploreTab>('posts');
-  const [query, setQuery] = useState('');
-  const [debouncedQuery, setDebouncedQuery] = useState('');
+  const [query, setQuery] = useState(initialQuery);
+  const [debouncedQuery, setDebouncedQuery] = useState(initialQuery);
   const [topic, setTopic] = useState<string>('all');
   const [region, setRegion] = useState('');
   const [debouncedRegion, setDebouncedRegion] = useState('');

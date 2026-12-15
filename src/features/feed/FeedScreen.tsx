@@ -6,6 +6,8 @@ import {
   getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment,
   updatePost, deletePost, toggleSave, togglePin, recordFeedFeedback,
   clearFeedFeedback, getServerFeedFeedback, POST_TOPICS, MAX_POST_PHOTOS,
+  getServerComposeDraft, saveServerComposeDraft, clearServerComposeDraft,
+  getMyScheduledPosts,
   type FeedPost, type PostVisibility, type PostComment,
 } from './feedApi';
 import { ProfileScreen } from '../profile/ProfileScreen';
@@ -15,7 +17,7 @@ import { MeetupsScreen } from '../meetups/MeetupsScreen';
 import { GroupsScreen } from '../meetups/GroupsScreen';
 import { MemberProfileScreen } from '../follow/MemberProfileScreen';
 import { getMyFollowingIds } from '../follow/followApi';
-import { compressPhoto, MAX_PHOTO_BYTES } from './photo';
+import { applyPhotoEdit, compressPhoto, MAX_PHOTO_BYTES } from './photo';
 import { NotificationsScreen } from '../notifications/NotificationsScreen';
 import { ExploreScreen } from '../explore/ExploreScreen';
 import { ChallengesScreen } from '../challenges/ChallengesScreen';
@@ -61,6 +63,13 @@ import {
   toggleHomeSection, visibleHomeSections,
   type HomeLayout, type HomeSectionId,
 } from './homeTools';
+import {
+  COMPOSE_DRAFT_KEY, DEFAULT_PHOTO_EDIT, checkSchedule, extractHashtags,
+  extractMentions, isMeaningfulDraft, makeCoverPhoto, mergeComposeDrafts,
+  movePhoto, normalizeLocationTag, parseComposeDraft, rotatePhotoEdit,
+  segmentBody, serializeComposeDraft,
+  type ComposeDraft, type PhotoEdit,
+} from './composeTools';
 
 type Tab = 'home' | 'explore' | 'community' | 'profile';
 type CommunitySub = 'meetups' | 'groups' | 'challenges' | 'shorts' | 'feed';
@@ -85,7 +94,7 @@ function TabIcon({ tab }: { tab: Tab | 'create' }) {
 
 
 function PostCard({ post, locale, copy, sponsored, imagePriority, onToggleLike, onOpen, onReport, onBlock, onOpenAuthor,
-  onEdit, onDelete, onToggleSave, onShare, onHide, onNotInterested, onTogglePin, onOpenMedia }: {
+  onEdit, onDelete, onToggleSave, onShare, onHide, onNotInterested, onTogglePin, onOpenMedia, onOpenHashtag, onOpenMention }: {
   sponsored?: boolean;
   imagePriority?: boolean;
   post: FeedPost;
@@ -104,6 +113,8 @@ function PostCard({ post, locale, copy, sponsored, imagePriority, onToggleLike, 
   onNotInterested?: (post: FeedPost) => void;
   onTogglePin?: (post: FeedPost) => void;
   onOpenMedia?: (post: FeedPost, index: number) => void;
+  onOpenHashtag?: (tag: string) => void;
+  onOpenMention?: (username: string) => void;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const canModerate = !post.sample && !post.mine && !!post.authorId;
@@ -222,7 +233,34 @@ function PostCard({ post, locale, copy, sponsored, imagePriority, onToggleLike, 
           )}
         </div>
       )}
-      <p className="feed-body" onClick={onOpen ? () => onOpen(post) : undefined}>{post.body}</p>
+      <p className="feed-body" onClick={onOpen ? () => onOpen(post) : undefined}>
+        {segmentBody(post.body).map((segment, index) => {
+          if (segment.kind === 'hashtag' && onOpenHashtag) {
+            return (
+              <button key={index} type="button" className="feed-body-link"
+                onClick={(event) => {
+                  event.stopPropagation(); onOpenHashtag(segment.tag);
+                }}>
+                {segment.text}
+              </button>
+            );
+          }
+          if (segment.kind === 'mention' && onOpenMention) {
+            return (
+              <button key={index} type="button" className="feed-body-link"
+                onClick={(event) => {
+                  event.stopPropagation(); onOpenMention(segment.username);
+                }}>
+                {segment.text}
+              </button>
+            );
+          }
+          return <Fragment key={index}>{segment.text}</Fragment>;
+        })}
+      </p>
+      {post.locationTag && (
+        <p className="feed-location-tag">📍 {post.locationTag}</p>
+      )}
       {post.topics.length > 0 && (
         <ul className="feed-topics">{post.topics.map((t) => <li key={t}>{topicLabel(t)}</li>)}</ul>
       )}
@@ -354,7 +392,16 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   const [visibility, setVisibility] = useState<PostVisibility>('public');
   const [publishing, setPublishing] = useState(false);
   const [composeError, setComposeError] = useState<string | null>(null);
-  const [draftPhotos, setDraftPhotos] = useState<{ blob: Blob; previewUrl: string }[]>([]);
+  const [draftPhotos, setDraftPhotos] = useState<
+    { blob: Blob; previewUrl: string; edit: PhotoEdit }[]>([]);
+  const [locationTag, setLocationTag] = useState('');
+  const [scheduledLocal, setScheduledLocal] = useState('');
+  const [draftRestored, setDraftRestored] = useState(false);
+  const [draftSavedNote, setDraftSavedNote] = useState(false);
+  const [scheduledPosts, setScheduledPosts] = useState<FeedPost[]>([]);
+  const [exploreQuery, setExploreQuery] = useState('');
+  const [exploreNonce, setExploreNonce] = useState(0);
+  const draftLoadedRef = useRef(false);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<{ done: number; total: number } | null>(null);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
@@ -425,9 +472,71 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   const [myProfile, setMyProfile] = useState<MyProfile | null>(null);
   const [firstActivity, setFirstActivity] = useState<FirstActivityState | null>(null);
   const [onboardingDoneLocally, setOnboardingDoneLocally] = useState(false);
+  const applyComposeDraft = useCallback((draft: ComposeDraft) => {
+    setDraft(draft.body);
+    setDraftTopics(draft.topics.slice(0, 3));
+    setVisibility(draft.visibility);
+    setLocationTag(draft.locationTag);
+    setScheduledLocal(draft.scheduledLocal);
+  }, []);
+
   const startWriting = () => {
+    setEditingPost(null);
+    setComposeError(null);
     setComposing(true); setSelectedId(null); setMemberId(null);
+    // Restore the autosaved draft (device copy merged with the
+    // server copy once the compose migration is applied). Photos
+    // are never in the draft, so the restored note says so.
+    let deviceDraft: ComposeDraft | null = null;
+    try {
+      deviceDraft = parseComposeDraft(localStorage.getItem(COMPOSE_DRAFT_KEY));
+    } catch { /* private mode */ }
+    if (deviceDraft) {
+      applyComposeDraft(deviceDraft);
+      setDraftRestored(true);
+    }
+    draftLoadedRef.current = true;
+    void getServerComposeDraft().then((serverDraft) => {
+      const winner = mergeComposeDrafts(deviceDraft, serverDraft);
+      if (winner && winner !== deviceDraft) {
+        applyComposeDraft(winner);
+        setDraftRestored(true);
+      }
+    }).catch(() => undefined);
+    void getMyScheduledPosts().then(setScheduledPosts).catch(() => undefined);
   };
+
+  const clearComposeDraft = useCallback(() => {
+    try { localStorage.removeItem(COMPOSE_DRAFT_KEY); } catch { /* ignore */ }
+    void clearServerComposeDraft();
+    setDraftRestored(false);
+    setDraftSavedNote(false);
+  }, []);
+
+  // Autosave the in-progress post (text fields only) on this device,
+  // and best-effort to the server copy. Editing an existing post
+  // never overwrites the new-post draft.
+  useEffect(() => {
+    if (!composing || editingPost || !draftLoadedRef.current) return;
+    const snapshot: ComposeDraft = {
+      body: draft, topics: draftTopics, visibility,
+      locationTag, scheduledLocal, savedAt: new Date().toISOString(),
+    };
+    const timer = window.setTimeout(() => {
+      if (!isMeaningfulDraft(snapshot)) {
+        try { localStorage.removeItem(COMPOSE_DRAFT_KEY); } catch { /* ignore */ }
+        setDraftSavedNote(false);
+        return;
+      }
+      try {
+        localStorage.setItem(COMPOSE_DRAFT_KEY, serializeComposeDraft(snapshot));
+        setDraftSavedNote(true);
+      } catch { /* private mode: draft lasts for the session */ }
+      void saveServerComposeDraft(snapshot);
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [composing, editingPost, draft, draftTopics, visibility,
+    locationTag, scheduledLocal]);
 
   const goCommunity = useCallback((sub: CommunitySub) => {
     setCommunitySub(sub); setTab('community');
@@ -710,6 +819,20 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
     setMemberId(authorId);
   }
 
+  function openHashtag(tag: string) {
+    setExploreQuery(`#${tag}`);
+    setExploreNonce((n) => n + 1);
+    setComposing(false); setSelectedId(null); setMemberId(null);
+    setTab('explore');
+  }
+
+  function openMention(username: string) {
+    setExploreQuery(username);
+    setExploreNonce((n) => n + 1);
+    setComposing(false); setSelectedId(null); setMemberId(null);
+    setTab('explore');
+  }
+
   function closeMember() {
     setMemberId(null);
     // Follow/block changes made on the member profile apply to the
@@ -874,15 +997,29 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
     setDraft(post.body);
     setDraftTopics(post.topics.slice(0, 3));
     setVisibility(post.visibility);
+    setLocationTag(post.locationTag ?? '');
+    setScheduledLocal('');
+    setDraftRestored(false);
     setComposeError(null);
     setSelectedId(null); setMemberId(null);
     setComposing(true);
   }
 
   function cancelCompose() {
+    // Leaving the composer keeps the autosaved draft (Instagram
+    // behavior); only publish or Discard clears it.
     setComposing(false);
     setEditingPost(null);
     setDraft(''); setDraftTopics([]); setVisibility('public');
+    setLocationTag(''); setScheduledLocal('');
+    setDraftRestored(false); setDraftSavedNote(false);
+    clearDraftPhotos(); clearDraftVideo();
+  }
+
+  function discardComposeDraft() {
+    clearComposeDraft();
+    setDraft(''); setDraftTopics([]); setVisibility('public');
+    setLocationTag(''); setScheduledLocal('');
     clearDraftPhotos(); clearDraftVideo();
   }
 
@@ -957,12 +1094,12 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
     }
     setPhotoBusy(true);
     try {
-      const compressed: { blob: Blob; previewUrl: string }[] = [];
+      const compressed: { blob: Blob; previewUrl: string; edit: PhotoEdit }[] = [];
       for (const file of picked) {
         if (!file.type.startsWith('image/')) throw new Error('photo-not-image');
         if (file.size > MAX_PHOTO_BYTES) throw new Error('photo-too-large');
         const blob = await compressPhoto(file);
-        compressed.push({ blob, previewUrl: URL.createObjectURL(blob) });
+        compressed.push({ blob, previewUrl: URL.createObjectURL(blob), edit: DEFAULT_PHOTO_EDIT });
       }
       setDraftPhotos((prev) => [...prev, ...compressed]);
     } catch (error) {
@@ -984,6 +1121,11 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
       if (target) URL.revokeObjectURL(target.previewUrl);
       return prev.filter((_, i) => i !== index);
     });
+  }
+
+  function updateDraftPhotoEdit(index: number, edit: PhotoEdit) {
+    setDraftPhotos((prev) => prev.map((photo, i) => (
+      i === index ? { ...photo, edit } : photo)));
   }
 
   async function handlePickVideo(files: FileList | null) {
@@ -1039,11 +1181,15 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
       setPublishing(true); setComposeError(null);
       try {
         await updatePost(editingPost.id, {
-          body: draft, topics: draftTopics, visibility,
+          body: draft, topics: draftTopics, visibility, locationTag,
         });
         setPosts((prev) => (prev ?? []).map((post) => (
           post.id === editingPost.id
-            ? { ...post, body: draft.trim(), topics: draftTopics, visibility, edited: true }
+            ? {
+                ...post, body: draft.trim(), topics: draftTopics, visibility,
+                edited: true,
+                locationTag: normalizeLocationTag(locationTag) || null,
+              }
             : post
         )));
         cancelCompose();
@@ -1054,17 +1200,30 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
       }
       return;
     }
+    const schedule = checkSchedule(scheduledLocal);
+    if (!schedule.ok) {
+      setComposeError(schedule.reason === 'past'
+        ? copy.composeTools.schedulePast
+        : schedule.reason === 'too-far'
+          ? copy.composeTools.scheduleTooFar
+          : copy.composeTools.scheduleInvalid);
+      return;
+    }
     setPublishing(true); setComposeError(null);
     const uploadTotal = draftPhotos.length + (draftVideo ? 1 : 0);
     setUploadProgress(uploadTotal > 0 ? { done: 0, total: uploadTotal } : null);
     let publishedVideo = false;
     try {
+      const editedPhotos = await Promise.all(
+        draftPhotos.map((photo) => applyPhotoEdit(photo.blob, photo.edit)));
       await publishPost({
         body: draft,
         topics: draftTopics,
         visibility,
         language: locale === 'ko' ? 'ko' : 'en',
-        photos: draftPhotos.map((photo) => photo.blob),
+        locationTag,
+        scheduledAt: schedule.scheduledAt,
+        photos: editedPhotos,
         video: draftVideo ? {
           blob: draftVideo.file,
           contentType: draftVideo.file.type,
@@ -1072,12 +1231,22 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
         } : null,
         onUploadProgress: (done, total) => setUploadProgress({ done, total }),
       });
-      publishedVideo = !!draftVideo;
-      setDraft(''); setDraftTopics([]); setVisibility('public'); clearDraftPhotos();
+      publishedVideo = !!draftVideo && !schedule.scheduledAt;
+      clearComposeDraft();
+      setDraft(''); setDraftTopics([]); setVisibility('public');
+      setLocationTag(''); setScheduledLocal('');
+      clearDraftPhotos();
       setComposing(false); setTopic('all'); goCommunity('feed'); setScope('all');
+      if (schedule.scheduledAt) {
+        setFeedNote(copy.composeTools.scheduleDone);
+        void getMyScheduledPosts().then(setScheduledPosts).catch(() => undefined);
+      }
       await load('all');
     } catch (error) {
-      setComposeError(guardMessage(copy, error, copy.feed.publishError));
+      const message = error instanceof Error ? error.message : '';
+      setComposeError(message === 'schedule-unavailable'
+        ? copy.composeTools.schedulePreparing
+        : guardMessage(copy, error, copy.feed.publishError));
     } finally {
       setPublishing(false);
       setUploadProgress(null);
@@ -1339,7 +1508,9 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                       onHide={handleHidePost}
                       onNotInterested={handleNotInterested}
                       onTogglePin={(p) => void handleTogglePin(p)}
-                      onOpenMedia={openMedia} />
+                      onOpenMedia={openMedia}
+                      onOpenHashtag={openHashtag}
+                      onOpenMention={openMention} />
                   ))}
                 </div>
               )}
@@ -1450,7 +1621,9 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
               onHide={handleHidePost}
               onNotInterested={handleNotInterested}
               onTogglePin={(p) => void handleTogglePin(p)}
-              onOpenMedia={openMedia} />
+              onOpenMedia={openMedia}
+                      onOpenHashtag={openHashtag}
+                      onOpenMention={openMention} />
 
             <h3 className="feed-comments-title">{copy.feed.comments}</h3>
             {selected.sample ? (
@@ -1571,6 +1744,39 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
               onChange={(event) => setDraft(event.target.value)}
             />
             <p className="feed-char-count">{draft.length}/500</p>
+            {!editingPost && draftRestored && (
+              <p className="feed-sample-note" role="status">
+                {copy.composeTools.draftRestored}{' '}
+                <button type="button" className="home-inline-link"
+                  onClick={discardComposeDraft}>
+                  {copy.composeTools.draftDiscard}
+                </button>
+              </p>
+            )}
+            {!editingPost && !draftRestored && draftSavedNote && (
+              <p className="feed-sample-note" role="status">
+                {copy.composeTools.draftSaved}{' '}
+                <button type="button" className="home-inline-link"
+                  onClick={discardComposeDraft}>
+                  {copy.composeTools.draftDiscard}
+                </button>
+              </p>
+            )}
+            <p className="feed-photo-hint">{copy.composeTools.hashtagHint}</p>
+            {extractHashtags(draft).length > 0 && (
+              <ul className="feed-topics" aria-label={copy.composeTools.hashtagLabel}>
+                {extractHashtags(draft).map((tag) => (
+                  <li key={tag}>#{tag}</li>
+                ))}
+              </ul>
+            )}
+            {extractMentions(draft).length > 0 && (
+              <ul className="feed-topics" aria-label={copy.composeTools.mentionLabel}>
+                {extractMentions(draft).map((name) => (
+                  <li key={name}>@{name}</li>
+                ))}
+              </ul>
+            )}
 
             {!editingPost && (<>
             <p className="feed-field-label">{copy.feed.photoLabel}</p>
@@ -1587,13 +1793,65 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
               <div className="feed-photo-previews">
                 {draftPhotos.map((photo, index) => (
                   <figure key={photo.previewUrl} className="feed-photo-preview">
-                    <img src={photo.previewUrl} alt="" />
+                    <img src={photo.previewUrl} alt=""
+                      style={{
+                        transform: `rotate(${photo.edit.rotation * 90}deg)`,
+                      }} />
+                    {index === 0 && draftPhotos.length > 1 && (
+                      <span className="feed-photo-cover">
+                        {copy.composeTools.photoCover}
+                      </span>
+                    )}
                     <button type="button" className="feed-photo-remove"
                       aria-label={copy.feed.removePhoto}
                       disabled={publishing}
                       onClick={() => removeDraftPhoto(index)}>
                       ×
                     </button>
+                    <span className="feed-photo-tools">
+                      <button type="button" disabled={publishing}
+                        aria-label={copy.composeTools.photoRotate
+                          .replace('{count}', String(index + 1))}
+                        onClick={() => updateDraftPhotoEdit(
+                          index, rotatePhotoEdit(photo.edit))}>
+                        ⟳
+                      </button>
+                      <button type="button" disabled={publishing || index === 0}
+                        aria-label={copy.composeTools.photoMoveEarlier
+                          .replace('{count}', String(index + 1))}
+                        onClick={() => setDraftPhotos(
+                          (prev) => movePhoto(prev, index, -1))}>
+                        ←
+                      </button>
+                      <button type="button"
+                        disabled={publishing || index === draftPhotos.length - 1}
+                        aria-label={copy.composeTools.photoMoveLater
+                          .replace('{count}', String(index + 1))}
+                        onClick={() => setDraftPhotos(
+                          (prev) => movePhoto(prev, index, 1))}>
+                        →
+                      </button>
+                      <button type="button" disabled={publishing || index === 0}
+                        aria-label={copy.composeTools.photoMakeCover
+                          .replace('{count}', String(index + 1))}
+                        onClick={() => setDraftPhotos(
+                          (prev) => makeCoverPhoto(prev, index))}>
+                        ★
+                      </button>
+                    </span>
+                    <select className="feed-photo-crop" value={photo.edit.crop}
+                      disabled={publishing}
+                      aria-label={copy.composeTools.cropLabel
+                        .replace('{count}', String(index + 1))}
+                      onChange={(event) => updateDraftPhotoEdit(index, {
+                        ...photo.edit,
+                        crop: event.target.value as PhotoEdit['crop'],
+                      })}>
+                      <option value="original">{copy.composeTools.cropOriginal}</option>
+                      <option value="square">{copy.composeTools.cropSquare}</option>
+                      <option value="portrait">{copy.composeTools.cropPortrait}</option>
+                      <option value="landscape">{copy.composeTools.cropLandscape}</option>
+                    </select>
                   </figure>
                 ))}
               </div>
@@ -1664,6 +1922,36 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
               ))}
             </div>
 
+            <p className="feed-field-label">{copy.composeTools.locationLabel}</p>
+            <input
+              className="feed-location-input"
+              value={locationTag}
+              maxLength={60}
+              placeholder={copy.composeTools.locationPlaceholder}
+              aria-label={copy.composeTools.locationLabel}
+              onChange={(event) => setLocationTag(event.target.value)}
+            />
+            <p className="feed-photo-hint">{copy.composeTools.locationHint}</p>
+
+            {!editingPost && (<>
+            <p className="feed-field-label">{copy.composeTools.scheduleLabel}</p>
+            <input
+              type="datetime-local"
+              className="feed-location-input"
+              value={scheduledLocal}
+              aria-label={copy.composeTools.scheduleLabel}
+              onChange={(event) => setScheduledLocal(event.target.value)}
+            />
+            <p className="feed-photo-hint">{copy.composeTools.scheduleHint}</p>
+            {scheduledLocal && (
+              <button type="button" className="home-inline-link"
+                onClick={() => setScheduledLocal('')}>
+                {copy.composeTools.scheduleClear}
+              </button>
+            )}
+            <p className="feed-photo-hint">{copy.composeTools.draftNote}</p>
+            </>)}
+
             {composeError && <p className="feed-compose-error" role="alert">{composeError}</p>}
 
             <button
@@ -1680,6 +1968,39 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                     : copy.feed.publishing
                 : editingPost ? copy.feed.saveChanges : copy.feed.publish}
             </button>
+
+            {!editingPost && scheduledPosts.length > 0 && (
+              <section className="feed-scheduled" aria-label={copy.composeTools.scheduledTitle}>
+                <h3>{copy.composeTools.scheduledTitle}</h3>
+                <ul className="feed-scheduled-list">
+                  {scheduledPosts.map((post) => (
+                    <li key={post.id}>
+                      <span>
+                        <strong>
+                          {post.scheduledAt
+                            ? formatDateTime(post.scheduledAt, locale)
+                            : ''}
+                        </strong>
+                        <span>{post.body.slice(0, 80)}</span>
+                      </span>
+                      <button type="button" className="home-inline-link"
+                        onClick={() => void (async () => {
+                          try {
+                            await deletePost(post.id);
+                            setScheduledPosts((prev) => prev
+                              .filter((item) => item.id !== post.id));
+                            setFeedNote(copy.composeTools.scheduledCancelled);
+                          } catch {
+                            setComposeError(copy.feed.deleteError);
+                          }
+                        })()}>
+                        {copy.composeTools.scheduledCancel}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
           </section>
         ) : tab === 'messages' ? (
           <MessagesScreen
@@ -1703,6 +2024,8 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
             }} />
         ) : tab === 'explore' ? (
           <ExploreScreen
+            key={`explore-${exploreNonce}`}
+            initialQuery={exploreQuery}
             onOpenPost={openExplorePost}
             onOpenMember={(member) => openAuthor(member.id, member.mine)}
             onOpenMeetup={(meetup) => { setMeetupFocusId(meetup.id); goCommunity('meetups'); }}
@@ -1845,7 +2168,9 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                     onHide={handleHidePost}
                     onNotInterested={handleNotInterested}
                     onTogglePin={(p) => void handleTogglePin(p)}
-                    onOpenMedia={openMedia} />
+                    onOpenMedia={openMedia}
+                      onOpenHashtag={openHashtag}
+                      onOpenMention={openMention} />
                 ))}
               </div>
               {visibleCount < visible.length && (
