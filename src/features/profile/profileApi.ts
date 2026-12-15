@@ -29,6 +29,10 @@ export type MyProfile = {
   language: 'en' | 'ko';
   interests: string[];
   visibility: ProfileVisibility;
+  /** Onboarding timestamps (20261215_onboarding_unit.sql); null until
+   * the migration is applied or onboarding is finished/skipped. */
+  onboardingCompletedAt: string | null;
+  onboardingSkippedAt: string | null;
 };
 
 export type MyPost = {
@@ -45,6 +49,14 @@ type SupabaseLike = NonNullable<ReturnType<typeof getSupabaseClient>>;
 
 const PROFILE_COLUMNS =
   'id,username,display_name,avatar_path,bio,city,language,interests,visibility';
+const PROFILE_COLUMNS_ONBOARDING =
+  `${PROFILE_COLUMNS},onboarding_completed_at,onboarding_skipped_at`;
+
+function isMissingOnboardingColumn(error: unknown): boolean {
+  const e = error as { code?: string; message?: string } | null;
+  return e?.code === '42703' || e?.code === 'PGRST204'
+    || /onboarding_(completed|skipped)_at/.test(e?.message ?? '');
+}
 
 async function signedAvatarUrl(supabase: SupabaseLike, path: string | null): Promise<string | null> {
   if (!path) return null;
@@ -68,6 +80,8 @@ function mapProfile(row: any, avatarUrl: string | null): MyProfile {
     visibility: ['public', 'followers', 'private'].includes(row.visibility)
       ? row.visibility
       : 'public',
+    onboardingCompletedAt: row.onboarding_completed_at ?? null,
+    onboardingSkippedAt: row.onboarding_skipped_at ?? null,
   };
 }
 
@@ -83,8 +97,13 @@ export async function getMyProfile(): Promise<MyProfile> {
   if (!supabase) throw new Error('not-configured');
   const user = await requireUser(supabase);
 
-  const { data, error } = await supabase
-    .from('profiles').select(PROFILE_COLUMNS).eq('id', user.id).maybeSingle();
+  let { data, error } = await supabase
+    .from('profiles').select(PROFILE_COLUMNS_ONBOARDING).eq('id', user.id).maybeSingle();
+  if (error && isMissingOnboardingColumn(error)) {
+    // Onboarding migration not applied yet: read the base columns.
+    ({ data, error } = await supabase
+      .from('profiles').select(PROFILE_COLUMNS).eq('id', user.id).maybeSingle());
+  }
   if (error) throw error;
   if (data) return mapProfile(data, await signedAvatarUrl(supabase, data.avatar_path));
 
@@ -225,4 +244,74 @@ export async function getMyPosts(): Promise<MyPost[]> {
       imageUrls,
     };
   }));
+}
+
+/**
+ * Finish (or skip) first-login onboarding. Interests/city always save;
+ * the onboarding timestamps save once 20261215_onboarding_unit.sql is
+ * applied. Before that, a skipped empty profile would re-show onboarding
+ * on the next login, so the caller also remembers the skip locally.
+ */
+export async function completeOnboarding(input: {
+  interests: string[];
+  city: string;
+  skipped: boolean;
+}): Promise<MyProfile> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  const user = await requireUser(supabase);
+  const now = new Date().toISOString();
+  const base = {
+    interests: [...new Set(input.interests)].slice(0, 10),
+    city: input.city.trim() || null,
+    updated_at: now,
+  };
+  const stamped = input.skipped
+    ? { ...base, onboarding_skipped_at: now }
+    : { ...base, onboarding_completed_at: now, onboarding_skipped_at: null };
+  let { data, error } = await supabase
+    .from('profiles').update(stamped).eq('id', user.id)
+    .select(PROFILE_COLUMNS_ONBOARDING).single();
+  if (error && isMissingOnboardingColumn(error)) {
+    ({ data, error } = await supabase
+      .from('profiles').update(base).eq('id', user.id)
+      .select(PROFILE_COLUMNS).single());
+  }
+  if (error) throw error;
+  const profile = mapProfile(data, await signedAvatarUrl(supabase, data.avatar_path));
+  // Reflect the stamp locally even pre-migration so this session moves on.
+  if (input.skipped) profile.onboardingSkippedAt = profile.onboardingSkippedAt ?? now;
+  else profile.onboardingCompletedAt = profile.onboardingCompletedAt ?? now;
+  return profile;
+}
+
+export type FirstActivityState = {
+  joinedMeetup: boolean;
+  wrotePost: boolean;
+  joinedChallenge: boolean;
+};
+
+/**
+ * First-connection checklist facts from the member's own rows. Each
+ * table fails soft (missing table pre-migration reads as not done yet),
+ * never as a fake completion.
+ */
+export async function getFirstActivity(): Promise<FirstActivityState> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  const user = await requireUser(supabase);
+  async function exists(
+    table: string, column: string, filter?: (q: any) => any,
+  ): Promise<boolean> {
+    let query = supabase!.from(table).select(column).eq(column, user.id);
+    if (filter) query = filter(query);
+    const { data, error } = await query.limit(1);
+    return !error && (data?.length ?? 0) > 0;
+  }
+  const [joinedMeetup, wrotePost, joinedChallenge] = await Promise.all([
+    exists('event_rsvps', 'user_id', (q) => q.eq('status', 'going')),
+    exists('posts', 'user_id'),
+    exists('challenge_participants', 'user_id'),
+  ]);
+  return { joinedMeetup, wrotePost, joinedChallenge };
 }

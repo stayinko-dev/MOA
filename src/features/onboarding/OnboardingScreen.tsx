@@ -1,0 +1,100 @@
+import { useState } from 'react';
+import { useLocale } from '../../i18n/locale';
+import { POST_TOPICS } from '../feed/feedApi';
+import { completeOnboarding, type MyProfile } from '../profile/profileApi';
+import { MAX_ONBOARDING_INTERESTS, ONBOARDING_CITIES, toggleInterest } from './onboarding';
+
+/**
+ * First-login onboarding: pick interests (up to 10) and a region, or
+ * skip. Saving writes profiles.interests/city plus the onboarding
+ * timestamps, then the parent lands the member on the home dashboard
+ * where recommended meetups use exactly these values. Skipping records
+ * the skip so the screen never comes back.
+ */
+export function OnboardingScreen({ profile, onDone }: {
+  profile: MyProfile;
+  onDone: (profile: MyProfile) => void;
+}) {
+  const { copy } = useLocale();
+  const c = copy.onboarding;
+  const [interests, setInterests] = useState<string[]>(profile.interests);
+  const [city, setCity] = useState(profile.city);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const topicLabel = (topic: string) =>
+    copy.feed.topicLabels[topic as keyof typeof copy.feed.topicLabels] ?? topic;
+  const cityLabel = (value: string) =>
+    c.cities[value as keyof typeof c.cities] ?? value;
+
+  async function finish(skipped: boolean) {
+    if (busy) return;
+    setBusy(true); setError(null);
+    try {
+      const saved = await completeOnboarding({
+        interests: skipped ? profile.interests : interests,
+        city: skipped ? profile.city : city,
+        skipped,
+      });
+      onDone(saved);
+    } catch {
+      setError(c.saveError);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className="onboarding">
+      <p className="onboarding-eyebrow">{c.eyebrow}</p>
+      <h1 className="onboarding-title">{c.title}</h1>
+      <p className="onboarding-body">{c.body}</p>
+
+      <section aria-label={c.interestsLabel}>
+        <h2 className="home-section-title">{c.interestsLabel}</h2>
+        <p className="onboarding-hint">
+          {c.interestsHint.replace('{count}', String(interests.length))
+            .replace('{max}', String(MAX_ONBOARDING_INTERESTS))}
+        </p>
+        <div className="onboarding-chips">
+          {POST_TOPICS.map((topic) => (
+            <button key={topic} type="button"
+              aria-pressed={interests.includes(topic)}
+              className={interests.includes(topic) ? 'feed-chip is-on' : 'feed-chip'}
+              onClick={() => setInterests((prev) => toggleInterest(prev, topic))}>
+              {topicLabel(topic)}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section aria-label={c.cityLabel}>
+        <h2 className="home-section-title">{c.cityLabel}</h2>
+        <div className="onboarding-chips">
+          {ONBOARDING_CITIES.map((value) => (
+            <button key={value} type="button"
+              aria-pressed={city === value}
+              className={city === value ? 'feed-chip is-on' : 'feed-chip'}
+              onClick={() => setCity(city === value ? '' : value)}>
+              {cityLabel(value)}
+            </button>
+          ))}
+        </div>
+        <input className="onboarding-city-input" value={city}
+          placeholder={c.cityPlaceholder} aria-label={c.cityLabel}
+          onChange={(event) => setCity(event.target.value)} />
+      </section>
+
+      {error && <p className="feed-compose-error" role="alert">{error}</p>}
+      <div className="onboarding-actions">
+        <button type="button" className="button button--primary" disabled={busy}
+          onClick={() => void finish(false)}>
+          {busy ? c.saving : c.start}
+        </button>
+        <button type="button" className="button" disabled={busy}
+          onClick={() => void finish(true)}>
+          {c.skip}
+        </button>
+      </div>
+      <p className="onboarding-hint">{c.skipHint}</p>
+    </main>
+  );
+}

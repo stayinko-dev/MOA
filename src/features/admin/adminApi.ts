@@ -32,6 +32,9 @@ export type AdminStats = {
   conversations: number | null;
   messages: number | null;
   referrals: number | null;
+  /** Onboarding unit: null until 20261215_onboarding_unit.sql. */
+  onboardingCompleted: number | null;
+  onboardingSkipped: number | null;
 };
 
 /**
@@ -96,7 +99,7 @@ export async function getAdminStats(): Promise<AdminStats> {
   // dashboard: hosts approve requests in-app, admins watch the totals.
   // Full counts need the admin read policies in
   // 20261214_meetups_unit.sql; until then these may under-report.
-  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals] =
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped] =
     await Promise.all([
       count('profiles'),
       count('posts'),
@@ -123,11 +126,16 @@ export async function getAdminStats(): Promise<AdminStats> {
       count('conversations'),
       count('messages'),
       count('referrals'),
+      // Onboarding completion connects the onboarding unit; the columns
+      // do not exist before its migration, so these read null, not zero.
+      count('profiles', (q) => q.not('onboarding_completed_at', 'is', null)),
+      count('profiles', (q) => q.not('onboarding_skipped_at', 'is', null)),
     ]);
   return {
     members, posts, meetups, communities, pendingJoinRequests,
     challenges, checkins, notifications, openReports,
     conversations, messages, referrals,
+    onboardingCompleted, onboardingSkipped,
   };
 }
 

@@ -907,3 +907,24 @@ img, video, iframe { max-width: 100%; }
 .group-meetup-row small { font-size: 13px; color: var(--text-muted); }
 .group-meetup-form { margin-top: 16px; display: grid; gap: 4px; }
 .group-meetup-form h4 { margin: 0 0 8px; font-family: var(--font-display); font-weight: 600; font-size: 17px; }
+
+/* Onboarding + first-connection checklist (ivory luxury tokens) */
+.onboarding { display: flex; flex-direction: column; gap: 22px; min-width: 0; padding: 8px 2px 24px; }
+.onboarding-eyebrow { margin: 0; color: var(--accent-dark); font-size: 11px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; }
+.onboarding-title { margin: 0; font-family: Georgia, 'Noto Serif KR', serif; font-size: 30px; font-weight: 600; color: var(--text); }
+.onboarding-body { margin: 0; color: var(--text-muted); font-size: 14.5px; line-height: 1.65; }
+.onboarding-hint { margin: 0 0 10px; color: var(--text-muted); font-size: 12.5px; line-height: 1.55; }
+.onboarding-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.onboarding-city-input { width: 100%; min-height: 48px; margin-top: 12px; padding: 0 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); font-size: 16px; box-sizing: border-box; }
+.onboarding-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.onboarding-actions .button { width: 100%; min-height: 48px; }
+.onboarding-checklist { border: 1px solid var(--border); border-radius: 14px; padding: 16px; background: var(--surface); }
+.onboarding-checklist-items { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.onboarding-checklist-items li { display: flex; align-items: center; gap: 8px; color: var(--text-muted); font-size: 14px; }
+.onboarding-checklist-items li.is-done { color: var(--accent-dark); }
+.onboarding-checklist-items .home-inline-link { font-size: 14px; }
+.onboarding-checklist-items .home-inline-link:disabled { color: var(--text-muted); text-decoration: line-through; cursor: default; }
+@media (max-width: 430px) {
+  .onboarding-actions { grid-template-columns: 1fr; }
+  .onboarding-actions .button--primary { order: -1; }
+}

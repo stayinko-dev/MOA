@@ -10,6 +10,7 @@ import {
   type FirstConnectionMetrics, type MemberDetail, type ReportMedia,
   type ReportStatus,
 } from './adminApi';
+import { onboardingCompletionRate } from '../onboarding/onboarding';
 import {
   decideSponsored, formatPriceKrw, getRevenueSummary, listSponsoredRequests,
   type RevenueSummary, type SponsoredRequest,
@@ -221,6 +222,8 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { label: copy.admin.statConversations, value: stats.conversations },
     { label: copy.admin.statMessages, value: stats.messages },
     { label: copy.admin.statReferrals, value: stats.referrals },
+    { label: copy.admin.statOnboardingCompleted, value: stats.onboardingCompleted },
+    { label: copy.admin.statOnboardingSkipped, value: stats.onboardingSkipped },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {
@@ -266,6 +269,13 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
       label: copy.admin.metricsSevenDay,
       value: formatRate(metrics.sevenDayReturnRate),
       hint: `n=${metrics.sevenDayEligible}`,
+    },
+    {
+      label: copy.admin.metricsOnboarding,
+      value: formatRate(stats
+        ? onboardingCompletionRate(stats.onboardingCompleted, stats.onboardingSkipped)
+        : null),
+      hint: copy.admin.metricsOnboardingNote,
     },
     {
       label: copy.admin.metricsSignup,
