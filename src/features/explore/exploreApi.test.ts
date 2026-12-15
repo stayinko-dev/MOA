@@ -9,7 +9,7 @@ import type { Meetup } from '../meetups/meetupsApi';
 
 const state = vi.hoisted(() => ({
   calls: [] as string[],
-  results: new Map<string, { data: unknown; error: unknown }>(),
+  results: new Map<string, { data: unknown; error: unknown; count?: number | null }>(),
 }));
 
 vi.mock('../../lib/supabase/client', () => ({
@@ -22,6 +22,7 @@ function resultFor(key: string) {
 
 function builder(table: string) {
   const b: Record<string, unknown> = {};
+  let eqTopic: string | null = null;
   const chain = (name: string) => (...args: unknown[]) => {
     state.calls.push(`${table}.${name}${args.length ? `:${JSON.stringify(args)}` : ''}`);
     return b;
@@ -29,8 +30,16 @@ function builder(table: string) {
   for (const name of ['select', 'eq', 'ilike', 'or', 'in', 'contains', 'overlaps', 'gte', 'order', 'limit']) {
     b[name] = chain(name);
   }
-  b.then = (resolve: (v: unknown) => unknown) =>
-    Promise.resolve(resultFor(`${table}.select`)).then(resolve);
+  const origEq = b.eq as (...args: unknown[]) => unknown;
+  b.eq = (...args: unknown[]) => { if (args[0] === 'topic') eqTopic = String(args[1]); return origEq(...args); };
+  b.then = (resolve: (v: unknown) => unknown) => {
+    const base = resultFor(`${table}.select`);
+    if (table === 'post_topics' && eqTopic && Array.isArray(base.data)) {
+      const count = (base.data as { topic?: string }[]).filter((r) => r.topic === eqTopic).length;
+      return Promise.resolve({ data: null, error: base.error, count }).then(resolve);
+    }
+    return Promise.resolve(base).then(resolve);
+  };
   return b;
 }
 

@@ -10,6 +10,9 @@ import {
   type ExploreFilters, type ExploreHome, type ExploreMember, type ExploreSort,
 } from './exploreApi';
 import type { Group } from '../meetups/meetupsApi';
+import {
+  emptySearchSuggestions, recordSearchQualityEvent,
+} from './searchQuality';
 
 const RECENT_KEY = 'moa-explore-recent-searches';
 
@@ -40,7 +43,7 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
   const [topic, setTopic] = useState<string>('all');
   const [region, setRegion] = useState('');
   const [debouncedRegion, setDebouncedRegion] = useState('');
-  const [sort, setSort] = useState<ExploreSort>('latest');
+  const [sort, setSort] = useState<ExploreSort>('relevance');
   const [category, setCategory] = useState<string>('all');
   const [when, setWhen] = useState<'all' | 'today' | 'week'>('all');
   const [recruitingOnly, setRecruitingOnly] = useState(false);
@@ -68,6 +71,7 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
   const [failed, setFailed] = useState(false);
   const [popular, setPopular] = useState<{ topics: string[]; fromData: boolean } | null>(null);
   const requestSeq = useRef(0);
+  const lastCountedSearch = useRef('');
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedQuery(query), 300);
@@ -97,6 +101,7 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
     if (tab === 'members') setMembers(null);
     if (tab === 'meetups') setMeetups(null);
     if (tab === 'challenges') setChallenges(null);
+    let found = -1;
     const filters: ExploreFilters = {
       query: debouncedQuery, topic, category, region: debouncedRegion, sort,
       when, recruitingOnly, price, joinPolicy,
@@ -104,18 +109,28 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
     try {
       if (tab === 'posts') {
         const result = await searchPosts(filters);
-        if (requestSeq.current === seq) setPosts(result);
+        if (requestSeq.current === seq) { setPosts(result); found = result.length; }
       } else if (tab === 'members') {
         const result = await searchMembers(filters);
-        if (requestSeq.current === seq) setMembers(result);
+        if (requestSeq.current === seq) { setMembers(result); found = result.length; }
       } else if (tab === 'challenges') {
         const result = await searchChallenges(filters);
-        if (requestSeq.current === seq) setChallenges(result);
+        if (requestSeq.current === seq) { setChallenges(result); found = result.length; }
       } else {
         const result = await searchMeetups(filters);
         if (requestSeq.current === seq) {
           setMeetups(result.meetups);
           setMeetupsSample(result.sample);
+          found = result.meetups.length;
+        }
+      }
+      if (requestSeq.current === seq && found >= 0
+        && (debouncedQuery.trim() || topic !== 'all' || category !== 'all')) {
+        const key = `${tab}|${debouncedQuery}|${topic}|${category}|${debouncedRegion}`;
+        if (lastCountedSearch.current !== key) {
+          lastCountedSearch.current = key;
+          // Counts only on this device; query text is never stored.
+          recordSearchQualityEvent(found === 0 ? 'zero-result' : 'search');
         }
       }
     } catch {
@@ -136,6 +151,42 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
     : tab === 'members' ? members?.length
       : tab === 'challenges' ? challenges?.length : meetups?.length;
   const loading = !failed && resultCount === undefined;
+
+  const clearFilters = () => {
+    setQuery(''); setDebouncedQuery(''); setTopic('all'); setCategory('all');
+    setRegion(''); setDebouncedRegion(''); setWhen('all');
+    setRecruitingOnly(false); setPrice('all'); setJoinPolicy('all');
+  };
+  const emptySuggestions = emptySearchSuggestions(
+    popular?.topics ?? [], recent, debouncedQuery,
+  ).filter((term) => term !== topic);
+  const emptyBlock = (message: string) => (
+    <div className="explore-empty">
+      <p className="feed-empty">{message}</p>
+      <p>{x.emptyHint}</p>
+      {emptySuggestions.length > 0 && (
+        <>
+          <p className="explore-term-label">{x.emptySuggestions}</p>
+          <div className="feed-chips">
+            {emptySuggestions.map((term) => (
+              <button key={term} type="button" className="feed-chip"
+                onClick={() => {
+                  if ((POST_TOPICS as readonly string[]).includes(term)) {
+                    setQuery(''); setDebouncedQuery(''); setTopic(term);
+                  } else { setTopic('all'); setQuery(term); saveRecent(term); }
+                }}>
+                {(POST_TOPICS as readonly string[]).includes(term)
+                  ? topicLabel(term) : term}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      <button type="button" className="feed-chip" onClick={clearFilters}>
+        {x.clearFilters}
+      </button>
+    </div>
+  );
 
   const tabs: { id: ExploreTab; label: string }[] = [
     { id: 'posts', label: x.tabPosts },
@@ -249,17 +300,16 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
             onChange={(event) => setRegion(event.target.value)}
           />
         </label>
-        {tab !== 'members' && (
-          <div className="feed-chips explore-sort" role="group" aria-label={x.sortLabel}>
-            {(['latest', 'popular'] as const).map((value) => (
-              <button key={value} type="button" aria-pressed={sort === value}
-                className={sort === value ? 'feed-chip is-on' : 'feed-chip'}
-                onClick={() => setSort(value)}>
-                {value === 'latest' ? x.sortLatest : x.sortPopular}
-              </button>
-            ))}
-          </div>
-        )}
+        <div className="feed-chips explore-sort" role="group" aria-label={x.sortLabel}>
+          {(['relevance', 'latest', 'popular'] as const).map((value) => (
+            <button key={value} type="button" aria-pressed={sort === value}
+              className={sort === value ? 'feed-chip is-on' : 'feed-chip'}
+              onClick={() => setSort(value)}>
+              {value === 'relevance' ? x.sortRelevance
+                : value === 'latest' ? x.sortLatest : x.sortPopular}
+            </button>
+          ))}
+        </div>
       </div>
 
       {tab === 'meetups' && (
@@ -429,10 +479,7 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
         </div>
       ) : tab === 'posts' ? (
         posts && posts.length === 0 ? (
-          <div className="explore-empty">
-            <p className="feed-empty">{x.emptyPosts}</p>
-            <p>{x.emptyHint}</p>
-          </div>
+          emptyBlock(x.emptyPosts)
         ) : (
           <div className="explore-post-list">
             {(posts ?? []).map((post) => (
@@ -460,10 +507,7 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
         )
       ) : tab === 'members' ? (
         members && members.length === 0 ? (
-          <div className="explore-empty">
-            <p className="feed-empty">{x.emptyMembers}</p>
-            <p>{x.emptyHint}</p>
-          </div>
+          emptyBlock(x.emptyMembers)
         ) : (
           <ul className="explore-member-list">
             {(members ?? []).map((member) => (
@@ -498,10 +542,7 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
         )
       ) : tab === 'challenges' ? (
         challenges && challenges.length === 0 ? (
-          <div className="explore-empty">
-            <p className="feed-empty">{x.emptyChallenges}</p>
-            <p>{x.emptyHint}</p>
-          </div>
+          emptyBlock(x.emptyChallenges)
         ) : (
           <div className="meetup-list">
             {(challenges ?? []).map((challenge) => (
@@ -526,10 +567,7 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
           </div>
         )
       ) : meetups && meetups.length === 0 ? (
-        <div className="explore-empty">
-          <p className="feed-empty">{x.emptyMeetups}</p>
-          <p>{x.emptyHint}</p>
-        </div>
+        emptyBlock(x.emptyMeetups)
       ) : (
         <div className="meetup-list">
           {(meetups ?? []).map((meetup) => (

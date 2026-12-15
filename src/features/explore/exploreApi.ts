@@ -5,6 +5,7 @@ import {
 import { getGroups, getMeetups, type Group, type Meetup } from '../meetups/meetupsApi';
 import { listBlockedIds } from '../safety/safetyApi';
 import { getChallenges, type Challenge } from '../challenges/challengesApi';
+import { dedupeById, relevanceScore } from './searchQuality';
 
 /**
  * Explore / search (Instagram Explore + Facebook search tabs pattern).
@@ -32,7 +33,7 @@ import { getChallenges, type Challenge } from '../challenges/challengesApi';
  * and personalized recommendations (no signal model).
  */
 
-export type ExploreSort = 'latest' | 'popular';
+export type ExploreSort = 'relevance' | 'latest' | 'popular';
 
 export type ExploreMember = {
   id: string;
@@ -136,9 +137,17 @@ export function sanitizeSearchTerm(raw: string): string {
   return raw.replace(/[%_\\,()*]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
 }
 
-export function sortPosts(posts: FeedPost[], sort: ExploreSort): FeedPost[] {
-  const copy = [...posts];
-  if (sort === 'popular') {
+export function sortPosts(posts: FeedPost[], sort: ExploreSort, query = ''): FeedPost[] {
+  const copy = dedupeById(posts);
+  if (sort === 'relevance' && query.trim()) {
+    const score = (post: FeedPost) => relevanceScore(query, [
+      { text: post.topics.join(' '), weight: 3 },
+      { text: `${post.displayName} ${post.username}`, weight: 2 },
+      { text: post.body, weight: 1 },
+    ]) + Math.min(Math.log1p(post.likeCount + post.commentCount), 2);
+    copy.sort((a, b) => score(b) - score(a)
+      || b.createdAt.localeCompare(a.createdAt));
+  } else if (sort === 'popular') {
     copy.sort((a, b) => (
       (b.likeCount + b.commentCount) - (a.likeCount + a.commentCount)
       || b.createdAt.localeCompare(a.createdAt)
@@ -149,9 +158,17 @@ export function sortPosts(posts: FeedPost[], sort: ExploreSort): FeedPost[] {
   return copy;
 }
 
-export function sortMeetups(meetups: Meetup[], sort: ExploreSort): Meetup[] {
-  const copy = [...meetups];
-  if (sort === 'popular') {
+export function sortMeetups(meetups: Meetup[], sort: ExploreSort, query = ''): Meetup[] {
+  const copy = dedupeById(meetups);
+  if (sort === 'relevance' && query.trim()) {
+    const score = (meetup: Meetup) => relevanceScore(query, [
+      { text: meetup.title, weight: 3 },
+      { text: `${meetup.topic} ${meetup.communityName}`, weight: 2 },
+      { text: `${meetup.description} ${meetup.location ?? ''}`, weight: 1 },
+    ]) + Math.min(Math.log1p(meetup.goingCount), 2);
+    copy.sort((a, b) => score(b) - score(a)
+      || a.startsAt.localeCompare(b.startsAt));
+  } else if (sort === 'popular') {
     copy.sort((a, b) => b.goingCount - a.goingCount
       || a.startsAt.localeCompare(b.startsAt));
   } else {
@@ -182,16 +199,19 @@ export async function getPopularTopics(): Promise<PopularTopicsResult> {
   const supabase = getSupabaseClient();
   if (!supabase) return { topics: [...POST_TOPICS], fromData: false };
   try {
-    const { data, error } = await supabase
-      .from('post_topics')
-      .select('topic')
-      .limit(500);
-    if (error) throw error;
-    const counts = new Map<string, number>();
-    for (const row of data ?? []) {
-      const topic = (row as { topic?: string }).topic;
-      if (topic) counts.set(topic, (counts.get(topic) ?? 0) + 1);
-    }
+    // Exact per-topic counts: post_topics has one row per post+topic,
+    // so a head count is the real number of visible posts per topic.
+    // (The old unordered limit(500) sample skewed the ranking once
+    // the table grew past the cap.)
+    const results = await Promise.all(POST_TOPICS.map(async (topic) => {
+      const { count, error } = await supabase
+        .from('post_topics')
+        .select('*', { count: 'exact', head: true })
+        .eq('topic', topic);
+      if (error) throw error;
+      return [topic, count ?? 0] as const;
+    }));
+    const counts = new Map<string, number>(results);
     const ranked = rankTopics(counts);
     if (ranked.length === 0) return { topics: [...POST_TOPICS], fromData: false };
     return { topics: ranked, fromData: true };
@@ -269,7 +289,7 @@ export async function searchPosts(filters: ExploreFilters): Promise<FeedPost[]> 
   // Belt and braces: RLS already hides blocks, but keep the client
   // rule explicit so a future policy change cannot leak them here.
   const blockedIds = await listBlockedIds();
-  return sortPosts(posts.filter((post) => !blockedIds.has(post.authorId)), filters.sort);
+  return sortPosts(posts.filter((post) => !blockedIds.has(post.authorId)), filters.sort, filters.query);
 }
 
 /**
@@ -306,7 +326,7 @@ export async function searchMembers(filters: ExploreFilters): Promise<ExploreMem
 
   const blockedIds = await listBlockedIds();
   const rows = (data ?? []).filter((row: any) => !blockedIds.has(row.id));
-  return Promise.all(rows.map(async (row: any): Promise<ExploreMember> => {
+  const members = await Promise.all(rows.map(async (row: any): Promise<ExploreMember> => {
     let avatarUrl: string | null = null;
     if (row.avatar_path) {
       if (/^https?:\/\//.test(row.avatar_path)) avatarUrl = row.avatar_path;
@@ -327,6 +347,28 @@ export async function searchMembers(filters: ExploreFilters): Promise<ExploreMem
       mine: !!myId && row.id === myId,
     };
   }));
+  return sortMembers(members, filters.sort, filters.query);
+}
+
+export function sortMembers(
+  members: ExploreMember[], sort: ExploreSort, query = '',
+): ExploreMember[] {
+  const copy = dedupeById(members);
+  if (sort === 'relevance' && query.trim()) {
+    const score = (member: ExploreMember) => relevanceScore(query, [
+      { text: `${member.displayName} ${member.username}`, weight: 3 },
+      { text: member.interests.join(' '), weight: 2 },
+      { text: `${member.bio} ${member.city}`, weight: 1 },
+    ]);
+    copy.sort((a, b) => score(b) - score(a)
+      || a.displayName.localeCompare(b.displayName));
+  } else if (sort === 'popular') {
+    // No follower counts on this surface; more declared interests
+    // first is the honest, visible signal.
+    copy.sort((a, b) => b.interests.length - a.interests.length
+      || a.displayName.localeCompare(b.displayName));
+  }
+  return copy;
 }
 
 export type ExploreMeetupsResult = { meetups: Meetup[]; sample: boolean };
@@ -353,12 +395,22 @@ export async function searchMeetups(filters: ExploreFilters): Promise<ExploreMee
   });
   // Block hiding for meetups is enforced by the public-meetups RLS
   // policies inside getMeetups(); rows carry no host id to filter on.
-  return { meetups: sortMeetups(visible, filters.sort), sample };
+  return { meetups: sortMeetups(visible, filters.sort, filters.query), sample };
 }
 
-export function sortChallenges(challenges: Challenge[], sort: ExploreSort): Challenge[] {
-  const copy = [...challenges];
-  if (sort === 'popular') {
+export function sortChallenges(
+  challenges: Challenge[], sort: ExploreSort, query = '',
+): Challenge[] {
+  const copy = dedupeById(challenges);
+  if (sort === 'relevance' && query.trim()) {
+    const score = (challenge: Challenge) => relevanceScore(query, [
+      { text: challenge.title, weight: 3 },
+      { text: challenge.topic, weight: 2 },
+      { text: `${challenge.description} ${challenge.dailyGoal}`, weight: 1 },
+    ]) + Math.min(Math.log1p(challenge.participantCount), 2);
+    copy.sort((a, b) => score(b) - score(a)
+      || a.startsOn.localeCompare(b.startsOn));
+  } else if (sort === 'popular') {
     copy.sort((a, b) => b.participantCount - a.participantCount
       || a.startsOn.localeCompare(b.startsOn));
   } else {
@@ -384,7 +436,7 @@ export async function searchChallenges(filters: ExploreFilters): Promise<Challen
     ].join(' ').toLowerCase();
     return haystack.includes(query);
   });
-  return sortChallenges(visible, filters.sort);
+  return sortChallenges(visible, filters.sort, filters.query);
 }
 
 export type ExploreHome = {
@@ -408,7 +460,7 @@ export async function getExploreHome(): Promise<ExploreHome> {
   const upcoming = sortMeetups(
     meetupResult.meetups.filter((meetup) => !meetup.past), 'latest').slice(0, 3);
   const popular = sortChallenges(challengeResult.challenges, 'popular').slice(0, 3);
-  const newest = [...groupResult.groups]
+  const newest = dedupeById(groupResult.groups)
     .sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
     .slice(0, 3);
   return {

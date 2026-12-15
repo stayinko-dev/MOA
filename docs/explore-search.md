@@ -3,7 +3,9 @@
 ## What exists
 
 - One search box with posts / people / meetups / challenges tabs,
-  interest chips, region filter, latest/popular sort.
+  interest chips, region filter, relevance/latest/popular sort.
+  Relevance weights title/name and topic fields above body text;
+  popularity is only a capped tie-breaker.
 - Eight plan categories (sports & health, travel & outings, food,
   culture & arts, self-development, hobbies & life, pets,
   volunteering) map to the canonical interest topics. A topic can
@@ -13,13 +15,23 @@
   full), free / paid, open / approval joining.
 - Explore home: category tiles, upcoming meetups, popular
   challenges, newest groups. Sample fallbacks stay labeled.
+- Empty results suggest popular topics and recent searches (never
+  the failed query itself) and offer one-tap filter clearing.
+- Home recommendations weight declared interests, same area, and
+  the member's own visible activity (joined/hosted meetups and
+  challenges, own posts), deduped by id, with the reason shown.
+- Popular interests use exact per-topic post_topics counts, not an
+  unordered sample.
 - Recent searches are stored only in the browser (localStorage).
   Suggested searches come from real post-topic counts when present
   and are labeled suggested, not popular, when there is no data.
 
 ## Admin / privacy decision still needed
 
-No search log is written. Popular search terms and zero-result
+No search log is written. The admin ops panel shows aggregate
+quality counters from the admin's own device only (searches,
+zero-result searches, recommendation clicks — counts, never query
+text or member ids) as a placeholder. Popular search terms and zero-result
 rates in the admin dashboard would need a search-log table plus a
 retention and privacy decision (what is stored, for how long, who
 can see raw terms). Until that decision is made, "popular" on
