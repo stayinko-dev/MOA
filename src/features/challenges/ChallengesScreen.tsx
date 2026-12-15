@@ -10,6 +10,7 @@ import { ChallengePhotoCollection } from '../batch/Batch14Panels';
 import { ChallengeOpsStatsPanel } from '../batch/Batch15Panels';
 import { ChallengeInvitePanel } from '../batch/Batch17Panels';
 import { ChallengeProjectionPanel } from '../batch/Batch18Panels';
+import { StreakRestPanel } from '../batch/Batch29Panels';
 import { ChallengeCategoryStatsPanel } from '../batch/Batch20Panels';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale } from '../../i18n/locale';
@@ -689,6 +690,16 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
             startsOn={selected.startsOn}
             endsOn={selected.endsOn}
             failed={checkinsFailed}
+            checkedDates={checkins === null ? null : checkins
+              .filter((checkin) => checkin.mine
+                && checkin.reviewStatus !== 'rejected')
+              .map((checkin) => checkin.checkinDate)}
+          />
+        )}
+
+        {selected.joined && (
+          <StreakRestPanel
+            challenge={selected}
             checkedDates={checkins === null ? null : checkins
               .filter((checkin) => checkin.mine
                 && checkin.reviewStatus !== 'rejected')
