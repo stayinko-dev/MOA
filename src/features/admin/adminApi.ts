@@ -73,6 +73,10 @@ import {
   BATCH16_ADMIN_UNAVAILABLE, categoryIdsForTopic,
   summarizeBatch16AdminMetrics, type Batch16AdminMetrics,
 } from '../batch/batch16Tools';
+import {
+  BATCH17_ADMIN_UNAVAILABLE, summarizeBatch17AdminMetrics,
+  type Batch17AdminMetrics,
+} from '../batch/batch17Tools';
 import { regionOfLocation } from '../explore/exploreBrowse';
 import { EXPLORE_CATEGORIES } from '../explore/exploreApi';
 import { evaluateAchievements } from '../social/socialApi';
@@ -484,6 +488,17 @@ export type AdminStats = {
   comboRegionsUpcoming: number | null;
   comboCategoriesUpcoming: number | null;
   comboLocatedUpcoming: number | null;
+  /** Batch unit 17: review prompt, group popular posts, and
+   *  challenge together-invite aggregates from existing
+   *  event_reviews / community_posts / challenges rows. */
+  reviewPromptReviews7d: number | null;
+  reviewPromptMeetups30d: number | null;
+  reviewPromptAuthors30d: number | null;
+  groupPopularSignalPosts30d: number | null;
+  groupPopularGroups30d: number | null;
+  challengeInviteable: number | null;
+  challengeInviteParticipants: number | null;
+  challengeNearMilestone: number | null;
 };
 
 /**
@@ -1999,6 +2014,81 @@ async function getBatch16Metrics(
   });
 }
 
+async function getBatch17Metrics(
+  supabase: NonNullable<ReturnType<typeof getSupabaseClient>>,
+): Promise<Batch17AdminMetrics> {
+  const now = Date.now();
+  const monthAgo = new Date(now - 30 * 24 * 3600_000).toISOString();
+  const today = localDateString();
+  const [reviewRows, boardRows, challengeRows] = await Promise.all([
+    supabase.from('event_reviews')
+      .select('event_id,user_id,created_at')
+      .gte('created_at', monthAgo)
+      .limit(10000),
+    (async () => {
+      // Widest read first; missing detail/tools columns drop one
+      // level instead of blanking the metric (same board pattern).
+      let query = await supabase.from('community_posts')
+        .select('community_id,created_at,kind,category,photo_path,pinned_at')
+        .gte('created_at', monthAgo)
+        .limit(10000);
+      if (query.error) {
+        query = await supabase.from('community_posts')
+          .select('community_id,created_at,kind,pinned_at')
+          .gte('created_at', monthAgo)
+          .limit(10000) as typeof query;
+      }
+      if (query.error) {
+        query = await supabase.from('community_posts')
+          .select('community_id,created_at')
+          .gte('created_at', monthAgo)
+          .limit(10000) as typeof query;
+      }
+      return query;
+    })(),
+    (async () => {
+      let query = await supabase.from('challenges')
+        .select('starts_on,ends_on,is_seed,challenge_participants(user_id)')
+        .limit(10000);
+      if (query.error) {
+        query = await supabase.from('challenges')
+          .select('starts_on,ends_on,challenge_participants(user_id)')
+          .limit(10000) as typeof query;
+      }
+      return query;
+    })(),
+  ]);
+  if (reviewRows.error && boardRows.error && challengeRows.error) {
+    return BATCH17_ADMIN_UNAVAILABLE;
+  }
+  return summarizeBatch17AdminMetrics({
+    reviews30d: reviewRows.error || !reviewRows.data ? null
+      : (reviewRows.data as any[]).map((row) => ({
+        eventId: row.event_id ?? '',
+        userId: row.user_id ?? '',
+        createdAt: row.created_at ?? '',
+      })),
+    boardPosts30d: boardRows.error || !boardRows.data ? null
+      : (boardRows.data as any[]).map((row) => ({
+        communityId: row.community_id ?? '',
+        createdAt: row.created_at ?? '',
+        kind: row.kind ?? 'post',
+        category: row.category ?? 'general',
+        hasPhoto: Boolean(row.photo_path),
+        pinned: Boolean(row.pinned_at),
+      })),
+    challenges: challengeRows.error || !challengeRows.data ? null
+      : (challengeRows.data as any[]).map((row) => ({
+        startsOn: row.starts_on ?? '',
+        endsOn: row.ends_on ?? '',
+        seed: Boolean(row.is_seed),
+        participantCount: Array.isArray(row.challenge_participants)
+          ? row.challenge_participants.length : 0,
+      })),
+    today,
+  });
+}
+
 export async function getAdminStats(): Promise<AdminStats> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
@@ -2019,7 +2109,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       `${titleColumn}.ilike.[Sample]%,${titleColumn}.ilike.[샘플]%`,
     ));
   }
-  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics, achievementMetrics, safetyMetrics, onboardingMetrics, batchMetrics, batch2Metrics, batch3Metrics, batch4Metrics, batch5Metrics, batch6Metrics, batch7Metrics, batch8Metrics, batch9Metrics, batch10Metrics, batch11Metrics, batch12Metrics, batch13Metrics, batch14Metrics, batch15Metrics, batch16Metrics] =
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics, achievementMetrics, safetyMetrics, onboardingMetrics, batchMetrics, batch2Metrics, batch3Metrics, batch4Metrics, batch5Metrics, batch6Metrics, batch7Metrics, batch8Metrics, batch9Metrics, batch10Metrics, batch11Metrics, batch12Metrics, batch13Metrics, batch14Metrics, batch15Metrics, batch16Metrics, batch17Metrics] =
     await Promise.all([
       count('profiles'),
       count('posts'),
@@ -2176,6 +2266,8 @@ export async function getAdminStats(): Promise<AdminStats> {
       getBatch15Metrics(supabase),
       // Batch unit 16: weekly highlights/contribution/combo.
       getBatch16Metrics(supabase),
+      // Batch unit 17: review prompt/group popular/challenge invite.
+      getBatch17Metrics(supabase),
     ]);
   return {
     members, posts, meetups, communities, pendingJoinRequests,
@@ -2375,6 +2467,16 @@ export async function getAdminStats(): Promise<AdminStats> {
     comboRegionsUpcoming: batch16Metrics.comboRegionsUpcoming,
     comboCategoriesUpcoming: batch16Metrics.comboCategoriesUpcoming,
     comboLocatedUpcoming: batch16Metrics.comboLocatedUpcoming,
+    reviewPromptReviews7d: batch17Metrics.reviewPromptReviews7d,
+    reviewPromptMeetups30d: batch17Metrics.reviewPromptMeetups30d,
+    reviewPromptAuthors30d: batch17Metrics.reviewPromptAuthors30d,
+    groupPopularSignalPosts30d:
+      batch17Metrics.groupPopularSignalPosts30d,
+    groupPopularGroups30d: batch17Metrics.groupPopularGroups30d,
+    challengeInviteable: batch17Metrics.challengeInviteable,
+    challengeInviteParticipants:
+      batch17Metrics.challengeInviteParticipants,
+    challengeNearMilestone: batch17Metrics.challengeNearMilestone,
   };
 }
 

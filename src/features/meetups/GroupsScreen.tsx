@@ -37,6 +37,7 @@ import {
   GroupWelcomeCard, GroupWelcomeManagerPanel,
 } from '../batch/Batch14Panels';
 import { GroupOpsStatsPanel } from '../batch/Batch15Panels';
+import { GroupPopularPostsPanel } from '../batch/Batch17Panels';
 
 /**
  * Full-screen group photo viewer: swipe or arrow buttons/keys to
@@ -877,7 +878,7 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
   );
 
   const postRow = (post: CommunityPost) => (
-    <li key={post.id}>
+    <li key={post.id} id={`group-post-${post.id}`}>
       <p className="meetup-review-head">
         <strong>{post.displayName || post.username}</strong>
         {post.kind === 'announcement' && (
@@ -1140,6 +1141,19 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
             <ul className="meetup-board">{announcements.map(postRow)}</ul>
           )}
         </section>
+      )}
+
+      {group.member && (
+        <GroupPopularPostsPanel
+          posts={posts}
+          onOpenPost={(postId) => {
+            setBoardFilter('all');
+            requestAnimationFrame(() => {
+              document.getElementById(`group-post-${postId}`)
+                ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            });
+          }}
+        />
       )}
 
       {group.member && (

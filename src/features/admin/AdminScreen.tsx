@@ -493,6 +493,14 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'comboRegionsUpcoming', label: copy.batch16Tools.adminComboRegionsUpcoming, value: stats.comboRegionsUpcoming },
     { key: 'comboCategoriesUpcoming', label: copy.batch16Tools.adminComboCategoriesUpcoming, value: stats.comboCategoriesUpcoming },
     { key: 'comboLocatedUpcoming', label: copy.batch16Tools.adminComboLocatedUpcoming, value: stats.comboLocatedUpcoming },
+    { key: 'reviewPromptReviews7d', label: copy.batch17Tools.adminReviewPromptReviews7d, value: stats.reviewPromptReviews7d },
+    { key: 'reviewPromptMeetups30d', label: copy.batch17Tools.adminReviewPromptMeetups30d, value: stats.reviewPromptMeetups30d },
+    { key: 'reviewPromptAuthors30d', label: copy.batch17Tools.adminReviewPromptAuthors30d, value: stats.reviewPromptAuthors30d },
+    { key: 'groupPopularSignalPosts30d', label: copy.batch17Tools.adminGroupPopularSignalPosts30d, value: stats.groupPopularSignalPosts30d },
+    { key: 'groupPopularGroups30d', label: copy.batch17Tools.adminGroupPopularGroups30d, value: stats.groupPopularGroups30d },
+    { key: 'challengeInviteable', label: copy.batch17Tools.adminChallengeInviteable, value: stats.challengeInviteable },
+    { key: 'challengeInviteParticipants', label: copy.batch17Tools.adminChallengeInviteParticipants, value: stats.challengeInviteParticipants },
+    { key: 'challengeNearMilestone', label: copy.batch17Tools.adminChallengeNearMilestone, value: stats.challengeNearMilestone },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {
