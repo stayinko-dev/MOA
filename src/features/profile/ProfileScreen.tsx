@@ -6,6 +6,7 @@ import {
   type MyPost, type MyProfile, type ProfileVisibility,
 } from './profileApi';
 import { DeleteAccountSection } from './DeleteAccountSection';
+import { DataRightsSection } from './DataRightsSection';
 import { GrowthPanel } from '../social/GrowthPanel';
 import {
   listBlockedMembers, unblockMember, type BlockedMember,
@@ -557,6 +558,8 @@ export function ProfileScreen({ onLogout, onOpenMember }: {
             {' · '}
             <a href={`${import.meta.env.BASE_URL}community-policy.html`} target="_blank" rel="noreferrer">{copy.profile.policyCommunity}</a>
           </p>
+
+          <DataRightsSection />
 
           {onLogout && (
             <button type="button" className="profile-logout" onClick={onLogout}>
