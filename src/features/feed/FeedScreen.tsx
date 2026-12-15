@@ -533,7 +533,8 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
     }
     if (notification.type === 'rsvp'
       || notification.type === 'community_approved'
-      || notification.type === 'community_rejected') {
+      || notification.type === 'community_rejected'
+      || notification.type === 'meetup_reminder') {
       setSelectedId(null); setComposing(false); setMemberId(null);
       if (notification.eventId) setMeetupFocusId(notification.eventId);
       goCommunity('meetups');

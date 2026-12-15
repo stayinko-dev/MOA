@@ -43,6 +43,8 @@ export type AdminStats = {
   seedCommunities: number | null;
   seedMeetups: number | null;
   seedChallenges: number | null;
+  /** Push unit: device subscriptions; null until its migration. */
+  pushSubscriptions: number | null;
 };
 
 /**
@@ -114,7 +116,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       `${titleColumn}.ilike.[Sample]%,${titleColumn}.ilike.[샘플]%`,
     ));
   }
-  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges] =
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions] =
     await Promise.all([
       count('profiles'),
       count('posts'),
@@ -154,13 +156,17 @@ export async function getAdminStats(): Promise<AdminStats> {
       seedCount('communities', 'name'),
       seedCount('community_events', 'title'),
       seedCount('challenges', 'title'),
+      // Push & reminders unit: subscription volume. Needs the admin
+      // read policy in 20261215_push_reminders_unit.sql; before it the
+      // table is missing and this reads unavailable (null), not zero.
+      count('push_subscriptions'),
     ]);
   return {
     members, posts, meetups, communities, pendingJoinRequests,
     challenges, checkins, notifications, openReports,
     conversations, messages, referrals,
     onboardingCompleted, onboardingSkipped, noShows90d,
-    seedCommunities, seedMeetups, seedChallenges,
+    seedCommunities, seedMeetups, seedChallenges, pushSubscriptions,
   };
 }
 

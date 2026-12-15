@@ -6,6 +6,10 @@ import {
   type AppNotification, type NotificationCategory, type NotificationPreferences,
 } from './notificationsApi';
 import { ActivitiesScreen } from '../activities/ActivitiesScreen';
+import {
+  generateMyReminders, getPushStatus, subscribeToPush, unsubscribeFromPush,
+  type PushStatus,
+} from './pushApi';
 import { relativeTime } from '../../lib/datetime';
 
 
@@ -25,10 +29,15 @@ export function NotificationsScreen({ onOpen, onUnreadChange, onOpenMeetup, onOp
   const [failed, setFailed] = useState(false);
   const [actionError, setActionError] = useState(false);
   const [markingAll, setMarkingAll] = useState(false);
+  const [pushStatus, setPushStatus] = useState<PushStatus | null>(null);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushNotice, setPushNotice] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setItems(null); setFailed(false);
     try {
+      // Materialize today's reminders first so they appear in this list.
+      await generateMyReminders();
       const [result, preferences] = await Promise.all([
         getNotifications(), getNotificationPreferences(),
       ]);
@@ -42,6 +51,7 @@ export function NotificationsScreen({ onOpen, onUnreadChange, onOpenMeetup, onOp
   }, [onUnreadChange]);
 
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void getPushStatus().then(setPushStatus); }, []);
 
   const unread = (items ?? []).filter((n) => !n.read).length;
 
@@ -56,6 +66,8 @@ export function NotificationsScreen({ onOpen, onUnreadChange, onOpenMeetup, onOp
       challenge_joined: copy.notifications.challengeJoined,
       challenge_checkin: copy.notifications.challengeCheckin,
       challenge_completed: copy.notifications.challengeCompleted,
+      meetup_reminder: copy.notifications.meetupReminder,
+      challenge_reminder: copy.notifications.challengeReminder,
     }[notification.type];
     return template.replace('{name}', notification.actorName);
   }
@@ -103,6 +115,33 @@ export function NotificationsScreen({ onOpen, onUnreadChange, onOpenMeetup, onOp
     }
   }
 
+  async function togglePush() {
+    if (pushBusy || !pushStatus) return;
+    setPushBusy(true); setPushNotice(null);
+    try {
+      if (pushStatus === 'subscribed') {
+        await unsubscribeFromPush();
+        setPushStatus('unsubscribed');
+      } else {
+        const result = await subscribeToPush();
+        if (result.ok) {
+          setPushStatus('subscribed');
+        } else {
+          setPushStatus(await getPushStatus());
+          setPushNotice(result.reason === 'migrationPending'
+            ? copy.notifications.pushMigrationPending
+            : result.reason === 'denied'
+              ? copy.notifications.pushDenied
+              : copy.notifications.pushError);
+        }
+      }
+    } catch {
+      setPushNotice(copy.notifications.pushError);
+    } finally {
+      setPushBusy(false);
+    }
+  }
+
   const settingRows: { category: NotificationCategory; label: string }[] = [
     { category: 'social', label: copy.notifications.settingSocial },
     { category: 'follows', label: copy.notifications.settingFollows },
@@ -147,6 +186,33 @@ export function NotificationsScreen({ onOpen, onUnreadChange, onOpenMeetup, onOp
       {settingsOpen && prefs && (
         <section className="notification-settings" aria-label={copy.notifications.settings}>
           <p className="feed-sample-note">{copy.notifications.settingsHint}</p>
+          <div className="notification-setting-row">
+            <span>
+              {copy.notifications.pushTitle}
+              <span className="notification-push-hint">
+                {pushStatus === 'preparing'
+                  ? copy.notifications.pushPreparing
+                  : pushStatus === 'unsupported'
+                    ? copy.notifications.pushUnsupported
+                    : pushStatus === 'denied'
+                      ? copy.notifications.pushDenied
+                      : pushStatus === 'subscribed'
+                        ? copy.notifications.pushOn
+                        : copy.notifications.pushHint}
+              </span>
+            </span>
+            {(pushStatus === 'subscribed' || pushStatus === 'unsubscribed') && (
+              <button type="button" className="notifications-mark-all"
+                disabled={pushBusy} onClick={() => void togglePush()}>
+                {pushStatus === 'subscribed'
+                  ? copy.notifications.pushDisable
+                  : copy.notifications.pushEnable}
+              </button>
+            )}
+          </div>
+          {pushNotice && (
+            <p className="feed-compose-error" role="alert">{pushNotice}</p>
+          )}
           {settingRows.map(({ category, label }) => (
             <label key={category} className="notification-setting-row">
               <span>{label}</span>
