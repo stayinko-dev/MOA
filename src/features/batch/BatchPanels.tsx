@@ -3,6 +3,7 @@ import { useLocale } from '../../i18n/locale';
 import { formatDateTime, relativeTime } from '../../lib/datetime';
 import { followMember, unfollowMember } from '../follow/followApi';
 import { getMemberRecommendations, getMyComments, getMySchedule } from './batchApi';
+import { ScheduleConflictNotice } from './Batch41Panels';
 import {
   scheduleCalendar, summarizeMyComments,
   type MemberRecommendation, type MyCommentRow, type ScheduleItem,
@@ -254,6 +255,7 @@ export function MySchedulePanel() {
         <p className="feed-empty">{text.scheduleEmpty}</p>
       ) : (
         <>
+          <ScheduleConflictNotice items={items} />
           {view === 'calendar' && (
             <div className="explore-calendar">
               <div className="explore-calendar-head">

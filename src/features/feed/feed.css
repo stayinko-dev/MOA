@@ -155,3 +155,9 @@
 .batch40-photo-filters { display: grid; gap: 8px; }
 .batch40-photo-filters .feed-field-label { margin: 4px 0 0; }
 .batch40-photo-filters .profile-field { margin-top: 4px; }
+.batch41-note { margin: 0 0 12px; color: var(--text-muted); font-size: 13.5px; line-height: 1.55; }
+.batch41-empty-recs { margin: 12px 0; text-align: left; }
+.batch41-empty-recs .home-card { width: 100%; }
+.batch41-conflicts { margin: 0 0 14px; padding: 14px; border: 1px solid var(--accent); border-radius: var(--radius-card); background: var(--accent-soft); color: var(--text); }
+.batch41-conflicts ul { margin: 8px 0; padding-left: 20px; line-height: 1.6; font-size: 14px; }
+.batch41-conflicts .batch41-note { margin: 0; }
