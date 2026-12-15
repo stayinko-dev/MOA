@@ -87,6 +87,7 @@ import {
   COMPOSE_TEMPLATE_IDS, applyComposeTemplate, weeklyActivitySummary,
   type ComposeTemplateId,
 } from '../batch/batch5Tools';
+import { ChallengeReminderCard } from '../batch/Batch6Panels';
 import { findMemberIdByUsername } from '../profile/profileApi';
 
 type Tab = 'home' | 'explore' | 'community' | 'profile';
@@ -2315,6 +2316,9 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
             onOpenNotifications={() => {
               setTab('notifications'); setComposing(false);
               setSelectedId(null); setMemberId(null);
+            }}
+            onOpenChallenge={(challengeId) => {
+              setChallengeFocusId(challengeId); goCommunity('challenges');
             }} />
         ) : tab === 'explore' ? (
           <ExploreScreen
@@ -2756,6 +2760,10 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                 )}
               </section>
             )}
+            <ChallengeReminderCard challenges={homeChallenges}
+              onOpenChallenge={(challengeId) => {
+                setChallengeFocusId(challengeId); goCommunity('challenges');
+              }} />
             <div className="home-customize-row">
               <button type="button" className="home-inline-link"
                 onClick={() => setCustomizeOpen(true)}>

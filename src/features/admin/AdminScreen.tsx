@@ -403,6 +403,13 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'exploreRegionsUpcoming', label: copy.batch5Tools.adminExploreRegionsUpcoming, value: stats.exploreRegionsUpcoming },
     { key: 'exploreLocatedMeetupsUpcoming', label: copy.batch5Tools.adminExploreLocatedMeetupsUpcoming, value: stats.exploreLocatedMeetupsUpcoming },
     { key: 'composeTopicsUsed7d', label: copy.batch5Tools.adminComposeTopicsUsed7d, value: stats.composeTopicsUsed7d },
+    { key: 'hostUpcomingMeetups7d', label: copy.batch6Tools.adminHostUpcoming7d, value: stats.hostUpcomingMeetups7d },
+    { key: 'hostActiveHosts7d', label: copy.batch6Tools.adminHostActiveHosts7d, value: stats.hostActiveHosts7d },
+    { key: 'challengePendingMembersToday', label: copy.batch6Tools.adminChallengePendingToday, value: stats.challengePendingMembersToday },
+    { key: 'challengeCheckinRateToday', label: copy.batch6Tools.adminChallengeCheckinRateToday, value: stats.challengeCheckinRateToday },
+    { key: 'groupBoardPosts7d', label: copy.batch6Tools.adminGroupBoardPosts7d, value: stats.groupBoardPosts7d },
+    { key: 'groupBoardActiveGroups7d', label: copy.batch6Tools.adminGroupBoardActiveGroups7d, value: stats.groupBoardActiveGroups7d },
+    { key: 'groupBoardAuthors7d', label: copy.batch6Tools.adminGroupBoardAuthors7d, value: stats.groupBoardAuthors7d },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {

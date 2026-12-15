@@ -237,11 +237,11 @@ const CONNECTION_GROUPS: { key: ConnectionGroupKey; stats: (keyof AdminStats)[] 
   },
   {
     key: 'meetups',
-    stats: ['meetups', 'communities', 'pendingJoinRequests', 'waitlisted', 'announcements', 'meetupUpcoming30d', 'meetupReviewAverage', 'groupActive30d', 'groupCategorizedPosts', 'groupPhotoPosts', 'groupWithUpcoming', 'communityActiveGroups', 'communityNewGroups30d', 'communityBoardPosts7d', 'reviewCollection7d', 'groupFreshGroups7d', 'groupUpcomingGroups'],
+    stats: ['meetups', 'communities', 'pendingJoinRequests', 'waitlisted', 'announcements', 'meetupUpcoming30d', 'meetupReviewAverage', 'groupActive30d', 'groupCategorizedPosts', 'groupPhotoPosts', 'groupWithUpcoming', 'communityActiveGroups', 'communityNewGroups30d', 'communityBoardPosts7d', 'reviewCollection7d', 'groupFreshGroups7d', 'groupUpcomingGroups', 'hostUpcomingMeetups7d', 'hostActiveHosts7d', 'groupBoardPosts7d', 'groupBoardActiveGroups7d', 'groupBoardAuthors7d'],
   },
   {
     key: 'challenges',
-    stats: ['challenges', 'checkins', 'challengeAnnouncements', 'checkinsPendingReview', 'challengeActive', 'challengeCheerComments', 'challengeClosingSoon', 'challengeActiveParticipants'],
+    stats: ['challenges', 'checkins', 'challengeAnnouncements', 'checkinsPendingReview', 'challengeActive', 'challengeCheerComments', 'challengeClosingSoon', 'challengeActiveParticipants', 'challengePendingMembersToday'],
   },
   {
     key: 'social',

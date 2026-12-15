@@ -23,6 +23,7 @@ import { TrustPanel } from '../trust/TrustPanel';
 import { getAttendance, markAttendance } from '../trust/trustApi';
 import type { AttendanceStatus } from '../trust/trust';
 import { recordRecentView } from '../batch/batch2Api';
+import { HostChecklistPanel } from '../batch/Batch6Panels';
 
 
 export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onOpenMember, startCreating = false }: {
@@ -916,6 +917,9 @@ function MeetupCommunitySections({ meetup, onOpenMember, onMeetupChanged }: {
       {isManager && (
         <section className="meetup-section host-tools">
           <h3>{copy.hostTools.title}</h3>
+          {!meetup.past && !meetup.sample && !meetup.seed && (
+            <HostChecklistPanel meetupId={meetup.id} />
+          )}
           <div className="host-tools-actions">
             <button type="button" className="feed-chip" disabled={hostBusy}
               onClick={() => void handleDuplicate()}>

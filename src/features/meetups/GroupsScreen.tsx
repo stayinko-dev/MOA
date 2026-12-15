@@ -29,6 +29,8 @@ import {
   type GroupActivitySignal, type GroupSortMode,
 } from '../batch/batch3Tools';
 import { GroupActivityPicks } from '../batch/Batch3Panels';
+import { GroupNewPostBadge } from '../batch/Batch6Panels';
+import { getGroupNewPostCounts, markGroupOpened } from '../batch/batch6Api';
 
 /**
  * Full-screen group photo viewer: swipe or arrow buttons/keys to
@@ -122,6 +124,7 @@ export function GroupsScreen({ focusGroupId, startCreating = false, onOpenMeetup
     Record<string, GroupActivitySignal>
   >({});
   const [sortMode, setSortMode] = useState<GroupSortMode>('default');
+  const [newPostCounts, setNewPostCounts] = useState<Record<string, number>>({});
 
   const [creating, setCreating] = useState(startCreating);
   const [name, setName] = useState('');
@@ -159,6 +162,30 @@ export function GroupsScreen({ focusGroupId, startCreating = false, onOpenMeetup
       .catch(() => undefined);
     return () => { cancelled = true; };
   }, [groups, isSample]);
+
+  // New board posts since this device last opened each of my
+  // groups (batch unit 6). Failure leaves no badges, never fake.
+  useEffect(() => {
+    if (!groups || isSample) return;
+    const ids = groups
+      .filter((x) => !x.sample && !x.seed && (x.member || x.mine))
+      .map((x) => x.id);
+    if (ids.length === 0) return;
+    let cancelled = false;
+    getGroupNewPostCounts(ids)
+      .then((next) => { if (!cancelled) setNewPostCounts(next); })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [groups, isSample]);
+
+  // Opening a group clears its badge on this device.
+  useEffect(() => {
+    if (!selectedId) return;
+    markGroupOpened(selectedId);
+    setNewPostCounts((prev) => (
+      prev[selectedId] ? { ...prev, [selectedId]: 0 } : prev
+    ));
+  }, [selectedId]);
 
   useEffect(() => {
     if (focusGroupId && groups?.some((x) => x.id === focusGroupId)) {
@@ -521,6 +548,10 @@ export function GroupsScreen({ focusGroupId, startCreating = false, onOpenMeetup
                 {x.member && <> · {g.joinedBadge}</>}
                 {(x.sample || x.seed) && <> · {copy.feed.sampleBadge}</>}
                 {isArchivedGroup(x.status) && <> · {gt.archivedBadge}</>}
+                {!x.sample && !x.seed && (newPostCounts[x.id] ?? 0) > 0 && (
+                  <> · <GroupNewPostBadge count={newPostCounts[x.id]}
+                    groupName={x.name} /></>
+                )}
                 {!x.sample && (activitySignals[x.id]?.posts7d ?? 0) > 0 && (
                   <> · {copy.batch3Tools.groupFreshPosts.replace(
                     '{count}', String(activitySignals[x.id].posts7d))}</>
