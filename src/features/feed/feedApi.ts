@@ -2,6 +2,9 @@ import { getSupabaseClient } from '../../lib/supabase/client';
 import { listBlockedIds } from '../safety/safetyApi';
 import { assertNoPersonalData, assertWithinRateLimit } from '../safety/contentGuard';
 import type { FeedFeedback } from './feedTools';
+import {
+  normalizeLocationTag, type ComposeDraft,
+} from './composeTools';
 
 export type FeedPost = {
   id: string;
@@ -22,6 +25,12 @@ export type FeedPost = {
   edited: boolean;
   /** Author pinned this post (posts.pinned_at, feed unit migration). */
   pinned: boolean;
+  /** Compose unit: free-text place tag label (never coordinates).
+   *  Null until 20261215_compose_unit.sql or when unset. */
+  locationTag: string | null;
+  /** Compose unit: set while a post waits for its scheduled time.
+   *  Only the author ever reads these rows (RLS). */
+  scheduledAt: string | null;
 };
 
 export type FeedResult = { posts: FeedPost[]; sample: boolean };
@@ -33,6 +42,12 @@ export const POST_SELECT =
 // reads try the extended select first and fall back to POST_SELECT.
 const POST_SELECT_PINNED = POST_SELECT.replace(
   'created_at,updated_at', 'created_at,updated_at,pinned_at');
+// Compose unit: location_tag / scheduled_at / status only exist
+// after 20261215_compose_unit.sql; reads try the fullest select
+// first and step down, so the feed never breaks pre-migration.
+const POST_SELECT_COMPOSE = POST_SELECT.replace(
+  'created_at,updated_at',
+  'created_at,updated_at,pinned_at,location_tag,scheduled_at,status');
 
 type SupabaseClientLike = NonNullable<ReturnType<typeof getSupabaseClient>>;
 
@@ -73,6 +88,10 @@ export async function mapPostRow(
     edited: !!row.updated_at && !!row.created_at
       && new Date(row.updated_at).getTime() - new Date(row.created_at).getTime() > 60_000,
     pinned: !!row.pinned_at,
+    locationTag: typeof row.location_tag === 'string' && row.location_tag
+      ? row.location_tag : null,
+    scheduledAt: row.status === 'scheduled' && row.scheduled_at
+      ? row.scheduled_at : null,
   };
 }
 
@@ -83,7 +102,7 @@ const SAMPLE_POSTS: FeedPost[] = [
     createdAt: new Date(Date.now() - 2 * 3600_000).toISOString(),
     likeCount: 24, likedByMe: false, commentCount: 6, topics: ['Books', 'Cafes'],
     imageUrls: ['https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1000&q=80'],
-    sample: true, visibility: 'public', savedByMe: false, edited: false, pinned: false,
+    sample: true, visibility: 'public', savedByMe: false, edited: false, pinned: false, locationTag: null, scheduledAt: null,
   },
   {
     id: 'sample-2', authorId: '', mine: false, displayName: 'Mina', username: 'mina_runs',
@@ -91,7 +110,7 @@ const SAMPLE_POSTS: FeedPost[] = [
     createdAt: new Date(Date.now() - 5 * 3600_000).toISOString(),
     likeCount: 41, likedByMe: false, commentCount: 12, topics: ['Running'],
     imageUrls: ['https://images.unsplash.com/photo-1552674605-db6ffd4facb5?auto=format&fit=crop&w=1000&q=80'],
-    sample: true, visibility: 'public', savedByMe: false, edited: false, pinned: false,
+    sample: true, visibility: 'public', savedByMe: false, edited: false, pinned: false, locationTag: null, scheduledAt: null,
   },
   {
     id: 'sample-3', authorId: '', mine: false, displayName: 'Jae', username: 'jae_cooks',
@@ -99,7 +118,7 @@ const SAMPLE_POSTS: FeedPost[] = [
     createdAt: new Date(Date.now() - 26 * 3600_000).toISOString(),
     likeCount: 18, likedByMe: false, commentCount: 4, topics: ['Cooking'],
     imageUrls: ['https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=1000&q=80'],
-    sample: true, visibility: 'public', savedByMe: false, edited: false, pinned: false,
+    sample: true, visibility: 'public', savedByMe: false, edited: false, pinned: false, locationTag: null, scheduledAt: null,
   },
   {
     id: 'sample-4', authorId: '', mine: false, displayName: 'Sora', username: 'sora_shoots',
@@ -107,7 +126,7 @@ const SAMPLE_POSTS: FeedPost[] = [
     createdAt: new Date(Date.now() - 49 * 3600_000).toISOString(),
     likeCount: 33, likedByMe: false, commentCount: 9, topics: ['Photography'],
     imageUrls: ['https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=1000&q=80'],
-    sample: true, visibility: 'public', savedByMe: false, edited: false, pinned: false,
+    sample: true, visibility: 'public', savedByMe: false, edited: false, pinned: false, locationTag: null, scheduledAt: null,
   },
 ];
 
@@ -140,7 +159,8 @@ export async function getHomeFeed(followingIds?: string[] | null): Promise<FeedR
       if (authorIds) query = query.in('user_id', authorIds);
       return query;
     };
-    let { data, error } = await runQuery(POST_SELECT_PINNED);
+    let { data, error } = await runQuery(POST_SELECT_COMPOSE);
+    if (error) ({ data, error } = await runQuery(POST_SELECT_PINNED));
     if (error) ({ data, error } = await runQuery(POST_SELECT));
     if (error) throw error;
     if (!data || data.length === 0) {
@@ -224,6 +244,12 @@ export async function publishPost(input: {
   photos?: Blob[];
   /** One optional Short video (mp4/webm/mov, validated by the composer). */
   video?: { blob: Blob; contentType: string; extension: string } | null;
+  /** Compose unit: free-text place tag label (no coordinates). */
+  locationTag?: string;
+  /** Compose unit: ISO time to go live; null/omitted = now. Needs
+   *  20261215_compose_unit.sql; before it this throws
+   *  'schedule-unavailable' and nothing is posted early. */
+  scheduledAt?: string | null;
   onUploadProgress?: (done: number, total: number) => void;
 }): Promise<string> {
   const supabase = getSupabaseClient();
@@ -233,6 +259,9 @@ export async function publishPost(input: {
   if (body.length > 500) throw new Error('body-too-long');
   assertNoPersonalData(body);
   assertWithinRateLimit('post');
+  const locationTag = normalizeLocationTag(input.locationTag ?? '');
+  if (locationTag) assertNoPersonalData(locationTag);
+  const scheduledAt = input.scheduledAt ?? null;
   const photos = (input.photos ?? []).slice(0, MAX_POST_PHOTOS);
   const video = input.video ?? null;
   const totalUploads = photos.length + (video ? 1 : 0);
@@ -263,11 +292,37 @@ export async function publishPost(input: {
       input.onUploadProgress?.(uploadedPaths.length, totalUploads);
     }
 
-    const { data, error } = await supabase
+    const baseRow = {
+      user_id: user.id, body, visibility: input.visibility,
+      language: input.language,
+    };
+    let inserted = await supabase
       .from('posts')
-      .insert({ user_id: user.id, body, visibility: input.visibility, language: input.language })
+      .insert({
+        ...baseRow,
+        location_tag: locationTag || null,
+        ...(scheduledAt
+          ? { status: 'scheduled', scheduled_at: scheduledAt }
+          : {}),
+      })
       .select('id')
       .single();
+    if (inserted.error && scheduledAt) {
+      // Scheduling must never degrade into posting early.
+      throw new Error('schedule-unavailable');
+    }
+    if (inserted.error && locationTag) {
+      // Pre-migration the place tag cannot be stored yet; the post
+      // itself still publishes (the tag returns after the update).
+      inserted = await supabase
+        .from('posts').insert(baseRow).select('id').single();
+    }
+    if (inserted.error) {
+      // Columns may not exist yet even without a tag/schedule.
+      inserted = await supabase
+        .from('posts').insert(baseRow).select('id').single();
+    }
+    const { data, error } = inserted;
     if (error) throw error;
     postId = data.id as string;
 
@@ -424,7 +479,10 @@ export async function deleteComment(commentId: string): Promise<void> {
  */
 export async function updatePost(
   postId: string,
-  input: { body: string; topics: string[]; visibility: PostVisibility },
+  input: {
+    body: string; topics: string[]; visibility: PostVisibility;
+    locationTag?: string;
+  },
 ): Promise<void> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
@@ -438,11 +496,25 @@ export async function updatePost(
     .from('post_topics').select('topic').eq('post_id', postId);
   if (oldError) throw oldError;
 
-  const { data: updated, error: updateError } = await supabase
+  const locationTag = normalizeLocationTag(input.locationTag ?? '');
+  if (locationTag) assertNoPersonalData(locationTag);
+  const updateRow = {
+    body, visibility: input.visibility,
+    updated_at: new Date().toISOString(),
+  };
+  let updatedResult = await supabase
     .from('posts')
-    .update({ body, visibility: input.visibility, updated_at: new Date().toISOString() })
+    .update({ ...updateRow, location_tag: locationTag || null })
     .eq('id', postId).eq('user_id', user.id)
     .select('id');
+  if (updatedResult.error) {
+    // Pre-migration: save the edit without the place tag.
+    updatedResult = await supabase
+      .from('posts').update(updateRow)
+      .eq('id', postId).eq('user_id', user.id)
+      .select('id');
+  }
+  const { data: updated, error: updateError } = updatedResult;
   if (updateError) throw updateError;
   if (!updated || updated.length === 0) throw new Error('post-not-found');
 
@@ -647,4 +719,95 @@ export async function getServerFeedFeedback(): Promise<FeedFeedback | null> {
     }
   }
   return feedback;
+}
+
+/**
+ * Server copy of my compose draft (post_drafts, compose unit
+ * migration). Text fields only — photos stay on the device until
+ * publish. Returns null before the migration or when signed out;
+ * the device draft still applies on its own. RLS: own rows only,
+ * so admins never read draft bodies (counts only via RPC).
+ */
+export async function getServerComposeDraft(): Promise<ComposeDraft | null> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return null;
+  const { data: sessionData } = await supabase.auth.getSession();
+  const myId = sessionData.session?.user.id ?? null;
+  if (!myId) return null;
+  const { data, error } = await supabase
+    .from('post_drafts')
+    .select('body,topics,visibility,location_tag,scheduled_at,updated_at')
+    .eq('user_id', myId)
+    .maybeSingle();
+  if (error || !data) return null;
+  return {
+    body: data.body ?? '',
+    topics: Array.isArray(data.topics) ? data.topics : [],
+    visibility: data.visibility === 'followers' ? 'followers' : 'public',
+    locationTag: data.location_tag ?? '',
+    scheduledLocal: data.scheduled_at
+      ? new Date(data.scheduled_at).toISOString().slice(0, 16) : '',
+    savedAt: data.updated_at ?? '',
+  };
+}
+
+/** Best-effort server draft sync; false before the migration. */
+export async function saveServerComposeDraft(
+  draft: ComposeDraft,
+): Promise<boolean> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return false;
+  try {
+    const user = await requireUser(supabase);
+    const { error } = await supabase.from('post_drafts').upsert({
+      user_id: user.id,
+      body: draft.body.slice(0, 500),
+      topics: draft.topics.slice(0, 3),
+      visibility: draft.visibility,
+      location_tag: normalizeLocationTag(draft.locationTag) || null,
+      scheduled_at: draft.scheduledLocal
+        ? new Date(draft.scheduledLocal).toISOString() : null,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: 'user_id' });
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
+/** Clear the server draft after publish/discard; best-effort. */
+export async function clearServerComposeDraft(): Promise<boolean> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return false;
+  try {
+    const user = await requireUser(supabase);
+    const { error } = await supabase
+      .from('post_drafts').delete().eq('user_id', user.id);
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * My scheduled posts, soonest first. Only the author can read
+ * scheduled rows (RLS in the compose migration); before it is
+ * applied this returns [] and the composer says scheduling is
+ * preparing instead of pretending a schedule exists.
+ */
+export async function getMyScheduledPosts(): Promise<FeedPost[]> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return [];
+  const { data: sessionData } = await supabase.auth.getSession();
+  const myId = sessionData.session?.user.id ?? null;
+  if (!myId) return [];
+  const { data, error } = await supabase
+    .from('posts')
+    .select(POST_SELECT_COMPOSE)
+    .eq('user_id', myId)
+    .eq('status', 'scheduled')
+    .order('scheduled_at', { ascending: true })
+    .limit(30);
+  if (error || !data) return [];
+  return Promise.all(data.map((row: any) => mapPostRow(supabase, row, myId)));
 }

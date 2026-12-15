@@ -49,7 +49,8 @@ describe('mapNotificationRow', () => {
       actor: null, posts: null, community_events: null,
     });
     expect(mapped?.actorName).toBe('MOA member');
-    expect(mapNotificationRow({ id: 'n4', type: 'mention' })).toBeNull();
+    expect(mapNotificationRow({ id: 'n4', type: 'poke' })).toBeNull();
+    expect(mapNotificationRow({ id: 'n5', type: 'mention', actor_id: 'a5' })?.type).toBe('mention');
   });
 });
 

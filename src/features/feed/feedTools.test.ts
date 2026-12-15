@@ -14,7 +14,7 @@ function post(partial: Partial<FeedPost>): FeedPost {
     username: 'mina', body: 'hello', createdAt: new Date(NOW).toISOString(),
     likeCount: 0, likedByMe: false, commentCount: 0, topics: [],
     imageUrls: [], sample: false, visibility: 'public',
-    savedByMe: false, edited: false, pinned: false,
+    savedByMe: false, edited: false, pinned: false, locationTag: null, scheduledAt: null,
     ...partial,
   };
 }

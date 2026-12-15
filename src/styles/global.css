@@ -564,6 +564,26 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .feed-add-photo:disabled { opacity: .45; cursor: default; }
 .feed-photo-hint { margin: 8px 0 0; color: var(--text-muted); font-size: 12px; }
 
+/* Compose unit: draft/schedule/location/hashtags/photo editing */
+.feed-body-link { border: 0; background: none; padding: 0; color: var(--accent-dark); font: inherit; font-weight: 700; cursor: pointer; }
+.feed-body-link:hover { text-decoration: underline; }
+.feed-location-tag { margin: 8px 0 0; color: var(--text-muted); font-size: 13px; font-weight: 600; }
+.feed-location-input { width: 100%; min-height: 44px; box-sizing: border-box; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--radius-button); background: var(--surface); color: var(--text); font: inherit; font-size: 16px; }
+.feed-location-input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.feed-photo-cover { position: absolute; top: 5px; left: 5px; padding: 3px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-dark); font-size: 11px; font-weight: 800; }
+.feed-photo-tools { display: flex; gap: 4px; margin-top: 6px; }
+.feed-photo-tools button { flex: 1; min-height: 36px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font-size: 14px; cursor: pointer; }
+.feed-photo-tools button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent-dark); }
+.feed-photo-tools button:disabled { opacity: .4; cursor: default; }
+.feed-photo-crop { width: 100%; min-height: 36px; margin-top: 4px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-size: 12.5px; }
+.feed-scheduled { margin-top: 26px; }
+.feed-scheduled h3 { margin: 0 0 10px; font-size: 15px; }
+.feed-scheduled-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.feed-scheduled-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+.feed-scheduled-list li > span { display: grid; gap: 2px; min-width: 0; }
+.feed-scheduled-list strong { font-size: 13px; color: var(--accent-dark); }
+.feed-scheduled-list li > span > span { color: var(--text-muted); font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 /* Member profiles + following (ivory luxury tokens) */
 .feed-author-button { display: flex; align-items: center; gap: 10px; min-width: 0; border: 0; background: none; padding: 0; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .feed-author-button:hover .feed-author strong { color: var(--accent-dark); }

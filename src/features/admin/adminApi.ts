@@ -10,6 +10,10 @@ import {
   MY_ADMIN_UNAVAILABLE, summarizeMyAdminMetrics, type MyAdminMetrics,
 } from '../profile/myUnit';
 import {
+  COMPOSE_ADMIN_UNAVAILABLE, summarizeComposeAdminMetrics,
+  type ComposeAdminMetrics,
+} from '../feed/composeTools';
+import {
   computeFirstConnectionMetrics,
   type ConnectionEvent, type FirstConnectionMetrics,
 } from './firstConnectionMetrics';
@@ -170,6 +174,15 @@ export type AdminStats = {
   supportAnswered: number | null;
   savedPostsTotal: number | null;
   blocksTotal: number | null;
+  /** Compose unit: draft/scheduled/hashtag/mention/place-tag volume
+   *  from the admin_compose_metrics() aggregate RPC. Counts only —
+   *  draft and scheduled bodies are never exposed. Null until
+   *  20261215_compose_unit.sql is applied. */
+  composeDrafts: number | null;
+  composeScheduled: number | null;
+  composeHashtagPosts: number | null;
+  composeMentionPosts: number | null;
+  composeLocationPosts: number | null;
 };
 
 /**
@@ -600,6 +613,14 @@ async function getMyMetrics(
   return summarizeMyAdminMetrics(data);
 }
 
+async function getComposeMetrics(
+  supabase: NonNullable<ReturnType<typeof getSupabaseClient>>,
+): Promise<ComposeAdminMetrics> {
+  const { data, error } = await supabase.rpc('admin_compose_metrics');
+  if (error || !data) return { ...COMPOSE_ADMIN_UNAVAILABLE };
+  return summarizeComposeAdminMetrics(data);
+}
+
 export async function getAdminStats(): Promise<AdminStats> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
@@ -620,7 +641,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       `${titleColumn}.ilike.[Sample]%,${titleColumn}.ilike.[샘플]%`,
     ));
   }
-  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics] =
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics] =
     await Promise.all([
       count('profiles'),
       count('posts'),
@@ -734,6 +755,8 @@ export async function getAdminStats(): Promise<AdminStats> {
         'created_at', new Date(Date.now() - 7 * 24 * 3600_000).toISOString())),
       // MY unit aggregate RPC; nulls until its migration is applied.
       getMyMetrics(supabase),
+      // Compose unit aggregate RPC; nulls until its migration.
+      getComposeMetrics(supabase),
     ]);
   return {
     members, posts, meetups, communities, pendingJoinRequests,
@@ -779,6 +802,11 @@ export async function getAdminStats(): Promise<AdminStats> {
     supportAnswered: myMetrics.supportAnswered,
     savedPostsTotal: myMetrics.savedPosts,
     blocksTotal: myMetrics.blocks,
+    composeDrafts: composeMetrics.drafts,
+    composeScheduled: composeMetrics.scheduledPosts,
+    composeHashtagPosts: composeMetrics.hashtagPosts,
+    composeMentionPosts: composeMetrics.mentionPosts,
+    composeLocationPosts: composeMetrics.locationPosts,
   };
 }
 

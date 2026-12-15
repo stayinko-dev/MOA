@@ -344,6 +344,11 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'supportAnswered', label: copy.myTools.adminSupportAnswered, value: stats.supportAnswered },
     { key: 'savedPostsTotal', label: copy.myTools.adminSavedPosts, value: stats.savedPostsTotal },
     { key: 'blocksTotal', label: copy.myTools.adminBlocks, value: stats.blocksTotal },
+    { key: 'composeDrafts', label: copy.composeTools.adminDrafts, value: stats.composeDrafts },
+    { key: 'composeScheduled', label: copy.composeTools.adminScheduled, value: stats.composeScheduled },
+    { key: 'composeHashtagPosts', label: copy.composeTools.adminHashtagPosts, value: stats.composeHashtagPosts },
+    { key: 'composeMentionPosts', label: copy.composeTools.adminMentionPosts, value: stats.composeMentionPosts },
+    { key: 'composeLocationPosts', label: copy.composeTools.adminLocationPosts, value: stats.composeLocationPosts },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {
