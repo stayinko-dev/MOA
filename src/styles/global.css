@@ -1231,3 +1231,23 @@ button.profile-follow-row { cursor: pointer; }
 .explore-calendar-count { position: absolute; right: 5px; bottom: 4px; min-width: 16px; padding: 0 4px; border-radius: 999px; background: var(--accent); color: var(--surface); font-size: 10px; font-weight: 800; line-height: 16px; text-align: center; }
 .explore-calendar-blank { min-height: 44px; }
 .explore-category-description { margin: 0 0 12px; color: var(--text-muted); font-size: 14px; line-height: 1.6; }
+
+/* Meetup detail unit: map/calendar actions, grouped attendees,
+   review summary. Ivory luxury tokens only; 44px touch targets. */
+.meetup-detail-actions { display: grid; gap: 10px; margin-top: 16px; }
+.meetup-detail-action-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.meetup-detail-action-label { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-dark); }
+.meetup-detail-action-note { color: var(--text-muted); font-size: 12.5px; }
+.meetup-detail-link { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
+.meetup-attendee-group { margin-top: 16px; }
+.meetup-attendee-group:first-of-type { margin-top: 0; }
+.meetup-attendee-group .meetup-label { margin-bottom: 4px; }
+.meetup-person-link { border: 0; background: none; padding: 6px 0; min-height: 44px; color: var(--text); font: inherit; font-size: 14.5px; font-weight: 650; cursor: pointer; text-align: left; }
+.meetup-person-link:hover { color: var(--accent-dark); text-decoration: underline; }
+.meetup-review-summary { display: grid; gap: 10px; margin-bottom: 16px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+.meetup-review-average { margin: 0; font-family: var(--font-display); font-size: 19px; font-weight: 600; color: var(--text); }
+.meetup-review-average span { color: var(--accent); }
+.meetup-review-distribution { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.meetup-review-distribution li { display: flex; align-items: center; gap: 10px; color: var(--text-muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.meetup-review-bar { flex: 1; height: 6px; border-radius: 999px; background: var(--accent-soft); overflow: hidden; }
+.meetup-review-bar > span { display: block; height: 100%; border-radius: 999px; background: var(--accent); }

@@ -1,6 +1,7 @@
 import { getSupabaseClient } from '../../lib/supabase/client';
 import { summarizeExploreMetrics } from '../explore/exploreBrowse';
 import { summarizeShortsMetrics } from '../shorts/shortsApi';
+import { summarizeMeetupDetailMetrics } from '../meetups/meetupDetail';
 import { summarizeProfileCompleteness } from '../profile/profileUnit';
 import {
   computeFirstConnectionMetrics,
@@ -115,6 +116,15 @@ export type AdminStats = {
   shortsLikes: number | null;
   shortsComments: number | null;
   shortsOpenReports: number | null;
+  /** Meetup detail unit: upcoming supply, seat fill, full meetups,
+   *  and review average derived from event/RSVP/review rows. Fill
+   *  rate and review average stay null with no basis (no capped
+   *  meetup / no reviews); all four stay null when rows cannot be
+   *  read. Review bodies are never browsed here. */
+  meetupUpcoming30d: number | null;
+  meetupFillRate: number | null;
+  meetupFullUpcoming: number | null;
+  meetupReviewAverage: number | null;
 };
 
 /**
@@ -354,6 +364,55 @@ async function getShortsMetrics(
   };
 }
 
+async function getMeetupDetailMetrics(
+  supabase: NonNullable<ReturnType<typeof getSupabaseClient>>,
+): Promise<{
+  meetupUpcoming30d: number | null;
+  meetupFillRate: number | null;
+  meetupFullUpcoming: number | null;
+  meetupReviewAverage: number | null;
+}> {
+  const unavailable = {
+    meetupUpcoming30d: null, meetupFillRate: null,
+    meetupFullUpcoming: null, meetupReviewAverage: null,
+  };
+  const now = new Date();
+  const horizon = new Date(now.getTime() + 30 * 24 * 3600_000);
+  const { data: events, error: eventsError } = await supabase
+    .from('community_events')
+    .select('id,starts_at,capacity,event_rsvps(status)')
+    .gte('starts_at', now.toISOString())
+    .lte('starts_at', horizon.toISOString())
+    .order('starts_at', { ascending: true })
+    .limit(1000);
+  if (eventsError || !events) return unavailable;
+  // Reviews live in event_reviews (meetups unit migration); before it
+  // is applied only the review average stays preparing, the supply
+  // metrics above still connect.
+  const { data: reviews, error: reviewsError } = await supabase
+    .from('event_reviews')
+    .select('rating')
+    .limit(5000);
+  const metrics = summarizeMeetupDetailMetrics({
+    now,
+    events: (events as any[]).map((row) => ({
+      startsAt: row.starts_at,
+      capacity: row.capacity ?? null,
+      goingCount: (Array.isArray(row.event_rsvps) ? row.event_rsvps : [])
+        .filter((rsvp: any) => rsvp.status === 'going').length,
+    })),
+    reviewRatings: reviewsError || !reviews
+      ? []
+      : (reviews as any[]).map((row) => row.rating as number),
+  });
+  return {
+    meetupUpcoming30d: metrics.upcoming30d,
+    meetupFillRate: metrics.fillRatePercent,
+    meetupFullUpcoming: metrics.fullUpcoming,
+    meetupReviewAverage: reviewsError ? null : metrics.reviewAverage,
+  };
+}
+
 export async function getAdminStats(): Promise<AdminStats> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
@@ -374,7 +433,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       `${titleColumn}.ilike.[Sample]%,${titleColumn}.ilike.[샘플]%`,
     ));
   }
-  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics] =
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics] =
     await Promise.all([
       count('profiles'),
       count('posts'),
@@ -472,6 +531,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       count('posts', (q) => q.not('pinned_at', 'is', null)),
       getExploreMetrics(supabase),
       getShortsMetrics(supabase),
+      getMeetupDetailMetrics(supabase),
     ]);
   return {
     members, posts, meetups, communities, pendingJoinRequests,
@@ -497,6 +557,10 @@ export async function getAdminStats(): Promise<AdminStats> {
     shortsLikes: shortsMetrics.shortsLikes,
     shortsComments: shortsMetrics.shortsComments,
     shortsOpenReports: shortsMetrics.shortsOpenReports,
+    meetupUpcoming30d: meetupDetailMetrics.meetupUpcoming30d,
+    meetupFillRate: meetupDetailMetrics.meetupFillRate,
+    meetupFullUpcoming: meetupDetailMetrics.meetupFullUpcoming,
+    meetupReviewAverage: meetupDetailMetrics.meetupReviewAverage,
   };
 }
 
