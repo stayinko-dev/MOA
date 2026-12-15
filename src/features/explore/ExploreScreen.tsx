@@ -33,6 +33,7 @@ import {
   InterestTrendsPanel, MeetupRecommendPanel,
 } from '../batch/Batch9Panels';
 import { RegionStatsPanel } from '../batch/Batch13Panels';
+import { RegionCardsPanel } from '../batch/Batch33Panels';
 import { ExploreComboPanel } from '../batch/Batch16Panels';
 import {
   discoverMembers,
@@ -791,31 +792,16 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
                 <button type="button" aria-pressed={browseRegion === 'all'}
                   className={browseRegion === 'all' ? 'feed-chip is-on' : 'feed-chip'}
                   onClick={() => setBrowseRegion('all')}>{xt.regionAll}</button>
-                {regionGroups.map((group) => {
-                  const favorite = favorites.regions.includes(group.region);
-                  return (
-                    <span key={group.region} className="explore-favorite-chip">
-                      <button type="button"
-                        aria-pressed={browseRegion === group.region}
-                        className={browseRegion === group.region ? 'feed-chip is-on' : 'feed-chip'}
-                        onClick={() => setBrowseRegion(
-                          browseRegion === group.region ? 'all' : group.region)}>
-                        {group.region} · {group.meetups.length}
-                      </button>
-                      <button type="button" aria-pressed={favorite}
-                        className={favorite
-                          ? 'explore-favorite-star is-on' : 'explore-favorite-star'}
-                        aria-label={(favorite
-                          ? copy.batch5Tools.favoriteRemove
-                          : copy.batch5Tools.favoriteAdd).replace(
-                          '{name}', group.region)}
-                        onClick={() => toggleRegionFavorite(group.region)}>
-                        {favorite ? '★' : '☆'}
-                      </button>
-                    </span>
-                  );
-                })}
               </div>
+              <RegionCardsPanel
+                meetups={home ? home.allMeetups : null}
+                favoriteRegions={favorites.regions}
+                myCity={myDiscovery?.city ?? ''}
+                browseRegion={browseRegion}
+                onPickRegion={setBrowseRegion}
+                onToggleFavorite={toggleRegionFavorite}
+                topicLabel={topicLabel}
+              />
               {regionMeetups.length > 0 ? (
                 <div className="meetup-list">{regionMeetups.slice(0, 6).map(meetupCard)}</div>
               ) : (

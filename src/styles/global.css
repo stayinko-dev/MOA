@@ -1518,3 +1518,32 @@ button.profile-follow-row { cursor: pointer; }
 @media (max-width: 560px) {
   .batch32-teams, .batch32-intro-cards { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Batch unit 33: week strip, region cards, interest digest. */
+.batch33-note { margin: 0 0 12px; color: var(--text-muted); font-size: 13.5px; line-height: 1.55; }
+.batch33-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin: 0 0 12px; }
+.batch33-week-day { display: grid; justify-items: center; gap: 2px; min-height: 64px; padding: 8px 2px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
+.batch33-week-day strong { font-size: 17px; font-variant-numeric: tabular-nums; }
+.batch33-week-day.is-today { border-color: var(--accent); }
+.batch33-week-day.is-on { background: var(--accent-soft); border-color: var(--accent); }
+.batch33-week-weekday { color: var(--text-muted); font-size: 11.5px; font-weight: 700; letter-spacing: .04em; }
+.batch33-week-count { color: var(--accent-dark); font-size: 12.5px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.batch33-week-day.has-mine .batch33-week-count { text-decoration: underline; text-underline-offset: 3px; }
+.batch33-region-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
+.batch33-region-card { border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); padding: 14px; color: var(--text); }
+.batch33-region-card.is-on { border-color: var(--accent); background: var(--accent-soft); }
+.batch33-region-head { display: flex; align-items: center; gap: 8px; }
+.batch33-region-head strong { font-family: var(--font-display); font-size: 18px; font-weight: 600; flex: 1; min-width: 0; }
+.batch33-region-badge { padding: 3px 8px; border: 1px solid var(--accent); border-radius: 999px; color: var(--accent-dark); font-size: 11.5px; font-weight: 800; letter-spacing: .03em; }
+.batch33-region-meta, .batch33-region-topics, .batch33-region-next { margin: 8px 0; font-size: 13.5px; line-height: 1.55; }
+.batch33-region-topics, .batch33-region-next { color: var(--text-muted); }
+.batch33-digest { margin: 0; padding: 0; list-style: none; }
+.batch33-digest li { border-top: 1px solid var(--border); }
+.batch33-digest li:last-child { border-bottom: 1px solid var(--border); }
+.batch33-digest-main { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 52px; padding: 8px 2px; border: 0; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.batch33-digest-main strong { flex: none; }
+.batch33-digest-main span { color: var(--text-muted); font-size: 13px; text-align: right; line-height: 1.5; }
+.batch33-digest li.is-quiet .batch33-digest-main strong { color: var(--text-muted); font-weight: 600; }
+@media (max-width: 560px) {
+  .batch33-region-cards { grid-template-columns: minmax(0, 1fr); }
+}

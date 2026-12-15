@@ -102,6 +102,7 @@ import { DailyQuestionCard } from '../batch/Batch13Panels';
 import { WeeklyHighlightsPanel } from '../batch/Batch16Panels';
 import { FollowerActivityCard } from '../batch/Batch18Panels';
 import { TopicCollectionsPanel } from '../batch/Batch19Panels';
+import { InterestDigestPanel, WeekStripPanel } from '../batch/Batch33Panels';
 import { isEditableTarget, matchShortcut, shortcutFor } from '../batch/batch28Tools';
 import { ShortcutList } from '../batch/Batch28Panels';
 import { findMemberIdByUsername } from '../profile/profileApi';
@@ -2948,6 +2949,26 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
               }}
               onOpenChallenge={(challengeId) => {
                 setChallengeFocusId(challengeId); goCommunity('challenges');
+              }}
+            />
+            <WeekStripPanel
+              meetups={homeMeetups}
+              onOpenMeetup={(meetupId) => {
+                setMeetupFocusId(meetupId); goCommunity('meetups');
+              }}
+            />
+            <InterestDigestPanel
+              interests={homeInterests}
+              posts={posts}
+              meetups={homeMeetups}
+              challenges={homeChallenges}
+              groups={communityGroups}
+              topicLabel={topicLabel}
+              onPickInterest={(interest) => {
+                setExploreQuery(topicLabel(interest));
+                setExploreNonce((n) => n + 1);
+                setComposing(false); setSelectedId(null); setMemberId(null);
+                setTab('explore');
               }}
             />
             <div className="home-customize-row">
