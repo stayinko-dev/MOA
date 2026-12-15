@@ -2,10 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocale } from '../../i18n/locale';
 import { relativeTime } from '../../lib/datetime';
 import {
-  deleteMessage, getMessages, leaveConversation, listConversations,
-  markConversationRead, sendMessage, startCommunityConversation,
-  startDirectConversation,
-  type ChatMessage, type ConversationSummary,
+  deleteMessage, filterConversations, findMessageMatches,
+  getGroupChatAnnouncement, getMessages, leaveConversation,
+  listConversations, markConversationRead, pinnedMessages, quotePreview,
+  searchMyMessages, sendMessage, setGroupChatAnnouncement,
+  setMessagePinned, startCommunityConversation, startDirectConversation,
+  stepMatch,
+  type ChatMessage, type ConversationSummary, type GroupChatAnnouncement,
+  type MessageSearchHit,
 } from './socialApi';
 import { ReportDialog, type ReportTarget } from '../safety/ReportDialog';
 import { blockMember, unblockMember } from '../safety/safetyApi';
@@ -37,6 +41,8 @@ export function MessagesScreen({ target, onUnreadChange, onOpenMember }: {
   const [loadFailed, setLoadFailed] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [hits, setHits] = useState<MessageSearchHit[]>([]);
 
   const load = useCallback(async () => {
     setLoadFailed(false);
@@ -83,7 +89,24 @@ export function MessagesScreen({ target, onUnreadChange, onOpenMember }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target, load]);
 
+  // Message-body search across my conversations (debounced). Query
+  // text is never stored; hits open their thread.
+  useEffect(() => {
+    if (query.trim().length < 2) { setHits([]); return; }
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      searchMyMessages(query)
+        .then((result) => { if (!cancelled) setHits(result); })
+        .catch(() => { if (!cancelled) setHits([]); });
+    }, 300);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [query]);
+
   const open = (conversations ?? []).find((c) => c.id === openId) ?? null;
+  const visibleConversations = filterConversations(conversations ?? [], query);
+  const titleByConversation = new Map(
+    (conversations ?? []).map((c) => [c.id, c.title]),
+  );
 
   if (open) {
     return (
@@ -99,6 +122,14 @@ export function MessagesScreen({ target, onUnreadChange, onOpenMember }: {
     <section className="messages-screen">
       <p className="meetup-label">{s.messagesEyebrow}</p>
       <h2 className="meetup-title">{s.messagesTitle}</h2>
+      <input
+        type="search"
+        className="chat-search-input"
+        value={query}
+        placeholder={copy.messageTools.searchConversations}
+        aria-label={copy.messageTools.searchConversations}
+        onChange={(event) => setQuery(event.target.value)}
+      />
       {startError && <p className="feed-compose-error" role="alert">{startError}</p>}
       {!available ? (
         <p className="feed-empty">{s.unavailable}</p>
@@ -121,9 +152,12 @@ export function MessagesScreen({ target, onUnreadChange, onOpenMember }: {
           <p className="feed-empty">{s.empty}</p>
           <p className="feed-sample-note">{s.emptyHint}</p>
         </>
+      ) : visibleConversations.length === 0 && hits.length === 0 ? (
+        <p className="feed-empty">{copy.messageTools.searchNoResults}</p>
       ) : (
+        <>
         <ul className="conversation-list">
-          {conversations.map((conversation) => (
+          {visibleConversations.map((conversation) => (
             <li key={conversation.id}>
               <button
                 type="button"
@@ -169,6 +203,33 @@ export function MessagesScreen({ target, onUnreadChange, onOpenMember }: {
             </li>
           ))}
         </ul>
+        {hits.length > 0 && (
+          <>
+            <p className="meetup-label chat-search-hits-label">
+              {copy.messageTools.searchHits.replace('{query}', query.trim())}
+            </p>
+            <ul className="conversation-list">
+              {hits.map((hit) => (
+                <li key={hit.messageId}>
+                  <button
+                    type="button"
+                    className="conversation-row"
+                    onClick={() => setOpenId(hit.conversationId)}
+                  >
+                    <span className="conversation-main">
+                      <strong>{titleByConversation.get(hit.conversationId) || s.messagesTitle}</strong>
+                      <span>{quotePreview(hit.body)}</span>
+                    </span>
+                    <span className="conversation-meta">
+                      <span>{relativeTime(hit.createdAt, locale)}</span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        </>
       )}
     </section>
   );
@@ -189,7 +250,13 @@ function ChatThread({ conversation, onBack, onOpenMember }: {
   const [actionError, setActionError] = useState<string | null>(null);
   const [blocked, setBlocked] = useState(conversation.blockedByMe);
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
+  const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
+  const [chatQuery, setChatQuery] = useState('');
+  const [activeMatch, setActiveMatch] = useState<string | null>(null);
+  const [announcement, setAnnouncement] = useState<GroupChatAnnouncement | null>(null);
+  const [announcementDraft, setAnnouncementDraft] = useState('');
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const messageRefs = useRef(new Map<string, HTMLLIElement>());
 
   const load = useCallback(async () => {
     setLoadFailed(false);
@@ -206,18 +273,32 @@ function ChatThread({ conversation, onBack, onOpenMember }: {
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ block: 'end' });
   }, [messages]);
+  useEffect(() => {
+    if (conversation.kind !== 'community') return;
+    let cancelled = false;
+    getGroupChatAnnouncement(conversation)
+      .then((result) => {
+        if (cancelled) return;
+        setAnnouncement(result);
+        setAnnouncementDraft(result.announcement ?? '');
+      })
+      .catch(() => { if (!cancelled) setAnnouncement(null); });
+    return () => { cancelled = true; };
+  }, [conversation]);
 
   async function handleSend() {
     if (!draft.trim() || sending) return;
     setSending(true); setSendError(null);
     try {
-      await sendMessage(conversation.id, draft);
+      await sendMessage(conversation.id, draft, replyTo?.id ?? null);
       setDraft('');
+      setReplyTo(null);
       await load();
     } catch (error) {
       const message = error instanceof Error ? error.message : '';
       setSendError(
-        message === 'cannot-send' ? s.cannotSend
+        message === 'reply-unavailable' ? copy.messageTools.replyUnavailable
+          : message === 'cannot-send' ? s.cannotSend
           : message === 'rate-limited' ? s.rateLimited
             : message === 'suspended' ? s.suspended
               : s.sendError,
@@ -261,6 +342,42 @@ function ChatThread({ conversation, onBack, onOpenMember }: {
     } catch {
       setActionError(s.leaveError);
     }
+  }
+
+  async function handlePinToggle(message: ChatMessage) {
+    setActionError(null);
+    try {
+      await setMessagePinned(message.id, !message.pinned);
+      setMessages((prev) => (prev ?? []).map((m) => (
+        m.id === message.id ? { ...m, pinned: !m.pinned } : m
+      )));
+    } catch (error) {
+      const text = error instanceof Error ? error.message : '';
+      setActionError(text === 'pin-unavailable'
+        ? copy.messageTools.pinUnavailable : copy.messageTools.pinError);
+    }
+  }
+
+  async function handleAnnouncementSave(next: string | null) {
+    setActionError(null);
+    try {
+      await setGroupChatAnnouncement(conversation.id, next);
+      setAnnouncement((prev) => (prev ? { ...prev, announcement: next } : prev));
+      setAnnouncementDraft(next ?? '');
+    } catch (error) {
+      const text = error instanceof Error ? error.message : '';
+      setActionError(text === 'announcement-unavailable'
+        ? copy.messageTools.announcementUnavailable
+        : copy.messageTools.announcementError);
+    }
+  }
+
+  const matchIds = findMessageMatches(messages ?? [], chatQuery);
+  const pinned = pinnedMessages(messages ?? []);
+
+  function jumpToMessage(id: string) {
+    setActiveMatch(id);
+    messageRefs.current.get(id)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }
 
   return (
@@ -311,6 +428,77 @@ function ChatThread({ conversation, onBack, onOpenMember }: {
         </span>
       </header>
 
+      {conversation.kind === 'community' && announcement?.announcement && (
+        <p className="chat-announcement" role="note">
+          <strong>{copy.messageTools.announcement}</strong>
+          <span>{announcement.announcement}</span>
+        </p>
+      )}
+      {conversation.kind === 'community' && announcement?.canManage && (
+        <div className="chat-announcement-form">
+          <input
+            value={announcementDraft}
+            maxLength={500}
+            placeholder={copy.messageTools.announcementPlaceholder}
+            aria-label={copy.messageTools.announcement}
+            onChange={(event) => setAnnouncementDraft(event.target.value)}
+          />
+          <button type="button" className="safety-action"
+            onClick={() => void handleAnnouncementSave(announcementDraft)}>
+            {copy.messageTools.announcementSave}
+          </button>
+          {announcement.announcement && (
+            <button type="button" className="safety-action"
+              onClick={() => void handleAnnouncementSave(null)}>
+              {copy.messageTools.announcementClear}
+            </button>
+          )}
+        </div>
+      )}
+      {pinned.length > 0 && (
+        <ul className="chat-pinned-list" aria-label={copy.messageTools.pinned}>
+          {pinned.map((message) => (
+            <li key={message.id}>
+              <button type="button" onClick={() => jumpToMessage(message.id)}>
+                <strong>{copy.messageTools.pinned}</strong>
+                <span>{quotePreview(message.body)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="chat-search">
+        <input
+          type="search"
+          className="chat-search-input"
+          value={chatQuery}
+          placeholder={copy.messageTools.searchInChat}
+          aria-label={copy.messageTools.searchInChat}
+          onChange={(event) => { setChatQuery(event.target.value); setActiveMatch(null); }}
+        />
+        {chatQuery.trim() && (
+          <>
+            <span className="chat-search-count" role="status">
+              {matchIds.length > 0
+                ? copy.messageTools.searchMatchCount.replace('{count}', String(matchIds.length))
+                : copy.messageTools.searchNoMatch}
+            </span>
+            <button type="button" className="safety-action"
+              aria-label={copy.messageTools.searchPrev}
+              disabled={matchIds.length === 0}
+              onClick={() => { const id = stepMatch(matchIds, activeMatch, -1); if (id) jumpToMessage(id); }}>
+              ‹
+            </button>
+            <button type="button" className="safety-action"
+              aria-label={copy.messageTools.searchNext}
+              disabled={matchIds.length === 0}
+              onClick={() => { const id = stepMatch(matchIds, activeMatch, 1); if (id) jumpToMessage(id); }}>
+              ›
+            </button>
+          </>
+        )}
+      </div>
+
       {actionError && <p className="feed-compose-error" role="alert">{actionError}</p>}
 
       {loadFailed ? (
@@ -333,41 +521,80 @@ function ChatThread({ conversation, onBack, onOpenMember }: {
             const lastMine = message.mine
               && !(messages[index + 1]?.mine);
             return (
-              <li key={message.id} className={message.mine ? 'chat-row is-mine' : 'chat-row'}>
+              <li
+                key={message.id}
+                ref={(node) => {
+                  if (node) messageRefs.current.set(message.id, node);
+                  else messageRefs.current.delete(message.id);
+                }}
+                className={[
+                  message.mine ? 'chat-row is-mine' : 'chat-row',
+                  matchIds.includes(message.id) ? 'is-search-match' : '',
+                  activeMatch === message.id ? 'is-active-match' : '',
+                ].filter(Boolean).join(' ')}
+              >
                 <div className="chat-bubble-wrap">
                   {conversation.kind === 'community' && !message.mine && (
                     <span className="chat-sender">{message.senderName}</span>
                   )}
-                  <p className="chat-bubble">{message.body}</p>
+                  {message.replyTo && (
+                    <button
+                      type="button"
+                      className="chat-quote"
+                      onClick={() => jumpToMessage(message.replyTo!.id)}
+                    >
+                      <strong>{message.replyTo.senderName || copy.messageTools.quotedDeleted}</strong>
+                      <span>{quotePreview(message.replyTo.body)}</span>
+                    </button>
+                  )}
+                  <p className="chat-bubble">
+                    {message.pinned && (
+                      <span className="chat-pinned-badge">{copy.messageTools.pinned} · </span>
+                    )}
+                    {message.body}
+                  </p>
                   <span className="chat-meta">
                     {relativeTime(message.createdAt, locale)}
-                    {lastMine && message.readByOther && <> · {s.read}</>}
+                    {lastMine && conversation.kind === 'community' && message.readCount > 0 && (
+                      <> · {copy.messageTools.readCount.replace('{count}', String(message.readCount))}</>
+                    )}
+                    {lastMine && conversation.kind === 'direct' && message.readByOther && <> · {s.read}</>}
                   </span>
                 </div>
-                {message.mine ? (
+                <span className="chat-actions">
                   <button type="button" className="safety-action"
-                    onClick={() => void handleDelete(message)}>
-                    {s.deleteMessage}
+                    onClick={() => setReplyTo(message)}>
+                    {copy.messageTools.reply}
                   </button>
-                ) : (
-                  <button
-                    type="button"
-                    className="safety-action"
-                    onClick={() => setReportTarget({
-                      targetType: 'message',
-                      targetId: message.id,
-                      snapshot: {
-                        body: message.body,
-                        senderId: message.senderId,
-                        senderName: message.senderName,
-                        conversationId: conversation.id,
-                        authorId: message.senderId,
-                      },
-                    })}
-                  >
-                    {copy.safety.reportMessage}
+                  <button type="button" className="safety-action"
+                    onClick={() => void handlePinToggle(message)}>
+                    {message.pinned ? copy.messageTools.unpin : copy.messageTools.pin}
                   </button>
-                )}
+                  {message.mine ? (
+                    <button type="button" className="safety-action"
+                      onClick={() => void handleDelete(message)}>
+                      {s.deleteMessage}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="safety-action"
+                      onClick={() => setReportTarget({
+                        targetType: 'message',
+                        targetId: message.id,
+                        snapshot: {
+                          body: message.body,
+                          senderId: message.senderId,
+                          senderName: message.senderName,
+                          conversationId: conversation.id,
+                          authorId: message.senderId,
+                        },
+                      })}
+                    >
+                      {copy.safety.reportMessage}
+                    </button>
+                  )}
+                </span>
               </li>
             );
           })}
@@ -379,6 +606,24 @@ function ChatThread({ conversation, onBack, onOpenMember }: {
       {blocked ? (
         <p className="feed-sample-note">{s.blockedNote}</p>
       ) : (
+        <>
+        {replyTo && (
+          <p className="chat-replying">
+            <span>
+              <strong>
+                {copy.messageTools.replyingTo.replace(
+                  '{name}', replyTo.senderName || conversation.title,
+                )}
+              </strong>
+              {quotePreview(replyTo.body)}
+            </span>
+            <button type="button" className="safety-action"
+              aria-label={copy.messageTools.cancelReply}
+              onClick={() => setReplyTo(null)}>
+              ×
+            </button>
+          </p>
+        )}
         <div className="chat-composer">
           <textarea
             value={draft}
@@ -403,6 +648,7 @@ function ChatThread({ conversation, onBack, onOpenMember }: {
             {sending ? s.sending : s.send}
           </button>
         </div>
+        </>
       )}
 
       {reportTarget && (

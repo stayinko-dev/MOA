@@ -2,6 +2,12 @@ import { getSupabaseClient } from '../../lib/supabase/client';
 import { listBlockedIds } from '../safety/safetyApi';
 import { getMyChallengeBadges } from '../challenges/challengesApi';
 import { dedupeById } from '../explore/searchQuality';
+import { countReadBy } from './messagesUnit';
+
+export {
+  countReadBy, filterConversations, findMessageMatches, pinnedMessages,
+  quotePreview, stepMatch,
+} from './messagesUnit';
 
 /**
  * Social & growth unit (P2): 1:1 messages, community group chat,
@@ -91,6 +97,12 @@ export type ConversationsResult = {
   available: boolean;
 };
 
+export type QuotedMessage = {
+  id: string;
+  senderName: string;
+  body: string;
+};
+
 export type ChatMessage = {
   id: string;
   senderId: string;
@@ -100,6 +112,13 @@ export type ChatMessage = {
   mine: boolean;
   /** Direct chats: the other member has read up to this message. */
   readByOther: boolean;
+  /** Other participants who have read up to this message (group read count). */
+  readCount: number;
+  /** Pinned to the top of the thread (messages unit migration). */
+  pinned: boolean;
+  /** Quoted original when this message is a reply; null otherwise or
+   *  when the original was deleted. */
+  replyTo: QuotedMessage | null;
 };
 
 export type ChatResult = {
@@ -259,42 +278,68 @@ export async function startCommunityConversation(communityId: string): Promise<s
   return data as string;
 }
 
-/** Messages of one conversation, oldest first, with read receipts. */
+/** Messages of one conversation, oldest first, with read receipts.
+ *  Pinned/reply fields come from the messages-unit migration; before
+ *  it is applied the query falls back to the core columns so the
+ *  thread still opens (search and read receipts keep working). */
 export async function getMessages(conversationId: string): Promise<ChatResult> {
   const supabase = getSupabaseClient();
   if (!supabase) return { messages: [], available: false };
   const me = await myUserId();
   try {
-    const [messages, participants] = await Promise.all([
-      supabase.from('messages')
+    const participantsPromise = supabase.from('conversation_participants')
+      .select('user_id,last_read_at')
+      .eq('conversation_id', conversationId);
+    let rows: any[] | null = null;
+    const rich = await supabase.from('messages')
+      .select('id,sender_id,body,created_at,pinned_at,reply_to_id,profiles!messages_sender_id_fkey(username,display_name)')
+      .eq('conversation_id', conversationId)
+      .order('created_at', { ascending: true })
+      .limit(200);
+    if (!rich.error) {
+      rows = rich.data ?? [];
+    } else if (isSocialUnavailable(rich.error)) {
+      const base = await supabase.from('messages')
         .select('id,sender_id,body,created_at,profiles!messages_sender_id_fkey(username,display_name)')
         .eq('conversation_id', conversationId)
         .order('created_at', { ascending: true })
-        .limit(200),
-      supabase.from('conversation_participants')
-        .select('user_id,last_read_at')
-        .eq('conversation_id', conversationId),
-    ]);
-    if (messages.error) throw messages.error;
-    const otherReadAt = (participants.data ?? [])
-      .filter((row: any) => row.user_id !== me)
-      .map((row: any) => row.last_read_at as string | null)
-      .filter(Boolean)
-      .sort()
-      .at(-1) ?? null;
+        .limit(200);
+      if (base.error) throw base.error;
+      rows = base.data ?? [];
+    } else {
+      throw rich.error;
+    }
+    const participants = await participantsPromise;
+    const participantRows = (participants.data ?? []).map((row: any) => ({
+      userId: row.user_id as string,
+      lastReadAt: row.last_read_at as string | null,
+    }));
+    const byId = new Map<string, any>((rows ?? []).map((row: any) => [row.id, row]));
+    const senderNameOf = (row: any): string => {
+      const profile = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
+      return profile?.display_name || profile?.username || '';
+    };
     return {
       available: true,
-      messages: (messages.data ?? []).map((row: any): ChatMessage => {
-        const profile = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
+      messages: (rows ?? []).map((row: any): ChatMessage => {
         const mine = row.sender_id === me;
+        const readCount = countReadBy(row.created_at, participantRows, me);
+        const quoted = row.reply_to_id ? byId.get(row.reply_to_id) : null;
         return {
           id: row.id,
           senderId: row.sender_id,
-          senderName: profile?.display_name || profile?.username || '',
+          senderName: senderNameOf(row),
           body: row.body ?? '',
           createdAt: row.created_at,
           mine,
-          readByOther: mine && !!otherReadAt && row.created_at <= otherReadAt,
+          readByOther: mine && readCount > 0,
+          readCount,
+          pinned: !!row.pinned_at,
+          replyTo: quoted ? {
+            id: quoted.id,
+            senderName: senderNameOf(quoted),
+            body: quoted.body ?? '',
+          } : null,
         };
       }),
     };
@@ -304,7 +349,9 @@ export async function getMessages(conversationId: string): Promise<ChatResult> {
   }
 }
 
-export async function sendMessage(conversationId: string, body: string): Promise<void> {
+export async function sendMessage(
+  conversationId: string, body: string, replyToId?: string | null,
+): Promise<void> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
   const me = await requireUserId();
@@ -312,8 +359,12 @@ export async function sendMessage(conversationId: string, body: string): Promise
     conversation_id: conversationId,
     sender_id: me,
     body: body.trim().slice(0, 2000),
+    ...(replyToId ? { reply_to_id: replyToId } : {}),
   });
   if (error) {
+    // A quote needs the messages-unit column; never silently drop it
+    // and send a context-free message instead.
+    if (replyToId && isSocialUnavailable(error)) throw new Error('reply-unavailable');
     if (isSocialUnavailable(error)) throw new Error('social-unavailable');
     if (/rate limit/.test(error.message)) throw new Error('rate-limited');
     if (/suspended/.test(error.message)) throw new Error('suspended');
@@ -354,6 +405,118 @@ export async function leaveConversation(conversationId: string): Promise<void> {
     .eq('conversation_id', conversationId)
     .eq('user_id', me);
   if (error) throw error;
+}
+
+/** Pin or unpin a message. Direct: either participant. Group chat:
+ *  host/moderators only (guard trigger). Before the messages-unit
+ *  migration this throws 'pin-unavailable' instead of pretending. */
+export async function setMessagePinned(messageId: string, pinned: boolean): Promise<void> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  const { data, error } = await supabase.from('messages')
+    .update({ pinned_at: pinned ? new Date().toISOString() : null })
+    .eq('id', messageId)
+    .select('id');
+  if (error) {
+    if (isSocialUnavailable(error)) throw new Error('pin-unavailable');
+    throw error;
+  }
+  if (!data || data.length === 0) throw new Error('pin-unavailable');
+}
+
+export type GroupChatAnnouncement = {
+  announcement: string | null;
+  /** I am host/moderator of the group, so I may set/clear it. */
+  canManage: boolean;
+  /** False until the messages-unit migration is applied. */
+  available: boolean;
+};
+
+/** Group-chat announcement + whether I may manage it. */
+export async function getGroupChatAnnouncement(
+  conversation: ConversationSummary,
+): Promise<GroupChatAnnouncement> {
+  const supabase = getSupabaseClient();
+  if (!supabase || conversation.kind !== 'community' || !conversation.communityId) {
+    return { announcement: null, canManage: false, available: false };
+  }
+  const me = await myUserId();
+  const [row, membership] = await Promise.all([
+    supabase.from('conversations')
+      .select('announcement')
+      .eq('id', conversation.id)
+      .maybeSingle(),
+    me ? supabase.from('community_members')
+      .select('role,status')
+      .eq('community_id', conversation.communityId)
+      .eq('user_id', me)
+      .maybeSingle() : Promise.resolve({ data: null, error: null }),
+  ]);
+  if (row.error) {
+    if (isSocialUnavailable(row.error)) {
+      return { announcement: null, canManage: false, available: false };
+    }
+    throw row.error;
+  }
+  const role = (membership as any)?.data?.role;
+  const status = (membership as any)?.data?.status;
+  return {
+    announcement: (row.data as any)?.announcement ?? null,
+    canManage: status === 'active' && (role === 'host' || role === 'moderator'),
+    available: true,
+  };
+}
+
+/** Set or clear the group-chat announcement (managers only, guard-enforced). */
+export async function setGroupChatAnnouncement(
+  conversationId: string, announcement: string | null,
+): Promise<void> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  const trimmed = announcement?.trim().slice(0, 500) || null;
+  const { data, error } = await supabase.from('conversations')
+    .update({ announcement: trimmed })
+    .eq('id', conversationId)
+    .select('id');
+  if (error) {
+    if (isSocialUnavailable(error)) throw new Error('announcement-unavailable');
+    throw error;
+  }
+  if (!data || data.length === 0) throw new Error('announcement-unavailable');
+}
+
+export type MessageSearchHit = {
+  messageId: string;
+  conversationId: string;
+  body: string;
+  createdAt: string;
+};
+
+/**
+ * Search message bodies across my conversations (RLS scopes rows to
+ * conversations I participate in). Used by the conversation-list
+ * search so a hit can open its thread. Query text is never stored.
+ */
+export async function searchMyMessages(query: string): Promise<MessageSearchHit[]> {
+  const supabase = getSupabaseClient();
+  const trimmed = query.trim();
+  if (!supabase || trimmed.length < 2) return [];
+  const escaped = trimmed.replace(/[%_\\]/g, '\\$&');
+  const { data, error } = await supabase.from('messages')
+    .select('id,conversation_id,body,created_at')
+    .ilike('body', `%${escaped}%`)
+    .order('created_at', { ascending: false })
+    .limit(50);
+  if (error) {
+    if (isSocialUnavailable(error)) return [];
+    throw error;
+  }
+  return (data ?? []).map((row: any): MessageSearchHit => ({
+    messageId: row.id,
+    conversationId: row.conversation_id,
+    body: row.body ?? '',
+    createdAt: row.created_at,
+  }));
 }
 
 // ------------------------------------------------------------ invites/referral

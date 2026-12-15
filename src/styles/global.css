@@ -1109,3 +1109,31 @@ input[type="checkbox"], input[type="radio"] {
 .group-stat span { display: block; margin-top: 4px; color: var(--text-muted); font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; overflow-wrap: anywhere; }
 .group-permissions { margin: 10px 0 16px; padding-left: 18px; color: var(--text-muted); font-size: 14px; line-height: 1.7; }
 @media (max-width: 430px) { .group-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Messages unit: search, pinned, reply quotes, group announcement.
+   Ivory luxury tokens only; gold marks pinned/announcement, espresso
+   text on ivory, hairline borders, no shadows. */
+.chat-search-input { width: 100%; box-sizing: border-box; min-height: 44px; margin: 0 0 14px; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); color: var(--text); font: inherit; font-size: 15px; }
+.chat-search-input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.chat-search { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+.chat-search .chat-search-input { flex: 1; margin: 0; }
+.chat-search-count { color: var(--text-muted); font-size: 12.5px; white-space: nowrap; }
+.chat-search-hits-label { margin-top: 20px; }
+.chat-row.is-search-match .chat-bubble { border-color: var(--accent); }
+.chat-row.is-active-match .chat-bubble { background: var(--accent-soft); color: var(--text); }
+.chat-announcement { display: grid; gap: 3px; margin: 0 0 12px; padding: 12px 14px; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: var(--radius-card); background: var(--surface); font-size: 14px; line-height: 1.5; }
+.chat-announcement strong { color: var(--accent-dark); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
+.chat-announcement-form { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+.chat-announcement-form input { flex: 1; min-width: 0; min-height: 44px; box-sizing: border-box; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); color: var(--text); font: inherit; font-size: 15px; }
+.chat-pinned-list { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 6px; }
+.chat-pinned-list button { width: 100%; display: flex; gap: 10px; align-items: baseline; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--accent-soft); color: var(--text); font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; box-sizing: border-box; }
+.chat-pinned-list strong { color: var(--accent-dark); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
+.chat-pinned-list span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-pinned-badge { color: var(--accent-dark); font-size: 12px; font-weight: 700; }
+.chat-row.is-mine .chat-pinned-badge { color: var(--accent-soft); }
+.chat-quote { display: grid; gap: 1px; max-width: 100%; padding: 8px 12px; border: 0; border-left: 3px solid var(--accent); border-radius: 8px; background: var(--accent-soft); color: var(--text-muted); font: inherit; font-size: 13px; line-height: 1.45; text-align: left; cursor: pointer; box-sizing: border-box; }
+.chat-quote strong { color: var(--accent-dark); font-size: 12.5px; }
+.chat-actions { display: flex; flex-wrap: wrap; gap: 2px; }
+.chat-replying { display: flex; align-items: center; gap: 10px; margin: 18px 0 0; padding: 10px 14px; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: var(--radius-card); background: var(--surface); color: var(--text-muted); font-size: 13.5px; line-height: 1.5; }
+.chat-replying span { flex: 1; min-width: 0; display: grid; gap: 1px; overflow-wrap: anywhere; }
+.chat-replying strong { color: var(--accent-dark); font-size: 12.5px; }
