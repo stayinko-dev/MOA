@@ -97,6 +97,10 @@ import {
   BATCH30_ADMIN_UNAVAILABLE, summarizeBatch30AdminMetrics,
   type Batch30AdminMetrics,
 } from '../batch/batch30Tools';
+import {
+  BATCH31_ADMIN_UNAVAILABLE, summarizeBatch31AdminMetrics,
+  type Batch31AdminMetrics,
+} from '../batch/batch31Tools';
 import { regionOfLocation } from '../explore/exploreBrowse';
 import { EXPLORE_CATEGORIES } from '../explore/exploreApi';
 import { evaluateAchievements } from '../social/socialApi';
@@ -578,6 +582,16 @@ export type AdminStats = {
   profilesPublic: number | null;
   profilesFollowersOnly: number | null;
   profilesPrivate: number | null;
+  /** Batch unit 31: weather-checkable meetups, supplies and
+   *  rules announcements. Counts only; announcement bodies
+   *  are matched by marker and never shown. */
+  weatherCheckableUpcoming: number | null;
+  weatherCheckableWithin7d: number | null;
+  upcomingWithoutPlace: number | null;
+  suppliesAnnouncements90d: number | null;
+  communitiesWithSupplies90d: number | null;
+  rulesAnnouncements90d: number | null;
+  communitiesWithRules90d: number | null;
 };
 
 /**
@@ -2584,6 +2598,51 @@ async function getBatch30Metrics(
   });
 }
 
+async function getBatch31Metrics(
+  supabase: NonNullable<ReturnType<typeof getSupabaseClient>>,
+): Promise<Batch31AdminMetrics> {
+  const now = Date.now();
+  const nowIso = new Date(now).toISOString();
+  const ninetyAgo = new Date(now - 90 * 24 * 3600_000).toISOString();
+  const [eventRows, postRows] = await Promise.all([
+    (async () => {
+      let query = await supabase.from('community_events')
+        .select('starts_at,location,is_seed')
+        .gte('starts_at', nowIso)
+        .limit(10000);
+      if (query.error) {
+        query = await supabase.from('community_events')
+          .select('starts_at,location')
+          .gte('starts_at', nowIso)
+          .limit(10000) as typeof query;
+      }
+      return query;
+    })(),
+    // Marker matching needs bodies; only counts leave here.
+    supabase.from('community_posts')
+      .select('community_id,body')
+      .gte('created_at', ninetyAgo)
+      .limit(10000),
+  ]);
+  if (eventRows.error && postRows.error) {
+    return BATCH31_ADMIN_UNAVAILABLE;
+  }
+  return summarizeBatch31AdminMetrics({
+    upcomingEvents: eventRows.error || !eventRows.data ? null
+      : (eventRows.data as any[])
+        .filter((row) => !row.is_seed)
+        .map((row) => ({
+          startsAt: row.starts_at ?? '',
+          location: row.location ?? null,
+        })),
+    recentPosts90d: postRows.error || !postRows.data ? null
+      : (postRows.data as any[]).map((row) => ({
+        communityId: row.community_id ?? '',
+        body: row.body ?? '',
+      })),
+  });
+}
+
 export async function getAdminStats(): Promise<AdminStats> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
@@ -2604,7 +2663,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       `${titleColumn}.ilike.[Sample]%,${titleColumn}.ilike.[샘플]%`,
     ));
   }
-  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics, achievementMetrics, safetyMetrics, onboardingMetrics, batchMetrics, batch2Metrics, batch3Metrics, batch4Metrics, batch5Metrics, batch6Metrics, batch7Metrics, batch8Metrics, batch9Metrics, batch10Metrics, batch11Metrics, batch12Metrics, batch13Metrics, batch14Metrics, batch15Metrics, batch16Metrics, batch17Metrics, batch18Metrics, batch19Metrics, batch20Metrics, batch29Metrics, batch30Metrics] =
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics, achievementMetrics, safetyMetrics, onboardingMetrics, batchMetrics, batch2Metrics, batch3Metrics, batch4Metrics, batch5Metrics, batch6Metrics, batch7Metrics, batch8Metrics, batch9Metrics, batch10Metrics, batch11Metrics, batch12Metrics, batch13Metrics, batch14Metrics, batch15Metrics, batch16Metrics, batch17Metrics, batch18Metrics, batch19Metrics, batch20Metrics, batch29Metrics, batch30Metrics, batch31Metrics] =
     await Promise.all([
       count('profiles'),
       count('posts'),
@@ -2773,6 +2832,8 @@ export async function getAdminStats(): Promise<AdminStats> {
       getBatch29Metrics(supabase),
       // Batch unit 30: backup export / visibility counts.
       getBatch30Metrics(supabase),
+      // Batch unit 31: weather/supplies/rules counts.
+      getBatch31Metrics(supabase),
     ]);
   return {
     members, posts, meetups, communities, pendingJoinRequests,
@@ -3029,6 +3090,13 @@ export async function getAdminStats(): Promise<AdminStats> {
     profilesPublic: batch30Metrics.profilesPublic,
     profilesFollowersOnly: batch30Metrics.profilesFollowersOnly,
     profilesPrivate: batch30Metrics.profilesPrivate,
+    weatherCheckableUpcoming: batch31Metrics.weatherCheckableUpcoming,
+    weatherCheckableWithin7d: batch31Metrics.weatherCheckableWithin7d,
+    upcomingWithoutPlace: batch31Metrics.upcomingWithoutPlace,
+    suppliesAnnouncements90d: batch31Metrics.suppliesAnnouncements90d,
+    communitiesWithSupplies90d: batch31Metrics.communitiesWithSupplies90d,
+    rulesAnnouncements90d: batch31Metrics.rulesAnnouncements90d,
+    communitiesWithRules90d: batch31Metrics.communitiesWithRules90d,
   };
 }
 

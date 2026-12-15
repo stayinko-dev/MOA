@@ -45,6 +45,7 @@ import {
   markAnnouncementsRead, parseAnnouncementReadState,
   summarizeAnnouncementReads, type AnnouncementReadState,
 } from '../batch/batch29Tools';
+import { GroupRulesPanel } from '../batch/Batch31Panels';
 
 const ANNOUNCEMENT_READ_KEY = 'moa-batch29-announcement-read-';
 
@@ -1186,6 +1187,17 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
           <ul className="group-meetup-list">{past.map(meetupRow)}</ul>
         )}
       </section>
+
+      {group.member && (
+        <GroupRulesPanel
+          announcements={posts === null ? null : announcements}
+          isManager={isManager && !archived}
+          onPost={async (body) => {
+            await createCommunityPost(group.id, body, 'announcement');
+            await loadPosts();
+          }}
+        />
+      )}
 
       {group.member && (
         <section className="meetup-section">

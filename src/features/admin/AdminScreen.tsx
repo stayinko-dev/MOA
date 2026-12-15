@@ -543,6 +543,13 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'profilesPublic', label: copy.batch30Tools.adminProfilesPublic, value: stats.profilesPublic },
     { key: 'profilesFollowersOnly', label: copy.batch30Tools.adminProfilesFollowersOnly, value: stats.profilesFollowersOnly },
     { key: 'profilesPrivate', label: copy.batch30Tools.adminProfilesPrivate, value: stats.profilesPrivate },
+    { key: 'weatherCheckableUpcoming', label: copy.batch31Tools.adminWeatherCheckableUpcoming, value: stats.weatherCheckableUpcoming },
+    { key: 'weatherCheckableWithin7d', label: copy.batch31Tools.adminWeatherCheckableWithin7d, value: stats.weatherCheckableWithin7d },
+    { key: 'upcomingWithoutPlace', label: copy.batch31Tools.adminUpcomingWithoutPlace, value: stats.upcomingWithoutPlace },
+    { key: 'suppliesAnnouncements90d', label: copy.batch31Tools.adminSuppliesAnnouncements90d, value: stats.suppliesAnnouncements90d },
+    { key: 'communitiesWithSupplies90d', label: copy.batch31Tools.adminCommunitiesWithSupplies90d, value: stats.communitiesWithSupplies90d },
+    { key: 'rulesAnnouncements90d', label: copy.batch31Tools.adminRulesAnnouncements90d, value: stats.rulesAnnouncements90d },
+    { key: 'communitiesWithRules90d', label: copy.batch31Tools.adminCommunitiesWithRules90d, value: stats.communitiesWithRules90d },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {

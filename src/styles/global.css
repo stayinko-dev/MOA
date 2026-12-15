@@ -1475,3 +1475,19 @@ button.profile-follow-row { cursor: pointer; }
 .batch30-checklist strong[data-status='attention'] { color: var(--danger, #b3261e); }
 .batch30-checklist strong[data-status='unknown'] { color: var(--text-muted); }
 .batch30-cancel { width: 100%; min-height: 44px; margin-top: 8px; border: 1px solid var(--border); border-radius: var(--radius-button); background: transparent; color: var(--text-muted); font: inherit; font-weight: 700; cursor: pointer; }
+
+/* Batch unit 31: weather links, supplies list, group rules. */
+.batch31-links, .batch31-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.batch31-links a { text-decoration: none; }
+.batch31-chips .feed-chip[aria-pressed='true'] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-dark); font-weight: 700; }
+.batch31-checklist { margin: 8px 0; padding: 0; list-style: none; }
+.batch31-checklist li { border-top: 1px solid var(--border); }
+.batch31-checklist label { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 0; cursor: pointer; color: var(--text); }
+.batch31-checklist input { width: 20px; height: 20px; accent-color: var(--accent-dark); }
+.batch31-builder { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+.batch31-custom { display: flex; gap: 8px; margin: 8px 0; }
+.batch31-custom input { flex: 1; min-height: 44px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--radius-button); background: var(--surface); color: var(--text); font: inherit; }
+.batch31-picked { margin: 8px 0; padding: 0; list-style: none; }
+.batch31-picked li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; border-top: 1px solid var(--border); color: var(--text); }
+.batch31-rules { margin: 8px 0; padding-left: 22px; color: var(--text); }
+.batch31-rules li { padding: 5px 0; line-height: 1.55; }
