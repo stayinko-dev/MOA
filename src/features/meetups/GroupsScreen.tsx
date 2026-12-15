@@ -41,6 +41,35 @@ import { GroupOpsStatsPanel } from '../batch/Batch15Panels';
 import { GroupPopularPostsPanel } from '../batch/Batch17Panels';
 import { GroupAttendancePanel } from '../batch/Batch19Panels';
 import { GroupCategoryStatsPanel } from '../batch/Batch20Panels';
+import {
+  markAnnouncementsRead, parseAnnouncementReadState,
+  summarizeAnnouncementReads, type AnnouncementReadState,
+} from '../batch/batch29Tools';
+
+const ANNOUNCEMENT_READ_KEY = 'moa-batch29-announcement-read-';
+
+function readAnnouncementState(
+  groupId: string,
+): AnnouncementReadState | null {
+  try {
+    return parseAnnouncementReadState(
+      window.localStorage.getItem(ANNOUNCEMENT_READ_KEY + groupId));
+  } catch {
+    return null;
+  }
+}
+
+function writeAnnouncementState(
+  groupId: string,
+  state: AnnouncementReadState,
+) {
+  try {
+    window.localStorage.setItem(
+      ANNOUNCEMENT_READ_KEY + groupId, JSON.stringify(state));
+  } catch {
+    // Device storage unavailable; state lives for this session.
+  }
+}
 
 /**
  * Full-screen group photo viewer: swipe or arrow buttons/keys to
@@ -645,6 +674,10 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
   const [announcementDraft, setAnnouncementDraft] = useState('');
   const [posting, setPosting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  // Batch unit 29: device-only announcement read state.
+  const [announcementRead, setAnnouncementRead] =
+    useState<AnnouncementReadState | null>(
+      () => readAnnouncementState(group.id));
 
   const [creatingMeetup, setCreatingMeetup] = useState(false);
   const [title, setTitle] = useState('');
@@ -839,6 +872,25 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
   const announcements = sortAnnouncements(
     (posts ?? []).filter((x) => x.kind === 'announcement'),
   );
+  const announcementReads = summarizeAnnouncementReads(
+    announcements, announcementRead);
+  const unreadAnnouncementIds = new Set(announcementReads.unreadIds);
+
+  // First visit: baseline starts now so old announcements do
+  // not arrive as a pile of unread badges.
+  useEffect(() => {
+    if (posts === null || announcementRead !== null) return;
+    const baseline = markAnnouncementsRead(announcements, null);
+    writeAnnouncementState(group.id, baseline);
+    setAnnouncementRead(baseline);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [posts === null, announcementRead, group.id]);
+
+  function handleMarkAnnouncementsRead() {
+    const next = markAnnouncementsRead(announcements, announcementRead);
+    writeAnnouncementState(group.id, next);
+    setAnnouncementRead(next);
+  }
   const activity = summarizeGroupActivity({
     members: members ?? [], meetups: meetups ?? [], posts: posts ?? [],
   });
@@ -889,6 +941,12 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
         <strong>{post.displayName || post.username}</strong>
         {post.kind === 'announcement' && (
           <span className="meetup-open-badge">{g.announcementBadge}</span>
+        )}
+        {post.kind === 'announcement'
+          && unreadAnnouncementIds.has(post.id) && (
+          <span className="meetup-open-badge">
+            {copy.batch29Tools.announcementNewBadge}
+          </span>
         )}
         {post.pinnedAt && (
           <span className="meetup-open-badge">{gt.pinnedBadge}</span>
@@ -1131,7 +1189,27 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
 
       {group.member && (
         <section className="meetup-section">
-          <h3>{g.announcements}</h3>
+          <h3>
+            {g.announcements}
+            {announcementReads.unreadCount > 0 && (
+              <> · {copy.batch29Tools.announcementUnread.replace(
+                '{count}', String(announcementReads.unreadCount))}</>
+            )}
+          </h3>
+          {announcements.length > 0 && (
+            <p className="meetup-field-hint">
+              {copy.batch29Tools.announcementReadNote}
+              {announcementReads.unreadCount > 0 && (
+                <>
+                  {' '}
+                  <button type="button" className="feed-chip"
+                    onClick={handleMarkAnnouncementsRead}>
+                    {copy.batch29Tools.announcementMarkRead}
+                  </button>
+                </>
+              )}
+            </p>
+          )}
           {isManager && !archived && (
             <div className="meetup-board-form">
               <textarea value={announcementDraft} rows={3} maxLength={5000}

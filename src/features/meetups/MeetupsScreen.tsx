@@ -34,6 +34,8 @@ import { ReviewPromptPanel } from '../batch/Batch17Panels';
 import { FavoritePlacesPanel } from '../batch/Batch18Panels';
 import { MeetupCategoryStatsPanel } from '../batch/Batch20Panels';
 import { appendReviewPhrase } from '../batch/batch17Tools';
+import { RosterSharePanel } from '../batch/Batch29Panels';
+import { canShareRoster } from '../batch/batch29Tools';
 
 
 export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onOpenMember, onMessageMember, startCreating = false }: {
@@ -1062,6 +1064,22 @@ function MeetupCommunitySections({ meetup, onOpenMember, onMessageMember, onMeet
           <p className="meetup-field-hint">
             {attendanceAvailable ? copy.trust.attendanceHint : copy.trust.attendanceUnavailable}
           </p>
+        )}
+        {attendees !== null && canShareRoster({
+          sample: meetup.sample,
+          seed: meetup.seed,
+          iAmParticipant: meetup.member || meetup.rsvpedByMe
+            || meetup.mine,
+          goingCount: attendees.length,
+        }) && (
+          <RosterSharePanel
+            title={meetup.title}
+            whenText={formatDateTime(
+              meetup.startsAt, locale, meetup.timezone)}
+            location={meetup.location}
+            going={attendees}
+            waitlistedCount={waitlist.length}
+          />
         )}
         {attendees !== null && attendees.length > 1 && (
           <AttendeeCommonInterestsPanel

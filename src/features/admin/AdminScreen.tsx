@@ -528,6 +528,15 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'groupCategorizedActive', label: copy.batch20Tools.adminGroupCategorizedActive, value: stats.groupCategorizedActive },
     { key: 'groupActiveCategories', label: copy.batch20Tools.adminGroupActiveCategories, value: stats.groupActiveCategories },
     { key: 'groupTopCategoryShare', label: copy.batch20Tools.adminGroupTopCategoryShare, value: stats.groupTopCategoryShare },
+    { key: 'rosterShareableMeetupsUpcoming', label: copy.batch29Tools.adminRosterShareableMeetupsUpcoming, value: stats.rosterShareableMeetupsUpcoming },
+    { key: 'rosterGoingMembersUpcoming', label: copy.batch29Tools.adminRosterGoingMembersUpcoming, value: stats.rosterGoingMembersUpcoming },
+    { key: 'rosterLargestUpcoming', label: copy.batch29Tools.adminRosterLargestUpcoming, value: stats.rosterLargestUpcoming },
+    { key: 'groupAnnouncements7d', label: copy.batch29Tools.adminGroupAnnouncements7d, value: stats.groupAnnouncements7d },
+    { key: 'groupsWithAnnouncements7d', label: copy.batch29Tools.adminGroupsWithAnnouncements7d, value: stats.groupsWithAnnouncements7d },
+    { key: 'announcementAuthors7d', label: copy.batch29Tools.adminAnnouncementAuthors7d, value: stats.announcementAuthors7d },
+    { key: 'challengeStreakAtRiskMembers', label: copy.batch29Tools.adminChallengeStreakAtRiskMembers, value: stats.challengeStreakAtRiskMembers },
+    { key: 'challengeRestEligibleMembers', label: copy.batch29Tools.adminChallengeRestEligibleMembers, value: stats.challengeRestEligibleMembers },
+    { key: 'challengeLongStreakMembers', label: copy.batch29Tools.adminChallengeLongStreakMembers, value: stats.challengeLongStreakMembers },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {
