@@ -1,0 +1,89 @@
+/* Admin dashboard styles, split from global.css (batch unit 23).
+   Imported by AdminScreen so signed-out and member first screens
+   do not download them; the admin chunk loads this file with it.
+   Ivory-luxury tokens come from global.css (always loaded first). */
+
+/* Admin dashboard (ivory luxury tokens) */
+.admin-email { margin-left: auto; color: var(--text-muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin: 22px 0 6px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.admin-stat { padding: 16px 10px; text-align: center; }
+.admin-stat + .admin-stat { border-left: 1px solid var(--border); }
+.admin-stat strong { display: block; font-family: var(--font-display); font-weight: 600; font-size: 26px; font-variant-numeric: tabular-nums; }
+.admin-stat span { display: block; margin-top: 4px; color: var(--text-muted); font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.admin-filters { margin-top: 18px; }
+.admin-report-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.admin-report { border-bottom: 1px solid var(--border); }
+.admin-report-head { width: 100%; display: flex; align-items: baseline; gap: 10px; padding: 16px 2px; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; color: var(--text); }
+.admin-report-type { flex: none; color: var(--accent-dark); font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.admin-report-reason { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.5px; }
+.admin-report-status { flex: none; font-size: 12.5px; font-weight: 700; }
+.admin-report-date { flex: none; color: var(--text-muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.admin-report-detail { padding: 4px 2px 20px; }
+.admin-detail-label { margin: 0 0 8px; font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-dark); }
+.admin-snapshot { margin: 0; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--bg); font-size: 13px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.admin-detail-meta { margin: 12px 0 0; color: var(--text-muted); font-size: 12.5px; overflow-wrap: anywhere; }
+.admin-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.admin-stats { grid-template-columns: repeat(3, 1fr); }
+/* Admin safety unit: member management, media review, audit log. */
+.admin-search { width: 100%; box-sizing: border-box; margin: 16px 0 4px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; font-size: 14.5px; }
+.admin-search:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.admin-danger { color: var(--danger, #b3261e); border-color: currentColor; }
+.admin-danger-text { color: var(--danger, #b3261e); }
+.admin-member-post { margin: 0 0 10px; font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
+.admin-media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; margin: 10px 0 4px; }
+.admin-media { margin: 0; }
+.admin-media-img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius-card); border: 1px solid var(--border); display: block; }
+.admin-media-img.is-blurred { filter: blur(18px); }
+.admin-media figcaption { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 12.5px; color: var(--text-muted); }
+.admin-audit-head { cursor: default; }
+.admin-export-actions { margin-top: 12px; }
+.admin-trend { margin-top: 14px; border-top: 1px solid var(--border); }
+.admin-trend-row { display: grid; grid-template-columns: 88px 1fr 44px; align-items: end; gap: 12px; padding: 12px 2px; border-bottom: 1px solid var(--border); }
+.admin-trend-label { font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--accent-dark); }
+.admin-trend-bars { display: flex; align-items: flex-end; gap: 2px; height: 44px; min-width: 0; }
+.admin-trend-bar { flex: 1 1 0; min-width: 2px; border-radius: 2px 2px 0 0; background: var(--accent); opacity: .82; }
+.admin-trend-preparing { color: var(--text-muted); font-size: 12.5px; line-height: 1.45; }
+.admin-trend-total { text-align: right; font-family: var(--font-display); font-size: 18px; font-variant-numeric: tabular-nums; }
+.admin-trend-dates { display: flex; justify-content: space-between; padding: 8px 2px 0; color: var(--text-muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.admin-connection-list { list-style: none; margin: 12px 0 0; padding: 0; border-top: 1px solid var(--border); }
+.admin-connection { display: grid; grid-template-columns: 130px 120px 1fr; gap: 12px; align-items: baseline; padding: 12px 2px; border-bottom: 1px solid var(--border); }
+.admin-connection-name { font-weight: 800; font-size: 13.5px; }
+.admin-connection-count { color: var(--accent-dark); font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.admin-connection-detail { color: var(--text-muted); font-size: 12.5px; line-height: 1.5; overflow-wrap: anywhere; }
+.admin-queue-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; }
+.admin-queue-search { flex: 1 1 220px; margin: 0; }
+.admin-queue-select { min-height: 44px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; font-size: 14px; }
+.admin-queue-select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.admin-bulk-actions { align-items: center; }
+.admin-bulk-count { color: var(--text-muted); font-size: 12.5px; font-weight: 700; }
+.admin-report-row { display: flex; align-items: center; gap: 8px; }
+.admin-report-row .admin-report-head { flex: 1; min-width: 0; }
+.admin-report-check { flex: none; width: 20px; height: 20px; accent-color: var(--accent-dark); }
+.admin-report-group { color: var(--accent-dark); font-size: 12px; font-weight: 700; }
+@media (max-width: 640px) {
+.admin-trend-row { grid-template-columns: 68px 1fr 36px; gap: 8px; }
+}
+@media (max-width: 640px) {
+.admin-connection { grid-template-columns: 1fr auto; }
+}
+@media (max-width: 640px) {
+.admin-connection-detail { grid-column: 1 / -1; }
+}
+.admin-report-snapshot { margin: 0 2px 10px; color: var(--text-muted); font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
+.admin-report-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 2px 16px; }
+@media (max-width: 430px) {
+.admin-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.seed-panel { margin-top: 8px; }
+.seed-stats { grid-template-columns: repeat(3, 1fr); }
+.seed-cards { display: grid; gap: 12px; margin-top: 18px; }
+@media (min-width: 720px) {
+.seed-cards { grid-template-columns: repeat(3, 1fr); }
+}
+.seed-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.seed-primary { min-height: 48px; padding: 0 22px; border: 0; border-radius: var(--radius-button); background: var(--accent-dark); color: var(--bg); font: inherit; font-weight: 800; cursor: pointer; }
+.seed-primary:disabled { opacity: .45; cursor: default; }
+.seed-danger { min-height: 48px; padding: 0 20px; border: 1px solid var(--border); border-radius: var(--radius-button); background: transparent; color: var(--text-muted); font: inherit; font-weight: 700; cursor: pointer; }
+.seed-danger:disabled { opacity: .45; cursor: default; }
+.admin-support-card { padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); margin-top: 12px; }
+.admin-support-reply { width: 100%; box-sizing: border-box; margin-top: 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-button); background: var(--surface); color: var(--text); font: inherit; font-size: 15px; line-height: 1.55; resize: vertical; }

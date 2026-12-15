@@ -11,6 +11,7 @@ export function LazyImage({
   aspectRatio,
   onError,
   style,
+  alt = '',
   ...props
 }: ImgHTMLAttributes<HTMLImageElement> & {
   priority?: boolean;
@@ -21,6 +22,7 @@ export function LazyImage({
   return (
     <img
       {...props}
+      alt={alt}
       loading={priority ? 'eager' : 'lazy'}
       decoding="async"
       // fetchPriority is supported by modern browsers; React passes

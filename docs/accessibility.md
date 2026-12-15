@@ -27,6 +27,14 @@ muted text token was darkened so small text passes AA on every ground.
 - The install banner is a `region`, not a dialog — it never traps
   focus or blocks the form behind it.
 - `prefers-reduced-motion` disables animation and smooth scroll.
+- Loading skeletons are `aria-hidden`; only the `role="status"`
+  label is announced (batch unit 23 recheck).
+- `LazyImage` defaults to decorative `alt=""` so a missing alt can
+  never read a file name aloud; meaningful images pass real alt.
+- `EmptyState` takes a `headingLevel` so its title matches the
+  surrounding outline instead of always rendering an `h3`.
+- The error boundary moves focus to its heading and offers
+  try-again (remount) before the stronger page reload.
 
 ## Manual audit (admin → Operations)
 
