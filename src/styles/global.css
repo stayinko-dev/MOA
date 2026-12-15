@@ -1465,3 +1465,19 @@ button.profile-follow-row { cursor: pointer; }
 .profile-share-qr { display: grid; justify-items: center; gap: 8px; margin: 0; }
 .profile-share-qr svg { width: min(240px, 70vw); height: auto; border: 1px solid var(--border); border-radius: var(--radius-card); }
 .profile-share-qr figcaption { color: var(--text-muted); font-size: 13px; text-align: center; }
+
+/* Batch unit 5: weekly activity / explore favorites / compose templates */
+.home-weekly { display: flex; flex-direction: column; gap: 10px; }
+.home-weekly-stats { list-style: none; margin: 0; padding: 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 12px 8px; }
+.home-weekly-stats li { display: grid; gap: 2px; text-align: center; }
+.home-weekly-stats strong { color: var(--text); font-family: var(--font-display); font-size: 20px; font-weight: 600; }
+.home-weekly-stats span { color: var(--text-muted); font-size: 12px; line-height: 1.35; }
+.explore-favorites { flex-wrap: wrap; overflow-x: visible; }
+.explore-favorite-chip { display: inline-flex; align-items: center; gap: 2px; flex: none; }
+.explore-favorite-star { flex: none; width: 44px; min-height: 44px; border: 0; background: none; color: var(--text-muted); font: inherit; font-size: 18px; cursor: pointer; }
+.explore-favorite-star.is-on { color: var(--accent); }
+.explore-favorite-remove { flex: none; width: 32px; min-height: 44px; border: 0; background: none; color: var(--text-muted); font: inherit; font-size: 16px; cursor: pointer; }
+.explore-category-wrap { position: relative; display: grid; }
+.explore-category-wrap .explore-category-tile { width: 100%; padding-right: 44px; }
+.explore-category-wrap .explore-favorite-star { position: absolute; top: 2px; right: 2px; }
+.compose-templates { display: grid; gap: 6px; margin-bottom: 10px; }

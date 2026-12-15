@@ -83,6 +83,10 @@ import {
 } from './communityTools';
 import { sortComments, type CommentSortMode } from '../batch/batchTools';
 import { notificationTarget, parseMemberParam } from '../batch/batch4Tools';
+import {
+  COMPOSE_TEMPLATE_IDS, applyComposeTemplate, weeklyActivitySummary,
+  type ComposeTemplateId,
+} from '../batch/batch5Tools';
 import { findMemberIdByUsername } from '../profile/profileApi';
 
 type Tab = 'home' | 'explore' | 'community' | 'profile';
@@ -650,6 +654,16 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
     () => scheduleSummary(homeMeetups ?? [], homeChallenges ?? [],
       unreadNotifications, unreadMessages, new Date()),
     [homeMeetups, homeChallenges, unreadNotifications, unreadMessages],
+  );
+  // Batch unit 5 home widget: this week from already-loaded rows.
+  const homeWeekly = useMemo(
+    () => weeklyActivitySummary({
+      posts: posts ?? [],
+      meetups: homeMeetups ?? [],
+      challenges: homeChallenges ?? [],
+      groups: communityGroups ?? [],
+    }),
+    [posts, homeMeetups, homeChallenges, communityGroups],
   );
 
   const communityMyGroups = useMemo(
@@ -1438,6 +1452,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
 
   const homeSectionLabel = (id: HomeSectionId): string => ({
     today: copy.homeTools.sectionToday,
+    weekly: copy.batch5Tools.weeklyTitle,
     schedule: copy.homeTools.sectionSchedule,
     interests: copy.homeTools.sectionInterests,
     meetups: copy.homeTools.sectionMeetups,
@@ -1479,6 +1494,44 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                         <span className="home-card-reason">{reasonLabel(homeTodayPick.challenge.reasons)}</span>
                       </span>
                     </button>
+                  )}
+                </div>
+              )}
+            </section>
+    ),
+    weekly: (
+            <section className="home-section" aria-label={copy.batch5Tools.weeklyTitle}>
+              <h2 className="home-section-title">{copy.batch5Tools.weeklyTitle}</h2>
+              {homeMeetups === null || homeChallenges === null || posts === null ? (
+                <p className="feed-empty">{copy.feed.loading}</p>
+              ) : homeWeekly.quiet ? (
+                <p className="feed-empty">{copy.batch5Tools.weeklyQuiet}</p>
+              ) : (
+                <div className="home-weekly">
+                  <ul className="home-weekly-stats">
+                    <li><strong>{homeWeekly.postsThisWeek}</strong>
+                      <span>{copy.batch5Tools.weeklyPosts}</span></li>
+                    <li><strong>{homeWeekly.reactionsThisWeek}</strong>
+                      <span>{copy.batch5Tools.weeklyReactions}</span></li>
+                    <li><strong>{homeWeekly.meetupsThisWeek}</strong>
+                      <span>{copy.batch5Tools.weeklyMeetups}</span></li>
+                    <li><strong>{homeWeekly.activeChallenges}</strong>
+                      <span>{copy.batch5Tools.weeklyChallenges}</span></li>
+                    <li><strong>{homeWeekly.myGroups}</strong>
+                      <span>{copy.batch5Tools.weeklyGroups}</span></li>
+                  </ul>
+                  {(homeWeekly.activeChallenges > 0 || homeWeekly.bestStreak > 0) && (
+                    <ul className="home-schedule-lines">
+                      {homeWeekly.activeChallenges > 0 && (
+                        <li>{copy.batch5Tools.weeklyCheckedIn
+                          .replace('{done}', String(homeWeekly.checkedInToday))
+                          .replace('{total}', String(homeWeekly.activeChallenges))}</li>
+                      )}
+                      {homeWeekly.bestStreak > 0 && (
+                        <li>{copy.batch5Tools.weeklyStreak
+                          .replace('{count}', String(homeWeekly.bestStreak))}</li>
+                      )}
+                    </ul>
                   )}
                 </div>
               )}
@@ -1935,6 +1988,42 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
             <h2>{editingPost ? copy.feed.editTitle : copy.feed.writeTitle}</h2>
             {!editingPost && (
               <p className="feed-composer-subtitle">{copy.feed.writeSubtitle}</p>
+            )}
+            {!editingPost && (
+              <div className="compose-templates">
+                <p className="feed-field-label">{copy.batch5Tools.templatesTitle}</p>
+                <div className="feed-chips" role="group"
+                  aria-label={copy.batch5Tools.templatesTitle}>
+                  {COMPOSE_TEMPLATE_IDS.map((id: ComposeTemplateId) => {
+                    const label = id === 'review'
+                      ? copy.batch5Tools.templateReview
+                      : id === 'question'
+                        ? copy.batch5Tools.templateQuestion
+                        : copy.batch5Tools.templateIntro;
+                    const body = id === 'review'
+                      ? copy.batch5Tools.templateReviewBody
+                      : id === 'question'
+                        ? copy.batch5Tools.templateQuestionBody
+                        : copy.batch5Tools.templateIntroBody;
+                    return (
+                      <button key={id} type="button" className="feed-chip"
+                        onClick={() => {
+                          const result = applyComposeTemplate(draft, body);
+                          if (!result.changed) {
+                            setComposeError(copy.batch5Tools.templateAlready);
+                          } else if (result.body.length > 500) {
+                            setComposeError(copy.batch5Tools.templateTooLong);
+                          } else {
+                            setComposeError(null);
+                            setDraft(result.body);
+                          }
+                        }}>
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             )}
             <textarea
               className="feed-editor"
