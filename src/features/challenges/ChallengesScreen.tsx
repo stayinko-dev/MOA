@@ -14,14 +14,14 @@ import {
  * from Instagram/Facebook groups. Until the challenges migration is
  * applied the screen shows an honest pending note, never fake data.
  */
-export function ChallengesScreen({ focusChallengeId }: { focusChallengeId?: string | null }) {
+export function ChallengesScreen({ focusChallengeId, startCreating = false }: { focusChallengeId?: string | null; startCreating?: boolean }) {
   const { copy, locale } = useLocale();
   const c = copy.challenges;
   const [challenges, setChallenges] = useState<Challenge[] | null>(null);
   const [migrationPending, setMigrationPending] = useState(false);
   const [failed, setFailed] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState(startCreating);
   const [checkins, setCheckins] = useState<ChallengeCheckin[] | null>(null);
   const [checkinsFailed, setCheckinsFailed] = useState(false);
   const [busy, setBusy] = useState(false);

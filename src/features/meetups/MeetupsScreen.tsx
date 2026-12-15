@@ -14,8 +14,10 @@ import { formatDateTime, viewerTimeZone } from '../../lib/datetime';
 import { formatPriceKrw, isPaidMeetup } from '../monetization/monetizationApi';
 
 
-export function MeetupsScreen({ focusMeetupId, onOpenGroupChat }: {
+export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, startCreating = false }: {
   focusMeetupId?: string | null;
+  /** Open straight into the create form (center Create menu). */
+  startCreating?: boolean;
   /** Open the host community's group chat (members only). */
   onOpenGroupChat?: (communityId: string) => void;
 } = {}) {
@@ -32,7 +34,7 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat }: {
   const [rsvpError, setRsvpError] = useState<string | null>(null);
   const pendingRsvps = useRef(new Set<string>());
 
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState(startCreating);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [when, setWhen] = useState('');
