@@ -88,6 +88,11 @@ export type AdminStats = {
   completeProfiles: number | null;
   averageCompleteness: number | null;
   profilesWithPrimary: number | null;
+  /** Feed unit: hide / not-interested volume and pinned posts.
+   *  Aggregate counts only; null until 20261215_feed_unit.sql. */
+  hiddenPosts: number | null;
+  notInterestedSignals: number | null;
+  pinnedPosts: number | null;
 };
 
 /**
@@ -194,7 +199,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       `${titleColumn}.ilike.[Sample]%,${titleColumn}.ilike.[샘플]%`,
     ));
   }
-  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats] =
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts] =
     await Promise.all([
       count('profiles'),
       count('posts'),
@@ -283,6 +288,13 @@ export async function getAdminStats(): Promise<AdminStats> {
         'created_at', new Date(Date.now() - 7 * 24 * 3600_000).toISOString())),
       count('notification_preferences'),
       getProfileCompletenessStats(supabase),
+      // Feed unit: feedback volume shows whether sorting/hiding is
+      // being used; pinned volume shows profile curation. The table
+      // and column do not exist before the migration, so these read
+      // unavailable (null), not zero.
+      count('post_feedback', (q) => q.eq('kind', 'hide').eq('topic', '')),
+      count('post_feedback', (q) => q.eq('kind', 'not_interested').eq('topic', '')),
+      count('posts', (q) => q.not('pinned_at', 'is', null)),
     ]);
   return {
     members, posts, meetups, communities, pendingJoinRequests,
@@ -300,6 +312,7 @@ export async function getAdminStats(): Promise<AdminStats> {
     completeProfiles: profileStats.completeProfiles,
     averageCompleteness: profileStats.averageCompleteness,
     profilesWithPrimary: profileStats.profilesWithPrimary,
+    hiddenPosts, notInterestedSignals, pinnedPosts,
   };
 }
 

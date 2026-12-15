@@ -1,6 +1,7 @@
 import { getSupabaseClient } from '../../lib/supabase/client';
 import { listBlockedIds } from '../safety/safetyApi';
 import { assertNoPersonalData, assertWithinRateLimit } from '../safety/contentGuard';
+import type { FeedFeedback } from './feedTools';
 
 export type FeedPost = {
   id: string;
@@ -19,12 +20,19 @@ export type FeedPost = {
   visibility: PostVisibility;
   savedByMe: boolean;
   edited: boolean;
+  /** Author pinned this post (posts.pinned_at, feed unit migration). */
+  pinned: boolean;
 };
 
 export type FeedResult = { posts: FeedPost[]; sample: boolean };
 
 export const POST_SELECT =
   'id,user_id,body,visibility,created_at,updated_at,profiles(username,display_name),likes(user_id),comments(id),post_topics(topic),post_media(storage_path,media_type,position),saved_posts(user_id)';
+
+// Feed unit: pinned_at only exists after 20261215_feed_unit.sql, so
+// reads try the extended select first and fall back to POST_SELECT.
+const POST_SELECT_PINNED = POST_SELECT.replace(
+  'created_at,updated_at', 'created_at,updated_at,pinned_at');
 
 type SupabaseClientLike = NonNullable<ReturnType<typeof getSupabaseClient>>;
 
@@ -64,6 +72,7 @@ export async function mapPostRow(
       && row.saved_posts.some((s: any) => s.user_id === myId),
     edited: !!row.updated_at && !!row.created_at
       && new Date(row.updated_at).getTime() - new Date(row.created_at).getTime() > 60_000,
+    pinned: !!row.pinned_at,
   };
 }
 
@@ -74,7 +83,7 @@ const SAMPLE_POSTS: FeedPost[] = [
     createdAt: new Date(Date.now() - 2 * 3600_000).toISOString(),
     likeCount: 24, likedByMe: false, commentCount: 6, topics: ['Books', 'Cafes'],
     imageUrls: ['https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1000&q=80'],
-    sample: true, visibility: 'public', savedByMe: false, edited: false,
+    sample: true, visibility: 'public', savedByMe: false, edited: false, pinned: false,
   },
   {
     id: 'sample-2', authorId: '', mine: false, displayName: 'Mina', username: 'mina_runs',
@@ -82,7 +91,7 @@ const SAMPLE_POSTS: FeedPost[] = [
     createdAt: new Date(Date.now() - 5 * 3600_000).toISOString(),
     likeCount: 41, likedByMe: false, commentCount: 12, topics: ['Running'],
     imageUrls: ['https://images.unsplash.com/photo-1552674605-db6ffd4facb5?auto=format&fit=crop&w=1000&q=80'],
-    sample: true, visibility: 'public', savedByMe: false, edited: false,
+    sample: true, visibility: 'public', savedByMe: false, edited: false, pinned: false,
   },
   {
     id: 'sample-3', authorId: '', mine: false, displayName: 'Jae', username: 'jae_cooks',
@@ -90,7 +99,7 @@ const SAMPLE_POSTS: FeedPost[] = [
     createdAt: new Date(Date.now() - 26 * 3600_000).toISOString(),
     likeCount: 18, likedByMe: false, commentCount: 4, topics: ['Cooking'],
     imageUrls: ['https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=1000&q=80'],
-    sample: true, visibility: 'public', savedByMe: false, edited: false,
+    sample: true, visibility: 'public', savedByMe: false, edited: false, pinned: false,
   },
   {
     id: 'sample-4', authorId: '', mine: false, displayName: 'Sora', username: 'sora_shoots',
@@ -98,7 +107,7 @@ const SAMPLE_POSTS: FeedPost[] = [
     createdAt: new Date(Date.now() - 49 * 3600_000).toISOString(),
     likeCount: 33, likedByMe: false, commentCount: 9, topics: ['Photography'],
     imageUrls: ['https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=1000&q=80'],
-    sample: true, visibility: 'public', savedByMe: false, edited: false,
+    sample: true, visibility: 'public', savedByMe: false, edited: false, pinned: false,
   },
 ];
 
@@ -118,17 +127,21 @@ export async function getHomeFeed(followingIds?: string[] | null): Promise<FeedR
   try {
     const { data: sessionData } = await supabase.auth.getSession();
     const myId = sessionData.session?.user.id ?? null;
-    let query = supabase
-      .from('posts')
-      .select(POST_SELECT)
-      .order('created_at', { ascending: false })
-      .limit(30);
-    if (followingOnly) {
-      const authorIds = [...new Set([...(followingIds ?? []), ...(myId ? [myId] : [])])];
-      if (authorIds.length === 0) return { posts: [], sample: false };
-      query = query.in('user_id', authorIds);
-    }
-    const { data, error } = await query;
+    const authorIds = followingOnly
+      ? [...new Set([...(followingIds ?? []), ...(myId ? [myId] : [])])]
+      : null;
+    if (authorIds && authorIds.length === 0) return { posts: [], sample: false };
+    const runQuery = (select: string) => {
+      let query = supabase
+        .from('posts')
+        .select(select)
+        .order('created_at', { ascending: false })
+        .limit(30);
+      if (authorIds) query = query.in('user_id', authorIds);
+      return query;
+    };
+    let { data, error } = await runQuery(POST_SELECT_PINNED);
+    if (error) ({ data, error } = await runQuery(POST_SELECT));
     if (error) throw error;
     if (!data || data.length === 0) {
       return followingOnly ? { posts: [], sample: false } : { posts: SAMPLE_POSTS, sample: true };
@@ -519,4 +532,119 @@ export async function getSavedPosts(): Promise<FeedPost[]> {
     .map((row: any) => (Array.isArray(row.posts) ? row.posts[0] : row.posts))
     .filter(Boolean);
   return Promise.all(rows.map((row: any) => mapPostRow(supabase, row, myId)));
+}
+
+/**
+ * Pin or unpin my own post (Instagram-style profile pin, max 3).
+ * Needs posts.pinned_at from 20261215_feed_unit.sql; before it is
+ * applied this throws 'pin-unavailable' so the screen can say the
+ * feature opens after the database update instead of failing raw.
+ * RLS: "post owner update" restricts writes to the owner; the guard
+ * trigger in the migration enforces the cap against direct API use.
+ */
+export async function togglePin(postId: string, currentlyPinned: boolean): Promise<void> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  const user = await requireUser(supabase);
+  if (!currentlyPinned) {
+    const { count, error: countError } = await supabase
+      .from('posts')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', user.id)
+      .not('pinned_at', 'is', null);
+    if (countError) throw new Error('pin-unavailable');
+    if ((count ?? 0) >= 3) throw new Error('pin-limit');
+  }
+  const { data, error } = await supabase
+    .from('posts')
+    .update({ pinned_at: currentlyPinned ? null : new Date().toISOString() })
+    .eq('id', postId).eq('user_id', user.id)
+    .select('id');
+  if (error) {
+    if (error.message?.includes('pin-limit')) throw new Error('pin-limit');
+    throw new Error('pin-unavailable');
+  }
+  if (!data || data.length === 0) throw new Error('post-not-found');
+}
+
+/**
+ * Record hide / not-interested server-side (post_feedback, feed unit
+ * migration). Best-effort: the device copy already applied the
+ * change, so a missing table resolves false instead of throwing.
+ * Admin connection: aggregate counts only, never per-member browsing.
+ */
+export async function recordFeedFeedback(
+  post: Pick<FeedPost, 'id' | 'authorId' | 'topics'>,
+  kind: 'hide' | 'not_interested',
+): Promise<boolean> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return false;
+  try {
+    const user = await requireUser(supabase);
+    const rows: {
+      user_id: string; post_id: string; kind: string;
+      topic: string; author_id: string | null;
+    }[] = kind === 'hide'
+      ? [{ user_id: user.id, post_id: post.id, kind, topic: '', author_id: null }]
+      : [
+          { user_id: user.id, post_id: post.id, kind, topic: '', author_id: post.authorId || null },
+          ...post.topics.map((topic) => ({
+            user_id: user.id, post_id: post.id, kind, topic, author_id: null,
+          })),
+        ];
+    const { error } = await supabase
+      .from('post_feedback')
+      .upsert(rows, { onConflict: 'user_id,post_id,kind,topic', ignoreDuplicates: true });
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
+/** Undo a hide server-side; best-effort like recordFeedFeedback. */
+export async function clearFeedFeedback(postId: string): Promise<boolean> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return false;
+  try {
+    const user = await requireUser(supabase);
+    const { error } = await supabase
+      .from('post_feedback').delete()
+      .eq('user_id', user.id).eq('post_id', postId);
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * My server-side feedback, shaped like the device copy so the screen
+ * can merge both. Returns null before the migration (table missing)
+ * or when signed out; the device copy still applies on its own.
+ */
+export async function getServerFeedFeedback(): Promise<FeedFeedback | null> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return null;
+  const { data: sessionData } = await supabase.auth.getSession();
+  const myId = sessionData.session?.user.id ?? null;
+  if (!myId) return null;
+  const { data, error } = await supabase
+    .from('post_feedback')
+    .select('post_id,kind,topic,author_id')
+    .eq('user_id', myId)
+    .limit(500);
+  if (error || !data) return null;
+  const feedback: FeedFeedback = { hiddenPostIds: [], mutedTopics: {}, mutedAuthors: {} };
+  for (const row of data as any[]) {
+    if (row.post_id && !feedback.hiddenPostIds.includes(row.post_id)) {
+      feedback.hiddenPostIds.push(row.post_id);
+    }
+    if (row.kind === 'not_interested' && row.topic) {
+      feedback.mutedTopics[row.topic] = (feedback.mutedTopics[row.topic] ?? 0) + 1;
+    }
+    if (row.kind === 'not_interested' && !row.topic && row.author_id) {
+      feedback.mutedAuthors[row.author_id] =
+        (feedback.mutedAuthors[row.author_id] ?? 0) + 1;
+    }
+  }
+  return feedback;
 }

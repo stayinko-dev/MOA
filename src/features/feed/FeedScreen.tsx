@@ -4,7 +4,8 @@ import { validateVideoFile, VIDEO_TYPES, MAX_VIDEO_SECONDS } from '../shorts/sho
 import { useLocale } from '../../i18n/locale';
 import {
   getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment,
-  updatePost, deletePost, toggleSave, POST_TOPICS, MAX_POST_PHOTOS,
+  updatePost, deletePost, toggleSave, togglePin, recordFeedFeedback,
+  clearFeedFeedback, getServerFeedFeedback, POST_TOPICS, MAX_POST_PHOTOS,
   type FeedPost, type PostVisibility, type PostComment,
 } from './feedApi';
 import { ProfileScreen } from '../profile/ProfileScreen';
@@ -48,6 +49,12 @@ import {
 import {
   currentConnection, initialVisibleCount, isSlowConnection, nextVisibleCount,
 } from '../ops/performance';
+import {
+  FEED_FEEDBACK_KEY, FEED_SORTS, FEED_SORT_KEY, applyNotInterested,
+  hidePost, isHidden, mergeFeedFeedback, parseFeedFeedback, parseFeedSort,
+  sortFeedPosts, swipeDelta, unhidePost, viewerStep,
+  type FeedFeedback, type FeedSort,
+} from './feedTools';
 
 type Tab = 'home' | 'explore' | 'community' | 'profile';
 type CommunitySub = 'meetups' | 'groups' | 'challenges' | 'shorts' | 'feed';
@@ -72,7 +79,7 @@ function TabIcon({ tab }: { tab: Tab | 'create' }) {
 
 
 function PostCard({ post, locale, copy, sponsored, imagePriority, onToggleLike, onOpen, onReport, onBlock, onOpenAuthor,
-  onEdit, onDelete, onToggleSave, onShare }: {
+  onEdit, onDelete, onToggleSave, onShare, onHide, onNotInterested, onTogglePin, onOpenMedia }: {
   sponsored?: boolean;
   imagePriority?: boolean;
   post: FeedPost;
@@ -87,6 +94,10 @@ function PostCard({ post, locale, copy, sponsored, imagePriority, onToggleLike, 
   onDelete?: (post: FeedPost) => void;
   onToggleSave?: (post: FeedPost) => void;
   onShare?: (post: FeedPost) => void;
+  onHide?: (post: FeedPost) => void;
+  onNotInterested?: (post: FeedPost) => void;
+  onTogglePin?: (post: FeedPost) => void;
+  onOpenMedia?: (post: FeedPost, index: number) => void;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const canModerate = !post.sample && !post.mine && !!post.authorId;
@@ -118,51 +129,75 @@ function PostCard({ post, locale, copy, sponsored, imagePriority, onToggleLike, 
         {post.edited && !post.sample && (
           <span className="feed-edited-badge">{copy.feed.edited}</span>
         )}
-        {post.mine && !post.sample && (onEdit || onDelete) && (
+        {post.pinned && !post.sample && (
+          <span className="feed-pinned-badge">{copy.feedTools.pinnedBadge}</span>
+        )}
+        {((post.mine && !post.sample && (onEdit || onDelete || onTogglePin))
+          || (!post.mine && (onHide || onNotInterested || (canModerate && onReport)))) && (
           <span className="feed-post-menu-wrap">
             <button type="button" className="feed-post-menu-button"
               aria-label={copy.feed.postMenu} aria-expanded={menuOpen}
+              aria-haspopup="menu"
               onClick={() => setMenuOpen((open) => !open)}>
               ···
             </button>
             {menuOpen && (
               <span className="feed-post-menu" role="menu">
-                {onEdit && (
+                {post.mine && onTogglePin && (
+                  <button type="button" role="menuitem" aria-pressed={post.pinned}
+                    onClick={() => { setMenuOpen(false); onTogglePin(post); }}>
+                    {post.pinned ? copy.feedTools.unpin : copy.feedTools.pin}
+                  </button>
+                )}
+                {post.mine && onEdit && (
                   <button type="button" role="menuitem"
                     onClick={() => { setMenuOpen(false); onEdit(post); }}>
                     {copy.feed.editPost}
                   </button>
                 )}
-                {onDelete && (
+                {post.mine && onDelete && (
                   <button type="button" role="menuitem" className="is-danger"
                     onClick={() => { setMenuOpen(false); onDelete(post); }}>
                     {copy.feed.deletePost}
                   </button>
                 )}
+                {!post.mine && onHide && (
+                  <button type="button" role="menuitem"
+                    onClick={() => { setMenuOpen(false); onHide(post); }}>
+                    {copy.feedTools.hidePost}
+                  </button>
+                )}
+                {!post.mine && onNotInterested && (
+                  <button type="button" role="menuitem"
+                    onClick={() => { setMenuOpen(false); onNotInterested(post); }}>
+                    {copy.feedTools.notInterested}
+                  </button>
+                )}
+                {canModerate && onReport && (
+                  <button type="button" role="menuitem"
+                    onClick={() => { setMenuOpen(false); onReport({
+                      targetType: 'post', targetId: post.id,
+                      snapshot: { body: post.body, username: post.username, authorId: post.authorId },
+                    }); }}>
+                    {copy.safety.reportPost}
+                  </button>
+                )}
+                {canModerate && onReport && (
+                  <button type="button" role="menuitem"
+                    onClick={() => { setMenuOpen(false); onReport({
+                      targetType: 'profile', targetId: post.authorId,
+                      snapshot: { username: post.username, displayName: post.displayName },
+                    }); }}>
+                    {copy.safety.reportProfile}
+                  </button>
+                )}
+                {canModerate && onBlock && (
+                  <button type="button" role="menuitem" className="is-danger"
+                    onClick={() => { setMenuOpen(false); onBlock(post); }}>
+                    {copy.safety.block}
+                  </button>
+                )}
               </span>
-            )}
-          </span>
-        )}
-        {canModerate && onReport && (
-          <span className="safety-actions">
-            <button type="button" className="safety-action"
-              onClick={() => onReport({
-                targetType: 'post', targetId: post.id,
-                snapshot: { body: post.body, username: post.username, authorId: post.authorId },
-              })}>
-              {copy.safety.reportPost}
-            </button>
-            <button type="button" className="safety-action"
-              onClick={() => onReport({
-                targetType: 'profile', targetId: post.authorId,
-                snapshot: { username: post.username, displayName: post.displayName },
-              })}>
-              {copy.safety.reportProfile}
-            </button>
-            {onBlock && (
-              <button type="button" className="safety-action" onClick={() => onBlock(post)}>
-                {copy.safety.block}
-              </button>
             )}
           </span>
         )}
@@ -172,7 +207,9 @@ function PostCard({ post, locale, copy, sponsored, imagePriority, onToggleLike, 
           {post.imageUrls.map((url, index) => (
             <LazyImage key={`${url}-${index}`} className="feed-photo" src={url} alt=""
               priority={Boolean(imagePriority && index === 0)}
-              onClick={onOpen ? () => onOpen(post) : undefined} />
+              onClick={onOpenMedia
+                ? () => onOpenMedia(post, index)
+                : onOpen ? () => onOpen(post) : undefined} />
           ))}
           {post.imageUrls.length > 1 && (
             <span className="feed-gallery-count">{post.imageUrls.length}</span>
@@ -226,6 +263,72 @@ function guardMessage(copy: any, error: unknown, fallback: string): string {
   return fallback;
 }
 
+/**
+ * Full-screen photo viewer: swipe or arrow buttons/keys to move,
+ * Escape or the close button to leave, focus trapped while open.
+ * Pinch zoom stays with the browser (no maximum-scale anywhere).
+ */
+function MediaViewer({ images, index, copy, onStep, onClose }: {
+  images: string[];
+  index: number;
+  copy: ReturnType<typeof useLocale>['copy'];
+  onStep: (delta: number) => void;
+  onClose: () => void;
+}) {
+  const dialogRef = useRef<HTMLElement>(null);
+  const touchStartX = useRef<number | null>(null);
+  useFocusTrap(dialogRef, true, onClose);
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'ArrowRight') onStep(1);
+      else if (event.key === 'ArrowLeft') onStep(-1);
+    }
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [onStep]);
+  if (images.length === 0) return null;
+  const current = Math.min(index, images.length - 1);
+  return (
+    <div className="media-viewer-backdrop" role="presentation" onClick={onClose}>
+      <section className="media-viewer" ref={dialogRef} role="dialog" aria-modal="true"
+        aria-label={copy.feedTools.viewerLabel} tabIndex={-1}
+        onClick={(event) => event.stopPropagation()}
+        onTouchStart={(event) => { touchStartX.current = event.touches[0]?.clientX ?? null; }}
+        onTouchEnd={(event) => {
+          const start = touchStartX.current;
+          touchStartX.current = null;
+          if (start === null) return;
+          const delta = swipeDelta(start, event.changedTouches[0]?.clientX ?? start);
+          if (delta !== 0) onStep(delta);
+        }}>
+        <img className="media-viewer-image" src={images[current]} alt=""
+          draggable={false} />
+        <button type="button" className="media-viewer-close"
+          aria-label={copy.feedTools.viewerClose} onClick={onClose}>
+          ×
+        </button>
+        {images.length > 1 && (
+          <>
+            <button type="button" className="media-viewer-nav is-prev"
+              aria-label={copy.feedTools.viewerPrev} onClick={() => onStep(-1)}>
+              ‹
+            </button>
+            <button type="button" className="media-viewer-nav is-next"
+              aria-label={copy.feedTools.viewerNext} onClick={() => onStep(1)}>
+              ›
+            </button>
+            <span className="media-viewer-count" aria-live="polite">
+              {copy.feedTools.viewerCount
+                .replace('{current}', String(current + 1))
+                .replace('{total}', String(images.length))}
+            </span>
+          </>
+        )}
+      </section>
+    </div>
+  );
+}
+
 export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   const { copy, locale } = useLocale();
   const [tab, setTab] = useState<Tab | 'notifications' | 'messages'>('home');
@@ -263,6 +366,16 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   const [safetyNote, setSafetyNote] = useState<string | null>(null);
   const [safetyError, setSafetyError] = useState<string | null>(null);
   const [scope, setScope] = useState<FeedScope>('all');
+  const [feedSort, setFeedSort] = useState<FeedSort>(() => {
+    try { return parseFeedSort(localStorage.getItem(FEED_SORT_KEY)); }
+    catch { return 'latest'; }
+  });
+  const [feedback, setFeedback] = useState<FeedFeedback>(() => {
+    try { return parseFeedFeedback(localStorage.getItem(FEED_FEEDBACK_KEY)); }
+    catch { return parseFeedFeedback(null); }
+  });
+  const [lastHidden, setLastHidden] = useState<FeedPost | null>(null);
+  const [viewer, setViewer] = useState<{ postId: string; index: number } | null>(null);
   // Incremental rendering: only the first page of cards (and their
   // images) enters the DOM; scrolling near the end adds the next.
   const [visibleCount, setVisibleCount] = useState(() => initialVisibleCount(Number.MAX_SAFE_INTEGER));
@@ -475,6 +588,79 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
 
   useEffect(() => { void load('all'); }, [load]);
 
+  // Device feedback applies immediately; the server copy (once the
+  // feed migration is applied) merges in for other devices.
+  useEffect(() => {
+    let cancelled = false;
+    getServerFeedFeedback().then((server) => {
+      if (cancelled || !server) return;
+      setFeedback((prev) => mergeFeedFeedback(prev, server));
+    }).catch(() => undefined);
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    try { localStorage.setItem(FEED_FEEDBACK_KEY, JSON.stringify(feedback)); }
+    catch { /* private mode: feedback lasts for the session */ }
+  }, [feedback]);
+
+  function handleFeedSort(next: FeedSort) {
+    setFeedSort(next);
+    try { localStorage.setItem(FEED_SORT_KEY, next); } catch { /* ignore */ }
+  }
+
+  function handleHidePost(post: FeedPost) {
+    setFeedback((prev) => hidePost(prev, post.id));
+    setLastHidden(post);
+    if (selectedId === post.id) setSelectedId(null);
+    if (!post.sample) void recordFeedFeedback(post, 'hide');
+  }
+
+  function handleNotInterested(post: FeedPost) {
+    setFeedback((prev) => applyNotInterested(prev, post));
+    setLastHidden(post);
+    if (selectedId === post.id) setSelectedId(null);
+    if (!post.sample) void recordFeedFeedback(post, 'not_interested');
+  }
+
+  function handleUndoHide() {
+    if (!lastHidden) return;
+    setFeedback((prev) => unhidePost(prev, lastHidden.id));
+    if (!lastHidden.sample) void clearFeedFeedback(lastHidden.id);
+    setLastHidden(null);
+  }
+
+  async function handleTogglePin(post: FeedPost) {
+    const next = !post.pinned;
+    const apply = (pinned: boolean) => setPosts((prev) => (prev ?? []).map(
+      (item) => (item.id === post.id ? { ...item, pinned } : item)));
+    apply(next);
+    try {
+      await togglePin(post.id, post.pinned);
+      setFeedNote(next ? copy.feedTools.pinnedDone : copy.feedTools.unpinnedDone);
+    } catch (error) {
+      apply(post.pinned);
+      const message = error instanceof Error ? error.message : '';
+      setSafetyError(message === 'pin-limit'
+        ? copy.feedTools.pinLimit
+        : message === 'pin-unavailable'
+          ? copy.feedTools.pinUnavailable
+          : copy.feedTools.pinError);
+    }
+  }
+
+  const openMedia = useCallback((post: FeedPost, index: number) => {
+    setViewer({ postId: post.id, index });
+  }, []);
+  const stepViewer = useCallback((delta: number) => {
+    setViewer((prev) => {
+      if (!prev) return prev;
+      const post = (posts ?? []).find((item) => item.id === prev.postId);
+      const total = post?.imageUrls.length ?? 0;
+      return { ...prev, index: viewerStep(prev.index, total, delta) };
+    });
+  }, [posts]);
+
   function handleScope(nextScope: FeedScope) {
     if (nextScope === scope) return;
     setScope(nextScope);
@@ -519,14 +705,27 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   }, [posts]);
 
   const visible = useMemo(
-    () => (posts ?? []).filter((p) => topic === 'all' || p.topics.includes(topic)),
-    [posts, topic],
+    () => sortFeedPosts(
+      (posts ?? []).filter((p) => !isHidden(feedback, p.id)
+        && (topic === 'all' || p.topics.includes(topic))),
+      feedSort,
+      { interests: homeInterests ?? [], activityWeights, feedback },
+    ),
+    [posts, topic, feedback, feedSort, homeInterests, activityWeights],
+  );
+  const homeNews = useMemo(
+    () => sortFeedPosts(
+      (posts ?? []).filter((p) => !isHidden(feedback, p.id)),
+      feedSort,
+      { interests: homeInterests ?? [], activityWeights, feedback },
+    ).slice(0, 3),
+    [posts, feedback, feedSort, homeInterests, activityWeights],
   );
   const windowedVisible = visible.slice(0, visibleCount);
 
   useEffect(() => {
     setVisibleCount(initialVisibleCount(Number.MAX_SAFE_INTEGER));
-  }, [topic, scope]);
+  }, [topic, scope, feedSort]);
 
   useEffect(() => {
     const sentinel = feedSentinelRef.current;
@@ -911,6 +1110,19 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
       <main id="main-content" tabIndex={-1} className="feed-main">
         {safetyNote && <p className="profile-saved" role="status">{safetyNote}</p>}
         {feedNote && <p className="profile-saved" role="status">{feedNote}</p>}
+        {lastHidden && (
+          <p className="feed-hidden-note" role="status">
+            {copy.feedTools.hiddenNote}{' '}
+            <button type="button" className="home-inline-link" onClick={handleUndoHide}>
+              {copy.feedTools.undoHide}
+            </button>
+            <button type="button" className="feed-hidden-dismiss"
+              aria-label={copy.feedTools.dismissHidden}
+              onClick={() => setLastHidden(null)}>
+              ×
+            </button>
+          </p>
+        )}
         {safetyError && <p className="feed-compose-error" role="alert">{safetyError}</p>}
         {showOnboarding && myProfile ? (
           <OnboardingScreen profile={myProfile} onDone={(saved) => {
@@ -946,7 +1158,11 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
               onEdit={startEditPost}
               onDelete={setDeleteTarget}
               onToggleSave={(p) => void handleToggleSave(p)}
-              onShare={(p) => void handleShare(p)} />
+              onShare={(p) => void handleShare(p)}
+              onHide={handleHidePost}
+              onNotInterested={handleNotInterested}
+              onTogglePin={(p) => void handleTogglePin(p)}
+              onOpenMedia={openMedia} />
 
             <h3 className="feed-comments-title">{copy.feed.comments}</h3>
             {selected.sample ? (
@@ -1264,6 +1480,19 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
               </div>
             </div>
 
+            <div className="feed-chips feed-sort-row" role="group"
+              aria-label={copy.feedTools.sortLabel}>
+              {FEED_SORTS.map((value) => (
+                <button key={value} type="button" aria-pressed={feedSort === value}
+                  className={feedSort === value ? 'feed-chip is-on' : 'feed-chip'}
+                  onClick={() => handleFeedSort(value)}>
+                  {value === 'latest' ? copy.feedTools.sortLatest
+                    : value === 'popular' ? copy.feedTools.sortPopular
+                    : copy.feedTools.sortInterests}
+                </button>
+              ))}
+            </div>
+
             {isSample && posts && (
               <p className="feed-sample-note">{copy.feed.sampleNote}{' '}
                 {copy.emptyState.sampleCta}{' '}
@@ -1318,7 +1547,11 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                     onEdit={startEditPost}
                     onDelete={setDeleteTarget}
                     onToggleSave={(p) => void handleToggleSave(p)}
-                    onShare={(p) => void handleShare(p)} />
+                    onShare={(p) => void handleShare(p)}
+                    onHide={handleHidePost}
+                    onNotInterested={handleNotInterested}
+                    onTogglePin={(p) => void handleTogglePin(p)}
+                    onOpenMedia={openMedia} />
                 ))}
               </div>
               {visibleCount < visible.length && (
@@ -1491,7 +1724,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                 </section>
               ) : posts === null ? (
                 <p className="feed-empty">{copy.feed.loading}</p>
-              ) : posts.length === 0 ? (
+              ) : homeNews.length === 0 ? (
                 <EmptyState
                   title={copy.emptyState.feedTitle}
                   body={copy.emptyState.feedBody}
@@ -1500,7 +1733,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                 />
               ) : (
                 <div className="feed-list">
-                  {posts.slice(0, 3).map((post) => (
+                  {homeNews.map((post) => (
                     <PostCard key={post.id} post={post} locale={locale} copy={copy}
                       sponsored={sponsoredIds.has(post.id)}
                       onToggleLike={(p) => void handleToggleLike(p)} onOpen={openPost}
@@ -1510,7 +1743,11 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                       onEdit={startEditPost}
                       onDelete={setDeleteTarget}
                       onToggleSave={(p) => void handleToggleSave(p)}
-                      onShare={(p) => void handleShare(p)} />
+                      onShare={(p) => void handleShare(p)}
+                      onHide={handleHidePost}
+                      onNotInterested={handleNotInterested}
+                      onTogglePin={(p) => void handleTogglePin(p)}
+                      onOpenMedia={openMedia} />
                   ))}
                 </div>
               )}
@@ -1518,6 +1755,14 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
           </div>
         )}
       </main>
+
+      {viewer && (() => {
+        const viewerPost = (posts ?? []).find((item) => item.id === viewer.postId);
+        return viewerPost ? (
+          <MediaViewer images={viewerPost.imageUrls} index={viewer.index} copy={copy}
+            onStep={stepViewer} onClose={() => setViewer(null)} />
+        ) : null;
+      })()}
 
       {deleteTarget && (
         <div className="auth-modal-backdrop" role="presentation">

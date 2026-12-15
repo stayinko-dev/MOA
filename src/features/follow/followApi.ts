@@ -5,6 +5,7 @@ import {
   sortMeetupActivity, type FollowListEntry, type MemberChallengeActivity,
   type MemberMeetupActivity,
 } from '../profile/profileUnit';
+import { sortProfilePosts } from '../feed/feedTools';
 
 export type { FollowListEntry, MemberChallengeActivity, MemberMeetupActivity };
 
@@ -141,14 +142,19 @@ export async function getMyFollowingIds(): Promise<string[]> {
 }
 
 async function getMemberPosts(supabase: SupabaseLike, userId: string): Promise<MyPost[]> {
-  const { data, error } = await supabase
+  // pinned_at exists only after the feed unit migration; retry
+  // without it so member posts keep loading before it is applied.
+  const runQuery = (select: string) => supabase
     .from('posts')
-    .select('id,body,created_at,likes(user_id),comments(id),post_topics(topic),post_media(storage_path,media_type,position)')
+    .select(select)
     .eq('user_id', userId)
     .order('created_at', { ascending: false })
     .limit(30);
+  const baseSelect = 'id,body,created_at,likes(user_id),comments(id),post_topics(topic),post_media(storage_path,media_type,position)';
+  let { data, error } = await runQuery(`${baseSelect},pinned_at`);
+  if (error) ({ data, error } = await runQuery(baseSelect));
   if (error) throw error;
-  return Promise.all((data ?? []).map(async (row: any): Promise<MyPost> => {
+  const posts = await Promise.all((data ?? []).map(async (row: any): Promise<MyPost> => {
     const media = (Array.isArray(row.post_media) ? row.post_media : [])
       .filter((m: any) => m.media_type === 'image' && m.storage_path)
       .sort((a: any, b: any) => (a.position ?? 0) - (b.position ?? 0))
@@ -165,8 +171,11 @@ async function getMemberPosts(supabase: SupabaseLike, userId: string): Promise<M
       topics: (Array.isArray(row.post_topics) ? row.post_topics : [])
         .map((t: any) => t.topic).filter(Boolean),
       imageUrls,
+      pinnedAt: row.pinned_at ?? null,
     };
   }));
+  // Pinned posts lead the member profile, Instagram-style.
+  return sortProfilePosts(posts);
 }
 
 /**
