@@ -169,6 +169,10 @@ import {
   BATCH49_ADMIN_UNAVAILABLE, summarizeBatch49AdminMetrics,
   type Batch49AdminMetrics,
 } from '../batch/batch49Tools';
+import {
+  BATCH51_ADMIN_UNAVAILABLE, summarizeBatch51AdminMetrics,
+  type Batch51AdminMetrics,
+} from '../batch/batch51Tools';
 import { regionOfLocation } from '../explore/exploreBrowse';
 import { EXPLORE_CATEGORIES } from '../explore/exploreApi';
 import { evaluateAchievements } from '../social/socialApi';
@@ -841,6 +845,15 @@ export type AdminStats = {
   collectionSaved30d: number | null;
   collectionSavedMembers30d: number | null;
   collectionSavedPhoto30d: number | null;
+  weekendMeetups: number | null;
+  weekendFreeMeetups: number | null;
+  weekendHosts: number | null;
+  hostTrustReviewedHosts: number | null;
+  hostTrustProvenHosts: number | null;
+  hostTrustReviews90d: number | null;
+  categoryBoardPosts30d: number | null;
+  categoryActiveGroups30d: number | null;
+  categoryDistinct30d: number | null;
 };
 
 /**
@@ -3976,6 +3989,74 @@ async function getBatch49Metrics(
   });
 }
 
+async function getBatch51Metrics(
+  supabase: NonNullable<ReturnType<typeof getSupabaseClient>>,
+): Promise<Batch51AdminMetrics> {
+  const [eventRows, reviewRows, boardRows] = await Promise.all([
+    // Weekend supply + host mapping; titles never leave here.
+    // price_krw / is_seed arrive with later migrations; the
+    // fallback keeps weekend counts and reads free as null.
+    (async () => {
+      let query = await supabase.from('community_events')
+        .select('id,starts_at,created_by,price_krw,is_seed')
+        .limit(10000);
+      if (query.error) {
+        query = await supabase.from('community_events')
+          .select('id,starts_at,created_by')
+          .limit(10000) as typeof query;
+      }
+      return query;
+    })(),
+    supabase.from('event_reviews')
+      .select('event_id,rating,created_at')
+      .order('created_at', { ascending: false })
+      .limit(10000),
+    // Category supply; category/kind arrive with the group
+    // detail / groups migrations, fallback reads distinct
+    // categories as null instead of a fake count.
+    (async () => {
+      let query = await supabase.from('community_posts')
+        .select('community_id,category,kind,created_at')
+        .order('created_at', { ascending: false })
+        .limit(10000);
+      if (query.error) {
+        query = await supabase.from('community_posts')
+          .select('community_id,created_at')
+          .order('created_at', { ascending: false })
+          .limit(10000) as typeof query;
+      }
+      return query;
+    })(),
+  ]);
+  if (eventRows.error && reviewRows.error && boardRows.error) {
+    return BATCH51_ADMIN_UNAVAILABLE;
+  }
+  return summarizeBatch51AdminMetrics({
+    events: eventRows.error || !eventRows.data ? null
+      : (eventRows.data as any[]).map((row) => ({
+        id: row.id ?? '',
+        startsAt: row.starts_at,
+        hostId: row.created_by ?? null,
+        priceKrw: typeof row.price_krw === 'number'
+          ? row.price_krw : null,
+        seed: row.is_seed === true,
+      })),
+    reviews: reviewRows.error || !reviewRows.data ? null
+      : (reviewRows.data as any[]).map((row) => ({
+        eventId: row.event_id ?? '',
+        rating: typeof row.rating === 'number' ? row.rating : NaN,
+        createdAt: row.created_at ?? '',
+      })),
+    boardPosts: boardRows.error || !boardRows.data ? null
+      : (boardRows.data as any[]).map((row) => ({
+        communityId: row.community_id ?? '',
+        category: row.category ?? null,
+        kind: row.kind ?? null,
+        createdAt: row.created_at ?? '',
+      })),
+  });
+}
+
 export async function getAdminStats(): Promise<AdminStats> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
@@ -3996,7 +4077,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       `${titleColumn}.ilike.[Sample]%,${titleColumn}.ilike.[샘플]%`,
     ));
   }
-  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics, achievementMetrics, safetyMetrics, onboardingMetrics, batchMetrics, batch2Metrics, batch3Metrics, batch4Metrics, batch5Metrics, batch6Metrics, batch7Metrics, batch8Metrics, batch9Metrics, batch10Metrics, batch11Metrics, batch12Metrics, batch13Metrics, batch14Metrics, batch15Metrics, batch16Metrics, batch17Metrics, batch18Metrics, batch19Metrics, batch20Metrics, batch29Metrics, batch30Metrics, batch31Metrics, batch32Metrics, batch33Metrics, batch34Metrics, batch35Metrics, batch36Metrics, batch37Metrics, batch38Metrics, batch40Metrics, batch41Metrics, batch42Metrics, batch43Metrics, batch44Metrics, batch45Metrics, batch46Metrics, batch47Metrics, batch48Metrics, batch49Metrics] =
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics, achievementMetrics, safetyMetrics, onboardingMetrics, batchMetrics, batch2Metrics, batch3Metrics, batch4Metrics, batch5Metrics, batch6Metrics, batch7Metrics, batch8Metrics, batch9Metrics, batch10Metrics, batch11Metrics, batch12Metrics, batch13Metrics, batch14Metrics, batch15Metrics, batch16Metrics, batch17Metrics, batch18Metrics, batch19Metrics, batch20Metrics, batch29Metrics, batch30Metrics, batch31Metrics, batch32Metrics, batch33Metrics, batch34Metrics, batch35Metrics, batch36Metrics, batch37Metrics, batch38Metrics, batch40Metrics, batch41Metrics, batch42Metrics, batch43Metrics, batch44Metrics, batch45Metrics, batch46Metrics, batch47Metrics, batch48Metrics, batch49Metrics, batch51Metrics] =
     await Promise.all([
       count('profiles'),
       count('posts'),
@@ -4200,6 +4281,8 @@ export async function getAdminStats(): Promise<AdminStats> {
       getBatch48Metrics(supabase),
       // Batch unit 49: region week/following supply/saved supply.
       getBatch49Metrics(supabase),
+      // Batch unit 51: weekend supply/host trust/category supply.
+      getBatch51Metrics(supabase),
     ]);
   return {
     members, posts, meetups, communities, pendingJoinRequests,
@@ -4631,6 +4714,15 @@ export async function getAdminStats(): Promise<AdminStats> {
     collectionSaved30d: batch49Metrics.collectionSaved30d,
     collectionSavedMembers30d: batch49Metrics.collectionSavedMembers30d,
     collectionSavedPhoto30d: batch49Metrics.collectionSavedPhoto30d,
+    weekendMeetups: batch51Metrics.weekendMeetups,
+    weekendFreeMeetups: batch51Metrics.weekendFreeMeetups,
+    weekendHosts: batch51Metrics.weekendHosts,
+    hostTrustReviewedHosts: batch51Metrics.hostTrustReviewedHosts,
+    hostTrustProvenHosts: batch51Metrics.hostTrustProvenHosts,
+    hostTrustReviews90d: batch51Metrics.hostTrustReviews90d,
+    categoryBoardPosts30d: batch51Metrics.categoryBoardPosts30d,
+    categoryActiveGroups30d: batch51Metrics.categoryActiveGroups30d,
+    categoryDistinct30d: batch51Metrics.categoryDistinct30d,
   };
 }
 
