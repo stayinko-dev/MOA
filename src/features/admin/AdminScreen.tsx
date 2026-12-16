@@ -270,6 +270,14 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
   }
 
   const statusLabel = (status: ReportStatus | 'all') => copy.admin.status[status];
+  const batchCards = (
+    section: Record<string, string>,
+    keys: readonly (keyof AdminStats)[],
+  ) => keys.map((key) => ({
+    key,
+    label: section[`admin${key[0].toUpperCase()}${key.slice(1)}`],
+    value: stats?.[key] ?? null,
+  }));
   const statItems: { key: keyof AdminStats; label: string; value: number | null }[] = stats ? [
     { key: 'members', label: copy.admin.statMembers, value: stats.members },
     { key: 'posts', label: copy.admin.statPosts, value: stats.posts },
@@ -1150,27 +1158,11 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'myMeetupMonthGoing', label: copy.batch76Tools.adminMyMeetupMonthGoing, value: stats.myMeetupMonthGoing },
     { key: 'myMeetupMonthWaitlisted', label: copy.batch76Tools.adminMyMeetupMonthWaitlisted, value: stats.myMeetupMonthWaitlisted },
     { key: 'myMeetupMonthHosts', label: copy.batch76Tools.adminMyMeetupMonthHosts, value: stats.myMeetupMonthHosts },
-    { key: 'photoTopicPosts30d', label: copy.batch77Tools.adminPhotoTopicPosts30d, value: stats.photoTopicPosts30d },
-    { key: 'photoTopicAuthors30d', label: copy.batch77Tools.adminPhotoTopicAuthors30d, value: stats.photoTopicAuthors30d },
-    { key: 'photoTopicKinds30d', label: copy.batch77Tools.adminPhotoTopicKinds30d, value: stats.photoTopicKinds30d },
-    { key: 'challengeCategoryTrendActive', label: copy.batch77Tools.adminChallengeCategoryTrendActive, value: stats.challengeCategoryTrendActive },
-    { key: 'challengeCategoryTrendNext28d', label: copy.batch77Tools.adminChallengeCategoryTrendNext28d, value: stats.challengeCategoryTrendNext28d },
-    { key: 'challengeCategoryTrendKinds', label: copy.batch77Tools.adminChallengeCategoryTrendKinds, value: stats.challengeCategoryTrendKinds },
-    { key: 'meetupReviewTrend28d', label: copy.batch77Tools.adminMeetupReviewTrend28d, value: stats.meetupReviewTrend28d },
-    { key: 'meetupReviewTrendPrior28d', label: copy.batch77Tools.adminMeetupReviewTrendPrior28d, value: stats.meetupReviewTrendPrior28d },
-    { key: 'meetupReviewTrendAuthors28d', label: copy.batch77Tools.adminMeetupReviewTrendAuthors28d, value: stats.meetupReviewTrendAuthors28d },
-    { key: 'memberRegionRankKnown', label: copy.batch77Tools.adminMemberRegionRankKnown, value: stats.memberRegionRankKnown },
-    { key: 'memberRegionRankKinds', label: copy.batch77Tools.adminMemberRegionRankKinds, value: stats.memberRegionRankKinds },
-    { key: 'memberRegionRankGroups', label: copy.batch77Tools.adminMemberRegionRankGroups, value: stats.memberRegionRankGroups },
-    { key: 'cheerTrend28d', label: copy.batch77Tools.adminCheerTrend28d, value: stats.cheerTrend28d },
-    { key: 'cheerTrendPrior28d', label: copy.batch77Tools.adminCheerTrendPrior28d, value: stats.cheerTrendPrior28d },
-    { key: 'cheerTrendAuthors28d', label: copy.batch77Tools.adminCheerTrendAuthors28d, value: stats.cheerTrendAuthors28d },
-    { key: 'myChallengeMonthCheckins', label: copy.batch77Tools.adminMyChallengeMonthCheckins, value: stats.myChallengeMonthCheckins },
-    { key: 'myChallengeMonthMembers', label: copy.batch77Tools.adminMyChallengeMonthMembers, value: stats.myChallengeMonthMembers },
-    { key: 'myChallengeMonthChallenges', label: copy.batch77Tools.adminMyChallengeMonthChallenges, value: stats.myChallengeMonthChallenges },
-    ...(['homeMyMeetupMonthGoing', 'homeMyMeetupMonthWaitlisted', 'homeMyMeetupMonthEvents', 'regionCategoryRankMeetups', 'regionCategoryRankPairs', 'regionCategoryRankRegions', 'attendeeRegionTrendRecent7d', 'attendeeRegionTrendEarlier', 'attendeeRegionTrendKinds', 'boardAuthorTrendPosts28d', 'boardAuthorTrendPrior28d', 'boardAuthorTrendAuthors28d', 'participantRegionTrendCheckins7d', 'participantRegionTrendPrior7d', 'participantRegionTrendKinds', 'myGroupMonthMeetups', 'myGroupMonthBoardPosts', 'myGroupMonthActiveGroups'] as const).map((key) => ({ key, label: copy.batch78Tools[`admin${key[0].toUpperCase()}${key.slice(1)}` as keyof typeof copy.batch78Tools], value: stats[key] })),
-    ...(['commentTopicComments30d', 'commentTopicPosts30d', 'commentTopicKinds30d', 'groupRegionTrendGroups', 'groupRegionTrendNext28d', 'groupRegionTrendFollowing28d', 'reviewRegionTrend28d', 'reviewRegionTrendPrior28d', 'reviewRegionTrendKinds', 'memberInterestTrendRecent28d', 'memberInterestTrendEarlier', 'memberInterestTrendKinds', 'participantInterestTrendCheckins7d', 'participantInterestTrendPrior7d', 'participantInterestTrendKinds', 'myCommentMonthComments', 'myCommentMonthMembers', 'myCommentMonthPosts'] as const).map((key) => ({ key, label: copy.batch79Tools[`admin${key[0].toUpperCase()}${key.slice(1)}` as keyof typeof copy.batch79Tools], value: stats[key] })),
-    ...(['homeChallengeMonthChallenges', 'homeChallengeMonthMembers', 'homeChallengeMonthCheckins', 'meetupTopicTrendNext28d', 'meetupTopicTrendFollowing28d', 'meetupTopicTrendKinds', 'participantFollowTrendLinks28d', 'participantFollowTrendPrior28d', 'participantFollowTrendChallenges', 'myFollowerMonthNew', 'myFollowerMonthMembers', 'myFollowerMonthPending'] as const).map((key) => ({ key, label: copy.batch80Tools[`admin${key[0].toUpperCase()}${key.slice(1)}` as keyof typeof copy.batch80Tools], value: stats[key] })),
+    ...batchCards(copy.batch77Tools, ['photoTopicPosts30d', 'photoTopicAuthors30d', 'photoTopicKinds30d', 'challengeCategoryTrendActive', 'challengeCategoryTrendNext28d', 'challengeCategoryTrendKinds', 'meetupReviewTrend28d', 'meetupReviewTrendPrior28d', 'meetupReviewTrendAuthors28d', 'memberRegionRankKnown', 'memberRegionRankKinds', 'memberRegionRankGroups', 'cheerTrend28d', 'cheerTrendPrior28d', 'cheerTrendAuthors28d', 'myChallengeMonthCheckins', 'myChallengeMonthMembers', 'myChallengeMonthChallenges']),
+    ...batchCards(copy.batch78Tools, ['homeMyMeetupMonthGoing', 'homeMyMeetupMonthWaitlisted', 'homeMyMeetupMonthEvents', 'regionCategoryRankMeetups', 'regionCategoryRankPairs', 'regionCategoryRankRegions', 'attendeeRegionTrendRecent7d', 'attendeeRegionTrendEarlier', 'attendeeRegionTrendKinds', 'boardAuthorTrendPosts28d', 'boardAuthorTrendPrior28d', 'boardAuthorTrendAuthors28d', 'participantRegionTrendCheckins7d', 'participantRegionTrendPrior7d', 'participantRegionTrendKinds', 'myGroupMonthMeetups', 'myGroupMonthBoardPosts', 'myGroupMonthActiveGroups']),
+    ...batchCards(copy.batch79Tools, ['commentTopicComments30d', 'commentTopicPosts30d', 'commentTopicKinds30d', 'groupRegionTrendGroups', 'groupRegionTrendNext28d', 'groupRegionTrendFollowing28d', 'reviewRegionTrend28d', 'reviewRegionTrendPrior28d', 'reviewRegionTrendKinds', 'memberInterestTrendRecent28d', 'memberInterestTrendEarlier', 'memberInterestTrendKinds', 'participantInterestTrendCheckins7d', 'participantInterestTrendPrior7d', 'participantInterestTrendKinds', 'myCommentMonthComments', 'myCommentMonthMembers', 'myCommentMonthPosts']),
+    ...batchCards(copy.batch80Tools, ['homeChallengeMonthChallenges', 'homeChallengeMonthMembers', 'homeChallengeMonthCheckins', 'meetupTopicTrendNext28d', 'meetupTopicTrendFollowing28d', 'meetupTopicTrendKinds', 'participantFollowTrendLinks28d', 'participantFollowTrendPrior28d', 'participantFollowTrendChallenges', 'myFollowerMonthNew', 'myFollowerMonthMembers', 'myFollowerMonthPending']),
+    ...batchCards(copy.batch81Tools, ['hashtagAuthorRankPairs30d', 'hashtagAuthorRankPosts30d', 'hashtagAuthorRankAuthors30d', 'challengeRegionTrendJoins28d', 'challengeRegionTrendPrior28d', 'challengeRegionTrendKinds28d', 'attendeeFollowTrendLinks28d', 'attendeeFollowTrendPrior28d', 'attendeeFollowTrendMeetups28d', 'memberRegionTrendJoins28d', 'memberRegionTrendPrior28d', 'memberRegionTrendKinds28d', 'checkinWeeklyRankCheckins7d', 'checkinWeeklyRankPrior7d', 'checkinWeeklyRankMembers7d', 'notificationWeeklyTrend28d', 'notificationWeeklyTrendPrior28d', 'notificationWeeklyTrendUnread28d']),
   ] : [];
 
   const formatMinutes = (value: number | null): string => {

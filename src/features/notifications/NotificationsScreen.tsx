@@ -37,6 +37,10 @@ const NotificationWeekPanel = lazy(
 const NotificationMonthPanel = lazy(
   () => import('../batch/Batch74Panels')
     .then((m) => ({ default: m.NotificationMonthPanel })));
+// Batch unit 81: notification weekly trend under notification month.
+const NotificationWeeklyTrendPanel = lazy(
+  () => import('../batch/Batch81Panels')
+    .then((m) => ({ default: m.NotificationWeeklyTrendPanel })));
 
 
 export function NotificationsScreen({ onOpen, onUnreadChange, onOpenMeetup, onOpenChallenge }: {
@@ -370,6 +374,12 @@ export function NotificationsScreen({ onOpen, onUnreadChange, onOpenMeetup, onOp
       {items !== null && !failed && (
         <Suspense fallback={null}>
           <NotificationMonthPanel items={items} />
+        </Suspense>
+      )}
+
+      {items !== null && !failed && (
+        <Suspense fallback={null}>
+          <NotificationWeeklyTrendPanel items={items} />
         </Suspense>
       )}
 
