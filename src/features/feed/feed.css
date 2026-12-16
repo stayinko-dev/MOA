@@ -211,3 +211,9 @@
 .batch44-role-badge.is-moderator { background: var(--accent-soft); color: var(--accent-dark); }
 .batch44-role-badge.is-pending { border-style: dashed; }
 .batch44-role-summary { margin: 0 0 10px; color: var(--text-muted); font-size: 12.5px; }
+
+/* Batch unit 45: recent search pins, overview order. */
+.batch45-note { margin: 6px 0 0; color: var(--text-muted); font-size: 12px; line-height: 1.5; }
+.batch45-recent-chip { display: inline-flex; align-items: center; gap: 2px; }
+.batch45-recent-action { min-width: 44px; min-height: 44px; padding: 0 6px; border: 0; background: transparent; color: var(--accent-dark); font: inherit; font-size: 15px; cursor: pointer; }
+.batch45-overview-sort { display: grid; gap: 2px; }

@@ -15,6 +15,10 @@ const ChallengesScreen = lazy(() =>
   import('../challenges/ChallengesScreen').then((m) => ({ default: m.ChallengesScreen })));
 const ShortsScreen = lazy(() =>
   import('../shorts/ShortsScreen').then((m) => ({ default: m.ShortsScreen })));
+// Batch unit 45: Explore loads on first open too, keeping the
+// feed chunk under its ceiling as both screens grow.
+const ExploreScreen = lazy(() =>
+  import('../explore/ExploreScreen').then((m) => ({ default: m.ExploreScreen })));
 import {
   getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment,
   updatePost, deletePost, toggleSave, togglePin, recordFeedFeedback,
@@ -32,7 +36,6 @@ import { MemberProfileScreen } from '../follow/MemberProfileScreen';
 import { getMyFollowingIds } from '../follow/followApi';
 import { applyPhotoEdit, compressPhoto, MAX_PHOTO_BYTES } from './photo';
 import { NotificationsScreen } from '../notifications/NotificationsScreen';
-import { ExploreScreen } from '../explore/ExploreScreen';
 import { MessagesScreen, type MessageTarget } from '../social/MessagesScreen';
 import { claimPendingInvite, getUnreadMessageCount } from '../social/socialApi';
 import { relativeTime } from '../../lib/datetime';
@@ -108,6 +111,10 @@ import {
   TodayMeetupPicksPanel, WeeklyBestPanel,
 } from '../batch/Batch36Panels';
 import { isEditableTarget, matchShortcut, shortcutFor } from '../batch/batch28Tools';
+import {
+  OVERVIEW_SORT_KEY, OVERVIEW_SORT_MODES, overviewSectionOrder,
+  parseOverviewSort, type OverviewSortMode,
+} from '../batch/batch45Tools';
 import { ShortcutList } from '../batch/Batch28Panels';
 import { findMemberIdByUsername } from '../profile/profileApi';
 import { ScheduledDraftManager } from '../batch/Batch38Panels';
@@ -503,6 +510,17 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
     try { return parseCommunitySub(localStorage.getItem(COMMUNITY_SUB_KEY)); }
     catch { return 'overview'; }
   });
+  // Batch unit 45: community overview order, device only.
+  const [overviewSort, setOverviewSort] = useState<OverviewSortMode>(() => {
+    try { return parseOverviewSort(localStorage.getItem(OVERVIEW_SORT_KEY)); }
+    catch { return 'recommended'; }
+  });
+  const updateOverviewSort = (mode: OverviewSortMode) => {
+    setOverviewSort(mode);
+    try { localStorage.setItem(OVERVIEW_SORT_KEY, mode); }
+    catch { /* private mode: order lasts for this session */ }
+  };
+  const overviewOrder = overviewSectionOrder(overviewSort);
   const [createOpen, setCreateOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const shortcutsDialogRef = useRef<HTMLElement>(null);
@@ -2539,6 +2557,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
               setChallengeFocusId(challengeId); goCommunity('challenges');
             }} />
         ) : tab === 'explore' ? (
+          <Suspense fallback={<div className="feed-skeleton" role="status" aria-label={copy.performance.loadingScreen}><div className="feed-skeleton-card" aria-hidden="true"><div className="feed-skeleton-line short" /><div className="feed-skeleton-photo" /><div className="feed-skeleton-line" /></div></div>}>
           <ExploreScreen
             key={`explore-${exploreNonce}`}
             initialQuery={exploreQuery}
@@ -2552,6 +2571,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
               else if (kind === 'group') { setGroupCreateNonce((n) => n + 1); setGroupFocusId(null); goCommunity('groups'); }
               else { setChallengeCreateNonce((n) => n + 1); goCommunity('challenges'); }
             }} />
+          </Suspense>
         ) : tab === 'community' ? (
           <>
             <div className="feed-chips community-subtabs" role="tablist" aria-label={copy.home.community}>
@@ -2576,6 +2596,29 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
             </div>
             {communitySub === 'overview' ? (
               <div className="home-dashboard community-overview">
+                <div className="batch45-overview-sort" style={{ order: 0 }}>
+                  <div className="feed-chips" role="group"
+                    aria-label={copy.batch45Tools.overviewSortLabel}>
+                    {OVERVIEW_SORT_MODES.map((mode) => (
+                      <button key={mode} type="button"
+                        aria-pressed={overviewSort === mode}
+                        className={overviewSort === mode
+                          ? 'feed-chip is-on' : 'feed-chip'}
+                        onClick={() => updateOverviewSort(mode)}>
+                        {mode === 'recommended'
+                          ? copy.batch45Tools.overviewRecommended
+                          : mode === 'mine'
+                            ? copy.batch45Tools.overviewMine
+                            : mode === 'popular'
+                              ? copy.batch45Tools.overviewPopular
+                              : copy.batch45Tools.overviewFresh}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="batch45-note">
+                    {copy.batch45Tools.overviewNote}</p>
+                </div>
+                <div style={{ order: overviewOrder.weekly }}>
                 <WeeklyBestPanel
                   posts={posts}
                   meetups={homeMeetups}
@@ -2590,7 +2633,10 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                     selectCommunitySub('challenges');
                   }}
                 />
-                <section className="home-section" aria-label={copy.communityTools.myGroups}>
+                </div>
+                <section className="home-section"
+                  style={{ order: overviewOrder.myGroups }}
+                  aria-label={copy.communityTools.myGroups}>
                   <div className="home-section-head">
                     <h2 className="home-section-title">{copy.communityTools.myGroups}</h2>
                     <button type="button" className="home-inline-link"
@@ -2630,7 +2676,9 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                   )}
                 </section>
 
-                <section className="home-section" aria-label={copy.communityTools.myMeetups}>
+                <section className="home-section"
+                  style={{ order: overviewOrder.myMeetups }}
+                  aria-label={copy.communityTools.myMeetups}>
                   <div className="home-section-head">
                     <h2 className="home-section-title">{copy.communityTools.myMeetups}</h2>
                     <button type="button" className="home-inline-link"
@@ -2665,7 +2713,9 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                   )}
                 </section>
 
-                <section className="home-section" aria-label={copy.communityTools.popularPosts}>
+                <section className="home-section"
+                  style={{ order: overviewOrder.popular }}
+                  aria-label={copy.communityTools.popularPosts}>
                   <div className="home-section-head">
                     <h2 className="home-section-title">{copy.communityTools.popularPosts}</h2>
                     <button type="button" className="home-inline-link"
@@ -2696,7 +2746,9 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                   )}
                 </section>
 
-                <section className="home-section" aria-label={copy.communityTools.newGroups}>
+                <section className="home-section"
+                  style={{ order: overviewOrder.newGroups }}
+                  aria-label={copy.communityTools.newGroups}>
                   <div className="home-section-head">
                     <h2 className="home-section-title">{copy.communityTools.newGroups}</h2>
                     <button type="button" className="home-inline-link"

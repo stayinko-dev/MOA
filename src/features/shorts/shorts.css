@@ -117,3 +117,19 @@
   .shorts-action span { font-size: 23px; }
   .shorts-sheet { padding: 16px 14px calc(16px + env(safe-area-inset-bottom)); }
 }
+
+/* Batch unit 45: watch history / continue watching. */
+.shorts-head-actions { display: inline-flex; gap: 8px; }
+.batch45-resume { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 14px; padding: 12px 14px; border: 1px solid var(--accent); border-radius: var(--radius-card); background: var(--accent-soft); color: var(--text); font-size: 13.5px; line-height: 1.55; }
+.batch45-resume-actions { display: inline-flex; gap: 8px; }
+.batch45-resume-go { min-height: 44px; padding: 8px 14px; border: 1px solid var(--accent); border-radius: 12px; background: var(--accent); color: var(--surface); font: inherit; font-weight: 600; cursor: pointer; }
+.batch45-resume-skip { min-height: 44px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text-muted); font: inherit; cursor: pointer; }
+.batch45-history { margin: 10px 14px; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+.batch45-history-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.batch45-history-head h3 { margin: 0; font-family: var(--font-display); font-size: 17px; font-weight: 600; }
+.batch45-history-clear { min-height: 44px; padding: 6px 10px; border: 0; background: transparent; color: var(--accent-dark); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.batch45-history-list { display: grid; gap: 6px; margin: 10px 0; padding: 0; list-style: none; }
+.batch45-history-item { display: grid; gap: 2px; width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); color: var(--text); font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; }
+.batch45-history-meta { color: var(--text-muted); font-size: 12px; }
+.batch45-note { margin: 6px 0 0; color: var(--text-muted); font-size: 12px; line-height: 1.5; }
+.batch45-watched-badge { padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-dark); font-size: 11px; font-weight: 600; }
