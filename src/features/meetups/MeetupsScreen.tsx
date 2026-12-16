@@ -151,6 +151,10 @@ const ReviewFollowSummaryPanel = lazy(
 const AttendeeInterestRankTrendPanel = lazy(
   () => import('../batch/Batch83Panels')
     .then((m) => ({ default: m.AttendeeInterestRankTrendPanel })));
+// Batch unit 84: review interest summary under review follow.
+const ReviewInterestSummaryPanel = lazy(
+  () => import('../batch/Batch84Panels')
+    .then((m) => ({ default: m.ReviewInterestSummaryPanel })));
 
 
 export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onOpenMember, onMessageMember, startCreating = false }: {
@@ -1668,6 +1672,12 @@ function MeetupCommunitySections({ meetup, onOpenMember, onMessageMember, onMeet
                   myUserId={(members ?? [])
                     .find((member) => member.mine)?.userId ?? null}
                   onOpenMember={onOpenMember}
+                />
+              </Suspense>
+              <Suspense fallback={null}>
+                <ReviewInterestSummaryPanel
+                  reviews={reviews}
+                  topicLabel={topicLabel}
                 />
               </Suspense>
               <ul className="meetup-reviews">

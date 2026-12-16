@@ -1172,6 +1172,7 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     ...derivedCards(copy.batch81Tools),
     ...derivedCards(copy.batch82Tools),
     ...derivedCards(copy.batch83Tools),
+    ...derivedCards(copy.batch84Tools),
   ] : [];
 
   const formatMinutes = (value: number | null): string => {
