@@ -101,6 +101,10 @@ const GroupMemberRegionsPanel = lazy(
 const BoardPhotoCollectionPanel = lazy(
   () => import('../batch/Batch61Panels')
     .then((m) => ({ default: m.BoardPhotoCollectionPanel })));
+// Batch unit 62: member interests above the roster.
+const GroupMemberInterestsPanel = lazy(
+  () => import('../batch/Batch62Panels')
+    .then((m) => ({ default: m.GroupMemberInterestsPanel })));
 import { GroupPendingGuidePanel } from '../batch/Batch35Panels';
 import { GroupWeeklyBoardPanel } from '../batch/Batch40Panels';
 import { GroupHandoverPanel } from '../batch/Batch42Panels';
@@ -1573,6 +1577,18 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
       {group.member && members !== null && !membersFailed && (
         <Suspense fallback={null}>
           <GroupMemberRegionsPanel members={members} />
+        </Suspense>
+      )}
+
+      {group.member && members !== null && !membersFailed && (
+        <Suspense fallback={null}>
+          <GroupMemberInterestsPanel
+            members={members}
+            myInterests={(members ?? []).find(
+              (member) => member.mine)?.interests ?? []}
+            topicLabel={(t) => copy.feed.topicLabels[
+              t as keyof typeof copy.feed.topicLabels] ?? t}
+          />
         </Suspense>
       )}
 
