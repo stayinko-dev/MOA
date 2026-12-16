@@ -78,6 +78,9 @@ const MyCommentReactionPanel = lazy(() => import('../batch/Batch68Panels')
 // Batch unit 69: saved topics above the saved collections.
 const SavedTopicsPanel = lazy(() => import('../batch/Batch69Panels')
   .then((m) => ({ default: m.SavedTopicsPanel })));
+// Batch unit 70: my post topics under my interest activity.
+const MyPostTopicsPanel = lazy(() => import('../batch/Batch70Panels')
+  .then((m) => ({ default: m.MyPostTopicsPanel })));
 import { MyAttendancePanel } from '../batch/Batch10Panels';
 import { InterestChangePanel } from '../batch/Batch13Panels';
 import { MyContributionPanel } from '../batch/Batch16Panels';
@@ -701,6 +704,10 @@ export function ProfileScreen({
               posts={posts}
               topicLabel={topicLabel}
             />
+          </Suspense>
+
+          <Suspense fallback={null}>
+            <MyPostTopicsPanel posts={posts} topicLabel={topicLabel} />
           </Suspense>
 
           <h3 className="profile-posts-title">{copy.profile.myPosts}</h3>

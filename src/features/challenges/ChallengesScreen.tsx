@@ -97,6 +97,10 @@ const CheckinTextPanel = lazy(
 const CheckinPhotoAuthorsPanel = lazy(
   () => import('../batch/Batch69Panels')
     .then((m) => ({ default: m.CheckinPhotoAuthorsPanel })));
+// Batch unit 70: participant activity ranking under activity.
+const ParticipantActivityRankPanel = lazy(
+  () => import('../batch/Batch70Panels')
+    .then((m) => ({ default: m.ParticipantActivityRankPanel })));
 import {
   Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState,
 } from 'react';
@@ -955,6 +959,15 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
             && !checkinsFailed && (
             <Suspense fallback={null}>
               <ParticipantActivityPanel
+                participants={progress}
+                checkins={checkins}
+              />
+            </Suspense>
+          )}
+          {progress !== null && progress.length > 0
+            && !checkinsFailed && !selected.seed && (
+            <Suspense fallback={null}>
+              <ParticipantActivityRankPanel
                 participants={progress}
                 checkins={checkins}
               />

@@ -1030,6 +1030,18 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'savedTopicSaves', label: copy.batch69Tools.adminSavedTopicSaves, value: stats.savedTopicSaves },
     { key: 'savedTopicMembers', label: copy.batch69Tools.adminSavedTopicMembers, value: stats.savedTopicMembers },
     { key: 'savedTopicKinds', label: copy.batch69Tools.adminSavedTopicKinds, value: stats.savedTopicKinds },
+    { key: 'reviewTodoEvents14d', label: copy.batch70Tools.adminReviewTodoEvents14d, value: stats.reviewTodoEvents14d },
+    { key: 'reviewTodoGoing14d', label: copy.batch70Tools.adminReviewTodoGoing14d, value: stats.reviewTodoGoing14d },
+    { key: 'reviewTodoReviews14d', label: copy.batch70Tools.adminReviewTodoReviews14d, value: stats.reviewTodoReviews14d },
+    { key: 'exploreGroupRegionGroups', label: copy.batch70Tools.adminExploreGroupRegionGroups, value: stats.exploreGroupRegionGroups },
+    { key: 'exploreGroupRegionKinds', label: copy.batch70Tools.adminExploreGroupRegionKinds, value: stats.exploreGroupRegionKinds },
+    { key: 'exploreGroupRegionMeetups', label: copy.batch70Tools.adminExploreGroupRegionMeetups, value: stats.exploreGroupRegionMeetups },
+    { key: 'participantRankCheckins7d', label: copy.batch70Tools.adminParticipantRankCheckins7d, value: stats.participantRankCheckins7d },
+    { key: 'participantRankMembers7d', label: copy.batch70Tools.adminParticipantRankMembers7d, value: stats.participantRankMembers7d },
+    { key: 'participantRankChallenges7d', label: copy.batch70Tools.adminParticipantRankChallenges7d, value: stats.participantRankChallenges7d },
+    { key: 'myTopicPosts', label: copy.batch70Tools.adminMyTopicPosts, value: stats.myTopicPosts },
+    { key: 'myTopicAuthors', label: copy.batch70Tools.adminMyTopicAuthors, value: stats.myTopicAuthors },
+    { key: 'myTopicKinds', label: copy.batch70Tools.adminMyTopicKinds, value: stats.myTopicKinds },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {

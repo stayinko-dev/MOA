@@ -108,6 +108,10 @@ const MyGroupWeekPanel = lazy(() =>
 const HashtagAuthorsPanel = lazy(() =>
   import('../batch/Batch69Panels')
     .then((m) => ({ default: m.HashtagAuthorsPanel })));
+// Batch unit 70: review to-dos under my week schedule.
+const ReviewTodoPanel = lazy(() =>
+  import('../batch/Batch70Panels')
+    .then((m) => ({ default: m.ReviewTodoPanel })));
 import {
   getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment,
   updatePost, deletePost, toggleSave, togglePin, recordFeedFeedback,
@@ -1911,6 +1915,14 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
               </Suspense>
               <Suspense fallback={null}>
                 <MyGroupWeekPanel
+                  meetups={homeMeetups}
+                  onOpenMeetup={(meetupId) => {
+                    setMeetupFocusId(meetupId); goCommunity('meetups');
+                  }}
+                />
+              </Suspense>
+              <Suspense fallback={null}>
+                <ReviewTodoPanel
                   meetups={homeMeetups}
                   onOpenMeetup={(meetupId) => {
                     setMeetupFocusId(meetupId); goCommunity('meetups');
