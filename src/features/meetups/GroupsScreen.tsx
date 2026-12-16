@@ -153,6 +153,10 @@ const GroupActivityTrendPanel = lazy(
 const BoardCategoryTrendPanel = lazy(
   () => import('../batch/Batch72Panels')
     .then((m) => ({ default: m.BoardCategoryTrendPanel })));
+// Batch unit 76: board photo trend under board category trend.
+const BoardPhotoTrendPanel = lazy(
+  () => import('../batch/Batch76Panels')
+    .then((m) => ({ default: m.BoardPhotoTrendPanel })));
 import { GroupPendingGuidePanel } from '../batch/Batch35Panels';
 import { GroupWeeklyBoardPanel } from '../batch/Batch40Panels';
 import { GroupHandoverPanel } from '../batch/Batch42Panels';
@@ -1324,6 +1328,24 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
             categoryLabel={(category) =>
               gd.categories[category as keyof typeof gd.categories]
               ?? category}
+          />
+        </Suspense>
+      )}
+
+      {group.member && posts !== null && !postsFailed && (
+        <Suspense fallback={null}>
+          <BoardPhotoTrendPanel
+            posts={posts}
+            categoryLabel={(category) =>
+              gd.categories[category as keyof typeof gd.categories]
+              ?? category}
+            onOpenPost={(postId) => {
+              setBoardFilter('all');
+              requestAnimationFrame(() => {
+                document.getElementById(`group-post-${postId}`)
+                  ?.scrollIntoView({ behavior: preferredScrollBehavior(), block: 'center' });
+              });
+            }}
           />
         </Suspense>
       )}

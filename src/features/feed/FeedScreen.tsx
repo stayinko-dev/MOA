@@ -132,6 +132,10 @@ const PhotoAuthorsPanel = lazy(() =>
 const MyChallengeDeadlinePanel = lazy(() =>
   import('../batch/Batch72Panels')
     .then((m) => ({ default: m.MyChallengeDeadlinePanel })));
+// Batch unit 76: my-interest week in the interests section.
+const MyInterestWeekPanel = lazy(() =>
+  import('../batch/Batch76Panels')
+    .then((m) => ({ default: m.MyInterestWeekPanel })));
 import {
   getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment,
   updatePost, deletePost, toggleSave, togglePin, recordFeedFeedback,
@@ -1978,6 +1982,20 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                   ))}
                 </div>
               )}
+              <Suspense fallback={null}>
+                <MyInterestWeekPanel
+                  interests={homeInterests}
+                  posts={posts}
+                  meetups={homeMeetups}
+                  challenges={homeChallenges}
+                  groups={communityGroups}
+                  topicLabel={topicLabel}
+                  onPickTopic={() => setTab('explore')}
+                  onOpenMeetup={(meetupId) => {
+                    setMeetupFocusId(meetupId); goCommunity('meetups');
+                  }}
+                />
+              </Suspense>
             </section>
     ),
     meetups: (
