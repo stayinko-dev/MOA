@@ -56,6 +56,10 @@ const GreetingStartersPanel = lazy(() => import('../batch/Batch52Panels')
 const MeetupPrepPanel = lazy(() => import('../batch/Batch53Panels')
   .then((m) => ({ default: m.MeetupPrepPanel })));
 
+// Batch unit 54: review highlights load with the review list.
+const ReviewHighlightsPanel = lazy(() => import('../batch/Batch54Panels')
+  .then((m) => ({ default: m.ReviewHighlightsPanel })));
+
 
 export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onOpenMember, onMessageMember, startCreating = false }: {
   focusMeetupId?: string | null;
@@ -1351,6 +1355,9 @@ function MeetupCommunitySections({ meetup, onOpenMember, onMessageMember, onMeet
                   </ul>
                 </div>
               )}
+              <Suspense fallback={null}>
+                <ReviewHighlightsPanel reviews={reviews} />
+              </Suspense>
               <ul className="meetup-reviews">
                 {sortedReviews.map((review) => (
                   <li key={review.id}>

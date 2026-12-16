@@ -36,6 +36,10 @@ const WeeklyBoostPanel = lazy(() =>
 const NewPostsPanel = lazy(() =>
   import('../batch/Batch53Panels')
     .then((m) => ({ default: m.NewPostsPanel })));
+// Batch unit 54: my-group news loads with the home news section.
+const MyGroupNewsPanel = lazy(() =>
+  import('../batch/Batch54Panels')
+    .then((m) => ({ default: m.MyGroupNewsPanel })));
 import {
   getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment,
   updatePost, deletePost, toggleSave, togglePin, recordFeedFeedback,
@@ -1967,6 +1971,15 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                   posts={posts}
                   interests={homeInterests ?? []}
                   onOpenPost={openPost}
+                />
+              </Suspense>
+              <Suspense fallback={null}>
+                <MyGroupNewsPanel
+                  groups={communityGroups}
+                  meetups={homeMeetups}
+                  onOpenGroup={(groupId) => {
+                    setGroupFocusId(groupId); goCommunity('groups');
+                  }}
                 />
               </Suspense>
               {isSample && posts && (

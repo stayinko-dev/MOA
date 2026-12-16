@@ -65,6 +65,11 @@ const RankingBreadthPanel = lazy(
 const AnnouncementCollectionPanel = lazy(
   () => import('../batch/Batch53Panels')
     .then((m) => ({ default: m.AnnouncementCollectionPanel })));
+
+// Batch unit 54: popular members load with the ranking.
+const PopularMembersPanel = lazy(
+  () => import('../batch/Batch54Panels')
+    .then((m) => ({ default: m.PopularMembersPanel })));
 import { GroupPendingGuidePanel } from '../batch/Batch35Panels';
 import { GroupWeeklyBoardPanel } from '../batch/Batch40Panels';
 import { GroupHandoverPanel } from '../batch/Batch42Panels';
@@ -1173,6 +1178,16 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
       {group.member && (
         <Suspense fallback={null}>
           <RankingBreadthPanel members={members} posts={posts} />
+        </Suspense>
+      )}
+
+      {group.member && (
+        <Suspense fallback={null}>
+          <PopularMembersPanel
+            members={members}
+            posts={posts}
+            onOpenMember={onOpenMember}
+          />
         </Suspense>
       )}
 
