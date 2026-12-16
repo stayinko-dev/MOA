@@ -193,6 +193,10 @@ const MemberInterestRankTrendPanel = lazy(
 const BarPanel = lazy(
   () => import('../batch/Batch86Panels')
     .then((m) => ({ default: m.BarPanel })));
+// Batch unit 87: member region rank trend under interest trend.
+const MrrPanel = lazy(
+  () => import('../batch/Batch87Panels')
+    .then((m) => ({ default: m.MrrPanel })));
 import { GroupPendingGuidePanel } from '../batch/Batch35Panels';
 import { GroupWeeklyBoardPanel } from '../batch/Batch40Panels';
 import { GroupHandoverPanel } from '../batch/Batch42Panels';
@@ -1895,6 +1899,13 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
             topicLabel={(t) => copy.feed.topicLabels[
               t as keyof typeof copy.feed.topicLabels] ?? t}
           />
+        </Suspense>
+      )}
+
+      {group.member && members !== null && !membersFailed
+        && posts !== null && !postsFailed && (
+        <Suspense fallback={null}>
+          <MrrPanel members={members} posts={posts} />
         </Suspense>
       )}
 

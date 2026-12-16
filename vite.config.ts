@@ -14,6 +14,14 @@ export default defineConfig({
         manualChunks: (id: string) => {
           if (id.includes('node_modules/react') || id.includes('node_modules/react-dom')) return 'react';
           if (id.includes('node_modules/@supabase')) return 'supabase';
+          // Batch unit 87: batch-unit copy is split into Early/Mid/
+          // Late parts per locale; pin each part to its own chunk
+          // so no dictionary chunk nears the 340 KB ceiling.
+          const batchCopy = id.match(
+            /src\/i18n\/(en|ko)Batch(Early|Mid|Late)\.ts$/);
+          if (batchCopy) {
+            return `${batchCopy[1]}-batch-${batchCopy[2].toLowerCase()}`;
+          }
           return undefined;
         },
       },
