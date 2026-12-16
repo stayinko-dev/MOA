@@ -33,6 +33,9 @@ export const LAUNCH_GATES: LaunchGate[] = [
   { id: 'deadCodeFiles', state: 'pending' },
   { id: 'pushSetup', state: 'pending' },
   { id: 'scheduledPublish', state: 'pending' },
+  // Web is the reference build; native parity/store review
+  // has not been verified (batch unit 60 refresh, PR #143).
+  { id: 'nativeRelease', state: 'pending' },
   // Only the owner can decide or provide these.
   { id: 'businessInfo', state: 'owner' },
   { id: 'legalReview', state: 'owner' },

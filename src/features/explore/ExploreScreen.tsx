@@ -73,6 +73,10 @@ const GroupsByRegionPanel = lazy(() =>
 const PopularMeetupTopicsPanel = lazy(() =>
   import('../batch/Batch59Panels')
     .then((m) => ({ default: m.PopularMeetupTopicsPanel })));
+// Batch unit 60: meetups starting today under popular topics.
+const TodayMeetupsPanel = lazy(() =>
+  import('../batch/Batch60Panels')
+    .then((m) => ({ default: m.TodayMeetupsPanel })));
 import { ExploreComboPanel } from '../batch/Batch16Panels';
 import {
   discoverMembers,
@@ -692,6 +696,19 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
                 meetups={home.allMeetups}
                 topicLabel={topicLabel}
                 onPickTopic={(t) => { setCategory('all'); setTopic(t); }}
+              />
+            </Suspense>
+          )}
+          {home && (
+            <Suspense fallback={null}>
+              <TodayMeetupsPanel
+                meetups={home.allMeetups}
+                topicLabel={topicLabel}
+                onOpenMeetup={(meetupId) => {
+                  const meetup = home.allMeetups.find(
+                    (item) => item.id === meetupId);
+                  if (meetup) onOpenMeetup(meetup);
+                }}
               />
             </Suspense>
           )}
