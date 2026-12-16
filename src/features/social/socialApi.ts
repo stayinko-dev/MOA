@@ -898,6 +898,7 @@ export type RecommendedMember = {
   city: string;
   sharedInterests: string[];
   sameCity: boolean;
+  primaryInterest: string | null;
 };
 
 export type RecommendedCommunity = {
@@ -960,12 +961,25 @@ export async function getRecommendations(): Promise<Recommendations> {
   const myCity: string = myProfile?.city ?? '';
 
   const [profiles, follows, blockedIds, communities, memberships] = await Promise.all([
-    supabase.from('profiles')
-      .select('id,username,display_name,avatar_path,city,interests')
-      .eq('visibility', 'public')
-      .neq('id', me)
-      .overlaps('interests', myInterests)
-      .limit(50),
+    (async () => {
+      // primary_interest arrives with the profile migration;
+      // fall back without it so reasons still work before then.
+      let query = await supabase.from('profiles')
+        .select('id,username,display_name,avatar_path,city,interests,primary_interest')
+        .eq('visibility', 'public')
+        .neq('id', me)
+        .overlaps('interests', myInterests)
+        .limit(50);
+      if (query.error) {
+        query = await supabase.from('profiles')
+          .select('id,username,display_name,avatar_path,city,interests')
+          .eq('visibility', 'public')
+          .neq('id', me)
+          .overlaps('interests', myInterests)
+          .limit(50) as typeof query;
+      }
+      return query;
+    })(),
     supabase.from('follows').select('followed_id').eq('follower_id', me),
     listBlockedIds(),
     supabase.from('communities')
@@ -994,6 +1008,7 @@ export async function getRecommendations(): Promise<Recommendations> {
       avatarPath: row.avatar_path as string | null,
       city: row.city ?? '',
       interests: Array.isArray(row.interests) ? row.interests : [],
+      primaryInterest: row.primary_interest ?? null,
     }));
   const ranked = rankRecommendedMembers(dedupeById(candidates), myInterests, myCity);
   const members = await Promise.all(ranked.map(async (row): Promise<RecommendedMember> => ({
@@ -1004,6 +1019,7 @@ export async function getRecommendations(): Promise<Recommendations> {
     city: row.city,
     sharedInterests: row.sharedInterests,
     sameCity: row.sameCity,
+    primaryInterest: row.primaryInterest,
   })));
 
   const recommendedCommunities = await Promise.all(

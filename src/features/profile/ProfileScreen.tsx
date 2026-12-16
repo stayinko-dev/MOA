@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { useLocale } from '../../i18n/locale';
 import { POST_TOPICS, getSavedPosts, togglePin, toggleSave, type FeedPost } from '../feed/feedApi';
 import { sortProfilePosts } from '../feed/feedTools';
@@ -40,6 +40,8 @@ import { ChallengeReminderCard } from '../batch/Batch6Panels';
 import { MyMediaPanels } from '../batch/Batch8Panels';
 import { ActivityCalendarPanel } from '../batch/Batch9Panels';
 import { AnnualReportPanel } from '../batch/Batch35Panels';
+const CompletenessDetailPanel = lazy(() => import('../batch/Batch44Panels')
+  .then((m) => ({ default: m.CompletenessDetailPanel })));
 import { MyAttendancePanel } from '../batch/Batch10Panels';
 import { InterestChangePanel } from '../batch/Batch13Panels';
 import { MyContributionPanel } from '../batch/Batch16Panels';
@@ -352,6 +354,11 @@ export function ProfileScreen({
 
       {!editing && (
         <ProfileCompletenessCard profile={profile} onEdit={startEditing} />
+      )}
+      {!editing && (
+        <Suspense fallback={null}>
+          <CompletenessDetailPanel profile={profile} onEdit={startEditing} />
+        </Suspense>
       )}
       {primaryPreparing && !editing && (
         <p className="profile-saved" role="status">

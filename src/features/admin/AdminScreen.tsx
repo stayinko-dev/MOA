@@ -649,6 +649,15 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'quietNightNotifications7d', label: copy.batch43Tools.adminQuietNightNotifications7d, value: stats.quietNightNotifications7d },
     { key: 'quietNightMembers7d', label: copy.batch43Tools.adminQuietNightMembers7d, value: stats.quietNightMembers7d },
     { key: 'quietNightSharePercent7d', label: copy.batch43Tools.adminQuietNightSharePercent7d, value: stats.quietNightSharePercent7d },
+    { key: 'strongProfiles', label: copy.batch44Tools.adminStrongProfiles, value: stats.strongProfiles },
+    { key: 'averageWeightedCompleteness', label: copy.batch44Tools.adminAverageWeightedCompleteness, value: stats.averageWeightedCompleteness },
+    { key: 'profilesMissingPhoto', label: copy.batch44Tools.adminProfilesMissingPhoto, value: stats.profilesMissingPhoto },
+    { key: 'recommendableMembers', label: copy.batch44Tools.adminRecommendableMembers, value: stats.recommendableMembers },
+    { key: 'recommendableWithCity', label: copy.batch44Tools.adminRecommendableWithCity, value: stats.recommendableWithCity },
+    { key: 'recommendableWithFeatured', label: copy.batch44Tools.adminRecommendableWithFeatured, value: stats.recommendableWithFeatured },
+    { key: 'hostMemberships', label: copy.batch44Tools.adminHostMemberships, value: stats.hostMemberships },
+    { key: 'moderatorMemberships', label: copy.batch44Tools.adminModeratorMemberships, value: stats.moderatorMemberships },
+    { key: 'pendingMemberships', label: copy.batch44Tools.adminPendingMemberships, value: stats.pendingMemberships },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {

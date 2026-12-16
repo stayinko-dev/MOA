@@ -1,5 +1,5 @@
 import { formatDateTime } from '../../lib/datetime';
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { useLocale } from '../../i18n/locale';
 import {
   getActivities, type ActivitiesResult, type ActivityReminder,
@@ -7,6 +7,10 @@ import {
 import {
   getNotificationPreferences, type NotificationPreferences,
 } from '../notifications/notificationsApi';
+const MyRoleSummaryLine = lazy(() => import('../batch/Batch44Panels')
+  .then((m) => ({ default: m.MyRoleSummaryLine })));
+const RoleBadgeChip = lazy(() => import('../batch/Batch44Panels')
+  .then((m) => ({ default: m.RoleBadgeChip })));
 
 
 export function ActivitiesScreen({ onOpenMeetup, onOpenChallenge }: {
@@ -155,6 +159,9 @@ export function ActivitiesScreen({ onOpenMeetup, onOpenChallenge }: {
 
       <section className="activities-section">
         <h3 className="profile-posts-title">{copy.activities.joinedCommunities}</h3>
+        <Suspense fallback={null}>
+          <MyRoleSummaryLine rows={data.communities} />
+        </Suspense>
         {data.communities.length === 0 ? (
           <p className="feed-empty">{copy.activities.communitiesEmpty}</p>
         ) : (
@@ -165,15 +172,12 @@ export function ActivitiesScreen({ onOpenMeetup, onOpenChallenge }: {
                   <strong>{community.name}</strong>
                   <span>{community.topic}</span>
                 </span>
-                <span className="activities-row-meta">
-                  {community.status === 'pending'
-                    ? copy.activities.pendingApproval
-                    : community.role === 'host'
-                      ? copy.activities.roleHost
-                      : community.role === 'moderator'
-                        ? copy.activities.roleModerator
-                        : copy.activities.roleMember}
-                </span>
+                <Suspense fallback={null}>
+                  <RoleBadgeChip
+                    role={community.role}
+                    status={community.status}
+                  />
+                </Suspense>
               </li>
             ))}
           </ul>
