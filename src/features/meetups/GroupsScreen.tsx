@@ -56,6 +56,10 @@ const GroupOnboardingPanel = lazy(() => import('../batch/Batch48Panels')
 const GroupCategoryActivityPanel = lazy(
   () => import('../batch/Batch51Panels')
     .then((m) => ({ default: m.GroupCategoryActivityPanel })));
+// Batch unit 52: ranking breadth loads with the ranking.
+const RankingBreadthPanel = lazy(
+  () => import('../batch/Batch52Panels')
+    .then((m) => ({ default: m.RankingBreadthPanel })));
 import { GroupPendingGuidePanel } from '../batch/Batch35Panels';
 import { GroupWeeklyBoardPanel } from '../batch/Batch40Panels';
 import { GroupHandoverPanel } from '../batch/Batch42Panels';
@@ -1159,6 +1163,12 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
           posts={posts}
           onOpenMember={onOpenMember}
         />
+      )}
+
+      {group.member && (
+        <Suspense fallback={null}>
+          <RankingBreadthPanel members={members} posts={posts} />
+        </Suspense>
       )}
 
       <section className="meetup-section">

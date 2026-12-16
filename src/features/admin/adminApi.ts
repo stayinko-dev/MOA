@@ -173,6 +173,10 @@ import {
   BATCH51_ADMIN_UNAVAILABLE, summarizeBatch51AdminMetrics,
   type Batch51AdminMetrics,
 } from '../batch/batch51Tools';
+import {
+  BATCH52_ADMIN_UNAVAILABLE, summarizeBatch52AdminMetrics,
+  type Batch52AdminMetrics,
+} from '../batch/batch52Tools';
 import { regionOfLocation } from '../explore/exploreBrowse';
 import { EXPLORE_CATEGORIES } from '../explore/exploreApi';
 import { evaluateAchievements } from '../social/socialApi';
@@ -854,6 +858,24 @@ export type AdminStats = {
   categoryBoardPosts30d: number | null;
   categoryActiveGroups30d: number | null;
   categoryDistinct30d: number | null;
+  questionBoostAnswers7d: number | null;
+  questionBoostAuthors7d: number | null;
+  questionBoostReactions7d: number | null;
+  categoryMeetupTopicsUpcoming: number | null;
+  categoryGroupTopics: number | null;
+  categoryChallengeTopicsActive: number | null;
+  greetingMeetupsUpcoming: number | null;
+  greetingGoingMembersUpcoming: number | null;
+  greetingMeetupsSoon7d: number | null;
+  rankingBoardAuthors30d: number | null;
+  rankingGroups3PlusAuthors30d: number | null;
+  rankingBoardPosts30d: number | null;
+  calendarCheckins7d: number | null;
+  calendarMembers7d: number | null;
+  calendarChallenges7d: number | null;
+  weeklyBoostPosts7d: number | null;
+  weeklyBoostAuthors7d: number | null;
+  weeklyBoostReactions7d: number | null;
 };
 
 /**
@@ -4057,6 +4079,131 @@ async function getBatch51Metrics(
   });
 }
 
+async function getBatch52Metrics(
+  supabase: NonNullable<ReturnType<typeof getSupabaseClient>>,
+): Promise<Batch52AdminMetrics> {
+  const seedFallback = async (
+    table: string, withSeed: string, withoutSeed: string,
+  ) => {
+    let query = await supabase.from(table).select(withSeed).limit(10000);
+    if (query.error) {
+      query = await supabase.from(table).select(withoutSeed)
+        .limit(10000) as typeof query;
+    }
+    return query;
+  };
+  const [postRows, eventRows, groupRows, challengeRows, rsvpRows,
+    boardRows, checkinRows] = await Promise.all([
+    // Question/weekly supply; bodies are matched against the
+    // answer hashtag here and never reported. Reaction joins
+    // may be unavailable, then reactions read null, not 0.
+    (async () => {
+      let query = await supabase.from('posts')
+        .select('user_id,body,created_at,likes(user_id),comments(id)')
+        .order('created_at', { ascending: false })
+        .limit(10000);
+      if (query.error) {
+        query = await supabase.from('posts')
+          .select('user_id,body,created_at')
+          .order('created_at', { ascending: false })
+          .limit(10000) as typeof query;
+      }
+      return query;
+    })(),
+    seedFallback('community_events',
+      'id,topic,starts_at,is_seed', 'id,topic,starts_at'),
+    seedFallback('communities', 'topic,is_seed', 'topic'),
+    seedFallback('challenges',
+      'topic,starts_on,ends_on,is_seed', 'topic,starts_on,ends_on'),
+    supabase.from('event_rsvps')
+      .select('event_id,user_id,status')
+      .limit(10000),
+    (async () => {
+      let query = await supabase.from('community_posts')
+        .select('community_id,user_id,kind,created_at')
+        .order('created_at', { ascending: false })
+        .limit(10000);
+      if (query.error) {
+        query = await supabase.from('community_posts')
+          .select('community_id,user_id,created_at')
+          .order('created_at', { ascending: false })
+          .limit(10000) as typeof query;
+      }
+      return query;
+    })(),
+    (async () => {
+      let query = await supabase.from('challenge_checkins')
+        .select('user_id,challenge_id,checkin_date,review_status')
+        .order('checkin_date', { ascending: false })
+        .limit(10000);
+      if (query.error) {
+        query = await supabase.from('challenge_checkins')
+          .select('user_id,challenge_id,checkin_date')
+          .order('checkin_date', { ascending: false })
+          .limit(10000) as typeof query;
+      }
+      return query;
+    })(),
+  ]);
+  if (postRows.error && eventRows.error && groupRows.error
+    && challengeRows.error && rsvpRows.error && boardRows.error
+    && checkinRows.error) {
+    return BATCH52_ADMIN_UNAVAILABLE;
+  }
+  const reactionsOf = (row: any): number | null => (
+    Array.isArray(row.likes) && Array.isArray(row.comments)
+      ? row.likes.length + row.comments.length
+      : null);
+  return summarizeBatch52AdminMetrics({
+    posts: postRows.error || !postRows.data ? null
+      : (postRows.data as any[]).map((row) => ({
+        authorId: row.user_id ?? '',
+        body: row.body ?? '',
+        createdAt: row.created_at ?? '',
+        reactions: reactionsOf(row),
+      })),
+    events: eventRows.error || !eventRows.data ? null
+      : (eventRows.data as any[]).map((row) => ({
+        id: row.id ?? '',
+        topic: row.topic ?? null,
+        startsAt: row.starts_at,
+        seed: row.is_seed === true,
+      })),
+    groups: groupRows.error || !groupRows.data ? null
+      : (groupRows.data as any[]).map((row) => ({
+        topic: row.topic ?? null,
+        seed: row.is_seed === true,
+      })),
+    challenges: challengeRows.error || !challengeRows.data ? null
+      : (challengeRows.data as any[]).map((row) => ({
+        topic: row.topic ?? null,
+        startsOn: row.starts_on ?? '',
+        endsOn: row.ends_on ?? '',
+        seed: row.is_seed === true,
+      })),
+    rsvps: rsvpRows.error || !rsvpRows.data ? null
+      : (rsvpRows.data as any[]).map((row) => ({
+        eventId: row.event_id ?? '',
+        userId: row.user_id ?? '',
+        status: row.status ?? '',
+      })),
+    boardPosts: boardRows.error || !boardRows.data ? null
+      : (boardRows.data as any[]).map((row) => ({
+        communityId: row.community_id ?? '',
+        userId: row.user_id ?? '',
+        kind: row.kind ?? null,
+        createdAt: row.created_at ?? '',
+      })),
+    checkins: checkinRows.error || !checkinRows.data ? null
+      : (checkinRows.data as any[]).map((row) => ({
+        userId: row.user_id ?? '',
+        challengeId: row.challenge_id ?? '',
+        checkinDate: row.checkin_date ?? '',
+        reviewStatus: row.review_status ?? null,
+      })),
+  });
+}
+
 export async function getAdminStats(): Promise<AdminStats> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
@@ -4077,7 +4224,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       `${titleColumn}.ilike.[Sample]%,${titleColumn}.ilike.[샘플]%`,
     ));
   }
-  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics, achievementMetrics, safetyMetrics, onboardingMetrics, batchMetrics, batch2Metrics, batch3Metrics, batch4Metrics, batch5Metrics, batch6Metrics, batch7Metrics, batch8Metrics, batch9Metrics, batch10Metrics, batch11Metrics, batch12Metrics, batch13Metrics, batch14Metrics, batch15Metrics, batch16Metrics, batch17Metrics, batch18Metrics, batch19Metrics, batch20Metrics, batch29Metrics, batch30Metrics, batch31Metrics, batch32Metrics, batch33Metrics, batch34Metrics, batch35Metrics, batch36Metrics, batch37Metrics, batch38Metrics, batch40Metrics, batch41Metrics, batch42Metrics, batch43Metrics, batch44Metrics, batch45Metrics, batch46Metrics, batch47Metrics, batch48Metrics, batch49Metrics, batch51Metrics] =
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics, achievementMetrics, safetyMetrics, onboardingMetrics, batchMetrics, batch2Metrics, batch3Metrics, batch4Metrics, batch5Metrics, batch6Metrics, batch7Metrics, batch8Metrics, batch9Metrics, batch10Metrics, batch11Metrics, batch12Metrics, batch13Metrics, batch14Metrics, batch15Metrics, batch16Metrics, batch17Metrics, batch18Metrics, batch19Metrics, batch20Metrics, batch29Metrics, batch30Metrics, batch31Metrics, batch32Metrics, batch33Metrics, batch34Metrics, batch35Metrics, batch36Metrics, batch37Metrics, batch38Metrics, batch40Metrics, batch41Metrics, batch42Metrics, batch43Metrics, batch44Metrics, batch45Metrics, batch46Metrics, batch47Metrics, batch48Metrics, batch49Metrics, batch51Metrics, batch52Metrics] =
     await Promise.all([
       count('profiles'),
       count('posts'),
@@ -4283,6 +4430,9 @@ export async function getAdminStats(): Promise<AdminStats> {
       getBatch49Metrics(supabase),
       // Batch unit 51: weekend supply/host trust/category supply.
       getBatch51Metrics(supabase),
+      // Batch unit 52: question/category/greeting/ranking/
+      // calendar/weekly supply counts.
+      getBatch52Metrics(supabase),
     ]);
   return {
     members, posts, meetups, communities, pendingJoinRequests,
@@ -4723,6 +4873,24 @@ export async function getAdminStats(): Promise<AdminStats> {
     categoryBoardPosts30d: batch51Metrics.categoryBoardPosts30d,
     categoryActiveGroups30d: batch51Metrics.categoryActiveGroups30d,
     categoryDistinct30d: batch51Metrics.categoryDistinct30d,
+    questionBoostAnswers7d: batch52Metrics.questionBoostAnswers7d,
+    questionBoostAuthors7d: batch52Metrics.questionBoostAuthors7d,
+    questionBoostReactions7d: batch52Metrics.questionBoostReactions7d,
+    categoryMeetupTopicsUpcoming: batch52Metrics.categoryMeetupTopicsUpcoming,
+    categoryGroupTopics: batch52Metrics.categoryGroupTopics,
+    categoryChallengeTopicsActive: batch52Metrics.categoryChallengeTopicsActive,
+    greetingMeetupsUpcoming: batch52Metrics.greetingMeetupsUpcoming,
+    greetingGoingMembersUpcoming: batch52Metrics.greetingGoingMembersUpcoming,
+    greetingMeetupsSoon7d: batch52Metrics.greetingMeetupsSoon7d,
+    rankingBoardAuthors30d: batch52Metrics.rankingBoardAuthors30d,
+    rankingGroups3PlusAuthors30d: batch52Metrics.rankingGroups3PlusAuthors30d,
+    rankingBoardPosts30d: batch52Metrics.rankingBoardPosts30d,
+    calendarCheckins7d: batch52Metrics.calendarCheckins7d,
+    calendarMembers7d: batch52Metrics.calendarMembers7d,
+    calendarChallenges7d: batch52Metrics.calendarChallenges7d,
+    weeklyBoostPosts7d: batch52Metrics.weeklyBoostPosts7d,
+    weeklyBoostAuthors7d: batch52Metrics.weeklyBoostAuthors7d,
+    weeklyBoostReactions7d: batch52Metrics.weeklyBoostReactions7d,
   };
 }
 

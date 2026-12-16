@@ -48,6 +48,9 @@ import { WaitlistGuidePanel } from '../batch/Batch40Panels';
 import { AttendeeInterestPairsPanel } from '../batch/Batch42Panels';
 const HostTrustCardPanel = lazy(() => import('../batch/Batch51Panels')
   .then((m) => ({ default: m.HostTrustCardPanel })));
+// Batch unit 52: greeting starters load with the attendee list.
+const GreetingStartersPanel = lazy(() => import('../batch/Batch52Panels')
+  .then((m) => ({ default: m.GreetingStartersPanel })));
 
 
 export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onOpenMember, onMessageMember, startCreating = false }: {
@@ -1163,6 +1166,23 @@ function MeetupCommunitySections({ meetup, onOpenMember, onMessageMember, onMeet
             topicLabel={topicLabel}
             onOpenMember={onOpenMember}
           />
+        )}
+        {attendees !== null && attendees.length > 1 && onMessageMember
+          && !meetup.sample && !meetup.seed
+          && (meetup.member || meetup.rsvpedByMe || meetup.mine) && (
+          <Suspense fallback={null}>
+            <GreetingStartersPanel
+              meetupId={meetup.id}
+              meetupTitle={meetup.title}
+              meetupTopic={meetup.topic}
+              attendees={attendees}
+              myUserId={(members ?? [])
+                .find((member) => member.mine)?.userId ?? null}
+              myInterests={myInterests}
+              topicLabel={topicLabel}
+              onMessageMember={onMessageMember}
+            />
+          </Suspense>
         )}
         {attendees === null ? (
           <p className="feed-empty" role="status">{m.loadingSection}</p>
