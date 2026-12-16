@@ -172,6 +172,10 @@ const MyInterestMonthPanel = lazy(() =>
 const PhotoHashtagSummaryPanel = lazy(() =>
   import('../batch/Batch85Panels')
     .then((m) => ({ default: m.PhotoHashtagSummaryPanel })));
+// Batch unit 86: home my followers this week under follower activity.
+const FwPanel = lazy(() =>
+  import('../batch/Batch86Panels')
+    .then((m) => ({ default: m.FwPanel })));
 import {
   getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment,
   updatePost, deletePost, toggleSave, togglePin, recordFeedFeedback,
@@ -3625,6 +3629,11 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
               <FollowerActivitySummaryPanel
                 posts={posts}
                 onOpenAuthor={(authorId) => openAuthor(authorId, false)}
+              />
+            </Suspense>
+            <Suspense fallback={null}>
+              <FwPanel
+                onOpenMember={(userId) => openAuthor(userId, false)}
               />
             </Suspense>
             <WeeklyHighlightsPanel
