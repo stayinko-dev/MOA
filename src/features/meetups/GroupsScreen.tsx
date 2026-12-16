@@ -133,6 +133,10 @@ const BoardAuthorPanel = lazy(
 const GroupRegionRankPanel = lazy(
   () => import('../batch/Batch69Panels')
     .then((m) => ({ default: m.GroupRegionRankPanel })));
+// Batch unit 71: member activity trend under member follow picks.
+const GroupActivityTrendPanel = lazy(
+  () => import('../batch/Batch71Panels')
+    .then((m) => ({ default: m.GroupActivityTrendPanel })));
 import { GroupPendingGuidePanel } from '../batch/Batch35Panels';
 import { GroupWeeklyBoardPanel } from '../batch/Batch40Panels';
 import { GroupHandoverPanel } from '../batch/Batch42Panels';
@@ -1279,6 +1283,12 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
             members={members}
             onOpenMember={onOpenMember}
           />
+        </Suspense>
+      )}
+
+      {group.member && (
+        <Suspense fallback={null}>
+          <GroupActivityTrendPanel members={members} posts={posts} />
         </Suspense>
       )}
 

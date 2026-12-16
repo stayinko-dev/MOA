@@ -103,6 +103,10 @@ const AttendeeReviewPanel = lazy(() => import('../batch/Batch68Panels')
 // Batch unit 69: attendee comment activity under attendee activity.
 const AttendeeCommentsPanel = lazy(() => import('../batch/Batch69Panels')
   .then((m) => ({ default: m.AttendeeCommentsPanel })));
+// Batch unit 71: attendee interest ranking in the attendee section.
+const AttendeeInterestRankPanel = lazy(
+  () => import('../batch/Batch71Panels')
+    .then((m) => ({ default: m.AttendeeInterestRankPanel })));
 
 
 export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onOpenMember, onMessageMember, startCreating = false }: {
@@ -1318,6 +1322,16 @@ function MeetupCommunitySections({ meetup, onOpenMember, onMessageMember, onMeet
             <AttendeeCommentsPanel
               attendees={attendees}
               onOpenMember={onOpenMember}
+            />
+          </Suspense>
+        )}
+        {attendees !== null && attendees.length > 1
+          && !meetup.sample && !meetup.seed && (
+          <Suspense fallback={null}>
+            <AttendeeInterestRankPanel
+              attendees={attendees}
+              myInterests={myInterests}
+              topicLabel={topicLabel}
             />
           </Suspense>
         )}

@@ -112,6 +112,10 @@ const HashtagAuthorsPanel = lazy(() =>
 const ReviewTodoPanel = lazy(() =>
   import('../batch/Batch70Panels')
     .then((m) => ({ default: m.ReviewTodoPanel })));
+// Batch unit 71: photo authors under the photo collection.
+const PhotoAuthorsPanel = lazy(() =>
+  import('../batch/Batch71Panels')
+    .then((m) => ({ default: m.PhotoAuthorsPanel })));
 import {
   getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment,
   updatePost, deletePost, toggleSave, togglePin, recordFeedFeedback,
@@ -3179,6 +3183,13 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                 posts={posts}
                 topicLabel={topicLabel}
                 onOpenPost={openPost}
+              />
+            </Suspense>
+
+            <Suspense fallback={null}>
+              <PhotoAuthorsPanel
+                posts={posts}
+                onOpenMember={(userId) => setMemberId(userId)}
               />
             </Suspense>
 

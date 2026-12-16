@@ -81,6 +81,9 @@ const SavedTopicsPanel = lazy(() => import('../batch/Batch69Panels')
 // Batch unit 70: my post topics under my interest activity.
 const MyPostTopicsPanel = lazy(() => import('../batch/Batch70Panels')
   .then((m) => ({ default: m.MyPostTopicsPanel })));
+// Batch unit 71: my follower week under my post topics.
+const MyFollowerWeekPanel = lazy(() => import('../batch/Batch71Panels')
+  .then((m) => ({ default: m.MyFollowerWeekPanel })));
 import { MyAttendancePanel } from '../batch/Batch10Panels';
 import { InterestChangePanel } from '../batch/Batch13Panels';
 import { MyContributionPanel } from '../batch/Batch16Panels';
@@ -708,6 +711,10 @@ export function ProfileScreen({
 
           <Suspense fallback={null}>
             <MyPostTopicsPanel posts={posts} topicLabel={topicLabel} />
+          </Suspense>
+
+          <Suspense fallback={null}>
+            <MyFollowerWeekPanel />
           </Suspense>
 
           <h3 className="profile-posts-title">{copy.profile.myPosts}</h3>
