@@ -134,6 +134,9 @@ const MchsPanel = lazy(() => import('../batch/Batch92Panels')
 // Batch unit 93: my meetup hashtags under comment hashtags.
 const MmhsPanel = lazy(() => import('../batch/Batch93Panels')
   .then((m) => ({ default: m.MmhsPanel })));
+// Batch unit 94: my challenge hashtags under meetup hashtags.
+const MchhsPanel = lazy(() => import('../batch/Batch94Panels')
+  .then((m) => ({ default: m.MchhsPanel })));
 import { MyAttendancePanel } from '../batch/Batch10Panels';
 import { InterestChangePanel } from '../batch/Batch13Panels';
 import { MyContributionPanel } from '../batch/Batch16Panels';
@@ -714,6 +717,10 @@ export function ProfileScreen({
 
           <Suspense fallback={null}>
             <MmhsPanel />
+          </Suspense>
+
+          <Suspense fallback={null}>
+            <MchhsPanel />
           </Suspense>
 
           <ReviewCollectionPanel

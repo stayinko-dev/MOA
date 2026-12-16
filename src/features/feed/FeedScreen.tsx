@@ -204,6 +204,10 @@ const HpwPanel = lazy(() =>
 const PthsPanel = lazy(() =>
   import('../batch/Batch93Panels')
     .then((m) => ({ default: m.PthsPanel })));
+// Batch unit 94: my comments this week under my posts.
+const HcwPanel = lazy(() =>
+  import('../batch/Batch94Panels')
+    .then((m) => ({ default: m.HcwPanel })));
 import {
   getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment,
   updatePost, deletePost, toggleSave, togglePin, recordFeedFeedback,
@@ -3715,6 +3719,11 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                 posts={posts}
                 topicLabel={topicLabel}
                 onPickTopic={(t) => { setTopic(t); goCommunity('feed'); }}
+                onOpenPost={(postId) => void openPostById(postId)}
+              />
+            </Suspense>
+            <Suspense fallback={null}>
+              <HcwPanel
                 onOpenPost={(postId) => void openPostById(postId)}
               />
             </Suspense>
