@@ -91,6 +91,9 @@ const AttendeeFollowPanel = lazy(() => import('../batch/Batch64Panels')
 // Batch unit 65: place regions under the host's other meetups.
 const PlaceRegionsPanel = lazy(() => import('../batch/Batch65Panels')
   .then((m) => ({ default: m.PlaceRegionsPanel })));
+// Batch unit 66: attendee region matching under interest matching.
+const AttendeeRegionMatchPanel = lazy(() => import('../batch/Batch66Panels')
+  .then((m) => ({ default: m.AttendeeRegionMatchPanel })));
 
 
 export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onOpenMember, onMessageMember, startCreating = false }: {
@@ -1246,6 +1249,18 @@ function MeetupCommunitySections({ meetup, onOpenMember, onMessageMember, onMeet
               attendees={attendees}
               myUserId={(members ?? [])
                 .find((member) => member.mine)?.userId ?? null}
+              myInterests={myInterests}
+              topicLabel={topicLabel}
+              onOpenMember={onOpenMember}
+            />
+          </Suspense>
+        )}
+        {attendees !== null && attendees.length > 1
+          && !meetup.sample && !meetup.seed && (
+          <Suspense fallback={null}>
+            <AttendeeRegionMatchPanel
+              attendees={attendees}
+              meetupLocation={meetup.location}
               myInterests={myInterests}
               topicLabel={topicLabel}
               onOpenMember={onOpenMember}

@@ -97,6 +97,10 @@ const ChallengesByCategoryPanel = lazy(() =>
 const GroupsByCategoryPanel = lazy(() =>
   import('../batch/Batch65Panels')
     .then((m) => ({ default: m.GroupsByCategoryPanel })));
+// Batch unit 66: group activity ranking under groups by category.
+const GroupActivityRankPanel = lazy(() =>
+  import('../batch/Batch66Panels')
+    .then((m) => ({ default: m.GroupActivityRankPanel })));
 import { ExploreComboPanel } from '../batch/Batch16Panels';
 import {
   discoverMembers,
@@ -797,6 +801,19 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
                   if (group) onOpenGroup?.(group);
                 }}
                 onPickTopic={(t) => { setCategory('all'); setTopic(t); }}
+              />
+            </Suspense>
+          )}
+          {home && (
+            <Suspense fallback={null}>
+              <GroupActivityRankPanel
+                groups={home.allGroups}
+                topicLabel={topicLabel}
+                onOpenGroup={(groupId) => {
+                  const group = home.allGroups.find(
+                    (item) => item.id === groupId);
+                  if (group) onOpenGroup?.(group);
+                }}
               />
             </Suspense>
           )}

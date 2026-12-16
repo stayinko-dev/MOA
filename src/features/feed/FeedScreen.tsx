@@ -92,6 +92,10 @@ const MonthActivityPanel = lazy(() =>
 const PopularTopicsWeekPanel = lazy(() =>
   import('../batch/Batch65Panels')
     .then((m) => ({ default: m.PopularTopicsWeekPanel })));
+// Batch unit 66: recommended-meetup reasons under weekend curation.
+const MeetupReasonBoostPanel = lazy(() =>
+  import('../batch/Batch66Panels')
+    .then((m) => ({ default: m.MeetupReasonBoostPanel })));
 import {
   getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment,
   updatePost, deletePost, toggleSave, togglePin, recordFeedFeedback,
@@ -1970,6 +1974,22 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                     meetups={homeMeetups}
                     interests={homeInterests ?? []}
                     myCity={homeCity}
+                    topicLabel={topicLabel}
+                    onOpenMeetup={(m) => {
+                      recordSearchQualityEvent('recommendation-click');
+                      setMeetupFocusId(m.id);
+                      goCommunity('meetups');
+                    }}
+                  />
+                </Suspense>
+              )}
+              {homeMeetups !== null && (
+                <Suspense fallback={null}>
+                  <MeetupReasonBoostPanel
+                    meetups={homeMeetups}
+                    interests={homeInterests ?? []}
+                    city={homeCity}
+                    activityWeights={activityWeights}
                     topicLabel={topicLabel}
                     onOpenMeetup={(m) => {
                       recordSearchQualityEvent('recommendation-click');

@@ -81,6 +81,10 @@ const PhotoCheckinTimePanel = lazy(
 const ParticipantInterestsPanel = lazy(
   () => import('../batch/Batch65Panels')
     .then((m) => ({ default: m.ParticipantInterestsPanel })));
+// Batch unit 66: streak highlights under participant interests.
+const StreakHighlightsPanel = lazy(
+  () => import('../batch/Batch66Panels')
+    .then((m) => ({ default: m.StreakHighlightsPanel })));
 import {
   Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState,
 } from 'react';
@@ -902,6 +906,16 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
           {progress !== null && progress.length > 0 && !selected.seed && (
             <Suspense fallback={null}>
               <ParticipantInterestsPanel participants={progress} />
+            </Suspense>
+          )}
+          {progress !== null && progress.length > 0 && !selected.seed
+            && checkins !== null && checkins.length > 0
+            && !checkinsFailed && (
+            <Suspense fallback={null}>
+              <StreakHighlightsPanel
+                checkins={checkins}
+                participants={progress}
+              />
             </Suspense>
           )}
           {checkins !== null && checkins.length > 0
