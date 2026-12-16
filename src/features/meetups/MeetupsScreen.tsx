@@ -179,6 +179,10 @@ const AifsPanel = lazy(
 const ArfsPanel = lazy(
   () => import('../batch/Batch91Panels')
     .then((m) => ({ default: m.ArfsPanel })));
+// Batch unit 92: review region follow under interest rank trend.
+const RrfsPanel = lazy(
+  () => import('../batch/Batch92Panels')
+    .then((m) => ({ default: m.RrfsPanel })));
 
 
 export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onOpenMember, onMessageMember, startCreating = false }: {
@@ -1753,6 +1757,13 @@ function MeetupCommunitySections({ meetup, onOpenMember, onMessageMember, onMeet
               </Suspense>
               <Suspense fallback={null}>
                 <RirtPanel reviews={reviews} topicLabel={topicLabel} />
+              </Suspense>
+              <Suspense fallback={null}>
+                <RrfsPanel
+                  reviews={reviews}
+                  myUserId={(members ?? [])
+                    .find((member) => member.mine)?.userId ?? null}
+                />
               </Suspense>
               <ul className="meetup-reviews">
                 {sortedReviews.map((review) => (

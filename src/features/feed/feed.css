@@ -771,3 +771,15 @@
 .batch91-actions { display: flex; gap: 8px; margin-top: 6px; }
 .batch91-action { min-height: 44px; padding: 8px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); cursor: pointer; }
 .batch91-action:disabled { color: var(--text-muted); cursor: default; }
+.batch92-panel { display: grid; gap: 6px; margin: 12px 0; }
+.batch92-title { margin: 0; font-size: 15px; }
+.batch92-note { margin: 0; color: var(--text-muted); font-size: 13.5px; line-height: 1.55; }
+.batch92-lines { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; color: var(--text-muted); font-size: 13.5px; line-height: 1.55; }
+.batch92-rows { display: grid; gap: 8px; margin: 4px 0 0; padding: 0; list-style: none; }
+.batch92-row-button { display: grid; gap: 3px; width: 100%; min-height: 44px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); color: var(--text); text-align: left; cursor: pointer; }
+.batch92-row-button span { color: var(--text-muted); font-size: 12.5px; line-height: 1.5; }
+.batch92-row-card { display: grid; gap: 3px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+.batch92-row-card span { color: var(--text-muted); font-size: 12.5px; line-height: 1.5; }
+.batch92-actions { display: flex; gap: 8px; margin-top: 6px; }
+.batch92-action { min-height: 44px; padding: 8px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); cursor: pointer; }
+.batch92-action:disabled { color: var(--text-muted); cursor: default; }

@@ -196,6 +196,10 @@ const HmPanel = lazy(() =>
 const ThsPanel = lazy(() =>
   import('../batch/Batch91Panels')
     .then((m) => ({ default: m.ThsPanel })));
+// Batch unit 92: my posts this week under my messages.
+const HpwPanel = lazy(() =>
+  import('../batch/Batch92Panels')
+    .then((m) => ({ default: m.HpwPanel })));
 import {
   getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment,
   updatePost, deletePost, toggleSave, togglePin, recordFeedFeedback,
@@ -3690,6 +3694,14 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                   setComposing(false); setSelectedId(null);
                   setMemberId(null);
                 }}
+              />
+            </Suspense>
+            <Suspense fallback={null}>
+              <HpwPanel
+                posts={posts}
+                topicLabel={topicLabel}
+                onPickTopic={(t) => { setTopic(t); goCommunity('feed'); }}
+                onOpenPost={(postId) => void openPostById(postId)}
               />
             </Suspense>
             <WeeklyHighlightsPanel

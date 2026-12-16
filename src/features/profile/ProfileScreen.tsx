@@ -128,6 +128,9 @@ const FwtPanel = lazy(() => import('../batch/Batch90Panels')
 // Batch unit 91: my post hashtags under my post topics.
 const MphsPanel = lazy(() => import('../batch/Batch91Panels')
   .then((m) => ({ default: m.MphsPanel })));
+// Batch unit 92: my comment hashtags under comment weekly trend.
+const MchsPanel = lazy(() => import('../batch/Batch92Panels')
+  .then((m) => ({ default: m.MchsPanel })));
 import { MyAttendancePanel } from '../batch/Batch10Panels';
 import { InterestChangePanel } from '../batch/Batch13Panels';
 import { MyContributionPanel } from '../batch/Batch16Panels';
@@ -700,6 +703,10 @@ export function ProfileScreen({
 
           <Suspense fallback={null}>
             <MyCommentWeeklyTrendPanel />
+          </Suspense>
+
+          <Suspense fallback={null}>
+            <MchsPanel />
           </Suspense>
 
           <ReviewCollectionPanel
