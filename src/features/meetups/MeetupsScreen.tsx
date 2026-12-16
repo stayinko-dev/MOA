@@ -59,6 +59,9 @@ const MeetupPrepPanel = lazy(() => import('../batch/Batch53Panels')
 // Batch unit 54: review highlights load with the review list.
 const ReviewHighlightsPanel = lazy(() => import('../batch/Batch54Panels')
   .then((m) => ({ default: m.ReviewHighlightsPanel })));
+// Batch unit 55: attendee review trust loads with the reviews.
+const AttendeeReviewTrustPanel = lazy(() => import('../batch/Batch55Panels')
+  .then((m) => ({ default: m.AttendeeReviewTrustPanel })));
 
 
 export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onOpenMember, onMessageMember, startCreating = false }: {
@@ -1357,6 +1360,10 @@ function MeetupCommunitySections({ meetup, onOpenMember, onMessageMember, onMeet
               )}
               <Suspense fallback={null}>
                 <ReviewHighlightsPanel reviews={reviews} />
+              </Suspense>
+              <Suspense fallback={null}>
+                <AttendeeReviewTrustPanel
+                  reviews={reviews} attendees={attendees} />
               </Suspense>
               <ul className="meetup-reviews">
                 {sortedReviews.map((review) => (

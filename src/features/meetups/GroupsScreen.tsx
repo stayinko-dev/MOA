@@ -70,6 +70,10 @@ const AnnouncementCollectionPanel = lazy(
 const PopularMembersPanel = lazy(
   () => import('../batch/Batch54Panels')
     .then((m) => ({ default: m.PopularMembersPanel })));
+// Batch unit 55: rules consent guide loads with the rules.
+const RulesConsentPanel = lazy(
+  () => import('../batch/Batch55Panels')
+    .then((m) => ({ default: m.RulesConsentPanel })));
 import { GroupPendingGuidePanel } from '../batch/Batch35Panels';
 import { GroupWeeklyBoardPanel } from '../batch/Batch40Panels';
 import { GroupHandoverPanel } from '../batch/Batch42Panels';
@@ -1279,6 +1283,15 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
             await loadPosts();
           }}
         />
+      )}
+
+      {group.member && (
+        <Suspense fallback={null}>
+          <RulesConsentPanel
+            groupId={group.id}
+            announcements={posts === null ? null : announcements}
+          />
+        </Suspense>
       )}
 
       {group.member && (
