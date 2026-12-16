@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { useLocale } from '../../i18n/locale';
 import { formatDate } from '../../lib/datetime';
 import {
@@ -11,6 +11,8 @@ import {
   SEEN_ACHIEVEMENTS_KEY, diffCelebration, groupAchievements,
   parseSeenAchievements, serializeSeenAchievements, summarizeLevel,
 } from './achievementTools';
+const FollowReasonChips = lazy(() => import('../batch/Batch44Panels')
+  .then((m) => ({ default: m.FollowReasonChips })));
 import { InvitePerformanceCard } from '../batch/Batch19Panels';
 
 /**
@@ -381,13 +383,14 @@ function RecommendationsPanel({ onOpenMember }: {
                         )}
                       <span className="conversation-main">
                         <strong>{member.displayName} <span className="conversation-kind">@{member.username}</span></strong>
-                        <span>
-                          {s.sharedInterests
-                            .replace('{count}', String(member.sharedInterests.length))
-                            .replace('{topics}', member.sharedInterests.map(topicLabel).join(' · '))}
-                          {member.sameCity && member.city
-                            ? ` · ${s.sameCity} (${member.city})` : ''}
-                        </span>
+                        <Suspense fallback={null}>
+                          <FollowReasonChips
+                            sharedInterests={member.sharedInterests}
+                            sameCity={member.sameCity}
+                            city={member.city}
+                            primaryInterest={member.primaryInterest}
+                          />
+                        </Suspense>
                       </span>
                     </button>
                   </li>

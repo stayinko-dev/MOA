@@ -196,3 +196,18 @@
 .batch43-quiet-hours label { display: grid; gap: 4px; color: var(--text-muted); font-size: 13px; }
 .batch43-quiet-hours select { min-height: 44px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; }
 .batch43-quiet-banner { margin: 14px 0; padding: 12px 14px; border: 1px solid var(--accent); border-radius: var(--radius-card); background: var(--accent-soft); color: var(--text); font-size: 13.5px; line-height: 1.55; }
+.batch44-completeness { display: grid; gap: 8px; margin: 0 0 14px; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+.batch44-completeness-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.batch44-completeness-head strong { font-family: var(--font-display); font-size: 16px; font-weight: 600; }
+.batch44-completeness-head span { color: var(--text-muted); font-size: 12.5px; }
+.batch44-strength-chip { padding: 5px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--accent-soft); color: var(--accent-dark); font-size: 12px; font-weight: 600; }
+.batch44-next-step { min-height: 44px; padding: 10px 14px; border: 1px solid var(--accent); border-radius: 12px; background: var(--surface); color: var(--accent-dark); font-weight: 600; text-align: left; cursor: pointer; }
+.batch44-note { margin: 0; color: var(--text-muted); font-size: 12px; line-height: 1.5; }
+.batch44-reasons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.batch44-reason-chip { padding: 3px 9px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text-muted); font-size: 11.5px; }
+.batch44-reason-chip.is-featuredShared { background: var(--accent-soft); color: var(--accent-dark); font-weight: 600; }
+.batch44-role-badge { padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text-muted); font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+.batch44-role-badge.is-host { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.batch44-role-badge.is-moderator { background: var(--accent-soft); color: var(--accent-dark); }
+.batch44-role-badge.is-pending { border-style: dashed; }
+.batch44-role-summary { margin: 0 0 10px; color: var(--text-muted); font-size: 12.5px; }
