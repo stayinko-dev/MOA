@@ -100,6 +100,10 @@ const MeetupReasonBoostPanel = lazy(() =>
 const AuthorActivityPanel = lazy(() =>
   import('../batch/Batch67Panels')
     .then((m) => ({ default: m.AuthorActivityPanel })));
+// Batch unit 68: my-group meetups this week under my week schedule.
+const MyGroupWeekPanel = lazy(() =>
+  import('../batch/Batch68Panels')
+    .then((m) => ({ default: m.MyGroupWeekPanel })));
 import {
   getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment,
   updatePost, deletePost, toggleSave, togglePin, recordFeedFeedback,
@@ -1896,6 +1900,14 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                 <MyWeekSchedulePanel
                   meetups={homeMeetups}
                   challenges={homeChallenges}
+                  onOpenMeetup={(meetupId) => {
+                    setMeetupFocusId(meetupId); goCommunity('meetups');
+                  }}
+                />
+              </Suspense>
+              <Suspense fallback={null}>
+                <MyGroupWeekPanel
+                  meetups={homeMeetups}
                   onOpenMeetup={(meetupId) => {
                     setMeetupFocusId(meetupId); goCommunity('meetups');
                   }}
