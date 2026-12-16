@@ -948,6 +948,8 @@ export const ko: typeof en = {
       pagesDeploy: '병합 후 Pages 배포 성공 확인',
       seedContent: '초기 시드 콘텐츠·모임 준비',
       bundleTightening: '번들 예산 목표까지 줄이기 (진입·피드 청크 분리)',
+      pushSetup: '푸시 실수신 (VAPID 키·발송 함수·재배포)',
+      scheduledPublish: '예약 글 자동 발행 스케줄 연결',
       deadCodeFiles: '죽은 코드 파일 삭제 (데모·프로토타입·AppShell)',
       businessInfo: '사업자 정보·고객지원 이메일·개인정보 보호책임자 입력',
       legalReview: '약관·개인정보·환불·연령 정책 법률 검토',

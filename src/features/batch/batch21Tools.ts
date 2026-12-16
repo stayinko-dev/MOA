@@ -22,13 +22,17 @@ export const LAUNCH_GATES: LaunchGate[] = [
   { id: 'policyDrafts', state: 'done' },
   { id: 'accountDeletion', state: 'done' },
   { id: 'reportBlock', state: 'done' },
+  // Entry, feed, and entry-CSS chunks are all under their launch
+  // targets (batch units 22, 39, 45; docs/performance.md).
+  { id: 'bundleTightening', state: 'done' },
   // Implemented, but not yet verified end to end.
   { id: 'masterSql', state: 'pending' },
   { id: 'realAccountE2e', state: 'pending' },
   { id: 'pagesDeploy', state: 'pending' },
   { id: 'seedContent', state: 'pending' },
-  { id: 'bundleTightening', state: 'pending' },
   { id: 'deadCodeFiles', state: 'pending' },
+  { id: 'pushSetup', state: 'pending' },
+  { id: 'scheduledPublish', state: 'pending' },
   // Only the owner can decide or provide these.
   { id: 'businessInfo', state: 'owner' },
   { id: 'legalReview', state: 'owner' },
@@ -66,8 +70,8 @@ export function summarizeLaunchReadiness(
 /**
  * Bundle budgets in KB. `target` is the launch goal from
  * docs/performance.md; `ceiling` is the interim regression guard
- * enforced by scripts/bundle-check.mjs until the entry chunk
- * (both locales ship in it today) and the feed chunk are split.
+ * enforced by scripts/bundle-check.mjs now that the entry, feed, and CSS chunks are split;
+ * ceilings stay as regression guards above the targets.
  * Keep the ceilings in sync with that script.
  */
 export const BUNDLE_BUDGETS = [
