@@ -113,6 +113,9 @@ const MyPostWeeklyTrendPanel = lazy(() => import('../batch/Batch83Panels')
 // Batch unit 84: my meetup weekly trend under my meetup week.
 const MyMeetupWeeklyTrendPanel = lazy(() => import('../batch/Batch84Panels')
   .then((m) => ({ default: m.MyMeetupWeeklyTrendPanel })));
+// Batch unit 85: my comment weekly trend under comment month.
+const MyCommentWeeklyTrendPanel = lazy(() => import('../batch/Batch85Panels')
+  .then((m) => ({ default: m.MyCommentWeeklyTrendPanel })));
 import { MyAttendancePanel } from '../batch/Batch10Panels';
 import { InterestChangePanel } from '../batch/Batch13Panels';
 import { MyContributionPanel } from '../batch/Batch16Panels';
@@ -681,6 +684,10 @@ export function ProfileScreen({
 
           <Suspense fallback={null}>
             <MyCommentMonthPanel />
+          </Suspense>
+
+          <Suspense fallback={null}>
+            <MyCommentWeeklyTrendPanel />
           </Suspense>
 
           <ReviewCollectionPanel

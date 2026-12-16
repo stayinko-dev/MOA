@@ -168,6 +168,10 @@ const TopicCommentRankPanel = lazy(() =>
 const MyInterestMonthPanel = lazy(() =>
   import('../batch/Batch84Panels')
     .then((m) => ({ default: m.MyInterestMonthPanel })));
+// Batch unit 85: photo hashtags under photo topics.
+const PhotoHashtagSummaryPanel = lazy(() =>
+  import('../batch/Batch85Panels')
+    .then((m) => ({ default: m.PhotoHashtagSummaryPanel })));
 import {
   getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment,
   updatePost, deletePost, toggleSave, togglePin, recordFeedFeedback,
@@ -3342,6 +3346,14 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                 posts={posts}
                 topicLabel={topicLabel}
                 onPickTopic={setTopic}
+                onOpenPost={(postId) => void openPostById(postId)}
+              />
+            </Suspense>
+
+            <Suspense fallback={null}>
+              <PhotoHashtagSummaryPanel
+                posts={posts}
+                onPickHashtag={openHashtag}
                 onOpenPost={(postId) => void openPostById(postId)}
               />
             </Suspense>
