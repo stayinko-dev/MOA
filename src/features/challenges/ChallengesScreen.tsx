@@ -65,6 +65,10 @@ const MyChallengeRecordPanel = lazy(
 const CheerHighlightsPanel = lazy(
   () => import('../batch/Batch61Panels')
     .then((m) => ({ default: m.CheerHighlightsPanel })));
+// Batch unit 62: participant regions under the ranking.
+const ParticipantRegionsPanel = lazy(
+  () => import('../batch/Batch62Panels')
+    .then((m) => ({ default: m.ParticipantRegionsPanel })));
 import {
   Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState,
 } from 'react';
@@ -876,6 +880,11 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
           {progress !== null && progress.length > 0 && (
             <Suspense fallback={null}>
               <ChallengeRankingBoostPanel participants={progress} />
+            </Suspense>
+          )}
+          {progress !== null && progress.length > 0 && !selected.seed && (
+            <Suspense fallback={null}>
+              <ParticipantRegionsPanel participants={progress} />
             </Suspense>
           )}
           {progress !== null && progress.length > 0

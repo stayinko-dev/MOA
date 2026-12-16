@@ -79,6 +79,9 @@ const AttendeeNewMembersPanel = lazy(() => import('../batch/Batch59Panels')
 // Batch unit 61: attendee roles in the attendee section.
 const AttendeeRolesPanel = lazy(() => import('../batch/Batch61Panels')
   .then((m) => ({ default: m.AttendeeRolesPanel })));
+// Batch unit 62: attendee activity in the attendee section.
+const AttendeeActivityPanel = lazy(() => import('../batch/Batch62Panels')
+  .then((m) => ({ default: m.AttendeeActivityPanel })));
 
 
 export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onOpenMember, onMessageMember, startCreating = false }: {
@@ -1252,6 +1255,15 @@ function MeetupCommunitySections({ meetup, onOpenMember, onMessageMember, onMeet
               attendees={attendees}
               members={members}
               waitlistCount={waitlist.length}
+            />
+          </Suspense>
+        )}
+        {attendees !== null && attendees.length > 0
+          && !meetup.sample && !meetup.seed && (
+          <Suspense fallback={null}>
+            <AttendeeActivityPanel
+              attendees={attendees}
+              onOpenMember={onOpenMember}
             />
           </Suspense>
         )}

@@ -76,6 +76,10 @@ const NewCommentHighlightPanel = lazy(() =>
 const FollowingFreshPanel = lazy(() =>
   import('../batch/Batch61Panels')
     .then((m) => ({ default: m.FollowingFreshPanel })));
+// Batch unit 62: recommended challenges under popular challenges.
+const RecommendedChallengesPanel = lazy(() =>
+  import('../batch/Batch62Panels')
+    .then((m) => ({ default: m.RecommendedChallengesPanel })));
 import {
   getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment,
   updatePost, deletePost, toggleSave, togglePin, recordFeedFeedback,
@@ -2001,6 +2005,20 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                     </button>
                   ))}
                 </div>
+              )}
+              {homeChallenges !== null && (
+                <Suspense fallback={null}>
+                  <RecommendedChallengesPanel
+                    challenges={homeChallenges}
+                    interests={homeInterests ?? []}
+                    topicLabel={topicLabel}
+                    onOpenChallenge={(challengeId) => {
+                      recordSearchQualityEvent('recommendation-click');
+                      setChallengeFocusId(challengeId);
+                      goCommunity('challenges');
+                    }}
+                  />
+                </Suspense>
               )}
             </section>
     ),
