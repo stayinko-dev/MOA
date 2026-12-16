@@ -1424,6 +1424,24 @@ export type AdminStats = {
   myGroupMonthMeetups: number | null;
   myGroupMonthBoardPosts: number | null;
   myGroupMonthActiveGroups: number | null;
+  commentTopicComments30d: number | null;
+  commentTopicPosts30d: number | null;
+  commentTopicKinds30d: number | null;
+  groupRegionTrendGroups: number | null;
+  groupRegionTrendNext28d: number | null;
+  groupRegionTrendFollowing28d: number | null;
+  reviewRegionTrend28d: number | null;
+  reviewRegionTrendPrior28d: number | null;
+  reviewRegionTrendKinds: number | null;
+  memberInterestTrendRecent28d: number | null;
+  memberInterestTrendEarlier: number | null;
+  memberInterestTrendKinds: number | null;
+  participantInterestTrendCheckins7d: number | null;
+  participantInterestTrendPrior7d: number | null;
+  participantInterestTrendKinds: number | null;
+  myCommentMonthComments: number | null;
+  myCommentMonthMembers: number | null;
+  myCommentMonthPosts: number | null;
 };
 
 /**
@@ -7908,7 +7926,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       `${titleColumn}.ilike.[Sample]%,${titleColumn}.ilike.[샘플]%`,
     ));
   }
-  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics, achievementMetrics, safetyMetrics, onboardingMetrics, batchMetrics, batch2Metrics, batch3Metrics, batch4Metrics, batch5Metrics, batch6Metrics, batch7Metrics, batch8Metrics, batch9Metrics, batch10Metrics, batch11Metrics, batch12Metrics, batch13Metrics, batch14Metrics, batch15Metrics, batch16Metrics, batch17Metrics, batch18Metrics, batch19Metrics, batch20Metrics, batch29Metrics, batch30Metrics, batch31Metrics, batch32Metrics, batch33Metrics, batch34Metrics, batch35Metrics, batch36Metrics, batch37Metrics, batch38Metrics, batch40Metrics, batch41Metrics, batch42Metrics, batch43Metrics, batch44Metrics, batch45Metrics, batch46Metrics, batch47Metrics, batch48Metrics, batch49Metrics, batch51Metrics, batch52Metrics, batch53Metrics, batch54Metrics, batch55Metrics, batch56Metrics, batch57Metrics, batch58Metrics, batch59Metrics, batch60Metrics, batch61Metrics, batch62Metrics, batch63Metrics, batch64Metrics, batch65Metrics, batch66Metrics, batch67Metrics, batch68Metrics, batch69Metrics, batch70Metrics, batch71Metrics, batch72Metrics, batch73Metrics, batch74Metrics, batch75Metrics, batch76Metrics, batch77Metrics, batch78Metrics] =
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics, achievementMetrics, safetyMetrics, onboardingMetrics, batchMetrics, batch2Metrics, batch3Metrics, batch4Metrics, batch5Metrics, batch6Metrics, batch7Metrics, batch8Metrics, batch9Metrics, batch10Metrics, batch11Metrics, batch12Metrics, batch13Metrics, batch14Metrics, batch15Metrics, batch16Metrics, batch17Metrics, batch18Metrics, batch19Metrics, batch20Metrics, batch29Metrics, batch30Metrics, batch31Metrics, batch32Metrics, batch33Metrics, batch34Metrics, batch35Metrics, batch36Metrics, batch37Metrics, batch38Metrics, batch40Metrics, batch41Metrics, batch42Metrics, batch43Metrics, batch44Metrics, batch45Metrics, batch46Metrics, batch47Metrics, batch48Metrics, batch49Metrics, batch51Metrics, batch52Metrics, batch53Metrics, batch54Metrics, batch55Metrics, batch56Metrics, batch57Metrics, batch58Metrics, batch59Metrics, batch60Metrics, batch61Metrics, batch62Metrics, batch63Metrics, batch64Metrics, batch65Metrics, batch66Metrics, batch67Metrics, batch68Metrics, batch69Metrics, batch70Metrics, batch71Metrics, batch72Metrics, batch73Metrics, batch74Metrics, batch75Metrics, batch76Metrics, batch77Metrics, batch78Metrics, batch79Metrics] =
     await Promise.all([
       count('profiles'),
       count('posts'),
@@ -8170,6 +8188,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       import('./batch76Admin').then((m) => m.getBatch76Metrics(supabase)),
       import('./batch77Admin').then((m) => m.getBatch77Metrics(supabase)),
       import('./batch78Admin').then((m) => m.getBatch78Metrics(supabase)),
+      import('./batch79Admin').then((m) => m.getBatch79Metrics(supabase)),
     ]);
   return {
     members, posts, meetups, communities, pendingJoinRequests,
@@ -9106,6 +9125,29 @@ export async function getAdminStats(): Promise<AdminStats> {
     myGroupMonthMeetups: batch78Metrics.myGroupMonthMeetups,
     myGroupMonthBoardPosts: batch78Metrics.myGroupMonthBoardPosts,
     myGroupMonthActiveGroups: batch78Metrics.myGroupMonthActiveGroups,
+    commentTopicComments30d: batch79Metrics.commentTopicComments30d,
+    commentTopicPosts30d: batch79Metrics.commentTopicPosts30d,
+    commentTopicKinds30d: batch79Metrics.commentTopicKinds30d,
+    groupRegionTrendGroups: batch79Metrics.groupRegionTrendGroups,
+    groupRegionTrendNext28d: batch79Metrics.groupRegionTrendNext28d,
+    groupRegionTrendFollowing28d:
+      batch79Metrics.groupRegionTrendFollowing28d,
+    reviewRegionTrend28d: batch79Metrics.reviewRegionTrend28d,
+    reviewRegionTrendPrior28d: batch79Metrics.reviewRegionTrendPrior28d,
+    reviewRegionTrendKinds: batch79Metrics.reviewRegionTrendKinds,
+    memberInterestTrendRecent28d:
+      batch79Metrics.memberInterestTrendRecent28d,
+    memberInterestTrendEarlier: batch79Metrics.memberInterestTrendEarlier,
+    memberInterestTrendKinds: batch79Metrics.memberInterestTrendKinds,
+    participantInterestTrendCheckins7d:
+      batch79Metrics.participantInterestTrendCheckins7d,
+    participantInterestTrendPrior7d:
+      batch79Metrics.participantInterestTrendPrior7d,
+    participantInterestTrendKinds:
+      batch79Metrics.participantInterestTrendKinds,
+    myCommentMonthComments: batch79Metrics.myCommentMonthComments,
+    myCommentMonthMembers: batch79Metrics.myCommentMonthMembers,
+    myCommentMonthPosts: batch79Metrics.myCommentMonthPosts,
   };
 }
 

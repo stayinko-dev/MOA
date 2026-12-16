@@ -135,6 +135,10 @@ const ReviewTrendPanel = lazy(
 const AttendeeRegionTrendPanel = lazy(
   () => import('../batch/Batch78Panels')
     .then((m) => ({ default: m.AttendeeRegionTrendPanel })));
+// Batch unit 79: review region trend under review trend.
+const ReviewRegionTrendPanel = lazy(
+  () => import('../batch/Batch79Panels')
+    .then((m) => ({ default: m.ReviewRegionTrendPanel })));
 
 
 export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onOpenMember, onMessageMember, startCreating = false }: {
@@ -1618,6 +1622,9 @@ function MeetupCommunitySections({ meetup, onOpenMember, onMessageMember, onMeet
               </Suspense>
               <Suspense fallback={null}>
                 <ReviewTrendPanel reviews={reviews} />
+              </Suspense>
+              <Suspense fallback={null}>
+                <ReviewRegionTrendPanel reviews={reviews} />
               </Suspense>
               <ul className="meetup-reviews">
                 {sortedReviews.map((review) => (

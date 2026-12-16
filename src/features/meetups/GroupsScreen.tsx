@@ -165,6 +165,10 @@ const MemberRegionRankPanel = lazy(
 const BoardAuthorTrendPanel = lazy(
   () => import('../batch/Batch78Panels')
     .then((m) => ({ default: m.BoardAuthorTrendPanel })));
+// Batch unit 79: member interest trend under member region ranking.
+const MemberInterestTrendPanel = lazy(
+  () => import('../batch/Batch79Panels')
+    .then((m) => ({ default: m.MemberInterestTrendPanel })));
 import { GroupPendingGuidePanel } from '../batch/Batch35Panels';
 import { GroupWeeklyBoardPanel } from '../batch/Batch40Panels';
 import { GroupHandoverPanel } from '../batch/Batch42Panels';
@@ -1776,6 +1780,18 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
         && posts !== null && !postsFailed && (
         <Suspense fallback={null}>
           <MemberRegionRankPanel members={members} posts={posts} />
+        </Suspense>
+      )}
+
+      {group.member && members !== null && !membersFailed
+        && posts !== null && !postsFailed && (
+        <Suspense fallback={null}>
+          <MemberInterestTrendPanel
+            members={members}
+            posts={posts}
+            topicLabel={(t) => copy.feed.topicLabels[
+              t as keyof typeof copy.feed.topicLabels] ?? t}
+          />
         </Suspense>
       )}
 
