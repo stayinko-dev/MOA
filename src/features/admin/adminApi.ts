@@ -141,6 +141,10 @@ import {
   BATCH42_ADMIN_UNAVAILABLE, summarizeBatch42AdminMetrics,
   type Batch42AdminMetrics,
 } from '../batch/batch42Tools';
+import {
+  BATCH43_ADMIN_UNAVAILABLE, summarizeBatch43AdminMetrics,
+  type Batch43AdminMetrics,
+} from '../batch/batch43Tools';
 import { regionOfLocation } from '../explore/exploreBrowse';
 import { EXPLORE_CATEGORIES } from '../explore/exploreApi';
 import { evaluateAchievements } from '../social/socialApi';
@@ -750,6 +754,15 @@ export type AdminStats = {
   retryEnded90d: number | null;
   retryWithNextEdition90d: number | null;
   retryCreators90d: number | null;
+  trendTaggedPosts7d: number | null;
+  trendRisingTags7d: number | null;
+  trendTagAuthors7d: number | null;
+  summaryConversations30d: number | null;
+  summaryMessages30d: number | null;
+  summarySenders30d: number | null;
+  quietNightNotifications7d: number | null;
+  quietNightMembers7d: number | null;
+  quietNightSharePercent7d: number | null;
 };
 
 /**
@@ -3474,6 +3487,74 @@ async function getBatch42Metrics(
   });
 }
 
+async function getBatch43Metrics(
+  supabase: NonNullable<ReturnType<typeof getSupabaseClient>>,
+): Promise<Batch43AdminMetrics> {
+  const now = new Date();
+  const since14d = new Date(now.getTime() - 14 * 86_400_000).toISOString();
+  const since30d = new Date(now.getTime() - 30 * 86_400_000).toISOString();
+  const since7d = new Date(now.getTime() - 7 * 86_400_000).toISOString();
+  const [postRows, messageRows, notificationRows] = await Promise.all([
+    (async () => {
+      // Scheduled posts are excluded by status once the compose
+      // migration lands; before that the fallback has no status.
+      let query = await supabase.from('posts')
+        .select('body,created_at,user_id,status,likes(user_id),comments(id)')
+        .gte('created_at', since14d)
+        .order('created_at', { ascending: false })
+        .limit(10000);
+      if (query.error) {
+        query = await supabase.from('posts')
+          .select('body,created_at,user_id,likes(user_id),comments(id)')
+          .gte('created_at', since14d)
+          .order('created_at', { ascending: false })
+          .limit(10000) as typeof query;
+      }
+      return query;
+    })(),
+    // Counts only: message bodies are never read for the dashboard.
+    supabase.from('messages')
+      .select('conversation_id,sender_id,created_at')
+      .gte('created_at', since30d)
+      .order('created_at', { ascending: false })
+      .limit(10000),
+    supabase.from('notifications')
+      .select('user_id,created_at')
+      .gte('created_at', since7d)
+      .order('created_at', { ascending: false })
+      .limit(10000),
+  ]);
+  if (postRows.error && messageRows.error && notificationRows.error) {
+    return BATCH43_ADMIN_UNAVAILABLE;
+  }
+  return summarizeBatch43AdminMetrics({
+    posts: postRows.error || !postRows.data ? null
+      : (postRows.data as any[])
+        .filter((row) => row.status !== 'scheduled')
+        .map((row) => ({
+          body: row.body ?? '',
+          createdAt: row.created_at,
+          authorId: row.user_id ?? null,
+          likeCount: Array.isArray(row.likes) ? row.likes.length : 0,
+          commentCount: Array.isArray(row.comments)
+            ? row.comments.length : 0,
+        })),
+    messages: messageRows.error || !messageRows.data ? null
+      : (messageRows.data as any[]).map((row) => ({
+        conversationId: row.conversation_id ?? '',
+        senderId: row.sender_id ?? '',
+        createdAt: row.created_at,
+      })),
+    notifications: notificationRows.error || !notificationRows.data
+      ? null
+      : (notificationRows.data as any[]).map((row) => ({
+        userId: row.user_id ?? '',
+        createdAt: row.created_at,
+      })),
+    now,
+  });
+}
+
 export async function getAdminStats(): Promise<AdminStats> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
@@ -3494,7 +3575,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       `${titleColumn}.ilike.[Sample]%,${titleColumn}.ilike.[샘플]%`,
     ));
   }
-  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics, achievementMetrics, safetyMetrics, onboardingMetrics, batchMetrics, batch2Metrics, batch3Metrics, batch4Metrics, batch5Metrics, batch6Metrics, batch7Metrics, batch8Metrics, batch9Metrics, batch10Metrics, batch11Metrics, batch12Metrics, batch13Metrics, batch14Metrics, batch15Metrics, batch16Metrics, batch17Metrics, batch18Metrics, batch19Metrics, batch20Metrics, batch29Metrics, batch30Metrics, batch31Metrics, batch32Metrics, batch33Metrics, batch34Metrics, batch35Metrics, batch36Metrics, batch37Metrics, batch38Metrics, batch40Metrics, batch41Metrics, batch42Metrics] =
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics, achievementMetrics, safetyMetrics, onboardingMetrics, batchMetrics, batch2Metrics, batch3Metrics, batch4Metrics, batch5Metrics, batch6Metrics, batch7Metrics, batch8Metrics, batch9Metrics, batch10Metrics, batch11Metrics, batch12Metrics, batch13Metrics, batch14Metrics, batch15Metrics, batch16Metrics, batch17Metrics, batch18Metrics, batch19Metrics, batch20Metrics, batch29Metrics, batch30Metrics, batch31Metrics, batch32Metrics, batch33Metrics, batch34Metrics, batch35Metrics, batch36Metrics, batch37Metrics, batch38Metrics, batch40Metrics, batch41Metrics, batch42Metrics, batch43Metrics] =
     await Promise.all([
       count('profiles'),
       count('posts'),
@@ -3685,6 +3766,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       getBatch41Metrics(supabase),
       // Batch unit 42: attendee pairs/handover/retry counts.
       getBatch42Metrics(supabase),
+      getBatch43Metrics(supabase),
     ]);
   return {
     members, posts, meetups, communities, pendingJoinRequests,
@@ -4048,6 +4130,15 @@ export async function getAdminStats(): Promise<AdminStats> {
     retryEnded90d: batch42Metrics.retryEnded90d,
     retryWithNextEdition90d: batch42Metrics.retryWithNextEdition90d,
     retryCreators90d: batch42Metrics.retryCreators90d,
+    trendTaggedPosts7d: batch43Metrics.trendTaggedPosts7d,
+    trendRisingTags7d: batch43Metrics.trendRisingTags7d,
+    trendTagAuthors7d: batch43Metrics.trendTagAuthors7d,
+    summaryConversations30d: batch43Metrics.summaryConversations30d,
+    summaryMessages30d: batch43Metrics.summaryMessages30d,
+    summarySenders30d: batch43Metrics.summarySenders30d,
+    quietNightNotifications7d: batch43Metrics.quietNightNotifications7d,
+    quietNightMembers7d: batch43Metrics.quietNightMembers7d,
+    quietNightSharePercent7d: batch43Metrics.quietNightSharePercent7d,
   };
 }
 

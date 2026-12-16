@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { useLocale } from '../../i18n/locale';
 import { preferredScrollBehavior } from '../../lib/display';
 import { relativeTime } from '../../lib/datetime';
@@ -19,6 +19,8 @@ import {
   parsePinnedConversationIds, sortConversationsWithPins,
   summarizeUnread, togglePinnedConversation, unreadConversations,
 } from '../batch/batch4Tools';
+const ConversationSummaryPanel = lazy(() => import('../batch/Batch43Panels')
+  .then((m) => ({ default: m.ConversationSummaryPanel })));
 
 export type MessageTarget =
   | { kind: 'direct'; userId: string }
@@ -546,6 +548,9 @@ function ChatThread({ conversation, onBack, onOpenMember }: {
           )}
         </div>
       )}
+      <Suspense fallback={null}>
+        <ConversationSummaryPanel messages={messages} />
+      </Suspense>
       {pinned.length > 0 && (
         <ul className="chat-pinned-list" aria-label={copy.messageTools.pinned}>
           {pinned.map((message) => (

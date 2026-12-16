@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { useLocale } from '../../i18n/locale';
 import {
   getNotifications, markAllNotificationsRead, markNotificationRead,
@@ -19,6 +19,10 @@ import {
 import { relativeTime } from '../../lib/datetime';
 import { notificationTarget } from '../batch/batch4Tools';
 import { MentionInboxPanel } from '../batch/Batch38Panels';
+const QuietHoursBanner = lazy(() => import('../batch/Batch43Panels')
+  .then((m) => ({ default: m.QuietHoursBanner })));
+const QuietHoursSettings = lazy(() => import('../batch/Batch43Panels')
+  .then((m) => ({ default: m.QuietHoursSettings })));
 
 
 export function NotificationsScreen({ onOpen, onUnreadChange, onOpenMeetup, onOpenChallenge }: {
@@ -317,6 +321,7 @@ export function NotificationsScreen({ onOpen, onUnreadChange, onOpenMeetup, onOp
                 onChange={() => void togglePreference(category)} />
             </label>
           ))}
+          <Suspense fallback={null}><QuietHoursSettings /></Suspense>
         </section>
       )}
 
@@ -327,6 +332,8 @@ export function NotificationsScreen({ onOpen, onUnreadChange, onOpenMeetup, onOp
       {actionError && (
         <p className="feed-compose-error" role="alert">{copy.notifications.actionError}</p>
       )}
+
+      <Suspense fallback={null}><QuietHoursBanner key={String(settingsOpen)} /></Suspense>
 
       <MentionInboxPanel onOpen={onOpen} />
 

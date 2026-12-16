@@ -640,6 +640,15 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'retryEnded90d', label: copy.batch42Tools.adminRetryEnded90d, value: stats.retryEnded90d },
     { key: 'retryWithNextEdition90d', label: copy.batch42Tools.adminRetryWithNextEdition90d, value: stats.retryWithNextEdition90d },
     { key: 'retryCreators90d', label: copy.batch42Tools.adminRetryCreators90d, value: stats.retryCreators90d },
+    { key: 'trendTaggedPosts7d', label: copy.batch43Tools.adminTrendTaggedPosts7d, value: stats.trendTaggedPosts7d },
+    { key: 'trendRisingTags7d', label: copy.batch43Tools.adminTrendRisingTags7d, value: stats.trendRisingTags7d },
+    { key: 'trendTagAuthors7d', label: copy.batch43Tools.adminTrendTagAuthors7d, value: stats.trendTagAuthors7d },
+    { key: 'summaryConversations30d', label: copy.batch43Tools.adminSummaryConversations30d, value: stats.summaryConversations30d },
+    { key: 'summaryMessages30d', label: copy.batch43Tools.adminSummaryMessages30d, value: stats.summaryMessages30d },
+    { key: 'summarySenders30d', label: copy.batch43Tools.adminSummarySenders30d, value: stats.summarySenders30d },
+    { key: 'quietNightNotifications7d', label: copy.batch43Tools.adminQuietNightNotifications7d, value: stats.quietNightNotifications7d },
+    { key: 'quietNightMembers7d', label: copy.batch43Tools.adminQuietNightMembers7d, value: stats.quietNightMembers7d },
+    { key: 'quietNightSharePercent7d', label: copy.batch43Tools.adminQuietNightSharePercent7d, value: stats.quietNightSharePercent7d },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {
