@@ -109,6 +109,10 @@ const GroupMemberInterestsPanel = lazy(
 const GroupInterestRankPanel = lazy(
   () => import('../batch/Batch73Panels')
     .then((m) => ({ default: m.GroupInterestRankPanel })));
+// Batch unit 74: board hashtag ranking above the board.
+const BoardHashtagRankPanel = lazy(
+  () => import('../batch/Batch74Panels')
+    .then((m) => ({ default: m.BoardHashtagRankPanel })));
 // Batch unit 63: member join trend above the roster.
 const MemberJoinTrendPanel = lazy(
   () => import('../batch/Batch63Panels')
@@ -1494,6 +1498,21 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
             });
           }}
         />
+      )}
+
+      {group.member && posts !== null && !postsFailed && (
+        <Suspense fallback={null}>
+          <BoardHashtagRankPanel
+            posts={posts}
+            onOpenPost={(postId) => {
+              setBoardFilter('all');
+              requestAnimationFrame(() => {
+                document.getElementById(`group-post-${postId}`)
+                  ?.scrollIntoView({ behavior: preferredScrollBehavior(), block: 'center' });
+              });
+            }}
+          />
+        </Suspense>
       )}
 
       {group.member && posts !== null && !postsFailed && (

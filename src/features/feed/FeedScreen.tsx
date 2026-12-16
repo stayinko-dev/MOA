@@ -108,6 +108,10 @@ const AuthorActivityPanel = lazy(() =>
 const MyGroupWeekPanel = lazy(() =>
   import('../batch/Batch68Panels')
     .then((m) => ({ default: m.MyGroupWeekPanel })));
+// Batch unit 74: my-group activity this week under group meetups.
+const MyGroupActivityWeekPanel = lazy(() =>
+  import('../batch/Batch74Panels')
+    .then((m) => ({ default: m.MyGroupActivityWeekPanel })));
 // Batch unit 69: hashtag authors under trending hashtags.
 const HashtagAuthorsPanel = lazy(() =>
   import('../batch/Batch69Panels')
@@ -1927,6 +1931,15 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
               </Suspense>
               <Suspense fallback={null}>
                 <MyGroupWeekPanel
+                  meetups={homeMeetups}
+                  onOpenMeetup={(meetupId) => {
+                    setMeetupFocusId(meetupId); goCommunity('meetups');
+                  }}
+                />
+              </Suspense>
+              <Suspense fallback={null}>
+                <MyGroupActivityWeekPanel
+                  groups={communityGroups}
                   meetups={homeMeetups}
                   onOpenMeetup={(meetupId) => {
                     setMeetupFocusId(meetupId); goCommunity('meetups');
