@@ -180,6 +180,10 @@ const FwPanel = lazy(() =>
 const ChPanel = lazy(() =>
   import('../batch/Batch87Panels')
     .then((m) => ({ default: m.ChPanel })));
+// Batch unit 88: my notifications this week under followers.
+const HnPanel = lazy(() =>
+  import('../batch/Batch88Panels')
+    .then((m) => ({ default: m.HnPanel })));
 import {
   getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment,
   updatePost, deletePost, toggleSave, togglePin, recordFeedFeedback,
@@ -3647,6 +3651,9 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
               <FwPanel
                 onOpenMember={(userId) => openAuthor(userId, false)}
               />
+            </Suspense>
+            <Suspense fallback={null}>
+              <HnPanel />
             </Suspense>
             <WeeklyHighlightsPanel
               posts={posts}
