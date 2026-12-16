@@ -101,6 +101,10 @@ const GroupsByCategoryPanel = lazy(() =>
 const GroupActivityRankPanel = lazy(() =>
   import('../batch/Batch66Panels')
     .then((m) => ({ default: m.GroupActivityRankPanel })));
+// Batch unit 67: meetup region ranking under group activity.
+const MeetupRegionRankPanel = lazy(() =>
+  import('../batch/Batch67Panels')
+    .then((m) => ({ default: m.MeetupRegionRankPanel })));
 import { ExploreComboPanel } from '../batch/Batch16Panels';
 import {
   discoverMembers,
@@ -814,6 +818,14 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
                     (item) => item.id === groupId);
                   if (group) onOpenGroup?.(group);
                 }}
+              />
+            </Suspense>
+          )}
+          {home && (
+            <Suspense fallback={null}>
+              <MeetupRegionRankPanel
+                meetups={home.allMeetups}
+                onPickRegion={setBrowseRegion}
               />
             </Suspense>
           )}

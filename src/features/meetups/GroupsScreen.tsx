@@ -121,6 +121,10 @@ const MemberFollowPanel = lazy(
 const BoardReviewsPanel = lazy(
   () => import('../batch/Batch66Panels')
     .then((m) => ({ default: m.BoardReviewsPanel })));
+// Batch unit 67: member roles above the member list.
+const MemberRolesPanel = lazy(
+  () => import('../batch/Batch67Panels')
+    .then((m) => ({ default: m.MemberRolesPanel })));
 import { GroupPendingGuidePanel } from '../batch/Batch35Panels';
 import { GroupWeeklyBoardPanel } from '../batch/Batch40Panels';
 import { GroupHandoverPanel } from '../batch/Batch42Panels';
@@ -1653,6 +1657,12 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
             members={members}
             onOpenMember={onOpenMember}
           />
+        </Suspense>
+      )}
+
+      {group.member && members !== null && !membersFailed && (
+        <Suspense fallback={null}>
+          <MemberRolesPanel members={members} />
         </Suspense>
       )}
 
