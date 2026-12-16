@@ -221,6 +221,10 @@ const HmhtwPanel = lazy(() =>
 const FhtrPanel = lazy(() =>
   import('../batch/Batch97Panels')
     .then((m) => ({ default: m.FhtrPanel })));
+// Batch unit 98: my challenge hashtags this week under meetup hashtags.
+const HchtwPanel = lazy(() =>
+  import('../batch/Batch98Panels')
+    .then((m) => ({ default: m.HchtwPanel })));
 import {
   getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment,
   updatePost, deletePost, toggleSave, togglePin, recordFeedFeedback,
@@ -3765,6 +3769,15 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                 meetups={homeMeetups}
                 onOpenMeetup={(meetupId) => {
                   setMeetupFocusId(meetupId); goCommunity('meetups');
+                }}
+              />
+            </Suspense>
+            <Suspense fallback={null}>
+              <HchtwPanel
+                challenges={homeChallenges}
+                onOpenChallenge={(challengeId) => {
+                  setChallengeFocusId(challengeId);
+                  goCommunity('challenges');
                 }}
               />
             </Suspense>
