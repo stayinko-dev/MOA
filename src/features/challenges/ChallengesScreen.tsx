@@ -47,6 +47,11 @@ const ChallengeRankingBoostPanel = lazy(
 const WeekdayPatternPanel = lazy(
   () => import('../batch/Batch57Panels')
     .then((m) => ({ default: m.WeekdayPatternPanel })));
+
+// Batch unit 58: participant activity under the ranking boost.
+const ParticipantActivityPanel = lazy(
+  () => import('../batch/Batch58Panels')
+    .then((m) => ({ default: m.ParticipantActivityPanel })));
 import {
   Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState,
 } from 'react';
@@ -852,6 +857,15 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
           {progress !== null && progress.length > 0 && (
             <Suspense fallback={null}>
               <ChallengeRankingBoostPanel participants={progress} />
+            </Suspense>
+          )}
+          {progress !== null && progress.length > 0
+            && !checkinsFailed && (
+            <Suspense fallback={null}>
+              <ParticipantActivityPanel
+                participants={progress}
+                checkins={checkins}
+              />
             </Suspense>
           )}
           {progress !== null && progress.length > 0 && (

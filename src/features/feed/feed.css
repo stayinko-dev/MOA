@@ -368,3 +368,13 @@
 .batch57-actions .feed-chip { min-height: 44px; }
 .batch57-bar { display: block; height: 6px; margin-top: 2px; border-radius: 999px; background: var(--border); overflow: hidden; }
 .batch57-bar span { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
+.batch58-panel { display: grid; gap: 6px; margin: 12px 0; }
+.batch58-title { margin: 0; font-size: 15px; }
+.batch58-note { margin: 0; color: var(--text-muted); font-size: 13.5px; line-height: 1.55; }
+.batch58-lines { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; color: var(--text-muted); font-size: 13.5px; line-height: 1.55; }
+.batch58-rows { display: grid; gap: 8px; margin: 4px 0 0; padding: 0; list-style: none; }
+.batch58-row-button { display: grid; gap: 3px; width: 100%; min-height: 44px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); color: var(--text); text-align: left; cursor: pointer; }
+.batch58-row-button span { color: var(--text-muted); font-size: 12.5px; line-height: 1.5; }
+.batch58-region-button { display: block; min-height: 44px; padding: 4px 0; border: 0; background: none; color: var(--text); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.batch58-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.batch58-actions .feed-chip { min-height: 44px; }

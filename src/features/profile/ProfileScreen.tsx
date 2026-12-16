@@ -52,6 +52,10 @@ const MyCommentActivityPanel = lazy(() => import('../batch/Batch56Panels')
 // Batch unit 57: saved posts summary above the collections.
 const SavedWeeklyPanel = lazy(() => import('../batch/Batch57Panels')
   .then((m) => ({ default: m.SavedWeeklyPanel })));
+
+// Batch unit 58: attendance boost under my attendance.
+const AttendanceBoostPanel = lazy(() => import('../batch/Batch58Panels')
+  .then((m) => ({ default: m.AttendanceBoostPanel })));
 import { MyAttendancePanel } from '../batch/Batch10Panels';
 import { InterestChangePanel } from '../batch/Batch13Panels';
 import { MyContributionPanel } from '../batch/Batch16Panels';
@@ -636,6 +640,10 @@ export function ProfileScreen({
           <AnnualReportPanel />
 
           <MyAttendancePanel />
+
+          <Suspense fallback={null}>
+            <AttendanceBoostPanel />
+          </Suspense>
 
           <MyMediaPanels />
 
