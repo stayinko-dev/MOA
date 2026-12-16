@@ -25,6 +25,10 @@ const QuietHoursSettings = lazy(() => import('../batch/Batch43Panels')
   .then((m) => ({ default: m.QuietHoursSettings })));
 const ReviewRequestCard = lazy(() => import('../batch/Batch46Panels')
   .then((m) => ({ default: m.ReviewRequestCard })));
+// Batch unit 54: category summary loads with the list.
+const NotificationCategoryPanel = lazy(
+  () => import('../batch/Batch54Panels')
+    .then((m) => ({ default: m.NotificationCategoryPanel })));
 
 
 export function NotificationsScreen({ onOpen, onUnreadChange, onOpenMeetup, onOpenChallenge }: {
@@ -338,6 +342,16 @@ export function NotificationsScreen({ onOpen, onUnreadChange, onOpenMeetup, onOp
       <Suspense fallback={null}><QuietHoursBanner key={String(settingsOpen)} /></Suspense>
 
       <MentionInboxPanel onOpen={onOpen} />
+
+      {items !== null && !failed && (
+        <Suspense fallback={null}>
+          <NotificationCategoryPanel
+            items={items}
+            activeFilter={filter}
+            onPickCategory={(category) => setFilter(category)}
+          />
+        </Suspense>
+      )}
 
       {items !== null && !failed && (
         <Suspense fallback={null}>

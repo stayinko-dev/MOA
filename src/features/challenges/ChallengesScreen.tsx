@@ -32,6 +32,11 @@ const CalendarPacePanel = lazy(
 const ParticipantCheersPanel = lazy(
   () => import('../batch/Batch53Panels')
     .then((m) => ({ default: m.ParticipantCheersPanel })));
+
+// Batch unit 54: completion forecast loads with the pace panel.
+const CompletionForecastPanel = lazy(
+  () => import('../batch/Batch54Panels')
+    .then((m) => ({ default: m.CompletionForecastPanel })));
 import {
   Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState,
 } from 'react';
@@ -746,6 +751,19 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
         {selected.joined && !checkinsFailed && (
           <Suspense fallback={null}>
             <CalendarPacePanel
+              startsOn={selected.startsOn}
+              endsOn={selected.endsOn}
+              checkedDates={checkins === null ? null : checkins
+                .filter((checkin) => checkin.mine
+                  && checkin.reviewStatus !== 'rejected')
+                .map((checkin) => checkin.checkinDate)}
+            />
+          </Suspense>
+        )}
+
+        {selected.joined && !checkinsFailed && (
+          <Suspense fallback={null}>
+            <CompletionForecastPanel
               startsOn={selected.startsOn}
               endsOn={selected.endsOn}
               checkedDates={checkins === null ? null : checkins

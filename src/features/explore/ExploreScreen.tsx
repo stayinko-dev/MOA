@@ -49,6 +49,10 @@ const CategoryDetailSummaryPanel = lazy(() =>
 const SearchTopicsPanel = lazy(() =>
   import('../batch/Batch53Panels')
     .then((m) => ({ default: m.SearchTopicsPanel })));
+// Batch unit 54: free meetups load with the explore home.
+const FreeMeetupsPanel = lazy(() =>
+  import('../batch/Batch54Panels')
+    .then((m) => ({ default: m.FreeMeetupsPanel })));
 import { ExploreComboPanel } from '../batch/Batch16Panels';
 import {
   discoverMembers,
@@ -604,6 +608,15 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
                 popularOrder={popular?.fromData ? popular.topics : []}
                 topicLabel={topicLabel}
                 onPickTopic={(t) => { setCategory('all'); setTopic(t); }}
+              />
+            </Suspense>
+          )}
+          {home && (
+            <Suspense fallback={null}>
+              <FreeMeetupsPanel
+                meetups={home.allMeetups}
+                topicLabel={topicLabel}
+                onOpenMeetup={onOpenMeetup}
               />
             </Suspense>
           )}
