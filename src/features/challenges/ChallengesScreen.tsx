@@ -89,6 +89,10 @@ const StreakHighlightsPanel = lazy(
 const ParticipantFollowPanel = lazy(
   () => import('../batch/Batch67Panels')
     .then((m) => ({ default: m.ParticipantFollowPanel })));
+// Batch unit 68: check-in text highlights above cheer highlights.
+const CheckinTextPanel = lazy(
+  () => import('../batch/Batch68Panels')
+    .then((m) => ({ default: m.CheckinTextPanel })));
 import {
   Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState,
 } from 'react';
@@ -1044,6 +1048,14 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
           )}
           <section className="meetup-section">
             <h3>{c.checkinFeed}</h3>
+            {!cheersPending && checkins !== null && checkins.length > 0 && (
+              <Suspense fallback={null}>
+                <CheckinTextPanel
+                  checkins={checkins}
+                  cheers={cheers}
+                />
+              </Suspense>
+            )}
             {!cheersPending && checkins !== null && checkins.length > 0 && (
               <Suspense fallback={null}>
                 <CheerHighlightsPanel

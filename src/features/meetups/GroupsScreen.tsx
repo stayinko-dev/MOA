@@ -125,6 +125,10 @@ const BoardReviewsPanel = lazy(
 const MemberRolesPanel = lazy(
   () => import('../batch/Batch67Panels')
     .then((m) => ({ default: m.MemberRolesPanel })));
+// Batch unit 68: board author summary under board reviews.
+const BoardAuthorPanel = lazy(
+  () => import('../batch/Batch68Panels')
+    .then((m) => ({ default: m.BoardAuthorPanel })));
 import { GroupPendingGuidePanel } from '../batch/Batch35Panels';
 import { GroupWeeklyBoardPanel } from '../batch/Batch40Panels';
 import { GroupHandoverPanel } from '../batch/Batch42Panels';
@@ -1485,6 +1489,18 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
                   ?.scrollIntoView({ behavior: preferredScrollBehavior(), block: 'center' });
               });
             }}
+          />
+        </Suspense>
+      )}
+
+      {group.member && posts !== null && !postsFailed && (
+        <Suspense fallback={null}>
+          <BoardAuthorPanel
+            posts={posts}
+            categoryLabel={(category) =>
+              gd.categories[category as keyof typeof gd.categories]
+              ?? category}
+            onOpenMember={onOpenMember}
           />
         </Suspense>
       )}
