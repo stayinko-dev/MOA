@@ -191,6 +191,10 @@ const AirsPanel = lazy(
 const RirsPanel = lazy(
   () => import('../batch/Batch94Panels')
     .then((m) => ({ default: m.RirsPanel })));
+// Batch unit 95: attendee interest-region follow tiers under interest-region.
+const AirfsPanel = lazy(
+  () => import('../batch/Batch95Panels')
+    .then((m) => ({ default: m.AirfsPanel })));
 
 
 export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onOpenMember, onMessageMember, startCreating = false }: {
@@ -1553,6 +1557,18 @@ function MeetupCommunitySections({ meetup, onOpenMember, onMessageMember, onMeet
           && !meetup.sample && !meetup.seed && (
           <Suspense fallback={null}>
             <AirsPanel
+              attendees={attendees}
+              myUserId={(members ?? [])
+                .find((member) => member.mine)?.userId ?? null}
+              myInterests={myInterests}
+              topicLabel={topicLabel}
+            />
+          </Suspense>
+        )}
+        {attendees !== null && attendees.length > 1
+          && !meetup.sample && !meetup.seed && (
+          <Suspense fallback={null}>
+            <AirfsPanel
               attendees={attendees}
               myUserId={(members ?? [])
                 .find((member) => member.mine)?.userId ?? null}

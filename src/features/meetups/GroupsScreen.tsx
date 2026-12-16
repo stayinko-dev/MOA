@@ -221,6 +221,10 @@ const MirsPanel = lazy(
 const BchsPanel = lazy(
   () => import('../batch/Batch94Panels')
     .then((m) => ({ default: m.BchsPanel })));
+// Batch unit 95: member interest-region follow tiers under interest-region.
+const MirfsPanel = lazy(
+  () => import('../batch/Batch95Panels')
+    .then((m) => ({ default: m.MirfsPanel })));
 import { GroupPendingGuidePanel } from '../batch/Batch35Panels';
 import { GroupWeeklyBoardPanel } from '../batch/Batch40Panels';
 import { GroupHandoverPanel } from '../batch/Batch42Panels';
@@ -1407,6 +1411,16 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
       {group.member && (
         <Suspense fallback={null}>
           <MirsPanel
+            members={members}
+            topicLabel={(t) => copy.feed.topicLabels[
+              t as keyof typeof copy.feed.topicLabels] ?? t}
+          />
+        </Suspense>
+      )}
+
+      {group.member && (
+        <Suspense fallback={null}>
+          <MirfsPanel
             members={members}
             topicLabel={(t) => copy.feed.topicLabels[
               t as keyof typeof copy.feed.topicLabels] ?? t}
