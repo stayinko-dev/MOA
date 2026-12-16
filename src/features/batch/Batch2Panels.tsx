@@ -8,6 +8,7 @@ import {
   saveSavedCollectionsState, type FollowingActivityResult,
 } from './batch2Api';
 import { CollectionShareButton } from './Batch38Panels';
+import { CollectionCleanupPanel } from './Batch49Panels';
 import {
   addCustomCollection, assignToCollection, buildSavedCollections,
   filterActivity, filterRecent,
@@ -199,6 +200,13 @@ export function SavedCollectionsPanel({ posts, onUnsave, onOpenPost }: {
           {text.savedCollectionCreate}
         </button>
       </form>
+      <CollectionCleanupPanel
+        posts={posts}
+        custom={custom}
+        assignments={assignments}
+        onPersist={persist}
+        topicLabel={topicLabel}
+      />
       {selected && visible.length > 0 && (
         <CollectionShareButton
           collectionName={collectionLabel(selected.kind, selected.name)}

@@ -34,6 +34,7 @@ import {
 } from '../batch/Batch9Panels';
 import { RegionStatsPanel } from '../batch/Batch13Panels';
 import { RegionCardsPanel } from '../batch/Batch33Panels';
+import { RegionWeekPanel } from '../batch/Batch49Panels';
 import { ExploreEmptyRecs } from '../batch/Batch41Panels';
 import type { EmptyRecCandidate, EmptyRecPick } from '../batch/batch41Tools';
 import { CategoryPopularsPanel } from '../batch/Batch36Panels';
@@ -919,6 +920,15 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
                 browseRegion={browseRegion}
                 onPickRegion={setBrowseRegion}
                 onToggleFavorite={toggleRegionFavorite}
+                topicLabel={topicLabel}
+              />
+              <RegionWeekPanel
+                meetups={home ? home.allMeetups : null}
+                favoriteRegions={favorites.regions}
+                myCity={myDiscovery?.city ?? ''}
+                browseRegion={browseRegion}
+                onPickRegion={setBrowseRegion}
+                onOpenMeetup={onOpenMeetup}
                 topicLabel={topicLabel}
               />
               {regionMeetups.length > 0 ? (

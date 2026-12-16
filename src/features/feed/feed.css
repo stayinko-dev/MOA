@@ -264,3 +264,16 @@
 .batch48-step-text { display: grid; gap: 1px; flex: 1; min-width: 0; }
 .batch48-step-text small { color: var(--text-muted); font-size: 12.5px; line-height: 1.45; }
 .batch48-goal { display: grid; gap: 4px; margin: 4px 0 12px; }
+/* Batch unit 49: region week, following summary, collection cleanup. */
+.batch49-region-week, .batch49-following, .batch49-cleanup { display: grid; gap: 6px; margin: 12px 0; }
+.batch49-title { margin: 0; font-size: 15px; }
+.batch49-note { margin: 0; color: var(--text-muted); font-size: 13.5px; line-height: 1.55; }
+.batch49-rows { display: grid; gap: 8px; margin: 4px 0 0; padding: 0; list-style: none; }
+.batch49-row { display: grid; gap: 4px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+.batch49-row-head { display: flex; align-items: center; gap: 8px; }
+.batch49-badge { padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-dark); font-size: 11.5px; font-weight: 700; }
+.batch49-count { margin-left: auto; color: var(--accent-dark); font-size: 12.5px; font-weight: 700; }
+.batch49-meta { margin: 0; color: var(--text-muted); font-size: 12.5px; line-height: 1.5; }
+.batch49-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.batch49-actions .feed-chip { min-height: 44px; }
+.batch49-following .feed-chips { margin-top: 2px; }

@@ -125,6 +125,8 @@ const InterestSpotlightPanel = lazy(() => import('../batch/Batch47Panels')
   .then((m) => ({ default: m.InterestSpotlightPanel })));
 const ComposeTopicSuggestions = lazy(() => import('../batch/Batch47Panels')
   .then((m) => ({ default: m.ComposeTopicSuggestions })));
+const FollowingSummaryPanel = lazy(() => import('../batch/Batch49FollowingPanel')
+  .then((m) => ({ default: m.FollowingSummaryPanel })));
 import {
   activeMentionQuery, applyMention, mentionCandidates,
 } from '../batch/batch38Tools';
@@ -2886,6 +2888,17 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
             <Suspense fallback={null}>
               <TrendingHashtagsPanel posts={posts} onPick={openHashtag} />
             </Suspense>
+
+            {scope === 'following' && (
+              <Suspense fallback={null}>
+                <FollowingSummaryPanel
+                  posts={posts}
+                  onOpenAuthor={(authorId) => openAuthor(authorId, false)}
+                  onPickTopic={setTopic}
+                  topicLabel={topicLabel}
+                />
+              </Suspense>
+            )}
 
             <TopicCollectionsPanel
               posts={posts}
