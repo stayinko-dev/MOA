@@ -176,3 +176,23 @@
 .batch42-check-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 14px; color: var(--text-muted); }
 .batch42-check-list li { display: flex; gap: 8px; align-items: baseline; }
 .batch42-check-list li.is-done { color: var(--text); }
+
+/* Batch unit 43: trending hashtags, conversation summary, quiet hours. */
+.batch43-trending { display: grid; gap: 8px; margin: 0 0 14px; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+.batch43-trending-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.batch43-trending-head h3 { margin: 0; font-family: var(--font-display); font-size: 17px; font-weight: 600; }
+.batch43-trending-head span { color: var(--text-muted); font-size: 12.5px; }
+.batch43-trend-badge { padding: 2px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-dark); font-size: 11.5px; font-weight: 600; }
+.batch43-trend-badge.is-cooling { background: var(--surface); color: var(--text-muted); border: 1px solid var(--border); }
+.batch43-note { margin: 0; color: var(--text-muted); font-size: 13.5px; line-height: 1.55; }
+.batch43-summary { display: grid; gap: 8px; margin: 0 0 14px; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+.batch43-summary-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.batch43-summary-head h3 { margin: 0; font-family: var(--font-display); font-size: 17px; font-weight: 600; }
+.batch43-summary-grid { display: grid; gap: 10px; margin: 0; }
+.batch43-summary-grid dt { color: var(--text-muted); font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; }
+.batch43-summary-grid dd { margin: 2px 0 0; font-size: 14px; color: var(--text); line-height: 1.5; }
+.batch43-quiet { display: grid; gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+.batch43-quiet-hours { display: flex; flex-wrap: wrap; gap: 12px; }
+.batch43-quiet-hours label { display: grid; gap: 4px; color: var(--text-muted); font-size: 13px; }
+.batch43-quiet-hours select { min-height: 44px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; }
+.batch43-quiet-banner { margin: 14px 0; padding: 12px 14px; border: 1px solid var(--accent); border-radius: var(--radius-card); background: var(--accent-soft); color: var(--text); font-size: 13.5px; line-height: 1.55; }

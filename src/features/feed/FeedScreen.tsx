@@ -112,6 +112,8 @@ import { ShortcutList } from '../batch/Batch28Panels';
 import { findMemberIdByUsername } from '../profile/profileApi';
 import { ScheduledDraftManager } from '../batch/Batch38Panels';
 import { NewMembersWelcomeCard } from '../batch/Batch41Panels';
+const TrendingHashtagsPanel = lazy(() => import('../batch/Batch43Panels')
+  .then((m) => ({ default: m.TrendingHashtagsPanel })));
 import {
   activeMentionQuery, applyMention, mentionCandidates,
 } from '../batch/batch38Tools';
@@ -2810,6 +2812,10 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                   : copy.batch11Tools.feedRefresh}
               </button>
             </div>
+
+            <Suspense fallback={null}>
+              <TrendingHashtagsPanel posts={posts} onPick={openHashtag} />
+            </Suspense>
 
             <TopicCollectionsPanel
               posts={posts}
