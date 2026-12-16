@@ -113,6 +113,10 @@ const MemberJoinTrendPanel = lazy(
 const BoardQuestionsPanel = lazy(
   () => import('../batch/Batch64Panels')
     .then((m) => ({ default: m.BoardQuestionsPanel })));
+// Batch unit 65: member follow picks under member anniversaries.
+const MemberFollowPanel = lazy(
+  () => import('../batch/Batch65Panels')
+    .then((m) => ({ default: m.MemberFollowPanel })));
 import { GroupPendingGuidePanel } from '../batch/Batch35Panels';
 import { GroupWeeklyBoardPanel } from '../batch/Batch40Panels';
 import { GroupHandoverPanel } from '../batch/Batch42Panels';
@@ -1247,6 +1251,15 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
       {group.member && (
         <Suspense fallback={null}>
           <MemberAnniversariesPanel
+            members={members}
+            onOpenMember={onOpenMember}
+          />
+        </Suspense>
+      )}
+
+      {group.member && (
+        <Suspense fallback={null}>
+          <MemberFollowPanel
             members={members}
             onOpenMember={onOpenMember}
           />

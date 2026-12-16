@@ -28,6 +28,9 @@ const UnreadCleanupPanel = lazy(() => import('../batch/Batch53Panels')
 // Batch unit 59: group chat summary in community conversations.
 const GroupChatSummaryPanel = lazy(() => import('../batch/Batch59Panels')
   .then((m) => ({ default: m.GroupChatSummaryPanel })));
+// Batch unit 65: my message week under the unread cleanup panel.
+const MessageWeekPanel = lazy(() => import('../batch/Batch65Panels')
+  .then((m) => ({ default: m.MessageWeekPanel })));
 import { sortUnreadOldestFirst } from '../batch/batch53Tools';
 
 export type MessageTarget =
@@ -217,6 +220,11 @@ export function MessagesScreen({ target, onUnreadChange, onOpenMember }: {
             }}
             onOpenConversation={(id) => setOpenId(id)}
           />
+        </Suspense>
+      )}
+      {conversations !== null && available && !loadFailed && (
+        <Suspense fallback={null}>
+          <MessageWeekPanel conversations={conversations} />
         </Suspense>
       )}
       {pinNotice && <p className="feed-compose-error" role="alert">{pinNotice}</p>}

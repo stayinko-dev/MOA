@@ -88,6 +88,10 @@ const TopicNewPostsPanel = lazy(() =>
 const MonthActivityPanel = lazy(() =>
   import('../batch/Batch64Panels')
     .then((m) => ({ default: m.MonthActivityPanel })));
+// Batch unit 65: popular topics this week under this-month activity.
+const PopularTopicsWeekPanel = lazy(() =>
+  import('../batch/Batch65Panels')
+    .then((m) => ({ default: m.PopularTopicsWeekPanel })));
 import {
   getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment,
   updatePost, deletePost, toggleSave, togglePin, recordFeedFeedback,
@@ -2060,6 +2064,14 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
               </Suspense>
               <Suspense fallback={null}>
                 <MonthActivityPanel
+                  posts={posts}
+                  interests={homeInterests ?? []}
+                  topicLabel={topicLabel}
+                  onOpenPost={openPost}
+                />
+              </Suspense>
+              <Suspense fallback={null}>
+                <PopularTopicsWeekPanel
                   posts={posts}
                   interests={homeInterests ?? []}
                   topicLabel={topicLabel}
