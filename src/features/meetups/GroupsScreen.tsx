@@ -96,6 +96,11 @@ const GroupOpsBoostPanel = lazy(
 const GroupMemberRegionsPanel = lazy(
   () => import('../batch/Batch60Panels')
     .then((m) => ({ default: m.GroupMemberRegionsPanel })));
+
+// Batch unit 61: board photo collection above the gallery.
+const BoardPhotoCollectionPanel = lazy(
+  () => import('../batch/Batch61Panels')
+    .then((m) => ({ default: m.BoardPhotoCollectionPanel })));
 import { GroupPendingGuidePanel } from '../batch/Batch35Panels';
 import { GroupWeeklyBoardPanel } from '../batch/Batch40Panels';
 import { GroupHandoverPanel } from '../batch/Batch42Panels';
@@ -1512,7 +1517,20 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
             <p className="feed-empty" role="status">{m.loadingSection}</p>
           ) : galleryItems.length === 0 ? (
             <p className="feed-empty">{gd.galleryEmpty}</p>
-          ) : (
+          ) : (<>
+            <Suspense fallback={null}>
+              <BoardPhotoCollectionPanel
+                posts={posts}
+                categoryLabel={(category) =>
+                  gd.categories[category as keyof typeof gd.categories]
+                  ?? category}
+                onOpenPhoto={(postId) => {
+                  const index = galleryItems.findIndex(
+                    (item) => item.postId === postId);
+                  if (index >= 0) setPhotoViewerIndex(index);
+                }}
+              />
+            </Suspense>
             <div className="group-gallery">
               {galleryItems.map((item, index) => (
                 <button key={`${item.postId}-${item.url}`} type="button"
@@ -1522,7 +1540,7 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
                 </button>
               ))}
             </div>
-          )}
+          </>)}
         </section>
       )}
 

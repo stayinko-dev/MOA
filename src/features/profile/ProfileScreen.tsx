@@ -56,6 +56,10 @@ const SavedWeeklyPanel = lazy(() => import('../batch/Batch57Panels')
 // Batch unit 58: attendance boost under my attendance.
 const AttendanceBoostPanel = lazy(() => import('../batch/Batch58Panels')
   .then((m) => ({ default: m.AttendanceBoostPanel })));
+
+// Batch unit 61: my post reactions above my post list.
+const MyPostReactionsPanel = lazy(() => import('../batch/Batch61Panels')
+  .then((m) => ({ default: m.MyPostReactionsPanel })));
 import { MyAttendancePanel } from '../batch/Batch10Panels';
 import { InterestChangePanel } from '../batch/Batch13Panels';
 import { MyContributionPanel } from '../batch/Batch16Panels';
@@ -651,6 +655,10 @@ export function ProfileScreen({
 
           <Suspense fallback={null}>
             <ContributionBadgesPanel posts={posts} />
+          </Suspense>
+
+          <Suspense fallback={null}>
+            <MyPostReactionsPanel posts={posts} />
           </Suspense>
 
           <h3 className="profile-posts-title">{copy.profile.myPosts}</h3>

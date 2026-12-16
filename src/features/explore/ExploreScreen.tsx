@@ -77,6 +77,10 @@ const PopularMeetupTopicsPanel = lazy(() =>
 const TodayMeetupsPanel = lazy(() =>
   import('../batch/Batch60Panels')
     .then((m) => ({ default: m.TodayMeetupsPanel })));
+// Batch unit 61: weekend challenges under today's meetups.
+const WeekendChallengesPanel = lazy(() =>
+  import('../batch/Batch61Panels')
+    .then((m) => ({ default: m.WeekendChallengesPanel })));
 import { ExploreComboPanel } from '../batch/Batch16Panels';
 import {
   discoverMembers,
@@ -708,6 +712,19 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
                   const meetup = home.allMeetups.find(
                     (item) => item.id === meetupId);
                   if (meetup) onOpenMeetup(meetup);
+                }}
+              />
+            </Suspense>
+          )}
+          {home && (
+            <Suspense fallback={null}>
+              <WeekendChallengesPanel
+                challenges={home.allChallenges}
+                topicLabel={topicLabel}
+                onOpenChallenge={(challengeId) => {
+                  const challenge = home.allChallenges.find(
+                    (item) => item.id === challengeId);
+                  if (challenge) onOpenChallenge(challenge);
                 }}
               />
             </Suspense>
