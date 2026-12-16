@@ -49,10 +49,29 @@ npm run smoke      # 핵심 페이지 스모크 점검
 - 마이그레이션 적용은 운영 DB에 직접 하지 않고, 합본 SQL을
   SQL Editor에서 한 번 실행하는 방식으로 모아서 한다.
 
+## 문서
+
+- `docs/launch-checklist.md` — 출시 체크리스트와 현재 구현 상태
+  (관리자 운영 탭 "출시 준비 상태" 패널과 같은 기준)
+- `docs/performance.md` — 번들 목표·상한과 줄이는 순서
+- `docs/accessibility.md` — 접근성 점검 기록
+- `docs/pwa-seo.md` — PWA·공유 메타·robots/sitemap 한계
+- `docs/theme-share-images.md` — 다크 모드·OG/아이콘 이미지
+- `docs/e2e-smoke.md` — 스모크 점검 대상과 실행법
+- `docs/test-environment.md` — 테스트 환경(Node 버전) 주의
+- `docs/ops-backup.md` — 운영·백업 절차
+- `docs/dead-code.md` — 삭제 대기 파일 목록과 이유
+- `docs/explore-search.md`, `docs/social-growth.md`,
+  `docs/monetization-launch.md` — 탐색·성장·수익화 설계 기록
+
 ## 출시 준비
 
-- 체크리스트와 현재 상태: `docs/launch-checklist.md`
-  (관리자 운영 탭 "출시 준비 상태" 패널과 같은 기준)
+- 기능 개발은 PR #133까지 병합됐고 자동 테스트 861개가
+  통과한다 (2026-12-16 기준). 남은 큰 항목은 미적용
+  마이그레이션 16개 마스터 합본 SQL 적용, 실계정 E2E,
+  시드 콘텐츠, 푸시 실수신(VAPID·발송 함수), 예약 글
+  자동 발행 스케줄이다. 자세한 상태는
+  `docs/launch-checklist.md` 0절을 본다.
 - 결제와 소셜 로그인은 결정 전까지 보류 중이다. 버튼이 있어도
   제공자가 연결됐다는 뜻이 아니다.
 - 병합과 배포는 별개다. 병합 후 Pages 배포 성공까지 확인한다.

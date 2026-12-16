@@ -946,6 +946,8 @@ export const en = {
       pagesDeploy: 'Confirm Pages deploy success after merges',
       seedContent: 'Seed content and first meetups',
       bundleTightening: 'Shrink bundles to target (split entry and feed chunks)',
+      pushSetup: 'Real push receipt (VAPID key, sender function, redeploy)',
+      scheduledPublish: 'Scheduled-post auto-publish schedule',
       deadCodeFiles: 'Delete dead-code files (demo, prototypes, AppShell)',
       businessInfo: 'Business details, support email, privacy officer',
       legalReview: 'Legal review of terms, privacy, refunds, age policy',
