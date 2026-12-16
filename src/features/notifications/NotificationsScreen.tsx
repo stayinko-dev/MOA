@@ -23,6 +23,8 @@ const QuietHoursBanner = lazy(() => import('../batch/Batch43Panels')
   .then((m) => ({ default: m.QuietHoursBanner })));
 const QuietHoursSettings = lazy(() => import('../batch/Batch43Panels')
   .then((m) => ({ default: m.QuietHoursSettings })));
+const ReviewRequestCard = lazy(() => import('../batch/Batch46Panels')
+  .then((m) => ({ default: m.ReviewRequestCard })));
 
 
 export function NotificationsScreen({ onOpen, onUnreadChange, onOpenMeetup, onOpenChallenge }: {
@@ -336,6 +338,12 @@ export function NotificationsScreen({ onOpen, onUnreadChange, onOpenMeetup, onOp
       <Suspense fallback={null}><QuietHoursBanner key={String(settingsOpen)} /></Suspense>
 
       <MentionInboxPanel onOpen={onOpen} />
+
+      {items !== null && !failed && (
+        <Suspense fallback={null}>
+          <ReviewRequestCard items={items} onOpen={handleOpen} />
+        </Suspense>
+      )}
 
       {failed ? (
         <section className="feed-error" role="alert">

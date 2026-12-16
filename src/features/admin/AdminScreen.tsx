@@ -667,6 +667,15 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'overviewGroups30d', label: copy.batch45Tools.adminOverviewGroups30d, value: stats.overviewGroups30d },
     { key: 'overviewMeetupsUpcoming', label: copy.batch45Tools.adminOverviewMeetupsUpcoming, value: stats.overviewMeetupsUpcoming },
     { key: 'overviewPosts7d', label: copy.batch45Tools.adminOverviewPosts7d, value: stats.overviewPosts7d },
+    { key: 'reviewRequests7d', label: copy.batch46Tools.adminReviewRequests7d, value: stats.reviewRequests7d },
+    { key: 'reviewRequestUnread', label: copy.batch46Tools.adminReviewRequestUnread, value: stats.reviewRequestUnread },
+    { key: 'reviewRequestMembers7d', label: copy.batch46Tools.adminReviewRequestMembers7d, value: stats.reviewRequestMembers7d },
+    { key: 'reportGroups30d', label: copy.batch46Tools.adminReportGroups30d, value: stats.reportGroups30d },
+    { key: 'reportBoardPosts30d', label: copy.batch46Tools.adminReportBoardPosts30d, value: stats.reportBoardPosts30d },
+    { key: 'reportNewMembers30d', label: copy.batch46Tools.adminReportNewMembers30d, value: stats.reportNewMembers30d },
+    { key: 'cheerComments7d', label: copy.batch46Tools.adminCheerComments7d, value: stats.cheerComments7d },
+    { key: 'cheerAuthors7d', label: copy.batch46Tools.adminCheerAuthors7d, value: stats.cheerAuthors7d },
+    { key: 'cheeredCheckins7d', label: copy.batch46Tools.adminCheeredCheckins7d, value: stats.cheeredCheckins7d },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {

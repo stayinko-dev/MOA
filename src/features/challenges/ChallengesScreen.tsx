@@ -16,7 +16,13 @@ import { ChallengeSeasonPanel } from '../batch/Batch34Panels';
 import { CelebrationSharePanel } from '../batch/Batch37Panels';
 import { ChallengeCategoryStatsPanel } from '../batch/Batch20Panels';
 import { ChallengeRetryPanel } from '../batch/Batch42Panels';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+const CheerSummaryPanel = lazy(() => import('../batch/Batch46Panels')
+  .then((m) => ({ default: m.CheerSummaryPanel })));
+const CheerPhraseChips = lazy(() => import('../batch/Batch46Panels')
+  .then((m) => ({ default: m.CheerPhraseChips })));
+import {
+  Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState,
+} from 'react';
 import { useLocale } from '../../i18n/locale';
 import { ReportDialog, type ReportTarget } from '../safety/ReportDialog';
 import { EmptyState } from '../../components/EmptyState';
@@ -853,6 +859,14 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
           )}
           <section className="meetup-section">
             <h3>{c.checkinFeed}</h3>
+            {!cheersPending && checkins !== null && checkins.length > 0 && (
+              <Suspense fallback={null}>
+                <CheerSummaryPanel
+                  cheers={cheers}
+                  checkinIds={checkins.map((row) => row.id)}
+                />
+              </Suspense>
+            )}
             {cheersPending && checkins !== null && checkins.length > 0 && (
               <p className="meetup-join-note" role="status">{d.cheerUnavailable}</p>
             )}
@@ -1005,6 +1019,14 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
                           </ul>
                         )}
                         <div className="challenge-cheer-form">
+                          <Suspense fallback={null}>
+                            <CheerPhraseChips
+                              draft={cheerDrafts[checkin.id] ?? ''}
+                              onChange={(next) => setCheerDrafts((prev) => ({
+                                ...prev, [checkin.id]: next,
+                              }))}
+                            />
+                          </Suspense>
                           <textarea rows={2} maxLength={500}
                             value={cheerDrafts[checkin.id] ?? ''}
                             placeholder={d.cheerPlaceholder}
