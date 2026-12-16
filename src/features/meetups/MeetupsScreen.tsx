@@ -85,6 +85,9 @@ const AttendeeActivityPanel = lazy(() => import('../batch/Batch62Panels')
 // Batch unit 63: review authors under the review trust panel.
 const ReviewAuthorsPanel = lazy(() => import('../batch/Batch63Panels')
   .then((m) => ({ default: m.ReviewAuthorsPanel })));
+// Batch unit 64: attendee follow picks in the attendee section.
+const AttendeeFollowPanel = lazy(() => import('../batch/Batch64Panels')
+  .then((m) => ({ default: m.AttendeeFollowPanel })));
 
 
 export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onOpenMember, onMessageMember, startCreating = false }: {
@@ -1276,6 +1279,19 @@ function MeetupCommunitySections({ meetup, onOpenMember, onMessageMember, onMeet
             <AttendeeNewMembersPanel
               attendees={attendees}
               members={members}
+              onOpenMember={onOpenMember}
+            />
+          </Suspense>
+        )}
+        {attendees !== null && attendees.length > 1
+          && !meetup.sample && !meetup.seed && (
+          <Suspense fallback={null}>
+            <AttendeeFollowPanel
+              attendees={attendees}
+              myUserId={(members ?? [])
+                .find((member) => member.mine)?.userId ?? null}
+              myInterests={myInterests}
+              topicLabel={topicLabel}
               onOpenMember={onOpenMember}
             />
           </Suspense>

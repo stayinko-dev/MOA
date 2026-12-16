@@ -109,6 +109,10 @@ const GroupMemberInterestsPanel = lazy(
 const MemberJoinTrendPanel = lazy(
   () => import('../batch/Batch63Panels')
     .then((m) => ({ default: m.MemberJoinTrendPanel })));
+// Batch unit 64: board questions above the board.
+const BoardQuestionsPanel = lazy(
+  () => import('../batch/Batch64Panels')
+    .then((m) => ({ default: m.BoardQuestionsPanel })));
 import { GroupPendingGuidePanel } from '../batch/Batch35Panels';
 import { GroupWeeklyBoardPanel } from '../batch/Batch40Panels';
 import { GroupHandoverPanel } from '../batch/Batch42Panels';
@@ -1432,6 +1436,21 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
             });
           }}
         />
+      )}
+
+      {group.member && posts !== null && !postsFailed && (
+        <Suspense fallback={null}>
+          <BoardQuestionsPanel
+            posts={posts}
+            onOpenPost={(postId) => {
+              setBoardFilter('question');
+              requestAnimationFrame(() => {
+                document.getElementById(`group-post-${postId}`)
+                  ?.scrollIntoView({ behavior: preferredScrollBehavior(), block: 'center' });
+              });
+            }}
+          />
+        </Suspense>
       )}
 
       {group.member && (

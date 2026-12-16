@@ -73,6 +73,10 @@ const ParticipantRegionsPanel = lazy(
 const CheckinTimePatternPanel = lazy(
   () => import('../batch/Batch63Panels')
     .then((m) => ({ default: m.CheckinTimePatternPanel })));
+// Batch unit 64: photo check-in time under check-in time.
+const PhotoCheckinTimePanel = lazy(
+  () => import('../batch/Batch64Panels')
+    .then((m) => ({ default: m.PhotoCheckinTimePanel })));
 import {
   Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState,
 } from 'react';
@@ -895,6 +899,12 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
             && !checkinsFailed && !selected.seed && (
             <Suspense fallback={null}>
               <CheckinTimePatternPanel checkins={checkins} />
+            </Suspense>
+          )}
+          {checkins !== null && checkins.length > 0
+            && !checkinsFailed && !selected.seed && (
+            <Suspense fallback={null}>
+              <PhotoCheckinTimePanel checkins={checkins} />
             </Suspense>
           )}
           {progress !== null && progress.length > 0
