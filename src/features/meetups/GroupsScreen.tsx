@@ -129,6 +129,10 @@ const MemberRolesPanel = lazy(
 const BoardAuthorPanel = lazy(
   () => import('../batch/Batch68Panels')
     .then((m) => ({ default: m.BoardAuthorPanel })));
+// Batch unit 69: member region ranking under member regions.
+const GroupRegionRankPanel = lazy(
+  () => import('../batch/Batch69Panels')
+    .then((m) => ({ default: m.GroupRegionRankPanel })));
 import { GroupPendingGuidePanel } from '../batch/Batch35Panels';
 import { GroupWeeklyBoardPanel } from '../batch/Batch40Panels';
 import { GroupHandoverPanel } from '../batch/Batch42Panels';
@@ -1652,6 +1656,12 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
       {group.member && members !== null && !membersFailed && (
         <Suspense fallback={null}>
           <GroupMemberRegionsPanel members={members} />
+        </Suspense>
+      )}
+
+      {group.member && members !== null && !membersFailed && (
+        <Suspense fallback={null}>
+          <GroupRegionRankPanel members={members} />
         </Suspense>
       )}
 
