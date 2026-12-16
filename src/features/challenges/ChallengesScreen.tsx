@@ -27,6 +27,11 @@ const ChallengeGoalHelperPanel = lazy(
 const CalendarPacePanel = lazy(
   () => import('../batch/Batch52Panels')
     .then((m) => ({ default: m.CalendarPacePanel })));
+
+// Batch unit 53: participant cheers load with the check-in feed.
+const ParticipantCheersPanel = lazy(
+  () => import('../batch/Batch53Panels')
+    .then((m) => ({ default: m.ParticipantCheersPanel })));
 import {
   Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState,
 } from 'react';
@@ -892,6 +897,14 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
                 <CheerSummaryPanel
                   cheers={cheers}
                   checkinIds={checkins.map((row) => row.id)}
+                />
+              </Suspense>
+            )}
+            {!cheersPending && checkins !== null && checkins.length > 0 && (
+              <Suspense fallback={null}>
+                <ParticipantCheersPanel
+                  checkins={checkins}
+                  cheers={cheers}
                 />
               </Suspense>
             )}

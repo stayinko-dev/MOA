@@ -60,6 +60,11 @@ const GroupCategoryActivityPanel = lazy(
 const RankingBreadthPanel = lazy(
   () => import('../batch/Batch52Panels')
     .then((m) => ({ default: m.RankingBreadthPanel })));
+
+// Batch unit 53: announcement collection loads with announcements.
+const AnnouncementCollectionPanel = lazy(
+  () => import('../batch/Batch53Panels')
+    .then((m) => ({ default: m.AnnouncementCollectionPanel })));
 import { GroupPendingGuidePanel } from '../batch/Batch35Panels';
 import { GroupWeeklyBoardPanel } from '../batch/Batch40Panels';
 import { GroupHandoverPanel } from '../batch/Batch42Panels';
@@ -1270,6 +1275,12 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
                 '{count}', String(announcementReads.unreadCount))}</>
             )}
           </h3>
+          <Suspense fallback={null}>
+            <AnnouncementCollectionPanel
+              announcements={posts === null ? null : announcements}
+              unreadIds={announcementReads.unreadIds}
+            />
+          </Suspense>
           {announcements.length > 0 && (
             <p className="meetup-field-hint">
               {copy.batch29Tools.announcementReadNote}
