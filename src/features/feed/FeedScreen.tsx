@@ -176,6 +176,10 @@ const PhotoHashtagSummaryPanel = lazy(() =>
 const FwPanel = lazy(() =>
   import('../batch/Batch86Panels')
     .then((m) => ({ default: m.FwPanel })));
+// Batch unit 87: comment hashtags under photo hashtags.
+const ChPanel = lazy(() =>
+  import('../batch/Batch87Panels')
+    .then((m) => ({ default: m.ChPanel })));
 import {
   getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment,
   updatePost, deletePost, toggleSave, togglePin, recordFeedFeedback,
@@ -3356,6 +3360,14 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
 
             <Suspense fallback={null}>
               <PhotoHashtagSummaryPanel
+                posts={posts}
+                onPickHashtag={openHashtag}
+                onOpenPost={(postId) => void openPostById(postId)}
+              />
+            </Suspense>
+
+            <Suspense fallback={null}>
+              <ChPanel
                 posts={posts}
                 onPickHashtag={openHashtag}
                 onOpenPost={(postId) => void openPostById(postId)}
