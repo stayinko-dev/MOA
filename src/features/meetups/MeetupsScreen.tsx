@@ -199,6 +199,10 @@ const AirfsPanel = lazy(
 const RirfPanel = lazy(
   () => import('../batch/Batch96Panels')
     .then((m) => ({ default: m.RirfPanel })));
+// Batch unit 97: attendee interest-region ranking under follow tiers.
+const AirrPanel = lazy(
+  () => import('../batch/Batch97Panels')
+    .then((m) => ({ default: m.AirrPanel })));
 
 
 export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onOpenMember, onMessageMember, startCreating = false }: {
@@ -1573,6 +1577,19 @@ function MeetupCommunitySections({ meetup, onOpenMember, onMessageMember, onMeet
           && !meetup.sample && !meetup.seed && (
           <Suspense fallback={null}>
             <AirfsPanel
+              attendees={attendees}
+              myUserId={(members ?? [])
+                .find((member) => member.mine)?.userId ?? null}
+              myInterests={myInterests}
+              topicLabel={topicLabel}
+            />
+          </Suspense>
+        )}
+        {attendees !== null && attendees.length > 1
+          && !meetup.sample && !meetup.seed && (
+          <Suspense fallback={null}>
+            <AirrPanel
+              eventId={meetup.id}
               attendees={attendees}
               myUserId={(members ?? [])
                 .find((member) => member.mine)?.userId ?? null}
