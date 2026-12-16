@@ -856,6 +856,18 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'groupChatMessages7d', label: copy.batch59Tools.adminGroupChatMessages7d, value: stats.groupChatMessages7d },
     { key: 'groupChatSenders7d', label: copy.batch59Tools.adminGroupChatSenders7d, value: stats.groupChatSenders7d },
     { key: 'groupChatConversations7d', label: copy.batch59Tools.adminGroupChatConversations7d, value: stats.groupChatConversations7d },
+    { key: 'commentHighlightComments7d', label: copy.batch60Tools.adminCommentHighlightComments7d, value: stats.commentHighlightComments7d },
+    { key: 'commentHighlightCommenters7d', label: copy.batch60Tools.adminCommentHighlightCommenters7d, value: stats.commentHighlightCommenters7d },
+    { key: 'commentHighlightReplies7d', label: copy.batch60Tools.adminCommentHighlightReplies7d, value: stats.commentHighlightReplies7d },
+    { key: 'todayMeetupsToday', label: copy.batch60Tools.adminTodayMeetupsToday, value: stats.todayMeetupsToday },
+    { key: 'todayMeetupsGoing', label: copy.batch60Tools.adminTodayMeetupsGoing, value: stats.todayMeetupsGoing },
+    { key: 'todayMeetupsFree', label: copy.batch60Tools.adminTodayMeetupsFree, value: stats.todayMeetupsFree },
+    { key: 'groupRegionMembersKnown', label: copy.batch60Tools.adminGroupRegionMembersKnown, value: stats.groupRegionMembersKnown },
+    { key: 'groupRegionKinds', label: copy.batch60Tools.adminGroupRegionKinds, value: stats.groupRegionKinds },
+    { key: 'groupRegionGroups', label: copy.batch60Tools.adminGroupRegionGroups, value: stats.groupRegionGroups },
+    { key: 'myRecordCheckins30d', label: copy.batch60Tools.adminMyRecordCheckins30d, value: stats.myRecordCheckins30d },
+    { key: 'myRecordPhoto30d', label: copy.batch60Tools.adminMyRecordPhoto30d, value: stats.myRecordPhoto30d },
+    { key: 'myRecordMembers30d', label: copy.batch60Tools.adminMyRecordMembers30d, value: stats.myRecordMembers30d },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {

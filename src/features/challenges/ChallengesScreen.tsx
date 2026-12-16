@@ -56,6 +56,10 @@ const ParticipantActivityPanel = lazy(
 const PhotoHighlightsPanel = lazy(
   () => import('../batch/Batch59Panels')
     .then((m) => ({ default: m.PhotoHighlightsPanel })));
+// Batch unit 60: my challenge record under the weekday pattern.
+const MyChallengeRecordPanel = lazy(
+  () => import('../batch/Batch60Panels')
+    .then((m) => ({ default: m.MyChallengeRecordPanel })));
 import {
   Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState,
 } from 'react';
@@ -801,6 +805,12 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
                   && checkin.reviewStatus !== 'rejected')
                 .map((checkin) => checkin.checkinDate)}
             />
+          </Suspense>
+        )}
+
+        {selected.joined && !checkinsFailed && (
+          <Suspense fallback={null}>
+            <MyChallengeRecordPanel checkins={checkins} />
           </Suspense>
         )}
 

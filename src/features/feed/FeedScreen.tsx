@@ -68,6 +68,10 @@ const CommentHeavyPanel = lazy(() =>
 const MyWeekSchedulePanel = lazy(() =>
   import('../batch/Batch59Panels')
     .then((m) => ({ default: m.MyWeekSchedulePanel })));
+// Batch unit 60: new-comment highlight above the comment list.
+const NewCommentHighlightPanel = lazy(() =>
+  import('../batch/Batch60Panels')
+    .then((m) => ({ default: m.NewCommentHighlightPanel })));
 import {
   getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment,
   updatePost, deletePost, toggleSave, togglePin, recordFeedFeedback,
@@ -2201,6 +2205,11 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                       onOpenMention={openMention} />
 
             <h3 className="feed-comments-title">{copy.feed.comments}</h3>
+            {!selected.sample && comments !== null && !commentsFailed && (
+              <Suspense fallback={null}>
+                <NewCommentHighlightPanel comments={comments} />
+              </Suspense>
+            )}
             {!selected.sample && comments !== null && comments.length > 1 && (
               <div className="feed-chips" role="tablist" aria-label={copy.feed.comments}>
                 {([

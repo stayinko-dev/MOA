@@ -92,6 +92,10 @@ const MemberAnniversariesPanel = lazy(
 const GroupOpsBoostPanel = lazy(
   () => import('../batch/Batch59Panels')
     .then((m) => ({ default: m.GroupOpsBoostPanel })));
+// Batch unit 60: member regions above the roster.
+const GroupMemberRegionsPanel = lazy(
+  () => import('../batch/Batch60Panels')
+    .then((m) => ({ default: m.GroupMemberRegionsPanel })));
 import { GroupPendingGuidePanel } from '../batch/Batch35Panels';
 import { GroupWeeklyBoardPanel } from '../batch/Batch40Panels';
 import { GroupHandoverPanel } from '../batch/Batch42Panels';
@@ -1546,6 +1550,12 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
           members={members}
           onOpenMember={onOpenMember}
         />
+      )}
+
+      {group.member && members !== null && !membersFailed && (
+        <Suspense fallback={null}>
+          <GroupMemberRegionsPanel members={members} />
+        </Suspense>
       )}
 
       <section className="meetup-section">
