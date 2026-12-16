@@ -164,6 +164,10 @@ const HomeGroupMonthPanel = lazy(() =>
 const TopicCommentRankPanel = lazy(() =>
   import('../batch/Batch83Panels')
     .then((m) => ({ default: m.TopicCommentRankPanel })));
+// Batch unit 84: my-interest month under my-interest week.
+const MyInterestMonthPanel = lazy(() =>
+  import('../batch/Batch84Panels')
+    .then((m) => ({ default: m.MyInterestMonthPanel })));
 import {
   getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment,
   updatePost, deletePost, toggleSave, togglePin, recordFeedFeedback,
@@ -2031,6 +2035,20 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
               )}
               <Suspense fallback={null}>
                 <MyInterestWeekPanel
+                  interests={homeInterests}
+                  posts={posts}
+                  meetups={homeMeetups}
+                  challenges={homeChallenges}
+                  groups={communityGroups}
+                  topicLabel={topicLabel}
+                  onPickTopic={() => setTab('explore')}
+                  onOpenMeetup={(meetupId) => {
+                    setMeetupFocusId(meetupId); goCommunity('meetups');
+                  }}
+                />
+              </Suspense>
+              <Suspense fallback={null}>
+                <MyInterestMonthPanel
                   interests={homeInterests}
                   posts={posts}
                   meetups={homeMeetups}
