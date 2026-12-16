@@ -175,6 +175,10 @@ const RirtPanel = lazy(
 const AifsPanel = lazy(
   () => import('../batch/Batch89Panels')
     .then((m) => ({ default: m.AifsPanel })));
+// Batch unit 91: attendee region follow under interest follow.
+const ArfsPanel = lazy(
+  () => import('../batch/Batch91Panels')
+    .then((m) => ({ default: m.ArfsPanel })));
 
 
 export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onOpenMember, onMessageMember, startCreating = false }: {
@@ -1520,6 +1524,16 @@ function MeetupCommunitySections({ meetup, onOpenMember, onMessageMember, onMeet
                 .find((member) => member.mine)?.userId ?? null}
               myInterests={myInterests}
               topicLabel={topicLabel}
+            />
+          </Suspense>
+        )}
+        {attendees !== null && attendees.length > 1
+          && !meetup.sample && !meetup.seed && (
+          <Suspense fallback={null}>
+            <ArfsPanel
+              attendees={attendees}
+              myUserId={(members ?? [])
+                .find((member) => member.mine)?.userId ?? null}
             />
           </Suspense>
         )}
