@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { useLocale } from '../../i18n/locale';
 import { formatDateTime } from '../../lib/datetime';
 import {
@@ -20,6 +20,11 @@ import {
 import { LaunchReadinessPanel } from '../batch/Batch21Panels';
 import { CssA11yRecheckPanel } from '../batch/Batch23Panels';
 import { OpsAutoCheckPanel } from '../batch/Batch24Panels';
+
+// Batch unit 99: error records, security, audit, content queue,
+// sanctions and table probes, split out of the admin chunk.
+const Batch99AdminPanels = lazy(
+  () => import('../admin/Batch99AdminPanels'));
 
 /**
  * Admin operations checklist: deploy version, migration probes, seed
@@ -288,6 +293,10 @@ export function OpsPanel() {
           </div>
         ))}
       </div>
+
+      <Suspense fallback={null}>
+        <Batch99AdminPanels />
+      </Suspense>
 
       <LaunchReadinessPanel />
       <CssA11yRecheckPanel />
