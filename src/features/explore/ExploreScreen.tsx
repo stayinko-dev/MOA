@@ -93,6 +93,10 @@ const MyRegionMeetupsPanel = lazy(() =>
 const ChallengesByCategoryPanel = lazy(() =>
   import('../batch/Batch64Panels')
     .then((m) => ({ default: m.ChallengesByCategoryPanel })));
+// Batch unit 65: groups by category under challenges by category.
+const GroupsByCategoryPanel = lazy(() =>
+  import('../batch/Batch65Panels')
+    .then((m) => ({ default: m.GroupsByCategoryPanel })));
 import { ExploreComboPanel } from '../batch/Batch16Panels';
 import {
   discoverMembers,
@@ -779,6 +783,20 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
                     (item) => item.id === challengeId);
                   if (challenge) onOpenChallenge(challenge);
                 }}
+              />
+            </Suspense>
+          )}
+          {home && (
+            <Suspense fallback={null}>
+              <GroupsByCategoryPanel
+                groups={home.allGroups}
+                topicLabel={topicLabel}
+                onOpenGroup={(groupId) => {
+                  const group = home.allGroups.find(
+                    (item) => item.id === groupId);
+                  if (group) onOpenGroup?.(group);
+                }}
+                onPickTopic={(t) => { setCategory('all'); setTopic(t); }}
               />
             </Suspense>
           )}

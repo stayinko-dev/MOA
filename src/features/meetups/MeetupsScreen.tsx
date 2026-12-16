@@ -88,6 +88,9 @@ const ReviewAuthorsPanel = lazy(() => import('../batch/Batch63Panels')
 // Batch unit 64: attendee follow picks in the attendee section.
 const AttendeeFollowPanel = lazy(() => import('../batch/Batch64Panels')
   .then((m) => ({ default: m.AttendeeFollowPanel })));
+// Batch unit 65: place regions under the host's other meetups.
+const PlaceRegionsPanel = lazy(() => import('../batch/Batch65Panels')
+  .then((m) => ({ default: m.PlaceRegionsPanel })));
 
 
 export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onOpenMember, onMessageMember, startCreating = false }: {
@@ -453,6 +456,18 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onO
               meetups={meetups}
               current={selected}
               topicLabel={topicLabel}
+              onOpenMeetup={(meetupId) => {
+                setSelectedId(meetupId);
+                setRsvpError(null); setJoinNote(null);
+              }}
+            />
+          </Suspense>
+        )}
+        {!selected.sample && (
+          <Suspense fallback={null}>
+            <PlaceRegionsPanel
+              meetups={meetups}
+              thisLocation={selected.location}
               onOpenMeetup={(meetupId) => {
                 setSelectedId(meetupId);
                 setRsvpError(null); setJoinNote(null);
