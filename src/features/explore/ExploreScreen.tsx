@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  Suspense, lazy, useCallback, useEffect, useRef, useState,
+} from 'react';
 import { useLocale } from '../../i18n/locale';
 import { POST_TOPICS, type FeedPost } from '../feed/feedApi';
 import type { Meetup } from '../meetups/meetupsApi';
@@ -38,6 +40,10 @@ import { RegionWeekPanel } from '../batch/Batch49Panels';
 import { ExploreEmptyRecs } from '../batch/Batch41Panels';
 import type { EmptyRecCandidate, EmptyRecPick } from '../batch/batch41Tools';
 import { CategoryPopularsPanel } from '../batch/Batch36Panels';
+// Batch unit 52: category detail summary loads with the detail.
+const CategoryDetailSummaryPanel = lazy(() =>
+  import('../batch/Batch52Panels')
+    .then((m) => ({ default: m.CategoryDetailSummaryPanel })));
 import { ExploreComboPanel } from '../batch/Batch16Panels';
 import {
   discoverMembers,
@@ -681,6 +687,17 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
           <p className="explore-category-description">
             {xt.categoryDescriptions[categoryDetailId as keyof typeof xt.categoryDescriptions]}
           </p>
+          {categoryDetail && (
+            <Suspense fallback={null}>
+              <CategoryDetailSummaryPanel
+                meetups={categoryDetail.meetups}
+                groups={categoryDetail.groups}
+                challenges={categoryDetail.challenges}
+                posts={categoryDetail.posts}
+                topicLabel={topicLabel}
+              />
+            </Suspense>
+          )}
           <div className="feed-chips">
             {(EXPLORE_CATEGORIES.find((c) => c.id === categoryDetailId)?.topics ?? [])
               .map((t) => (

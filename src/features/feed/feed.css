@@ -292,3 +292,16 @@
 .batch51-level-proven { background: var(--accent); color: var(--surface); }
 .batch51-bar { display: block; height: 6px; margin-top: 4px; border-radius: 999px; background: var(--border); overflow: hidden; }
 .batch51-bar span { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
+.batch52-panel { display: grid; gap: 6px; margin: 12px 0; }
+.batch52-title { margin: 0; font-size: 15px; }
+.batch52-note { margin: 0; color: var(--text-muted); font-size: 13.5px; line-height: 1.55; }
+.batch52-lines { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; color: var(--text-muted); font-size: 13.5px; line-height: 1.55; }
+.batch52-rows { display: grid; gap: 8px; margin: 4px 0 0; padding: 0; list-style: none; }
+.batch52-row-card { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+.batch52-row-main { display: grid; gap: 3px; min-width: 0; }
+.batch52-row-main > span { color: var(--text-muted); font-size: 12.5px; line-height: 1.5; }
+.batch52-quote { padding: 8px 10px; border-radius: 10px; background: var(--accent-soft); color: var(--text); }
+.batch52-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.batch52-actions .feed-chip { min-height: 44px; }
+.batch52-bar { display: block; height: 6px; margin-top: 2px; border-radius: 999px; background: var(--border); overflow: hidden; }
+.batch52-bar span { display: block; height: 100%; border-radius: 999px; background: var(--accent); }

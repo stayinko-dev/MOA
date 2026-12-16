@@ -23,6 +23,10 @@ const CheerPhraseChips = lazy(() => import('../batch/Batch46Panels')
 const ChallengeGoalHelperPanel = lazy(
   () => import('../batch/Batch48Panels')
     .then((m) => ({ default: m.ChallengeGoalHelperPanel })));
+// Batch unit 52: calendar pace loads with the streak calendar.
+const CalendarPacePanel = lazy(
+  () => import('../batch/Batch52Panels')
+    .then((m) => ({ default: m.CalendarPacePanel })));
 import {
   Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState,
 } from 'react';
@@ -732,6 +736,19 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
                 && checkin.reviewStatus !== 'rejected')
               .map((checkin) => checkin.checkinDate)}
           />
+        )}
+
+        {selected.joined && !checkinsFailed && (
+          <Suspense fallback={null}>
+            <CalendarPacePanel
+              startsOn={selected.startsOn}
+              endsOn={selected.endsOn}
+              checkedDates={checkins === null ? null : checkins
+                .filter((checkin) => checkin.mine
+                  && checkin.reviewStatus !== 'rejected')
+                .map((checkin) => checkin.checkinDate)}
+            />
+          </Suspense>
         )}
 
         {selected.joined && (

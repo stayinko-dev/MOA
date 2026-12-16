@@ -24,6 +24,13 @@ const ExploreScreen = lazy(() =>
 const WeekendCurationPanel = lazy(() =>
   import('../batch/Batch51Panels')
     .then((m) => ({ default: m.WeekendCurationPanel })));
+// Batch unit 52: question boost + weekly boost load lazily too.
+const QuestionBoostPanel = lazy(() =>
+  import('../batch/Batch52Panels')
+    .then((m) => ({ default: m.QuestionBoostPanel })));
+const WeeklyBoostPanel = lazy(() =>
+  import('../batch/Batch52Panels')
+    .then((m) => ({ default: m.WeeklyBoostPanel })));
 import {
   getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment,
   updatePost, deletePost, toggleSave, togglePin, recordFeedFeedback,
@@ -1708,14 +1715,19 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
             </section>
     ),
     question: (
-      <DailyQuestionCard
-        onAnswer={(draftText) => {
-          setDraft((prev) => (prev.trim() && !prev.includes(draftText.trim())
-            ? `${draftText}\n${prev}` : draftText));
-          setSelectedId(null); setMemberId(null); setComposing(true);
-        }}
-        onSeeAnswers={openHashtag}
-      />
+      <>
+        <DailyQuestionCard
+          onAnswer={(draftText) => {
+            setDraft((prev) => (prev.trim() && !prev.includes(draftText.trim())
+              ? `${draftText}\n${prev}` : draftText));
+            setSelectedId(null); setMemberId(null); setComposing(true);
+          }}
+          onSeeAnswers={openHashtag}
+        />
+        <Suspense fallback={null}>
+          <QuestionBoostPanel posts={posts} />
+        </Suspense>
+      </>
     ),
     weekly: (
             <section className="home-section" aria-label={copy.batch5Tools.weeklyTitle}>
@@ -1753,6 +1765,13 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                   )}
                 </div>
               )}
+              <Suspense fallback={null}>
+                <WeeklyBoostPanel
+                  posts={posts}
+                  meetups={homeMeetups}
+                  challenges={homeChallenges}
+                />
+              </Suspense>
             </section>
     ),
     schedule: (
