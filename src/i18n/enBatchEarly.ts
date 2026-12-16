@@ -704,7 +704,7 @@ export const enBatchEarly = {
   },
   batch21Tools: {
     title: 'Launch readiness',
-    body: 'Same gates as the launch checklist (docs/launch-checklist.md, PR #163, 1164 tests). Implemented but unverified work does not count as done.',
+    body: 'Same gates as the launch checklist (docs/launch-checklist.md, PR #173, 1253 tests). Implemented but unverified work does not count as done.',
     donePercent: 'Done share',
     done: 'Done',
     pending: 'Verify / finish',
