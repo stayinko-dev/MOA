@@ -161,6 +161,10 @@ const BoardPhotoTrendPanel = lazy(
 const MemberRegionRankPanel = lazy(
   () => import('../batch/Batch77Panels')
     .then((m) => ({ default: m.MemberRegionRankPanel })));
+// Batch unit 78: board author trend under board authors.
+const BoardAuthorTrendPanel = lazy(
+  () => import('../batch/Batch78Panels')
+    .then((m) => ({ default: m.BoardAuthorTrendPanel })));
 import { GroupPendingGuidePanel } from '../batch/Batch35Panels';
 import { GroupWeeklyBoardPanel } from '../batch/Batch40Panels';
 import { GroupHandoverPanel } from '../batch/Batch42Panels';
@@ -1592,6 +1596,22 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
               gd.categories[category as keyof typeof gd.categories]
               ?? category}
             onOpenMember={onOpenMember}
+          />
+        </Suspense>
+      )}
+
+      {group.member && posts !== null && !postsFailed && (
+        <Suspense fallback={null}>
+          <BoardAuthorTrendPanel
+            posts={posts}
+            onOpenMember={onOpenMember}
+            onOpenPost={(postId) => {
+              setBoardFilter('all');
+              requestAnimationFrame(() => {
+                document.getElementById(`group-post-${postId}`)
+                  ?.scrollIntoView({ behavior: preferredScrollBehavior(), block: 'center' });
+              });
+            }}
           />
         </Suspense>
       )}
