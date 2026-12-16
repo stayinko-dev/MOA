@@ -153,6 +153,10 @@ import {
   BATCH45_ADMIN_UNAVAILABLE, summarizeBatch45AdminMetrics,
   type Batch45AdminMetrics,
 } from '../batch/batch45Tools';
+import {
+  BATCH46_ADMIN_UNAVAILABLE, summarizeBatch46AdminMetrics,
+  type Batch46AdminMetrics,
+} from '../batch/batch46Tools';
 import { regionOfLocation } from '../explore/exploreBrowse';
 import { EXPLORE_CATEGORIES } from '../explore/exploreApi';
 import { evaluateAchievements } from '../social/socialApi';
@@ -789,6 +793,15 @@ export type AdminStats = {
   overviewGroups30d: number | null;
   overviewMeetupsUpcoming: number | null;
   overviewPosts7d: number | null;
+  reviewRequests7d: number | null;
+  reviewRequestUnread: number | null;
+  reviewRequestMembers7d: number | null;
+  reportGroups30d: number | null;
+  reportBoardPosts30d: number | null;
+  reportNewMembers30d: number | null;
+  cheerComments7d: number | null;
+  cheerAuthors7d: number | null;
+  cheeredCheckins7d: number | null;
 };
 
 /**
@@ -3700,6 +3713,68 @@ async function getBatch45Metrics(
   });
 }
 
+async function getBatch46Metrics(
+  supabase: NonNullable<ReturnType<typeof getSupabaseClient>>,
+): Promise<Batch46AdminMetrics> {
+  const now = new Date();
+  const since30d = new Date(now.getTime() - 30 * 86_400_000).toISOString();
+  const [requestRows, boardRows, memberRows, cheerRows] =
+    await Promise.all([
+      // Counts only: which meetup a request names is never
+      // reported, and the device snooze is never read here.
+      supabase.from('notifications')
+        .select('user_id,read_at,created_at')
+        .eq('type', 'review_request')
+        .order('created_at', { ascending: false })
+        .limit(10000),
+      // Report supply: board activity a monthly report can
+      // summarize. Report text itself is never stored.
+      supabase.from('community_posts')
+        .select('community_id,created_at')
+        .gte('created_at', since30d)
+        .limit(10000),
+      supabase.from('community_members')
+        .select('created_at')
+        .eq('status', 'active')
+        .gte('created_at', since30d)
+        .limit(10000),
+      // Cheer volume only; cheer bodies are never reported.
+      // The table arrives with the challenge-detail migration,
+      // so only these metrics stay preparing until then.
+      supabase.from('challenge_checkin_comments')
+        .select('user_id,checkin_id,created_at')
+        .order('created_at', { ascending: false })
+        .limit(10000),
+    ]);
+  if (requestRows.error && boardRows.error && memberRows.error
+    && cheerRows.error) {
+    return BATCH46_ADMIN_UNAVAILABLE;
+  }
+  return summarizeBatch46AdminMetrics({
+    reviewRequests: requestRows.error || !requestRows.data ? null
+      : (requestRows.data as any[]).map((row) => ({
+        userId: row.user_id ?? null,
+        readAt: row.read_at ?? null,
+        createdAt: row.created_at,
+      })),
+    boardPosts: boardRows.error || !boardRows.data ? null
+      : (boardRows.data as any[]).map((row) => ({
+        communityId: row.community_id ?? null,
+        createdAt: row.created_at,
+      })),
+    newMembers: memberRows.error || !memberRows.data ? null
+      : (memberRows.data as any[]).map((row) => ({
+        joinedAt: row.created_at ?? null,
+      })),
+    cheers: cheerRows.error || !cheerRows.data ? null
+      : (cheerRows.data as any[]).map((row) => ({
+        userId: row.user_id ?? null,
+        checkinId: row.checkin_id ?? null,
+        createdAt: row.created_at,
+      })),
+  });
+}
+
 export async function getAdminStats(): Promise<AdminStats> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
@@ -3720,7 +3795,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       `${titleColumn}.ilike.[Sample]%,${titleColumn}.ilike.[샘플]%`,
     ));
   }
-  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics, achievementMetrics, safetyMetrics, onboardingMetrics, batchMetrics, batch2Metrics, batch3Metrics, batch4Metrics, batch5Metrics, batch6Metrics, batch7Metrics, batch8Metrics, batch9Metrics, batch10Metrics, batch11Metrics, batch12Metrics, batch13Metrics, batch14Metrics, batch15Metrics, batch16Metrics, batch17Metrics, batch18Metrics, batch19Metrics, batch20Metrics, batch29Metrics, batch30Metrics, batch31Metrics, batch32Metrics, batch33Metrics, batch34Metrics, batch35Metrics, batch36Metrics, batch37Metrics, batch38Metrics, batch40Metrics, batch41Metrics, batch42Metrics, batch43Metrics, batch44Metrics, batch45Metrics] =
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics, achievementMetrics, safetyMetrics, onboardingMetrics, batchMetrics, batch2Metrics, batch3Metrics, batch4Metrics, batch5Metrics, batch6Metrics, batch7Metrics, batch8Metrics, batch9Metrics, batch10Metrics, batch11Metrics, batch12Metrics, batch13Metrics, batch14Metrics, batch15Metrics, batch16Metrics, batch17Metrics, batch18Metrics, batch19Metrics, batch20Metrics, batch29Metrics, batch30Metrics, batch31Metrics, batch32Metrics, batch33Metrics, batch34Metrics, batch35Metrics, batch36Metrics, batch37Metrics, batch38Metrics, batch40Metrics, batch41Metrics, batch42Metrics, batch43Metrics, batch44Metrics, batch45Metrics, batch46Metrics] =
     await Promise.all([
       count('profiles'),
       count('posts'),
@@ -3916,6 +3991,8 @@ export async function getAdminStats(): Promise<AdminStats> {
       getBatch44Metrics(supabase),
       // Batch unit 45: shorts/search/overview supply counts.
       getBatch45Metrics(supabase),
+      // Batch unit 46: review requests/report supply/cheers.
+      getBatch46Metrics(supabase),
     ]);
   return {
     members, posts, meetups, communities, pendingJoinRequests,
@@ -4307,6 +4384,15 @@ export async function getAdminStats(): Promise<AdminStats> {
     overviewGroups30d: batch45Metrics.overviewGroups30d,
     overviewMeetupsUpcoming: batch45Metrics.overviewMeetupsUpcoming,
     overviewPosts7d: batch45Metrics.overviewPosts7d,
+    reviewRequests7d: batch46Metrics.reviewRequests7d,
+    reviewRequestUnread: batch46Metrics.reviewRequestUnread,
+    reviewRequestMembers7d: batch46Metrics.reviewRequestMembers7d,
+    reportGroups30d: batch46Metrics.reportGroups30d,
+    reportBoardPosts30d: batch46Metrics.reportBoardPosts30d,
+    reportNewMembers30d: batch46Metrics.reportNewMembers30d,
+    cheerComments7d: batch46Metrics.cheerComments7d,
+    cheerAuthors7d: batch46Metrics.cheerAuthors7d,
+    cheeredCheckins7d: batch46Metrics.cheeredCheckins7d,
   };
 }
 

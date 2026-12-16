@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState,
+} from 'react';
 import { useLocale } from '../../i18n/locale';
 import { preferredScrollBehavior } from '../../lib/display';
 import {
@@ -47,6 +49,8 @@ import {
 import { GroupRulesPanel } from '../batch/Batch31Panels';
 import { MemberIntroCardsPanel } from '../batch/Batch32Panels';
 import { GroupMonthlyRecapPanel } from '../batch/Batch34Panels';
+const GroupReportSharePanel = lazy(() => import('../batch/Batch46Panels')
+  .then((m) => ({ default: m.GroupReportSharePanel })));
 import { GroupPendingGuidePanel } from '../batch/Batch35Panels';
 import { GroupWeeklyBoardPanel } from '../batch/Batch40Panels';
 import { GroupHandoverPanel } from '../batch/Batch42Panels';
@@ -1386,6 +1390,17 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
           meetups={meetups}
           members={members}
         />
+      )}
+
+      {group.member && (
+        <Suspense fallback={null}>
+          <GroupReportSharePanel
+            groupName={group.name}
+            posts={posts}
+            meetups={meetups}
+            members={members}
+          />
+        </Suspense>
       )}
 
       {group.member && (
