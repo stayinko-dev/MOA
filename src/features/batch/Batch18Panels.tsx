@@ -10,6 +10,8 @@ import {
   favoritePlaceMeetups, projectChallengeGoal,
   summarizeFollowerActivity, summarizePlaces, toggleFavoritePlace,
 } from './batch18Tools';
+import { buildPlaceFavoritesDigest } from './batch48Tools';
+import { PlaceFavoritesDigestPanel } from './Batch48Panels';
 
 /**
  * Batch unit 18 panels, no migration:
@@ -173,7 +175,11 @@ export function FavoritePlacesPanel({ meetups, onOpenMeetup }: {
   const favoriteMeetups = useMemo(
     () => favoritePlaceMeetups(rows, favorites), [rows, favorites],
   );
-  if (places.length === 0) return null;
+  // Batch unit 48: digest over the same device favorite list.
+  const digest = useMemo(() => buildPlaceFavoritesDigest({
+    meetups: rows, favoriteKeys: favorites,
+  }), [rows, favorites]);
+  if (places.length === 0 && favorites.length === 0) return null;
 
   const toggle = (label: string) => {
     const next = toggleFavoritePlace(favorites, label);
@@ -204,6 +210,11 @@ export function FavoritePlacesPanel({ meetups, onOpenMeetup }: {
           </li>
         ))}
       </ul>
+      <PlaceFavoritesDigestPanel
+        digest={digest}
+        onAddPlace={(label) => toggle(label)}
+        onOpenMeetup={onOpenMeetup}
+      />
       {favorites.length > 0 && (
         <>
           <p className="feed-field-label">{text.placeFavMeetupsTitle}</p>
