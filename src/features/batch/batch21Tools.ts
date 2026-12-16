@@ -34,7 +34,7 @@ export const LAUNCH_GATES: LaunchGate[] = [
   { id: 'pushSetup', state: 'pending' },
   { id: 'scheduledPublish', state: 'pending' },
   // Web is the reference build; native parity/store review
-  // has not been verified (batch unit 70 refresh, PR #153).
+  // has not been verified (batch unit 80 refresh, PR #163).
   { id: 'nativeRelease', state: 'pending' },
   // Only the owner can decide or provide these.
   { id: 'businessInfo', state: 'owner' },
