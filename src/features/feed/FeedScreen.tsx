@@ -140,6 +140,10 @@ const MyInterestWeekPanel = lazy(() =>
 const PhotoTopicSummaryPanel = lazy(() =>
   import('../batch/Batch77Panels')
     .then((m) => ({ default: m.PhotoTopicSummaryPanel })));
+// Batch unit 78: my meetups this month under review to-dos.
+const HomeMyMeetupMonthPanel = lazy(() =>
+  import('../batch/Batch78Panels')
+    .then((m) => ({ default: m.HomeMyMeetupMonthPanel })));
 import {
   getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment,
   updatePost, deletePost, toggleSave, togglePin, recordFeedFeedback,
@@ -1961,6 +1965,15 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
               <Suspense fallback={null}>
                 <ReviewTodoPanel
                   meetups={homeMeetups}
+                  onOpenMeetup={(meetupId) => {
+                    setMeetupFocusId(meetupId); goCommunity('meetups');
+                  }}
+                />
+              </Suspense>
+              <Suspense fallback={null}>
+                <HomeMyMeetupMonthPanel
+                  meetups={homeMeetups}
+                  topicLabel={topicLabel}
                   onOpenMeetup={(meetupId) => {
                     setMeetupFocusId(meetupId); goCommunity('meetups');
                   }}

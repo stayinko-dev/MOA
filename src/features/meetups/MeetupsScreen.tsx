@@ -131,6 +131,10 @@ const AttendeeInterestTrendPanel = lazy(
 const ReviewTrendPanel = lazy(
   () => import('../batch/Batch77Panels')
     .then((m) => ({ default: m.ReviewTrendPanel })));
+// Batch unit 78: attendee region trend under region ranking.
+const AttendeeRegionTrendPanel = lazy(
+  () => import('../batch/Batch78Panels')
+    .then((m) => ({ default: m.AttendeeRegionTrendPanel })));
 
 
 export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onOpenMember, onMessageMember, startCreating = false }: {
@@ -1363,6 +1367,15 @@ function MeetupCommunitySections({ meetup, onOpenMember, onMessageMember, onMeet
           && !meetup.sample && !meetup.seed && (
           <Suspense fallback={null}>
             <AttendeeRegionRankPanel attendees={attendees} />
+          </Suspense>
+        )}
+        {attendees !== null && attendees.length > 1
+          && !meetup.sample && !meetup.seed && (
+          <Suspense fallback={null}>
+            <AttendeeRegionTrendPanel
+              meetupId={meetup.id}
+              attendees={attendees}
+            />
           </Suspense>
         )}
         {attendees !== null && attendees.length > 1
