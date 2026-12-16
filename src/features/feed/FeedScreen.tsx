@@ -59,6 +59,11 @@ const RecommendedGroupsPanel = lazy(() =>
 const TodayChallengePanel = lazy(() =>
   import('../batch/Batch57Panels')
     .then((m) => ({ default: m.TodayChallengePanel })));
+
+// Batch unit 58: comment-heavy posts under the photo collection.
+const CommentHeavyPanel = lazy(() =>
+  import('../batch/Batch58Panels')
+    .then((m) => ({ default: m.CommentHeavyPanel })));
 import {
   getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment,
   updatePost, deletePost, toggleSave, togglePin, recordFeedFeedback,
@@ -3028,6 +3033,14 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                 posts={posts}
                 topicLabel={topicLabel}
                 onOpenPost={openPost}
+              />
+            </Suspense>
+
+            <Suspense fallback={null}>
+              <CommentHeavyPanel
+                posts={posts}
+                topicLabel={topicLabel}
+                onOpenPost={(postId) => void openPostById(postId)}
               />
             </Suspense>
 

@@ -69,6 +69,10 @@ const AttendeeRegionsPanel = lazy(() => import('../batch/Batch56Panels')
 const AttendeeMatchingPanel = lazy(() => import('../batch/Batch57Panels')
   .then((m) => ({ default: m.AttendeeMatchingPanel })));
 
+// Batch unit 58: host's other meetups under the host trust card.
+const HostOtherMeetupsPanel = lazy(() => import('../batch/Batch58Panels')
+  .then((m) => ({ default: m.HostOtherMeetupsPanel })));
+
 
 export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onOpenMember, onMessageMember, startCreating = false }: {
   focusMeetupId?: string | null;
@@ -425,6 +429,19 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onO
         {!selected.sample && selected.hostId && (
           <Suspense fallback={null}>
             <HostTrustCardPanel userId={selected.hostId} />
+          </Suspense>
+        )}
+        {!selected.sample && selected.hostId && (
+          <Suspense fallback={null}>
+            <HostOtherMeetupsPanel
+              meetups={meetups}
+              current={selected}
+              topicLabel={topicLabel}
+              onOpenMeetup={(meetupId) => {
+                setSelectedId(meetupId);
+                setRsvpError(null); setJoinNote(null);
+              }}
+            />
           </Suspense>
         )}
         {isPaidMeetup(selected.priceKrw) && !selected.rsvpedByMe && (

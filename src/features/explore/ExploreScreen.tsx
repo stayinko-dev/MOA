@@ -65,6 +65,10 @@ const ClosingSoonPanel = lazy(() =>
 const NewGroupsPanel = lazy(() =>
   import('../batch/Batch57Panels')
     .then((m) => ({ default: m.NewGroupsPanel })));
+// Batch unit 58: groups by region under new groups.
+const GroupsByRegionPanel = lazy(() =>
+  import('../batch/Batch58Panels')
+    .then((m) => ({ default: m.GroupsByRegionPanel })));
 import { ExploreComboPanel } from '../batch/Batch16Panels';
 import {
   discoverMembers,
@@ -660,6 +664,21 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
                     (item) => item.id === groupId);
                   if (group) onOpenGroup?.(group);
                 }}
+              />
+            </Suspense>
+          )}
+          {home && (
+            <Suspense fallback={null}>
+              <GroupsByRegionPanel
+                groups={home.allGroups}
+                meetups={home.allMeetups}
+                topicLabel={topicLabel}
+                onOpenGroup={(groupId) => {
+                  const group = home.allGroups.find(
+                    (item) => item.id === groupId);
+                  if (group) onOpenGroup?.(group);
+                }}
+                onPickRegion={(regionName) => setRegion(regionName)}
               />
             </Suspense>
           )}
