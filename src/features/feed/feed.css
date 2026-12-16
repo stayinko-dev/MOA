@@ -230,3 +230,21 @@
 .batch46-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .batch46-report-text { margin: 0; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); color: var(--text); font: inherit; font-size: 13.5px; line-height: 1.65; white-space: pre-wrap; word-break: keep-all; }
 .batch46-cheer-summary { display: grid; gap: 2px; margin: 0 0 10px; }
+.batch47-note { margin: 8px 0 0; color: var(--text-muted); font-size: 13.5px; line-height: 1.55; }
+.batch47-spotlight { display: grid; gap: 6px; margin: 0 0 10px; }
+.batch47-spotlight-main { display: grid; gap: 4px; width: 100%; min-height: 44px; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--accent-soft); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.batch47-spotlight-main strong { font-family: var(--font-display); font-size: 19px; font-weight: 600; }
+.batch47-spotlight-main .batch47-note { margin: 0; }
+.batch47-spotlight-badge { color: var(--accent-dark); font-size: 11.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.batch47-suggest { display: grid; gap: 4px; margin: 0 0 12px; }
+.batch47-suggest .feed-chip { display: inline-flex; align-items: baseline; gap: 6px; min-height: 44px; }
+.batch47-suggest .feed-chip:disabled { opacity: 0.55; cursor: default; }
+.batch47-suggest-reason { color: var(--text-muted); font-size: 12px; font-weight: 500; }
+.batch47-badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
+.batch47-badge { display: grid; gap: 2px; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); color: var(--text-muted); font-size: 13px; }
+.batch47-badge strong { color: var(--text); font-size: 14px; }
+.batch47-badge.is-earned { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-dark); }
+.batch47-badge-desc { font-size: 12.5px; line-height: 1.5; }
+.batch47-badge-next { display: grid; gap: 6px; margin-top: 10px; }
+.batch47-progress { height: 6px; border-radius: 999px; background: var(--border); overflow: hidden; }
+.batch47-progress span { display: block; height: 100%; border-radius: 999px; background: var(--accent); }

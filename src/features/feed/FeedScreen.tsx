@@ -121,6 +121,10 @@ import { ScheduledDraftManager } from '../batch/Batch38Panels';
 import { NewMembersWelcomeCard } from '../batch/Batch41Panels';
 const TrendingHashtagsPanel = lazy(() => import('../batch/Batch43Panels')
   .then((m) => ({ default: m.TrendingHashtagsPanel })));
+const InterestSpotlightPanel = lazy(() => import('../batch/Batch47Panels')
+  .then((m) => ({ default: m.InterestSpotlightPanel })));
+const ComposeTopicSuggestions = lazy(() => import('../batch/Batch47Panels')
+  .then((m) => ({ default: m.ComposeTopicSuggestions })));
 import {
   activeMentionQuery, applyMention, mentionCandidates,
 } from '../batch/batch38Tools';
@@ -2453,6 +2457,20 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
               ))}
             </div>
 
+            <Suspense fallback={null}>
+              <ComposeTopicSuggestions
+                body={draft}
+                interests={homeInterests ?? []}
+                recentTopics={(posts ?? [])
+                  .filter((post) => post.mine)
+                  .flatMap((post) => post.topics)}
+                selected={draftTopics}
+                topics={POST_TOPICS}
+                topicLabel={topicLabel}
+                onAdd={toggleDraftTopic}
+              />
+            </Suspense>
+
             <p className="feed-field-label">{copy.feed.visibilityLabel}</p>
             <div className="feed-visibility" role="group" aria-label={copy.feed.visibilityLabel}>
               {(['public', 'followers'] as const).map((value) => (
@@ -3126,6 +3144,29 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                 setMeetupFocusId(meetupId); goCommunity('meetups');
               }}
             />
+            <Suspense fallback={null}>
+              <InterestSpotlightPanel
+                interests={homeInterests}
+                posts={posts}
+                meetups={homeMeetups}
+                challenges={homeChallenges}
+                groups={communityGroups}
+                topicLabel={topicLabel}
+                onPickInterest={(interest) => {
+                  setExploreQuery(topicLabel(interest));
+                  setExploreNonce((n) => n + 1);
+                  setComposing(false); setSelectedId(null); setMemberId(null);
+                  setTab('explore');
+                }}
+                onOpenMeetup={(meetupId) => {
+                  setMeetupFocusId(meetupId); goCommunity('meetups');
+                }}
+                onWrite={() => {
+                  setEditingPost(null);
+                  setComposing(true); setSelectedId(null); setMemberId(null);
+                }}
+              />
+            </Suspense>
             <InterestDigestPanel
               interests={homeInterests}
               posts={posts}

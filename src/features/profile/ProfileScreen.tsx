@@ -42,6 +42,8 @@ import { ActivityCalendarPanel } from '../batch/Batch9Panels';
 import { AnnualReportPanel } from '../batch/Batch35Panels';
 const CompletenessDetailPanel = lazy(() => import('../batch/Batch44Panels')
   .then((m) => ({ default: m.CompletenessDetailPanel })));
+const ContributionBadgesPanel = lazy(() => import('../batch/Batch47Panels')
+  .then((m) => ({ default: m.ContributionBadgesPanel })));
 import { MyAttendancePanel } from '../batch/Batch10Panels';
 import { InterestChangePanel } from '../batch/Batch13Panels';
 import { MyContributionPanel } from '../batch/Batch16Panels';
@@ -626,6 +628,10 @@ export function ProfileScreen({
           <MyMediaPanels />
 
           <MyContributionPanel posts={posts} topicLabel={topicLabel} />
+
+          <Suspense fallback={null}>
+            <ContributionBadgesPanel posts={posts} />
+          </Suspense>
 
           <h3 className="profile-posts-title">{copy.profile.myPosts}</h3>
           {pinError && <p className="feed-compose-error" role="alert">{pinError}</p>}
