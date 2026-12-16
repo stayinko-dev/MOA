@@ -165,6 +165,10 @@ import {
   BATCH48_ADMIN_UNAVAILABLE, summarizeBatch48AdminMetrics,
   type Batch48AdminMetrics,
 } from '../batch/batch48Tools';
+import {
+  BATCH49_ADMIN_UNAVAILABLE, summarizeBatch49AdminMetrics,
+  type Batch49AdminMetrics,
+} from '../batch/batch49Tools';
 import { regionOfLocation } from '../explore/exploreBrowse';
 import { EXPLORE_CATEGORIES } from '../explore/exploreApi';
 import { evaluateAchievements } from '../social/socialApi';
@@ -828,6 +832,15 @@ export type AdminStats = {
   goalChallengesCreated30d: number | null;
   goalShortChallenges: number | null;
   goalLongChallenges: number | null;
+  regionWeekMeetups7d: number | null;
+  regionWeekRegions7d: number | null;
+  regionWeekTodayMeetups: number | null;
+  followingPosts7d: number | null;
+  followingAuthors7d: number | null;
+  followingPhotoPosts7d: number | null;
+  collectionSaved30d: number | null;
+  collectionSavedMembers30d: number | null;
+  collectionSavedPhoto30d: number | null;
 };
 
 /**
@@ -3897,6 +3910,72 @@ async function getBatch48Metrics(
   });
 }
 
+async function getBatch49Metrics(
+  supabase: NonNullable<ReturnType<typeof getSupabaseClient>>,
+): Promise<Batch49AdminMetrics> {
+  const [eventRows, postRows, followRows, savedRows] = await Promise.all([
+    // Region-week supply only; region names are counted, not reported.
+    (async () => {
+      let query = await supabase.from('community_events')
+        .select('starts_at,location,is_seed')
+        .limit(10000);
+      if (query.error) {
+        query = await supabase.from('community_events')
+          .select('starts_at,location')
+          .limit(10000) as typeof query;
+      }
+      return query;
+    })(),
+    // Following supply: posts by members who have followers.
+    supabase.from('posts')
+      .select('user_id,created_at,post_media(media_type)')
+      .order('created_at', { ascending: false })
+      .limit(10000),
+    supabase.from('follows')
+      .select('followed_id,status')
+      .limit(10000),
+    // Saved supply only; device collections are never read.
+    supabase.from('saved_posts')
+      .select('user_id,created_at,posts(post_media(media_type))')
+      .order('created_at', { ascending: false })
+      .limit(10000),
+  ]);
+  if (eventRows.error && postRows.error && followRows.error
+    && savedRows.error) {
+    return BATCH49_ADMIN_UNAVAILABLE;
+  }
+  const hasPhoto = (media: unknown) => Array.isArray(media)
+    && media.some((m: any) => m.media_type === 'image');
+  return summarizeBatch49AdminMetrics({
+    events: eventRows.error || !eventRows.data ? null
+      : (eventRows.data as any[]).map((row) => ({
+        startsAt: row.starts_at,
+        region: regionOfLocation(row.location ?? null),
+        seed: row.is_seed === true,
+      })),
+    posts: postRows.error || !postRows.data ? null
+      : (postRows.data as any[]).map((row) => ({
+        authorId: row.user_id ?? '',
+        createdAt: row.created_at ?? '',
+        hasPhoto: hasPhoto(row.post_media),
+      })),
+    follows: followRows.error || !followRows.data ? null
+      : (followRows.data as any[]).map((row) => ({
+        followedId: row.followed_id ?? '',
+        status: row.status ?? 'active',
+      })),
+    saved: savedRows.error || !savedRows.data ? null
+      : (savedRows.data as any[]).map((row) => {
+        const post = Array.isArray(row.posts) ? row.posts[0] : row.posts;
+        return {
+          userId: row.user_id ?? '',
+          createdAt: row.created_at ?? '',
+          hasPhoto: hasPhoto(post?.post_media),
+        };
+      }),
+  });
+}
+
 export async function getAdminStats(): Promise<AdminStats> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
@@ -3917,7 +3996,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       `${titleColumn}.ilike.[Sample]%,${titleColumn}.ilike.[샘플]%`,
     ));
   }
-  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics, achievementMetrics, safetyMetrics, onboardingMetrics, batchMetrics, batch2Metrics, batch3Metrics, batch4Metrics, batch5Metrics, batch6Metrics, batch7Metrics, batch8Metrics, batch9Metrics, batch10Metrics, batch11Metrics, batch12Metrics, batch13Metrics, batch14Metrics, batch15Metrics, batch16Metrics, batch17Metrics, batch18Metrics, batch19Metrics, batch20Metrics, batch29Metrics, batch30Metrics, batch31Metrics, batch32Metrics, batch33Metrics, batch34Metrics, batch35Metrics, batch36Metrics, batch37Metrics, batch38Metrics, batch40Metrics, batch41Metrics, batch42Metrics, batch43Metrics, batch44Metrics, batch45Metrics, batch46Metrics, batch47Metrics, batch48Metrics] =
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics, achievementMetrics, safetyMetrics, onboardingMetrics, batchMetrics, batch2Metrics, batch3Metrics, batch4Metrics, batch5Metrics, batch6Metrics, batch7Metrics, batch8Metrics, batch9Metrics, batch10Metrics, batch11Metrics, batch12Metrics, batch13Metrics, batch14Metrics, batch15Metrics, batch16Metrics, batch17Metrics, batch18Metrics, batch19Metrics, batch20Metrics, batch29Metrics, batch30Metrics, batch31Metrics, batch32Metrics, batch33Metrics, batch34Metrics, batch35Metrics, batch36Metrics, batch37Metrics, batch38Metrics, batch40Metrics, batch41Metrics, batch42Metrics, batch43Metrics, batch44Metrics, batch45Metrics, batch46Metrics, batch47Metrics, batch48Metrics, batch49Metrics] =
     await Promise.all([
       count('profiles'),
       count('posts'),
@@ -4119,6 +4198,8 @@ export async function getAdminStats(): Promise<AdminStats> {
       getBatch47Metrics(supabase),
       // Batch unit 48: place supply/new members/challenge durations.
       getBatch48Metrics(supabase),
+      // Batch unit 49: region week/following supply/saved supply.
+      getBatch49Metrics(supabase),
     ]);
   return {
     members, posts, meetups, communities, pendingJoinRequests,
@@ -4541,6 +4622,15 @@ export async function getAdminStats(): Promise<AdminStats> {
     goalChallengesCreated30d: batch48Metrics.goalChallengesCreated30d,
     goalShortChallenges: batch48Metrics.goalShortChallenges,
     goalLongChallenges: batch48Metrics.goalLongChallenges,
+    regionWeekMeetups7d: batch49Metrics.regionWeekMeetups7d,
+    regionWeekRegions7d: batch49Metrics.regionWeekRegions7d,
+    regionWeekTodayMeetups: batch49Metrics.regionWeekTodayMeetups,
+    followingPosts7d: batch49Metrics.followingPosts7d,
+    followingAuthors7d: batch49Metrics.followingAuthors7d,
+    followingPhotoPosts7d: batch49Metrics.followingPhotoPosts7d,
+    collectionSaved30d: batch49Metrics.collectionSaved30d,
+    collectionSavedMembers30d: batch49Metrics.collectionSavedMembers30d,
+    collectionSavedPhoto30d: batch49Metrics.collectionSavedPhoto30d,
   };
 }
 

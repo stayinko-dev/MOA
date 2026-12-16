@@ -694,6 +694,15 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'goalChallengesCreated30d', label: copy.batch48Tools.adminGoalChallengesCreated30d, value: stats.goalChallengesCreated30d },
     { key: 'goalShortChallenges', label: copy.batch48Tools.adminGoalShortChallenges, value: stats.goalShortChallenges },
     { key: 'goalLongChallenges', label: copy.batch48Tools.adminGoalLongChallenges, value: stats.goalLongChallenges },
+    { key: 'regionWeekMeetups7d', label: copy.batch49Tools.adminRegionWeekMeetups7d, value: stats.regionWeekMeetups7d },
+    { key: 'regionWeekRegions7d', label: copy.batch49Tools.adminRegionWeekRegions7d, value: stats.regionWeekRegions7d },
+    { key: 'regionWeekTodayMeetups', label: copy.batch49Tools.adminRegionWeekTodayMeetups, value: stats.regionWeekTodayMeetups },
+    { key: 'followingPosts7d', label: copy.batch49Tools.adminFollowingPosts7d, value: stats.followingPosts7d },
+    { key: 'followingAuthors7d', label: copy.batch49Tools.adminFollowingAuthors7d, value: stats.followingAuthors7d },
+    { key: 'followingPhotoPosts7d', label: copy.batch49Tools.adminFollowingPhotoPosts7d, value: stats.followingPhotoPosts7d },
+    { key: 'collectionSaved30d', label: copy.batch49Tools.adminCollectionSaved30d, value: stats.collectionSaved30d },
+    { key: 'collectionSavedMembers30d', label: copy.batch49Tools.adminCollectionSavedMembers30d, value: stats.collectionSavedMembers30d },
+    { key: 'collectionSavedPhoto30d', label: copy.batch49Tools.adminCollectionSavedPhoto30d, value: stats.collectionSavedPhoto30d },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {
