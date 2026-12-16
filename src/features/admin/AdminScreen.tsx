@@ -658,6 +658,15 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'hostMemberships', label: copy.batch44Tools.adminHostMemberships, value: stats.hostMemberships },
     { key: 'moderatorMemberships', label: copy.batch44Tools.adminModeratorMemberships, value: stats.moderatorMemberships },
     { key: 'pendingMemberships', label: copy.batch44Tools.adminPendingMemberships, value: stats.pendingMemberships },
+    { key: 'shortsNew7d', label: copy.batch45Tools.adminShortsNew7d, value: stats.shortsNew7d },
+    { key: 'shortsAuthors7d', label: copy.batch45Tools.adminShortsAuthors7d, value: stats.shortsAuthors7d },
+    { key: 'shortsEngagement7d', label: copy.batch45Tools.adminShortsEngagement7d, value: stats.shortsEngagement7d },
+    { key: 'searchTopics30d', label: copy.batch45Tools.adminSearchTopics30d, value: stats.searchTopics30d },
+    { key: 'searchTopicPosts30d', label: copy.batch45Tools.adminSearchTopicPosts30d, value: stats.searchTopicPosts30d },
+    { key: 'searchTopicAuthors30d', label: copy.batch45Tools.adminSearchTopicAuthors30d, value: stats.searchTopicAuthors30d },
+    { key: 'overviewGroups30d', label: copy.batch45Tools.adminOverviewGroups30d, value: stats.overviewGroups30d },
+    { key: 'overviewMeetupsUpcoming', label: copy.batch45Tools.adminOverviewMeetupsUpcoming, value: stats.overviewMeetupsUpcoming },
+    { key: 'overviewPosts7d', label: copy.batch45Tools.adminOverviewPosts7d, value: stats.overviewPosts7d },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {

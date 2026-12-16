@@ -11,6 +11,11 @@ import {
   captionPreview, getShorts, parseStoredMuted, serializeMuted,
   SHORTS_MUTED_KEY, type ShortPost,
 } from './shortsApi';
+import {
+  parseShortsHistory, recordShortWatch, serializeShortsHistory,
+  shortProgressPercent, shortsResumeTarget, visibleShortsHistory,
+  SHORTS_HISTORY_KEY, type ShortWatchEntry,
+} from '../batch/batch45Tools';
 import './shorts.css';
 
 /**
@@ -46,6 +51,32 @@ export function ShortsScreen() {
   const [commentError, setCommentError] = useState<string | null>(null);
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
   const videoRefs = useRef(new Map<string, HTMLVideoElement>());
+  const cardRefs = useRef(new Map<string, HTMLElement>());
+  // Batch unit 45: watch history / continue watching, device only.
+  const [history, setHistory] = useState<ShortWatchEntry[]>(() => {
+    try {
+      return parseShortsHistory(
+        window.localStorage.getItem(SHORTS_HISTORY_KEY));
+    } catch { return []; }
+  });
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [resumeDismissed, setResumeDismissed] = useState(false);
+  const historyRef = useRef(history);
+  historyRef.current = history;
+  const saveHistory = useCallback((next: ShortWatchEntry[]) => {
+    setHistory(next);
+    try {
+      window.localStorage.setItem(
+        SHORTS_HISTORY_KEY, serializeShortsHistory(next));
+    } catch { /* private mode: history lasts for this session */ }
+  }, []);
+  const noteWatch = useCallback((
+    id: string, positionSec?: number, durationSec?: number,
+  ) => {
+    saveHistory(recordShortWatch(historyRef.current, {
+      id, watchedAt: Date.now(), positionSec, durationSec,
+    }));
+  }, [saveHistory]);
   const pendingLikes = useRef(new Set<string>());
   const pendingSaves = useRef(new Set<string>());
   const sheetRef = useRef<HTMLDivElement>(null);
@@ -85,17 +116,26 @@ export function ShortsScreen() {
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         const video = entry.target as HTMLVideoElement;
+        const shortId = video.dataset.shortId;
         if (entry.intersectionRatio >= 0.6) {
           video.muted = muted;
           void video.play().catch(() => { /* autoplay refusal: tap to play */ });
+          if (shortId) {
+            noteWatch(shortId, video.currentTime,
+              Number.isFinite(video.duration) ? video.duration : undefined);
+          }
         } else {
           video.pause();
+          if (shortId && video.currentTime > 0) {
+            noteWatch(shortId, video.currentTime,
+              Number.isFinite(video.duration) ? video.duration : undefined);
+          }
         }
       });
     }, { threshold: [0, 0.6, 1] });
     videoRefs.current.forEach((video) => observer.observe(video));
     return () => observer.disconnect();
-  }, [shorts, muted, sheetOpen, reportTarget]);
+  }, [shorts, muted, sheetOpen, reportTarget, noteWatch]);
 
   function togglePlay(short: ShortPost) {
     const video = videoRefs.current.get(short.id);
@@ -244,6 +284,19 @@ export function ShortsScreen() {
     }
   }
 
+  const jumpToShort = (entry: ShortWatchEntry) => {
+    setHistoryOpen(false);
+    setResumeDismissed(true);
+    cardRefs.current.get(entry.id)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const video = videoRefs.current.get(entry.id);
+    if (video && entry.positionSec > 1
+      && (!Number.isFinite(video.duration)
+        || entry.positionSec < video.duration)) {
+      try { video.currentTime = entry.positionSec; } catch { /* seek best-effort */ }
+    }
+  };
+
   const topicLabel = (topic: string) =>
     copy.feed.topicLabels[topic as keyof typeof copy.feed.topicLabels] ?? topic;
 
@@ -273,16 +326,103 @@ export function ShortsScreen() {
     <section className="shorts-screen">
       <div className="shorts-head">
         <h2 className="shorts-title">{copy.shorts.title}</h2>
-        <button
-          type="button"
-          className="shorts-mute"
-          aria-pressed={!muted}
-          onClick={() => setMuted((prev) => !prev)}
-        >
-          {muted ? copy.shorts.unmute : copy.shorts.mute}
-        </button>
+        <span className="shorts-head-actions">
+          <button
+            type="button"
+            className="shorts-mute"
+            aria-expanded={historyOpen}
+            onClick={() => setHistoryOpen((prev) => !prev)}
+          >
+            {copy.batch45Tools.historyToggle}
+          </button>
+          <button
+            type="button"
+            className="shorts-mute"
+            aria-pressed={!muted}
+            onClick={() => setMuted((prev) => !prev)}
+          >
+            {muted ? copy.shorts.unmute : copy.shorts.mute}
+          </button>
+        </span>
       </div>
       {isSample && <p className="shorts-sample-note">{copy.shorts.sampleNote}</p>}
+      {(() => {
+        const resume = resumeDismissed || isSample ? null
+          : shortsResumeTarget(history, shorts.map((s) => s.id));
+        const watched = visibleShortsHistory(
+          history, shorts.map((s) => s.id));
+        return (
+          <>
+            {resume && (
+              <div className="batch45-resume" role="status">
+                <span>
+                  <strong>{copy.batch45Tools.resumeTitle}</strong>
+                  {' '}{copy.batch45Tools.resumeLine}
+                </span>
+                <span className="batch45-resume-actions">
+                  <button type="button" className="batch45-resume-go"
+                    onClick={() => jumpToShort(resume)}>
+                    {copy.batch45Tools.resumeButton}
+                  </button>
+                  <button type="button" className="batch45-resume-skip"
+                    onClick={() => setResumeDismissed(true)}>
+                    {copy.batch45Tools.resumeDismiss}
+                  </button>
+                </span>
+              </div>
+            )}
+            {historyOpen && (
+              <section className="batch45-history"
+                aria-label={copy.batch45Tools.historyTitle}>
+                <div className="batch45-history-head">
+                  <h3>{copy.batch45Tools.historyTitle}</h3>
+                  {history.length > 0 && (
+                    <button type="button" className="batch45-history-clear"
+                      onClick={() => saveHistory([])}>
+                      {copy.batch45Tools.historyClear}
+                    </button>
+                  )}
+                </div>
+                {watched.length === 0 ? (
+                  <p className="batch45-note">
+                    {copy.batch45Tools.historyEmpty}</p>
+                ) : (
+                  <ul className="batch45-history-list">
+                    {watched.map((entry) => {
+                      const short = shorts.find((s) => s.id === entry.id);
+                      if (!short) return null;
+                      const percent = shortProgressPercent(entry);
+                      return (
+                        <li key={entry.id}>
+                          <button type="button"
+                            className="batch45-history-item"
+                            onClick={() => jumpToShort(entry)}>
+                            <span>
+                              <strong>{short.displayName}</strong>
+                              {' '}{short.body.slice(0, 60)}
+                            </span>
+                            <span className="batch45-history-meta">
+                              {percent !== null
+                                ? copy.batch45Tools.watchedProgress
+                                  .replace('{percent}', String(percent))
+                                : copy.batch45Tools.watchedBadge}
+                              {' · '}{relativeTime(
+                                new Date(entry.watchedAt).toISOString(),
+                                locale)}
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+                <p className="batch45-note">
+                  {copy.batch45Tools.historyNote}</p>
+              </section>
+            )}
+          </>
+        );
+      })()}
       {actionError && <p className="shorts-like-error" role="alert">{actionError}</p>}
       {actionNote && <p className="shorts-action-note" role="status">{actionNote}</p>}
 
@@ -291,7 +431,11 @@ export function ShortsScreen() {
           const expanded = expandedCaptions.has(short.id);
           const caption = captionPreview(short.body, expanded);
           return (
-            <article key={short.id} className="shorts-card">
+            <article key={short.id} className="shorts-card"
+              ref={(el) => {
+                if (el) cardRefs.current.set(short.id, el);
+                else cardRefs.current.delete(short.id);
+              }}>
               {short.videoUrl ? (
                 <video
                   ref={(el) => {
@@ -299,6 +443,7 @@ export function ShortsScreen() {
                     else videoRefs.current.delete(short.id);
                   }}
                   className="shorts-video"
+                  data-short-id={short.id}
                   src={short.videoUrl}
                   muted={muted}
                   loop
@@ -320,6 +465,12 @@ export function ShortsScreen() {
                     <span>@{short.username}</span>
                     {short.sample && (
                       <span className="shorts-sample-badge">{copy.feed.sampleBadge}</span>
+                    )}
+                    {!short.sample
+                      && history.some((entry) => entry.id === short.id) && (
+                      <span className="batch45-watched-badge">
+                        {copy.batch45Tools.watchedBadge}
+                      </span>
                     )}
                   </p>
                   <p className="shorts-body">

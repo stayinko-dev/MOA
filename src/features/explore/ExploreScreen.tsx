@@ -5,8 +5,8 @@ import type { Meetup } from '../meetups/meetupsApi';
 import type { Challenge } from '../challenges/challengesApi';
 import { formatDateTime } from '../../lib/datetime';
 import {
-  addRecentSearch, EXPLORE_CATEGORIES, getExploreCategory, getExploreHome,
-  getPopularTopics, parseRecentSearches, searchChallenges, searchMeetups,
+  EXPLORE_CATEGORIES, getExploreCategory, getExploreHome,
+  getPopularTopics, searchChallenges, searchMeetups,
   searchMembers, searchPosts,
   type ExploreCategoryDetail, type ExploreFilters, type ExploreHome,
   type ExploreMember, type ExploreSort,
@@ -45,6 +45,13 @@ import {
 import {
   buildSearchSuggestions, type SearchSuggestion,
 } from '../batch/batch11Tools';
+
+import {
+  addRecentSearchEntry, clearUnpinnedSearches,
+  MAX_PINNED_SEARCHES, parseRecentSearchEntries,
+  removeRecentSearchEntry, serializeRecentSearchEntries,
+  togglePinnedSearch, type RecentSearchEntry,
+} from '../batch/batch45Tools';
 
 const RECENT_KEY = 'moa-explore-recent-searches';
 
@@ -87,10 +94,24 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
   const [recruitingOnly, setRecruitingOnly] = useState(false);
   const [price, setPrice] = useState<'all' | 'free' | 'paid'>('all');
   const [joinPolicy, setJoinPolicy] = useState<'all' | 'open' | 'approval'>('all');
-  const [recent, setRecent] = useState<string[]>(() => {
-    try { return parseRecentSearches(window.localStorage.getItem(RECENT_KEY)); }
-    catch { return []; }
-  });
+  // Batch unit 45: recent searches with pin/remove, device only.
+  // The old plain string array migrates on first read.
+  const [recentEntries, setRecentEntries] = useState<RecentSearchEntry[]>(
+    () => {
+      try {
+        return parseRecentSearchEntries(
+          window.localStorage.getItem(RECENT_KEY));
+      } catch { return []; }
+    });
+  const [recentNote, setRecentNote] = useState<string | null>(null);
+  const recent = recentEntries.map((entry) => entry.term);
+  const persistRecent = (next: RecentSearchEntry[]) => {
+    setRecentEntries(next);
+    try {
+      window.localStorage.setItem(
+        RECENT_KEY, serializeRecentSearchEntries(next));
+    } catch { /* private mode: recent lasts for this session */ }
+  };
   const [home, setHome] = useState<ExploreHome | null>(null);
   const [browseRegion, setBrowseRegion] = useState<string>('all');
   const [calendarCursor, setCalendarCursor] = useState(() => {
@@ -138,9 +159,12 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
   };
 
   const saveRecent = (term: string) => {
-    setRecent((prev) => {
-      const next = addRecentSearch(prev, term);
-      try { window.localStorage.setItem(RECENT_KEY, JSON.stringify(next)); } catch { /* private mode */ }
+    setRecentEntries((prev) => {
+      const next = addRecentSearchEntry(prev, term, Date.now());
+      try {
+        window.localStorage.setItem(
+          RECENT_KEY, serializeRecentSearchEntries(next));
+      } catch { /* private mode */ }
       return next;
     });
   };
@@ -498,16 +522,52 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
             <div className="explore-term-row">
               <span className="explore-term-label">{x.recentSearches}</span>
               <div className="feed-chips">
-                {recent.map((term) => (
-                  <button key={term} type="button" className="feed-chip"
-                    onClick={() => { setQuery(term); saveRecent(term); }}>{term}</button>
+                {recentEntries.map((entry) => (
+                  <span key={entry.term} className="batch45-recent-chip">
+                    <button type="button" className="feed-chip"
+                      onClick={() => {
+                        setQuery(entry.term); saveRecent(entry.term);
+                      }}>
+                      {entry.pinned
+                        ? `${copy.batch45Tools.recentPinnedBadge} · `
+                        : ''}{entry.term}
+                    </button>
+                    <button type="button" className="batch45-recent-action"
+                      aria-pressed={entry.pinned}
+                      aria-label={entry.pinned
+                        ? copy.batch45Tools.recentUnpin
+                        : copy.batch45Tools.recentPin}
+                      onClick={() => {
+                        const result = togglePinnedSearch(
+                          recentEntries, entry.term);
+                        if (!result.changed) {
+                          setRecentNote(copy.batch45Tools.recentPinFull
+                            .replace('{count}',
+                              String(MAX_PINNED_SEARCHES)));
+                          return;
+                        }
+                        setRecentNote(null);
+                        persistRecent(result.entries);
+                      }}>
+                      {entry.pinned ? '★' : '☆'}
+                    </button>
+                    <button type="button" className="batch45-recent-action"
+                      aria-label={copy.batch45Tools.recentRemove}
+                      onClick={() => persistRecent(
+                        removeRecentSearchEntry(recentEntries, entry.term))}>
+                      ×
+                    </button>
+                  </span>
                 ))}
                 <button type="button" className="feed-chip explore-term-clear"
-                  onClick={() => {
-                    setRecent([]);
-                    try { window.localStorage.removeItem(RECENT_KEY); } catch { /* ignore */ }
-                  }}>{x.clearRecent}</button>
+                  onClick={() => persistRecent(
+                    clearUnpinnedSearches(recentEntries))}>
+                  {x.clearRecent}</button>
               </div>
+              <p className="batch45-note">{copy.batch45Tools.recentNote}</p>
+              {recentNote && (
+                <p className="batch45-note" role="status">{recentNote}</p>
+              )}
             </div>
           )}
           {popular && (
