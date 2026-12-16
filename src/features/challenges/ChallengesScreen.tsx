@@ -20,6 +20,9 @@ const CheerSummaryPanel = lazy(() => import('../batch/Batch46Panels')
   .then((m) => ({ default: m.CheerSummaryPanel })));
 const CheerPhraseChips = lazy(() => import('../batch/Batch46Panels')
   .then((m) => ({ default: m.CheerPhraseChips })));
+const ChallengeGoalHelperPanel = lazy(
+  () => import('../batch/Batch48Panels')
+    .then((m) => ({ default: m.ChallengeGoalHelperPanel })));
 import {
   Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState,
 } from 'react';
@@ -494,6 +497,14 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
               onChange={(e) => setEndsOn(e.target.value)} />
           </label>
         </div>
+        <Suspense fallback={null}>
+          <ChallengeGoalHelperPanel
+            startsOn={startsOn}
+            endsOn={endsOn}
+            dailyGoal={dailyGoal}
+            onPickEndsOn={setEndsOn}
+          />
+        </Suspense>
         <label className="profile-field">
           <span>{c.fieldCover}</span>
           <input type="file" accept="image/*"

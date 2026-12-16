@@ -685,6 +685,15 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'badgeAuthors5PlusPosts', label: copy.batch47Tools.adminBadgeAuthors5PlusPosts, value: stats.badgeAuthors5PlusPosts },
     { key: 'badgeAuthors50PlusReactions', label: copy.batch47Tools.adminBadgeAuthors50PlusReactions, value: stats.badgeAuthors50PlusReactions },
     { key: 'badgeAuthors20PlusComments', label: copy.batch47Tools.adminBadgeAuthors20PlusComments, value: stats.badgeAuthors20PlusComments },
+    { key: 'placeUpcomingWithPlace', label: copy.batch48Tools.adminPlaceUpcomingWithPlace, value: stats.placeUpcomingWithPlace },
+    { key: 'placeDistinctUpcoming', label: copy.batch48Tools.adminPlaceDistinctUpcoming, value: stats.placeDistinctUpcoming },
+    { key: 'placeRepeatUpcoming', label: copy.batch48Tools.adminPlaceRepeatUpcoming, value: stats.placeRepeatUpcoming },
+    { key: 'onboardingNewMembers30d', label: copy.batch48Tools.adminOnboardingNewMembers30d, value: stats.onboardingNewMembers30d },
+    { key: 'onboardingGroupsWithNew30d', label: copy.batch48Tools.adminOnboardingGroupsWithNew30d, value: stats.onboardingGroupsWithNew30d },
+    { key: 'onboardingPendingApprovals', label: copy.batch48Tools.adminOnboardingPendingApprovals, value: stats.onboardingPendingApprovals },
+    { key: 'goalChallengesCreated30d', label: copy.batch48Tools.adminGoalChallengesCreated30d, value: stats.goalChallengesCreated30d },
+    { key: 'goalShortChallenges', label: copy.batch48Tools.adminGoalShortChallenges, value: stats.goalShortChallenges },
+    { key: 'goalLongChallenges', label: copy.batch48Tools.adminGoalLongChallenges, value: stats.goalLongChallenges },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {

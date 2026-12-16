@@ -51,6 +51,8 @@ import { MemberIntroCardsPanel } from '../batch/Batch32Panels';
 import { GroupMonthlyRecapPanel } from '../batch/Batch34Panels';
 const GroupReportSharePanel = lazy(() => import('../batch/Batch46Panels')
   .then((m) => ({ default: m.GroupReportSharePanel })));
+const GroupOnboardingPanel = lazy(() => import('../batch/Batch48Panels')
+  .then((m) => ({ default: m.GroupOnboardingPanel })));
 import { GroupPendingGuidePanel } from '../batch/Batch35Panels';
 import { GroupWeeklyBoardPanel } from '../batch/Batch40Panels';
 import { GroupHandoverPanel } from '../batch/Batch42Panels';
@@ -1082,6 +1084,25 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
               : gd.activityQuiet}
           </p>
         </section>
+      )}
+
+      {group.member && !archived
+        && posts !== null && members !== null && meetups !== null && (
+        <Suspense fallback={null}>
+          <GroupOnboardingPanel
+            groupId={group.id}
+            groupName={group.name}
+            joinedAt={members.find((person) => person.mine)?.joinedAt
+              ?? null}
+            announcementCount={announcements.length}
+            unreadAnnouncements={announcementReads.unreadCount}
+            myBoardPostCount={posts.filter(
+              (post) => post.mine && post.kind === 'post').length}
+            upcomingMeetupCount={upcoming.length}
+            myRsvpCount={upcoming.filter(
+              (meetup) => meetup.rsvpedByMe).length}
+          />
+        </Suspense>
       )}
 
       {group.member && isManager && (
