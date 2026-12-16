@@ -189,6 +189,10 @@ const BoardHashtagTrendPanel = lazy(
 const MemberInterestRankTrendPanel = lazy(
   () => import('../batch/Batch85Panels')
     .then((m) => ({ default: m.MemberInterestRankTrendPanel })));
+// Batch unit 86: board author rank trend under author trend.
+const BarPanel = lazy(
+  () => import('../batch/Batch86Panels')
+    .then((m) => ({ default: m.BarPanel })));
 import { GroupPendingGuidePanel } from '../batch/Batch35Panels';
 import { GroupWeeklyBoardPanel } from '../batch/Batch40Panels';
 import { GroupHandoverPanel } from '../batch/Batch42Panels';
@@ -1671,6 +1675,22 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
       {group.member && posts !== null && !postsFailed && (
         <Suspense fallback={null}>
           <BoardAuthorTrendPanel
+            posts={posts}
+            onOpenMember={onOpenMember}
+            onOpenPost={(postId) => {
+              setBoardFilter('all');
+              requestAnimationFrame(() => {
+                document.getElementById(`group-post-${postId}`)
+                  ?.scrollIntoView({ behavior: preferredScrollBehavior(), block: 'center' });
+              });
+            }}
+          />
+        </Suspense>
+      )}
+
+      {group.member && posts !== null && !postsFailed && (
+        <Suspense fallback={null}>
+          <BarPanel
             posts={posts}
             onOpenMember={onOpenMember}
             onOpenPost={(postId) => {

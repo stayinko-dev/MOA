@@ -177,6 +177,10 @@ const ChallengeCategoryRegionRankPanel = lazy(() =>
 const GroupTopicRegionTrendPanel = lazy(() =>
   import('../batch/Batch85Panels')
     .then((m) => ({ default: m.GroupTopicRegionTrendPanel })));
+// Batch unit 86: meetup topic x region ranking under trend.
+const MtrPanel = lazy(() =>
+  import('../batch/Batch86Panels')
+    .then((m) => ({ default: m.MtrPanel })));
 import { ExploreComboPanel } from '../batch/Batch16Panels';
 import {
   discoverMembers,
@@ -1151,6 +1155,21 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
                   const group = home.allGroups.find(
                     (item) => item.id === groupId);
                   if (group) onOpenGroup?.(group);
+                }}
+              />
+            </Suspense>
+          )}
+          {home && (
+            <Suspense fallback={null}>
+              <MtrPanel
+                meetups={home.allMeetups}
+                topicLabel={topicLabel}
+                onPickTopic={(t) => { setCategory('all'); setTopic(t); }}
+                onPickRegion={setBrowseRegion}
+                onOpenMeetup={(meetupId) => {
+                  const meetup = home.allMeetups.find(
+                    (item) => item.id === meetupId);
+                  if (meetup) onOpenMeetup(meetup);
                 }}
               />
             </Suspense>
