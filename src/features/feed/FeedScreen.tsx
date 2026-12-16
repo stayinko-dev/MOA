@@ -104,6 +104,10 @@ const MeetupReasonBoostPanel = lazy(() =>
 const AuthorActivityPanel = lazy(() =>
   import('../batch/Batch67Panels')
     .then((m) => ({ default: m.AuthorActivityPanel })));
+// Batch unit 75: topic author ranking under author activity.
+const TopicAuthorRankPanel = lazy(() =>
+  import('../batch/Batch75Panels')
+    .then((m) => ({ default: m.TopicAuthorRankPanel })));
 // Batch unit 68: my-group meetups this week under my week schedule.
 const MyGroupWeekPanel = lazy(() =>
   import('../batch/Batch68Panels')
@@ -3245,6 +3249,15 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                 posts={posts}
                 topicLabel={topicLabel}
                 onOpenMember={(userId) => setMemberId(userId)}
+              />
+            </Suspense>
+
+            <Suspense fallback={null}>
+              <TopicAuthorRankPanel
+                posts={posts}
+                topicLabel={topicLabel}
+                onOpenMember={(userId) => setMemberId(userId)}
+                onPickTopic={setTopic}
               />
             </Suspense>
 

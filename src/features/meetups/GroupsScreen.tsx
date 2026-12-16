@@ -125,6 +125,10 @@ const BoardQuestionsPanel = lazy(
 const MemberFollowPanel = lazy(
   () => import('../batch/Batch65Panels')
     .then((m) => ({ default: m.MemberFollowPanel })));
+// Batch unit 75: member follow summary under follow picks.
+const MemberFollowSummaryPanel = lazy(
+  () => import('../batch/Batch75Panels')
+    .then((m) => ({ default: m.MemberFollowSummaryPanel })));
 // Batch unit 66: board reviews under board questions.
 const BoardReviewsPanel = lazy(
   () => import('../batch/Batch66Panels')
@@ -1292,6 +1296,15 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
       {group.member && (
         <Suspense fallback={null}>
           <MemberFollowPanel
+            members={members}
+            onOpenMember={onOpenMember}
+          />
+        </Suspense>
+      )}
+
+      {group.member && (
+        <Suspense fallback={null}>
+          <MemberFollowSummaryPanel
             members={members}
             onOpenMember={onOpenMember}
           />
