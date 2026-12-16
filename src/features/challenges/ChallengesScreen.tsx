@@ -93,6 +93,10 @@ const ParticipantFollowPanel = lazy(
 const CheckinTextPanel = lazy(
   () => import('../batch/Batch68Panels')
     .then((m) => ({ default: m.CheckinTextPanel })));
+// Batch unit 69: check-in photo authors under text highlights.
+const CheckinPhotoAuthorsPanel = lazy(
+  () => import('../batch/Batch69Panels')
+    .then((m) => ({ default: m.CheckinPhotoAuthorsPanel })));
 import {
   Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState,
 } from 'react';
@@ -1051,6 +1055,14 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
             {!cheersPending && checkins !== null && checkins.length > 0 && (
               <Suspense fallback={null}>
                 <CheckinTextPanel
+                  checkins={checkins}
+                  cheers={cheers}
+                />
+              </Suspense>
+            )}
+            {!cheersPending && checkins !== null && checkins.length > 0 && (
+              <Suspense fallback={null}>
+                <CheckinPhotoAuthorsPanel
                   checkins={checkins}
                   cheers={cheers}
                 />

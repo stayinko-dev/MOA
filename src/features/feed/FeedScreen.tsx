@@ -104,6 +104,10 @@ const AuthorActivityPanel = lazy(() =>
 const MyGroupWeekPanel = lazy(() =>
   import('../batch/Batch68Panels')
     .then((m) => ({ default: m.MyGroupWeekPanel })));
+// Batch unit 69: hashtag authors under trending hashtags.
+const HashtagAuthorsPanel = lazy(() =>
+  import('../batch/Batch69Panels')
+    .then((m) => ({ default: m.HashtagAuthorsPanel })));
 import {
   getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment,
   updatePost, deletePost, toggleSave, togglePin, recordFeedFeedback,
@@ -3130,6 +3134,14 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
 
             <Suspense fallback={null}>
               <TrendingHashtagsPanel posts={posts} onPick={openHashtag} />
+            </Suspense>
+
+            <Suspense fallback={null}>
+              <HashtagAuthorsPanel
+                posts={posts}
+                onOpenMember={(userId) => setMemberId(userId)}
+                onPickHashtag={openHashtag}
+              />
             </Suspense>
 
             {scope === 'following' && (
