@@ -96,6 +96,10 @@ const PopularTopicsWeekPanel = lazy(() =>
 const MeetupReasonBoostPanel = lazy(() =>
   import('../batch/Batch66Panels')
     .then((m) => ({ default: m.MeetupReasonBoostPanel })));
+// Batch unit 67: author activity under comment-heavy posts.
+const AuthorActivityPanel = lazy(() =>
+  import('../batch/Batch67Panels')
+    .then((m) => ({ default: m.AuthorActivityPanel })));
 import {
   getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment,
   updatePost, deletePost, toggleSave, togglePin, recordFeedFeedback,
@@ -3147,6 +3151,14 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                 posts={posts}
                 topicLabel={topicLabel}
                 onOpenPost={(postId) => void openPostById(postId)}
+              />
+            </Suspense>
+
+            <Suspense fallback={null}>
+              <AuthorActivityPanel
+                posts={posts}
+                topicLabel={topicLabel}
+                onOpenMember={(userId) => setMemberId(userId)}
               />
             </Suspense>
 
