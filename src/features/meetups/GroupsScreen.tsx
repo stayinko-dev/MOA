@@ -88,6 +88,10 @@ const BoardTopicsPanel = lazy(
 const MemberAnniversariesPanel = lazy(
   () => import('../batch/Batch58Panels')
     .then((m) => ({ default: m.MemberAnniversariesPanel })));
+// Batch unit 59: operator stats boost for managers.
+const GroupOpsBoostPanel = lazy(
+  () => import('../batch/Batch59Panels')
+    .then((m) => ({ default: m.GroupOpsBoostPanel })));
 import { GroupPendingGuidePanel } from '../batch/Batch35Panels';
 import { GroupWeeklyBoardPanel } from '../batch/Batch40Panels';
 import { GroupHandoverPanel } from '../batch/Batch42Panels';
@@ -1154,6 +1158,16 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
           posts={posts}
           meetups={meetups}
         />
+      )}
+
+      {group.member && isManager && (
+        <Suspense fallback={null}>
+          <GroupOpsBoostPanel
+            members={members}
+            posts={posts}
+            meetups={meetups}
+          />
+        </Suspense>
       )}
 
       {group.member && isManager && (

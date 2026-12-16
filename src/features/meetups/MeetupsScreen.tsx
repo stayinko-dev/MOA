@@ -72,6 +72,9 @@ const AttendeeMatchingPanel = lazy(() => import('../batch/Batch57Panels')
 // Batch unit 58: host's other meetups under the host trust card.
 const HostOtherMeetupsPanel = lazy(() => import('../batch/Batch58Panels')
   .then((m) => ({ default: m.HostOtherMeetupsPanel })));
+// Batch unit 59: new attendees in the attendee section.
+const AttendeeNewMembersPanel = lazy(() => import('../batch/Batch59Panels')
+  .then((m) => ({ default: m.AttendeeNewMembersPanel })));
 
 
 export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onOpenMember, onMessageMember, startCreating = false }: {
@@ -1235,6 +1238,16 @@ function MeetupCommunitySections({ meetup, onOpenMember, onMessageMember, onMeet
               myInterests={myInterests}
               topicLabel={topicLabel}
               onMessageMember={onMessageMember}
+            />
+          </Suspense>
+        )}
+        {attendees !== null && attendees.length > 0
+          && !meetup.sample && !meetup.seed && (
+          <Suspense fallback={null}>
+            <AttendeeNewMembersPanel
+              attendees={attendees}
+              members={members}
+              onOpenMember={onOpenMember}
             />
           </Suspense>
         )}

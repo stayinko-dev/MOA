@@ -25,6 +25,9 @@ const ConversationSummaryPanel = lazy(() => import('../batch/Batch43Panels')
 // Batch unit 53: unread cleanup loads with the conversation list.
 const UnreadCleanupPanel = lazy(() => import('../batch/Batch53Panels')
   .then((m) => ({ default: m.UnreadCleanupPanel })));
+// Batch unit 59: group chat summary in community conversations.
+const GroupChatSummaryPanel = lazy(() => import('../batch/Batch59Panels')
+  .then((m) => ({ default: m.GroupChatSummaryPanel })));
 import { sortUnreadOldestFirst } from '../batch/batch53Tools';
 
 export type MessageTarget =
@@ -574,6 +577,11 @@ function ChatThread({ conversation, onBack, onOpenMember }: {
       <Suspense fallback={null}>
         <ConversationSummaryPanel messages={messages} />
       </Suspense>
+      {conversation.kind === 'community' && (
+        <Suspense fallback={null}>
+          <GroupChatSummaryPanel messages={messages} />
+        </Suspense>
+      )}
       {pinned.length > 0 && (
         <ul className="chat-pinned-list" aria-label={copy.messageTools.pinned}>
           {pinned.map((message) => (
