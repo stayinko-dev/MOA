@@ -101,6 +101,9 @@ const MyChallengeMonthPanel = lazy(() => import('../batch/Batch77Panels')
 // Batch unit 78: my group month under my challenge month.
 const MyGroupMonthPanel = lazy(() => import('../batch/Batch78Panels')
   .then((m) => ({ default: m.MyGroupMonthPanel })));
+// Batch unit 79: my comment month under my comment week.
+const MyCommentMonthPanel = lazy(() => import('../batch/Batch79Panels')
+  .then((m) => ({ default: m.MyCommentMonthPanel })));
 import { MyAttendancePanel } from '../batch/Batch10Panels';
 import { InterestChangePanel } from '../batch/Batch13Panels';
 import { MyContributionPanel } from '../batch/Batch16Panels';
@@ -665,6 +668,10 @@ export function ProfileScreen({
 
           <Suspense fallback={null}>
             <MyCommentWeekPanel />
+          </Suspense>
+
+          <Suspense fallback={null}>
+            <MyCommentMonthPanel />
           </Suspense>
 
           <ReviewCollectionPanel

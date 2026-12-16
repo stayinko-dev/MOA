@@ -144,6 +144,10 @@ const PhotoTopicSummaryPanel = lazy(() =>
 const HomeMyMeetupMonthPanel = lazy(() =>
   import('../batch/Batch78Panels')
     .then((m) => ({ default: m.HomeMyMeetupMonthPanel })));
+// Batch unit 79: comment topics under photo topics.
+const CommentTopicSummaryPanel = lazy(() =>
+  import('../batch/Batch79Panels')
+    .then((m) => ({ default: m.CommentTopicSummaryPanel })));
 import {
   getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment,
   updatePost, deletePost, toggleSave, togglePin, recordFeedFeedback,
@@ -3273,6 +3277,15 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
 
             <Suspense fallback={null}>
               <PhotoTopicSummaryPanel
+                posts={posts}
+                topicLabel={topicLabel}
+                onPickTopic={setTopic}
+                onOpenPost={(postId) => void openPostById(postId)}
+              />
+            </Suspense>
+
+            <Suspense fallback={null}>
+              <CommentTopicSummaryPanel
                 posts={posts}
                 topicLabel={topicLabel}
                 onPickTopic={setTopic}

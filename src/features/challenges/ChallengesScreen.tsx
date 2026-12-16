@@ -133,6 +133,10 @@ const CheerTrendPanel = lazy(
 const ParticipantRegionTrendPanel = lazy(
   () => import('../batch/Batch78Panels')
     .then((m) => ({ default: m.ParticipantRegionTrendPanel })));
+// Batch unit 79: participant interest trend under region trend.
+const ParticipantInterestTrendPanel = lazy(
+  () => import('../batch/Batch79Panels')
+    .then((m) => ({ default: m.ParticipantInterestTrendPanel })));
 import {
   Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState,
 } from 'react';
@@ -1036,6 +1040,16 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
               <ParticipantRegionTrendPanel
                 participants={progress}
                 checkins={checkins}
+              />
+            </Suspense>
+          )}
+          {progress !== null && progress.length > 0 && !selected.seed
+            && checkins !== null && !checkinsFailed && (
+            <Suspense fallback={null}>
+              <ParticipantInterestTrendPanel
+                participants={progress}
+                checkins={checkins}
+                topicLabel={topicLabel}
               />
             </Suspense>
           )}
