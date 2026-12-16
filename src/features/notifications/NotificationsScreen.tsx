@@ -29,6 +29,10 @@ const ReviewRequestCard = lazy(() => import('../batch/Batch46Panels')
 const NotificationCategoryPanel = lazy(
   () => import('../batch/Batch54Panels')
     .then((m) => ({ default: m.NotificationCategoryPanel })));
+// Batch unit 64: notification week under the category summary.
+const NotificationWeekPanel = lazy(
+  () => import('../batch/Batch64Panels')
+    .then((m) => ({ default: m.NotificationWeekPanel })));
 
 
 export function NotificationsScreen({ onOpen, onUnreadChange, onOpenMeetup, onOpenChallenge }: {
@@ -350,6 +354,12 @@ export function NotificationsScreen({ onOpen, onUnreadChange, onOpenMeetup, onOp
             activeFilter={filter}
             onPickCategory={(category) => setFilter(category)}
           />
+        </Suspense>
+      )}
+
+      {items !== null && !failed && (
+        <Suspense fallback={null}>
+          <NotificationWeekPanel items={items} />
         </Suspense>
       )}
 

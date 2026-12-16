@@ -84,6 +84,10 @@ const RecommendedChallengesPanel = lazy(() =>
 const TopicNewPostsPanel = lazy(() =>
   import('../batch/Batch63Panels')
     .then((m) => ({ default: m.TopicNewPostsPanel })));
+// Batch unit 64: this-month activity under new posts by topic.
+const MonthActivityPanel = lazy(() =>
+  import('../batch/Batch64Panels')
+    .then((m) => ({ default: m.MonthActivityPanel })));
 import {
   getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment,
   updatePost, deletePost, toggleSave, togglePin, recordFeedFeedback,
@@ -2048,6 +2052,14 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
               </Suspense>
               <Suspense fallback={null}>
                 <TopicNewPostsPanel
+                  posts={posts}
+                  interests={homeInterests ?? []}
+                  topicLabel={topicLabel}
+                  onOpenPost={openPost}
+                />
+              </Suspense>
+              <Suspense fallback={null}>
+                <MonthActivityPanel
                   posts={posts}
                   interests={homeInterests ?? []}
                   topicLabel={topicLabel}

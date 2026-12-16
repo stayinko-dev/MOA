@@ -89,6 +89,10 @@ const NewMeetupsPanel = lazy(() =>
 const MyRegionMeetupsPanel = lazy(() =>
   import('../batch/Batch63Panels')
     .then((m) => ({ default: m.MyRegionMeetupsPanel })));
+// Batch unit 64: challenges by category under my-region meetups.
+const ChallengesByCategoryPanel = lazy(() =>
+  import('../batch/Batch64Panels')
+    .then((m) => ({ default: m.ChallengesByCategoryPanel })));
 import { ExploreComboPanel } from '../batch/Batch16Panels';
 import {
   discoverMembers,
@@ -761,6 +765,19 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
                   const meetup = home.allMeetups.find(
                     (item) => item.id === meetupId);
                   if (meetup) onOpenMeetup(meetup);
+                }}
+              />
+            </Suspense>
+          )}
+          {home && (
+            <Suspense fallback={null}>
+              <ChallengesByCategoryPanel
+                challenges={home.allChallenges}
+                topicLabel={topicLabel}
+                onOpenChallenge={(challengeId) => {
+                  const challenge = home.allChallenges.find(
+                    (item) => item.id === challengeId);
+                  if (challenge) onOpenChallenge(challenge);
                 }}
               />
             </Suspense>
