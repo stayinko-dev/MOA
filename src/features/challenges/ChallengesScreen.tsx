@@ -105,6 +105,10 @@ const ParticipantActivityRankPanel = lazy(
 const CheckinWeeklyTrendPanel = lazy(
   () => import('../batch/Batch71Panels')
     .then((m) => ({ default: m.CheckinWeeklyTrendPanel })));
+// Batch unit 72: participant region ranking under weekly trend.
+const ParticipantRegionRankPanel = lazy(
+  () => import('../batch/Batch72Panels')
+    .then((m) => ({ default: m.ParticipantRegionRankPanel })));
 import {
   Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState,
 } from 'react';
@@ -981,6 +985,11 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
             && !checkinsFailed && !selected.seed && (
             <Suspense fallback={null}>
               <CheckinWeeklyTrendPanel checkins={checkins} />
+            </Suspense>
+          )}
+          {progress !== null && progress.length > 0 && !selected.seed && (
+            <Suspense fallback={null}>
+              <ParticipantRegionRankPanel participants={progress} />
             </Suspense>
           )}
           {progress !== null && progress.length > 0 && (

@@ -137,6 +137,10 @@ const GroupRegionRankPanel = lazy(
 const GroupActivityTrendPanel = lazy(
   () => import('../batch/Batch71Panels')
     .then((m) => ({ default: m.GroupActivityTrendPanel })));
+// Batch unit 72: board category trend under activity trend.
+const BoardCategoryTrendPanel = lazy(
+  () => import('../batch/Batch72Panels')
+    .then((m) => ({ default: m.BoardCategoryTrendPanel })));
 import { GroupPendingGuidePanel } from '../batch/Batch35Panels';
 import { GroupWeeklyBoardPanel } from '../batch/Batch40Panels';
 import { GroupHandoverPanel } from '../batch/Batch42Panels';
@@ -1289,6 +1293,17 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
       {group.member && (
         <Suspense fallback={null}>
           <GroupActivityTrendPanel members={members} posts={posts} />
+        </Suspense>
+      )}
+
+      {group.member && (
+        <Suspense fallback={null}>
+          <BoardCategoryTrendPanel
+            posts={posts}
+            categoryLabel={(category) =>
+              gd.categories[category as keyof typeof gd.categories]
+              ?? category}
+          />
         </Suspense>
       )}
 
