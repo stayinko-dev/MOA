@@ -60,6 +60,11 @@ const PhotoHighlightsPanel = lazy(
 const MyChallengeRecordPanel = lazy(
   () => import('../batch/Batch60Panels')
     .then((m) => ({ default: m.MyChallengeRecordPanel })));
+
+// Batch unit 61: cheer highlights above the cheer summary.
+const CheerHighlightsPanel = lazy(
+  () => import('../batch/Batch61Panels')
+    .then((m) => ({ default: m.CheerHighlightsPanel })));
 import {
   Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState,
 } from 'react';
@@ -974,6 +979,14 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
           )}
           <section className="meetup-section">
             <h3>{c.checkinFeed}</h3>
+            {!cheersPending && checkins !== null && checkins.length > 0 && (
+              <Suspense fallback={null}>
+                <CheerHighlightsPanel
+                  checkins={checkins}
+                  cheers={cheers}
+                />
+              </Suspense>
+            )}
             {!cheersPending && checkins !== null && checkins.length > 0 && (
               <Suspense fallback={null}>
                 <CheerSummaryPanel

@@ -72,6 +72,10 @@ const MyWeekSchedulePanel = lazy(() =>
 const NewCommentHighlightPanel = lazy(() =>
   import('../batch/Batch60Panels')
     .then((m) => ({ default: m.NewCommentHighlightPanel })));
+// Batch unit 61: following new posts load with the home news.
+const FollowingFreshPanel = lazy(() =>
+  import('../batch/Batch61Panels')
+    .then((m) => ({ default: m.FollowingFreshPanel })));
 import {
   getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment,
   updatePost, deletePost, toggleSave, togglePin, recordFeedFeedback,
@@ -2011,6 +2015,12 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                 <NewPostsPanel
                   posts={posts}
                   interests={homeInterests ?? []}
+                  onOpenPost={openPost}
+                />
+              </Suspense>
+              <Suspense fallback={null}>
+                <FollowingFreshPanel
+                  posts={posts}
                   onOpenPost={openPost}
                 />
               </Suspense>

@@ -404,3 +404,16 @@
 .batch60-photo-button img { width: 56px; height: 56px; object-fit: cover; border-radius: 10px; }
 .batch60-photo-button span { display: grid; gap: 2px; color: var(--text-muted); font-size: 12.5px; line-height: 1.5; }
 .batch60-photo-button strong { color: var(--text); font-size: 13.5px; }
+.batch61-panel { display: grid; gap: 6px; margin: 12px 0; }
+.batch61-title { margin: 0; font-size: 15px; }
+.batch61-note { margin: 0; color: var(--text-muted); font-size: 13.5px; line-height: 1.55; }
+.batch61-lines { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; color: var(--text-muted); font-size: 13.5px; line-height: 1.55; }
+.batch61-rows { display: grid; gap: 8px; margin: 4px 0 0; padding: 0; list-style: none; }
+.batch61-row-button { display: grid; gap: 3px; width: 100%; min-height: 44px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); color: var(--text); text-align: left; cursor: pointer; }
+.batch61-row-button span { color: var(--text-muted); font-size: 12.5px; line-height: 1.5; }
+.batch61-row-card { display: grid; gap: 3px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+.batch61-row-card span { color: var(--text-muted); font-size: 12.5px; line-height: 1.5; }
+.batch61-photo-button { display: grid; grid-template-columns: 56px 1fr; gap: 10px; align-items: center; width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); color: var(--text); text-align: left; cursor: pointer; }
+.batch61-photo-button img { width: 56px; height: 56px; object-fit: cover; border-radius: 10px; }
+.batch61-photo-button span { display: grid; gap: 2px; color: var(--text-muted); font-size: 12.5px; line-height: 1.5; }
+.batch61-photo-button strong { color: var(--text); font-size: 13.5px; }

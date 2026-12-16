@@ -76,6 +76,10 @@ const HostOtherMeetupsPanel = lazy(() => import('../batch/Batch58Panels')
 const AttendeeNewMembersPanel = lazy(() => import('../batch/Batch59Panels')
   .then((m) => ({ default: m.AttendeeNewMembersPanel })));
 
+// Batch unit 61: attendee roles in the attendee section.
+const AttendeeRolesPanel = lazy(() => import('../batch/Batch61Panels')
+  .then((m) => ({ default: m.AttendeeRolesPanel })));
+
 
 export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onOpenMember, onMessageMember, startCreating = false }: {
   focusMeetupId?: string | null;
@@ -1238,6 +1242,16 @@ function MeetupCommunitySections({ meetup, onOpenMember, onMessageMember, onMeet
               myInterests={myInterests}
               topicLabel={topicLabel}
               onMessageMember={onMessageMember}
+            />
+          </Suspense>
+        )}
+        {attendees !== null && attendees.length > 0
+          && !meetup.sample && !meetup.seed && (
+          <Suspense fallback={null}>
+            <AttendeeRolesPanel
+              attendees={attendees}
+              members={members}
+              waitlistCount={waitlist.length}
             />
           </Suspense>
         )}
