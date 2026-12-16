@@ -188,6 +188,10 @@ const HnPanel = lazy(() =>
 const HcrPanel = lazy(() =>
   import('../batch/Batch89Panels')
     .then((m) => ({ default: m.HcrPanel })));
+// Batch unit 90: my messages this week under notifications.
+const HmPanel = lazy(() =>
+  import('../batch/Batch90Panels')
+    .then((m) => ({ default: m.HmPanel })));
 import {
   getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment,
   updatePost, deletePost, toggleSave, togglePin, recordFeedFeedback,
@@ -3665,6 +3669,15 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
             </Suspense>
             <Suspense fallback={null}>
               <HnPanel />
+            </Suspense>
+            <Suspense fallback={null}>
+              <HmPanel
+                onOpenMessages={() => {
+                  setTab('messages'); setMessageTarget(null);
+                  setComposing(false); setSelectedId(null);
+                  setMemberId(null);
+                }}
+              />
             </Suspense>
             <WeeklyHighlightsPanel
               posts={posts}
