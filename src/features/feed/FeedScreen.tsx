@@ -116,6 +116,10 @@ const ReviewTodoPanel = lazy(() =>
 const PhotoAuthorsPanel = lazy(() =>
   import('../batch/Batch71Panels')
     .then((m) => ({ default: m.PhotoAuthorsPanel })));
+// Batch unit 72: my challenge deadlines under today's challenges.
+const MyChallengeDeadlinePanel = lazy(() =>
+  import('../batch/Batch72Panels')
+    .then((m) => ({ default: m.MyChallengeDeadlinePanel })));
 import {
   getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment,
   updatePost, deletePost, toggleSave, togglePin, recordFeedFeedback,
@@ -2155,6 +2159,16 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
               </Suspense>
               <Suspense fallback={null}>
                 <TodayChallengePanel
+                  challenges={homeChallenges}
+                  topicLabel={topicLabel}
+                  onOpenChallenge={(challengeId) => {
+                    setChallengeFocusId(challengeId);
+                    goCommunity('challenges');
+                  }}
+                />
+              </Suspense>
+              <Suspense fallback={null}>
+                <MyChallengeDeadlinePanel
                   challenges={homeChallenges}
                   topicLabel={topicLabel}
                   onOpenChallenge={(challengeId) => {
