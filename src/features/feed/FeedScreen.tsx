@@ -152,6 +152,10 @@ const CommentTopicSummaryPanel = lazy(() =>
 const HomeChallengeMonthPanel = lazy(() =>
   import('../batch/Batch80Panels')
     .then((m) => ({ default: m.HomeChallengeMonthPanel })));
+// Batch unit 81: hashtag author ranking under hashtag authors.
+const HashtagAuthorRankPanel = lazy(() =>
+  import('../batch/Batch81Panels')
+    .then((m) => ({ default: m.HashtagAuthorRankPanel })));
 import {
   getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment,
   updatePost, deletePost, toggleSave, togglePin, recordFeedFeedback,
@@ -3250,6 +3254,14 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
 
             <Suspense fallback={null}>
               <HashtagAuthorsPanel
+                posts={posts}
+                onOpenMember={(userId) => setMemberId(userId)}
+                onPickHashtag={openHashtag}
+              />
+            </Suspense>
+
+            <Suspense fallback={null}>
+              <HashtagAuthorRankPanel
                 posts={posts}
                 onOpenMember={(userId) => setMemberId(userId)}
                 onPickHashtag={openHashtag}
