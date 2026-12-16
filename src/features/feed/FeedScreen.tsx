@@ -51,6 +51,10 @@ const FollowerActivitySummaryPanel = lazy(() =>
 const ComposePhotoGuidePanel = lazy(() =>
   import('../batch/Batch55Panels')
     .then((m) => ({ default: m.ComposePhotoGuidePanel })));
+// Batch unit 56: recommended groups load with the home news.
+const RecommendedGroupsPanel = lazy(() =>
+  import('../batch/Batch56Panels')
+    .then((m) => ({ default: m.RecommendedGroupsPanel })));
 import {
   getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment,
   updatePost, deletePost, toggleSave, togglePin, recordFeedFeedback,
@@ -1988,6 +1992,16 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                 <MyGroupNewsPanel
                   groups={communityGroups}
                   meetups={homeMeetups}
+                  onOpenGroup={(groupId) => {
+                    setGroupFocusId(groupId); goCommunity('groups');
+                  }}
+                />
+              </Suspense>
+              <Suspense fallback={null}>
+                <RecommendedGroupsPanel
+                  groups={communityGroups}
+                  interests={homeInterests ?? []}
+                  topicLabel={topicLabel}
                   onOpenGroup={(groupId) => {
                     setGroupFocusId(groupId); goCommunity('groups');
                   }}

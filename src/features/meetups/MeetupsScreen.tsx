@@ -62,6 +62,9 @@ const ReviewHighlightsPanel = lazy(() => import('../batch/Batch54Panels')
 // Batch unit 55: attendee review trust loads with the reviews.
 const AttendeeReviewTrustPanel = lazy(() => import('../batch/Batch55Panels')
   .then((m) => ({ default: m.AttendeeReviewTrustPanel })));
+// Batch unit 56: attendee regions load with the attendee list.
+const AttendeeRegionsPanel = lazy(() => import('../batch/Batch56Panels')
+  .then((m) => ({ default: m.AttendeeRegionsPanel })));
 
 
 export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onOpenMember, onMessageMember, startCreating = false }: {
@@ -1180,6 +1183,11 @@ function MeetupCommunitySections({ meetup, onOpenMember, onMessageMember, onMeet
             topicLabel={topicLabel}
             onOpenMember={onOpenMember}
           />
+        )}
+        {attendees !== null && attendees.length > 1 && (
+          <Suspense fallback={null}>
+            <AttendeeRegionsPanel attendees={attendees} />
+          </Suspense>
         )}
         {attendees !== null && attendees.length > 1 && onMessageMember
           && !meetup.sample && !meetup.seed

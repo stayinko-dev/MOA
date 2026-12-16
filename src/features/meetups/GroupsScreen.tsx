@@ -74,6 +74,10 @@ const PopularMembersPanel = lazy(
 const RulesConsentPanel = lazy(
   () => import('../batch/Batch55Panels')
     .then((m) => ({ default: m.RulesConsentPanel })));
+// Batch unit 56: new-meetup card loads with upcoming meetups.
+const GroupNewMeetupsPanel = lazy(
+  () => import('../batch/Batch56Panels')
+    .then((m) => ({ default: m.GroupNewMeetupsPanel })));
 import { GroupPendingGuidePanel } from '../batch/Batch35Panels';
 import { GroupWeeklyBoardPanel } from '../batch/Batch40Panels';
 import { GroupHandoverPanel } from '../batch/Batch42Panels';
@@ -1191,6 +1195,16 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
             members={members}
             posts={posts}
             onOpenMember={onOpenMember}
+          />
+        </Suspense>
+      )}
+
+      {group.member && (
+        <Suspense fallback={null}>
+          <GroupNewMeetupsPanel
+            groupId={group.id}
+            meetups={meetups}
+            onOpenMeetup={(meetupId) => onOpenMeetup?.(meetupId)}
           />
         </Suspense>
       )}

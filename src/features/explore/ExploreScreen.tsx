@@ -57,6 +57,10 @@ const FreeMeetupsPanel = lazy(() =>
 const WeeklyChallengesPanel = lazy(() =>
   import('../batch/Batch55Panels')
     .then((m) => ({ default: m.WeeklyChallengesPanel })));
+// Batch unit 56: closing-soon meetups load with the explore home.
+const ClosingSoonPanel = lazy(() =>
+  import('../batch/Batch56Panels')
+    .then((m) => ({ default: m.ClosingSoonPanel })));
 import { ExploreComboPanel } from '../batch/Batch16Panels';
 import {
   discoverMembers,
@@ -630,6 +634,15 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
                 challenges={home.allChallenges}
                 topicLabel={topicLabel}
                 onOpenChallenge={onOpenChallenge}
+              />
+            </Suspense>
+          )}
+          {home && (
+            <Suspense fallback={null}>
+              <ClosingSoonPanel
+                meetups={home.allMeetups}
+                topicLabel={topicLabel}
+                onOpenMeetup={onOpenMeetup}
               />
             </Suspense>
           )}

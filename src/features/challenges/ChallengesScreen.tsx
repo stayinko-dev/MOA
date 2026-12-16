@@ -37,6 +37,11 @@ const ParticipantCheersPanel = lazy(
 const CompletionForecastPanel = lazy(
   () => import('../batch/Batch54Panels')
     .then((m) => ({ default: m.CompletionForecastPanel })));
+
+// Batch unit 56: ranking boost loads with the ranking.
+const ChallengeRankingBoostPanel = lazy(
+  () => import('../batch/Batch56Panels')
+    .then((m) => ({ default: m.ChallengeRankingBoostPanel })));
 import {
   Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState,
 } from 'react';
@@ -827,6 +832,11 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
               challengeId={selected.id}
               participants={progress}
             />
+          )}
+          {progress !== null && progress.length > 0 && (
+            <Suspense fallback={null}>
+              <ChallengeRankingBoostPanel participants={progress} />
+            </Suspense>
           )}
           {progress !== null && progress.length > 0 && (
             <section className="meetup-section">

@@ -44,6 +44,10 @@ const CompletenessDetailPanel = lazy(() => import('../batch/Batch44Panels')
   .then((m) => ({ default: m.CompletenessDetailPanel })));
 const ContributionBadgesPanel = lazy(() => import('../batch/Batch47Panels')
   .then((m) => ({ default: m.ContributionBadgesPanel })));
+
+// Batch unit 56: comment activity loads with my comments.
+const MyCommentActivityPanel = lazy(() => import('../batch/Batch56Panels')
+  .then((m) => ({ default: m.MyCommentActivityPanel })));
 import { MyAttendancePanel } from '../batch/Batch10Panels';
 import { InterestChangePanel } from '../batch/Batch13Panels';
 import { MyContributionPanel } from '../batch/Batch16Panels';
@@ -597,6 +601,10 @@ export function ProfileScreen({
           <MemberRecommendPanel onOpenMember={onOpenMember} />
 
           <MyCommentsPanel />
+
+          <Suspense fallback={null}>
+            <MyCommentActivityPanel />
+          </Suspense>
 
           <ReviewCollectionPanel
             onOpenMeetup={(eventId, title) => onOpenRecent?.({
