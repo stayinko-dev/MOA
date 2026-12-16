@@ -80,6 +80,10 @@ const FollowingFreshPanel = lazy(() =>
 const RecommendedChallengesPanel = lazy(() =>
   import('../batch/Batch62Panels')
     .then((m) => ({ default: m.RecommendedChallengesPanel })));
+// Batch unit 63: new posts by topic in the home news section.
+const TopicNewPostsPanel = lazy(() =>
+  import('../batch/Batch63Panels')
+    .then((m) => ({ default: m.TopicNewPostsPanel })));
 import {
   getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment,
   updatePost, deletePost, toggleSave, togglePin, recordFeedFeedback,
@@ -2039,6 +2043,14 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
               <Suspense fallback={null}>
                 <FollowingFreshPanel
                   posts={posts}
+                  onOpenPost={openPost}
+                />
+              </Suspense>
+              <Suspense fallback={null}>
+                <TopicNewPostsPanel
+                  posts={posts}
+                  interests={homeInterests ?? []}
+                  topicLabel={topicLabel}
                   onOpenPost={openPost}
                 />
               </Suspense>

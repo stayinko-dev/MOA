@@ -63,6 +63,9 @@ const MyPostReactionsPanel = lazy(() => import('../batch/Batch61Panels')
 // Batch unit 62: my group activity above my post list.
 const MyGroupActivityPanel = lazy(() => import('../batch/Batch62Panels')
   .then((m) => ({ default: m.MyGroupActivityPanel })));
+// Batch unit 63: my following activity above my post list.
+const MyFollowingActivityPanel = lazy(() => import('../batch/Batch63Panels')
+  .then((m) => ({ default: m.MyFollowingActivityPanel })));
 import { MyAttendancePanel } from '../batch/Batch10Panels';
 import { InterestChangePanel } from '../batch/Batch13Panels';
 import { MyContributionPanel } from '../batch/Batch16Panels';
@@ -666,6 +669,10 @@ export function ProfileScreen({
 
           <Suspense fallback={null}>
             <MyGroupActivityPanel />
+          </Suspense>
+
+          <Suspense fallback={null}>
+            <MyFollowingActivityPanel onOpenMember={onOpenMember} />
           </Suspense>
 
           <h3 className="profile-posts-title">{copy.profile.myPosts}</h3>
