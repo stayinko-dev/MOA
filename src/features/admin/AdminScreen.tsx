@@ -676,6 +676,15 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'cheerComments7d', label: copy.batch46Tools.adminCheerComments7d, value: stats.cheerComments7d },
     { key: 'cheerAuthors7d', label: copy.batch46Tools.adminCheerAuthors7d, value: stats.cheerAuthors7d },
     { key: 'cheeredCheckins7d', label: copy.batch46Tools.adminCheeredCheckins7d, value: stats.cheeredCheckins7d },
+    { key: 'spotlightMembersWithInterests', label: copy.batch47Tools.adminSpotlightMembersWithInterests, value: stats.spotlightMembersWithInterests },
+    { key: 'spotlightMembers3Plus', label: copy.batch47Tools.adminSpotlightMembers3Plus, value: stats.spotlightMembers3Plus },
+    { key: 'spotlightDistinctInterests', label: copy.batch47Tools.adminSpotlightDistinctInterests, value: stats.spotlightDistinctInterests },
+    { key: 'composeTaggedPosts30d', label: copy.batch47Tools.adminComposeTaggedPosts30d, value: stats.composeTaggedPosts30d },
+    { key: 'composeTopicAuthors30d', label: copy.batch47Tools.adminComposeTopicAuthors30d, value: stats.composeTopicAuthors30d },
+    { key: 'composeMultiTopicPosts30d', label: copy.batch47Tools.adminComposeMultiTopicPosts30d, value: stats.composeMultiTopicPosts30d },
+    { key: 'badgeAuthors5PlusPosts', label: copy.batch47Tools.adminBadgeAuthors5PlusPosts, value: stats.badgeAuthors5PlusPosts },
+    { key: 'badgeAuthors50PlusReactions', label: copy.batch47Tools.adminBadgeAuthors50PlusReactions, value: stats.badgeAuthors50PlusReactions },
+    { key: 'badgeAuthors20PlusComments', label: copy.batch47Tools.adminBadgeAuthors20PlusComments, value: stats.badgeAuthors20PlusComments },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {
