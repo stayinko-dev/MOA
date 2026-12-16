@@ -277,3 +277,18 @@
 .batch49-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 .batch49-actions .feed-chip { min-height: 44px; }
 .batch49-following .feed-chips { margin-top: 2px; }
+.batch51-weekend, .batch51-host-trust, .batch51-category { display: grid; gap: 6px; margin: 12px 0; }
+.batch51-title { margin: 0; font-size: 15px; }
+.batch51-note { margin: 0; color: var(--text-muted); font-size: 13.5px; line-height: 1.55; }
+.batch51-rows { display: grid; gap: 8px; margin: 4px 0 0; padding: 0; list-style: none; }
+.batch51-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.batch51-row:disabled { cursor: default; }
+.batch51-row-main { display: grid; gap: 3px; flex: 1; min-width: 0; }
+.batch51-row-main > span { color: var(--text-muted); font-size: 12.5px; line-height: 1.5; }
+.batch51-reasons { display: flex; flex-wrap: wrap; gap: 6px; }
+.batch51-chip { padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-dark); font-size: 11.5px; font-weight: 700; }
+.batch51-host-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.batch51-level { padding: 3px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-dark); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.batch51-level-proven { background: var(--accent); color: var(--surface); }
+.batch51-bar { display: block; height: 6px; margin-top: 4px; border-radius: 999px; background: var(--border); overflow: hidden; }
+.batch51-bar span { display: block; height: 100%; border-radius: 999px; background: var(--accent); }

@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState,
+} from 'react';
 import { useLocale } from '../../i18n/locale';
 import {
   getMeetups, toggleRsvp, createMeetup, requestMembership,
@@ -44,6 +46,8 @@ import {
 import { canShareRoster } from '../batch/batch29Tools';
 import { WaitlistGuidePanel } from '../batch/Batch40Panels';
 import { AttendeeInterestPairsPanel } from '../batch/Batch42Panels';
+const HostTrustCardPanel = lazy(() => import('../batch/Batch51Panels')
+  .then((m) => ({ default: m.HostTrustCardPanel })));
 
 
 export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onOpenMember, onMessageMember, startCreating = false }: {
@@ -397,6 +401,11 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onO
         )}
         {!selected.sample && selected.hostId && (
           <TrustPanel userId={selected.hostId} title={copy.trust.hostTitle} />
+        )}
+        {!selected.sample && selected.hostId && (
+          <Suspense fallback={null}>
+            <HostTrustCardPanel userId={selected.hostId} />
+          </Suspense>
         )}
         {isPaidMeetup(selected.priceKrw) && !selected.rsvpedByMe && (
           <p className="meetup-join-note">{m.pricePaidNote}</p>

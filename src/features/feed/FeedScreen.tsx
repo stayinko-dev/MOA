@@ -19,6 +19,11 @@ const ShortsScreen = lazy(() =>
 // feed chunk under its ceiling as both screens grow.
 const ExploreScreen = lazy(() =>
   import('../explore/ExploreScreen').then((m) => ({ default: m.ExploreScreen })));
+// Batch unit 51: weekend curation loads with the home meetups
+// section only when rendered, keeping the feed chunk lean.
+const WeekendCurationPanel = lazy(() =>
+  import('../batch/Batch51Panels')
+    .then((m) => ({ default: m.WeekendCurationPanel })));
 import {
   getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment,
   updatePost, deletePost, toggleSave, togglePin, recordFeedFeedback,
@@ -1869,6 +1874,21 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                     </button>
                   ))}
                 </div>
+              )}
+              {homeMeetups !== null && (
+                <Suspense fallback={null}>
+                  <WeekendCurationPanel
+                    meetups={homeMeetups}
+                    interests={homeInterests ?? []}
+                    myCity={homeCity}
+                    topicLabel={topicLabel}
+                    onOpenMeetup={(m) => {
+                      recordSearchQualityEvent('recommendation-click');
+                      setMeetupFocusId(m.id);
+                      goCommunity('meetups');
+                    }}
+                  />
+                </Suspense>
               )}
             </section>
     ),

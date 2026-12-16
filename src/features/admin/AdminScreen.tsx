@@ -703,6 +703,15 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'collectionSaved30d', label: copy.batch49Tools.adminCollectionSaved30d, value: stats.collectionSaved30d },
     { key: 'collectionSavedMembers30d', label: copy.batch49Tools.adminCollectionSavedMembers30d, value: stats.collectionSavedMembers30d },
     { key: 'collectionSavedPhoto30d', label: copy.batch49Tools.adminCollectionSavedPhoto30d, value: stats.collectionSavedPhoto30d },
+    { key: 'weekendMeetups', label: copy.batch51Tools.adminWeekendMeetups, value: stats.weekendMeetups },
+    { key: 'weekendFreeMeetups', label: copy.batch51Tools.adminWeekendFreeMeetups, value: stats.weekendFreeMeetups },
+    { key: 'weekendHosts', label: copy.batch51Tools.adminWeekendHosts, value: stats.weekendHosts },
+    { key: 'hostTrustReviewedHosts', label: copy.batch51Tools.adminHostTrustReviewedHosts, value: stats.hostTrustReviewedHosts },
+    { key: 'hostTrustProvenHosts', label: copy.batch51Tools.adminHostTrustProvenHosts, value: stats.hostTrustProvenHosts },
+    { key: 'hostTrustReviews90d', label: copy.batch51Tools.adminHostTrustReviews90d, value: stats.hostTrustReviews90d },
+    { key: 'categoryBoardPosts30d', label: copy.batch51Tools.adminCategoryBoardPosts30d, value: stats.categoryBoardPosts30d },
+    { key: 'categoryActiveGroups30d', label: copy.batch51Tools.adminCategoryActiveGroups30d, value: stats.categoryActiveGroups30d },
+    { key: 'categoryDistinct30d', label: copy.batch51Tools.adminCategoryDistinct30d, value: stats.categoryDistinct30d },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {

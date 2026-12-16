@@ -53,6 +53,9 @@ const GroupReportSharePanel = lazy(() => import('../batch/Batch46Panels')
   .then((m) => ({ default: m.GroupReportSharePanel })));
 const GroupOnboardingPanel = lazy(() => import('../batch/Batch48Panels')
   .then((m) => ({ default: m.GroupOnboardingPanel })));
+const GroupCategoryActivityPanel = lazy(
+  () => import('../batch/Batch51Panels')
+    .then((m) => ({ default: m.GroupCategoryActivityPanel })));
 import { GroupPendingGuidePanel } from '../batch/Batch35Panels';
 import { GroupWeeklyBoardPanel } from '../batch/Batch40Panels';
 import { GroupHandoverPanel } from '../batch/Batch42Panels';
@@ -1083,6 +1086,14 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
               ? `${gd.activityLatest} · ${formatDateTime(activity.latestActivityAt, locale, viewerTimeZone())}`
               : gd.activityQuiet}
           </p>
+          {posts !== null && (
+            <Suspense fallback={null}>
+              <GroupCategoryActivityPanel
+                posts={posts}
+                onPickCategory={(category) => setBoardFilter(category)}
+              />
+            </Suspense>
+          )}
         </section>
       )}
 
