@@ -148,6 +148,10 @@ const HomeMyMeetupMonthPanel = lazy(() =>
 const CommentTopicSummaryPanel = lazy(() =>
   import('../batch/Batch79Panels')
     .then((m) => ({ default: m.CommentTopicSummaryPanel })));
+// Batch unit 80: my challenges this month under deadlines.
+const HomeChallengeMonthPanel = lazy(() =>
+  import('../batch/Batch80Panels')
+    .then((m) => ({ default: m.HomeChallengeMonthPanel })));
 import {
   getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment,
   updatePost, deletePost, toggleSave, togglePin, recordFeedFeedback,
@@ -2229,6 +2233,16 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
               </Suspense>
               <Suspense fallback={null}>
                 <MyChallengeDeadlinePanel
+                  challenges={homeChallenges}
+                  topicLabel={topicLabel}
+                  onOpenChallenge={(challengeId) => {
+                    setChallengeFocusId(challengeId);
+                    goCommunity('challenges');
+                  }}
+                />
+              </Suspense>
+              <Suspense fallback={null}>
+                <HomeChallengeMonthPanel
                   challenges={homeChallenges}
                   topicLabel={topicLabel}
                   onOpenChallenge={(challengeId) => {
