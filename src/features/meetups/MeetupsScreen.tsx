@@ -147,6 +147,10 @@ const AttendeeFollowTrendPanel = lazy(
 const ReviewFollowSummaryPanel = lazy(
   () => import('../batch/Batch82Panels')
     .then((m) => ({ default: m.ReviewFollowSummaryPanel })));
+// Batch unit 83: attendee interest rank trend under trend.
+const AttendeeInterestRankTrendPanel = lazy(
+  () => import('../batch/Batch83Panels')
+    .then((m) => ({ default: m.AttendeeInterestRankTrendPanel })));
 
 
 export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onOpenMember, onMessageMember, startCreating = false }: {
@@ -1394,6 +1398,17 @@ function MeetupCommunitySections({ meetup, onOpenMember, onMessageMember, onMeet
           && !meetup.sample && !meetup.seed && (
           <Suspense fallback={null}>
             <AttendeeInterestTrendPanel
+              meetupId={meetup.id}
+              attendees={attendees}
+              myInterests={myInterests}
+              topicLabel={topicLabel}
+            />
+          </Suspense>
+        )}
+        {attendees !== null && attendees.length > 1
+          && !meetup.sample && !meetup.seed && (
+          <Suspense fallback={null}>
+            <AttendeeInterestRankTrendPanel
               meetupId={meetup.id}
               attendees={attendees}
               myInterests={myInterests}

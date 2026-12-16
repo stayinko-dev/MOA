@@ -278,6 +278,13 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     label: section[`admin${key[0].toUpperCase()}${key.slice(1)}`],
     value: stats?.[key] ?? null,
   }));
+  // Batch 77+ keys derive from admin labels to keep the
+  // admin chunk under its bundle ceiling.
+  const derivedCards = (section: Record<string, string>) =>
+    batchCards(section, Object.keys(section)
+      .filter((key) => key.startsWith('admin'))
+      .map((key) => key[5].toLowerCase()
+        + key.slice(6)) as (keyof AdminStats)[]);
   const statItems: { key: keyof AdminStats; label: string; value: number | null }[] = stats ? [
     { key: 'members', label: copy.admin.statMembers, value: stats.members },
     { key: 'posts', label: copy.admin.statPosts, value: stats.posts },
@@ -1158,17 +1165,13 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'myMeetupMonthGoing', label: copy.batch76Tools.adminMyMeetupMonthGoing, value: stats.myMeetupMonthGoing },
     { key: 'myMeetupMonthWaitlisted', label: copy.batch76Tools.adminMyMeetupMonthWaitlisted, value: stats.myMeetupMonthWaitlisted },
     { key: 'myMeetupMonthHosts', label: copy.batch76Tools.adminMyMeetupMonthHosts, value: stats.myMeetupMonthHosts },
-    ...batchCards(copy.batch77Tools, ['photoTopicPosts30d', 'photoTopicAuthors30d', 'photoTopicKinds30d', 'challengeCategoryTrendActive', 'challengeCategoryTrendNext28d', 'challengeCategoryTrendKinds', 'meetupReviewTrend28d', 'meetupReviewTrendPrior28d', 'meetupReviewTrendAuthors28d', 'memberRegionRankKnown', 'memberRegionRankKinds', 'memberRegionRankGroups', 'cheerTrend28d', 'cheerTrendPrior28d', 'cheerTrendAuthors28d', 'myChallengeMonthCheckins', 'myChallengeMonthMembers', 'myChallengeMonthChallenges']),
-    ...batchCards(copy.batch78Tools, ['homeMyMeetupMonthGoing', 'homeMyMeetupMonthWaitlisted', 'homeMyMeetupMonthEvents', 'regionCategoryRankMeetups', 'regionCategoryRankPairs', 'regionCategoryRankRegions', 'attendeeRegionTrendRecent7d', 'attendeeRegionTrendEarlier', 'attendeeRegionTrendKinds', 'boardAuthorTrendPosts28d', 'boardAuthorTrendPrior28d', 'boardAuthorTrendAuthors28d', 'participantRegionTrendCheckins7d', 'participantRegionTrendPrior7d', 'participantRegionTrendKinds', 'myGroupMonthMeetups', 'myGroupMonthBoardPosts', 'myGroupMonthActiveGroups']),
-    ...batchCards(copy.batch79Tools, ['commentTopicComments30d', 'commentTopicPosts30d', 'commentTopicKinds30d', 'groupRegionTrendGroups', 'groupRegionTrendNext28d', 'groupRegionTrendFollowing28d', 'reviewRegionTrend28d', 'reviewRegionTrendPrior28d', 'reviewRegionTrendKinds', 'memberInterestTrendRecent28d', 'memberInterestTrendEarlier', 'memberInterestTrendKinds', 'participantInterestTrendCheckins7d', 'participantInterestTrendPrior7d', 'participantInterestTrendKinds', 'myCommentMonthComments', 'myCommentMonthMembers', 'myCommentMonthPosts']),
-    ...batchCards(copy.batch80Tools, ['homeChallengeMonthChallenges', 'homeChallengeMonthMembers', 'homeChallengeMonthCheckins', 'meetupTopicTrendNext28d', 'meetupTopicTrendFollowing28d', 'meetupTopicTrendKinds', 'participantFollowTrendLinks28d', 'participantFollowTrendPrior28d', 'participantFollowTrendChallenges', 'myFollowerMonthNew', 'myFollowerMonthMembers', 'myFollowerMonthPending']),
-    ...batchCards(copy.batch81Tools, ['hashtagAuthorRankPairs30d', 'hashtagAuthorRankPosts30d', 'hashtagAuthorRankAuthors30d', 'challengeRegionTrendJoins28d', 'challengeRegionTrendPrior28d', 'challengeRegionTrendKinds28d', 'attendeeFollowTrendLinks28d', 'attendeeFollowTrendPrior28d', 'attendeeFollowTrendMeetups28d', 'memberRegionTrendJoins28d', 'memberRegionTrendPrior28d', 'memberRegionTrendKinds28d', 'checkinWeeklyRankCheckins7d', 'checkinWeeklyRankPrior7d', 'checkinWeeklyRankMembers7d', 'notificationWeeklyTrend28d', 'notificationWeeklyTrendPrior28d', 'notificationWeeklyTrendUnread28d']),
-    // Batch 82 keys derive from its admin labels to keep the
-    // admin chunk under its bundle ceiling.
-    ...batchCards(copy.batch82Tools, (Object.keys(copy.batch82Tools)
-      .filter((key) => key.startsWith('admin'))
-      .map((key) => key[5].toLowerCase()
-        + key.slice(6)) as (keyof AdminStats)[])),
+    ...derivedCards(copy.batch77Tools),
+    ...derivedCards(copy.batch78Tools),
+    ...derivedCards(copy.batch79Tools),
+    ...derivedCards(copy.batch80Tools),
+    ...derivedCards(copy.batch81Tools),
+    ...derivedCards(copy.batch82Tools),
+    ...derivedCards(copy.batch83Tools),
   ] : [];
 
   const formatMinutes = (value: number | null): string => {
