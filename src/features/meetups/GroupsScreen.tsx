@@ -105,6 +105,10 @@ const BoardPhotoCollectionPanel = lazy(
 const GroupMemberInterestsPanel = lazy(
   () => import('../batch/Batch62Panels')
     .then((m) => ({ default: m.GroupMemberInterestsPanel })));
+// Batch unit 63: member join trend above the roster.
+const MemberJoinTrendPanel = lazy(
+  () => import('../batch/Batch63Panels')
+    .then((m) => ({ default: m.MemberJoinTrendPanel })));
 import { GroupPendingGuidePanel } from '../batch/Batch35Panels';
 import { GroupWeeklyBoardPanel } from '../batch/Batch40Panels';
 import { GroupHandoverPanel } from '../batch/Batch42Panels';
@@ -1588,6 +1592,15 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
               (member) => member.mine)?.interests ?? []}
             topicLabel={(t) => copy.feed.topicLabels[
               t as keyof typeof copy.feed.topicLabels] ?? t}
+          />
+        </Suspense>
+      )}
+
+      {group.member && members !== null && !membersFailed && (
+        <Suspense fallback={null}>
+          <MemberJoinTrendPanel
+            members={members}
+            onOpenMember={onOpenMember}
           />
         </Suspense>
       )}

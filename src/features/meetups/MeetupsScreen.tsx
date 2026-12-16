@@ -82,6 +82,9 @@ const AttendeeRolesPanel = lazy(() => import('../batch/Batch61Panels')
 // Batch unit 62: attendee activity in the attendee section.
 const AttendeeActivityPanel = lazy(() => import('../batch/Batch62Panels')
   .then((m) => ({ default: m.AttendeeActivityPanel })));
+// Batch unit 63: review authors under the review trust panel.
+const ReviewAuthorsPanel = lazy(() => import('../batch/Batch63Panels')
+  .then((m) => ({ default: m.ReviewAuthorsPanel })));
 
 
 export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onOpenMember, onMessageMember, startCreating = false }: {
@@ -1443,6 +1446,10 @@ function MeetupCommunitySections({ meetup, onOpenMember, onMessageMember, onMeet
               <Suspense fallback={null}>
                 <AttendeeReviewTrustPanel
                   reviews={reviews} attendees={attendees} />
+              </Suspense>
+              <Suspense fallback={null}>
+                <ReviewAuthorsPanel
+                  reviews={reviews} onOpenMember={onOpenMember} />
               </Suspense>
               <ul className="meetup-reviews">
                 {sortedReviews.map((review) => (
