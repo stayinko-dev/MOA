@@ -34,6 +34,9 @@ const MessageWeekPanel = lazy(() => import('../batch/Batch65Panels')
 // Batch unit 82: my message month under the message week panel.
 const MyMessageMonthPanel = lazy(() => import('../batch/Batch82Panels')
   .then((m) => ({ default: m.MyMessageMonthPanel })));
+// Batch unit 89: my message weekly trend under the month panel.
+const MwtPanel = lazy(() => import('../batch/Batch89Panels')
+  .then((m) => ({ default: m.MwtPanel })));
 import { sortUnreadOldestFirst } from '../batch/batch53Tools';
 
 export type MessageTarget =
@@ -233,6 +236,14 @@ export function MessagesScreen({ target, onUnreadChange, onOpenMember }: {
       {conversations !== null && available && !loadFailed && (
         <Suspense fallback={null}>
           <MyMessageMonthPanel
+            conversations={conversations}
+            onOpenConversation={(id) => setOpenId(id)}
+          />
+        </Suspense>
+      )}
+      {conversations !== null && available && !loadFailed && (
+        <Suspense fallback={null}>
+          <MwtPanel
             conversations={conversations}
             onOpenConversation={(id) => setOpenId(id)}
           />

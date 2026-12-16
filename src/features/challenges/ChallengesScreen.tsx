@@ -169,6 +169,10 @@ const PfrPanel = lazy(
 const CrrtPanel = lazy(
   () => import('../batch/Batch88Panels')
     .then((m) => ({ default: m.CrrtPanel })));
+// Batch unit 89: participant region follow under follow ranking.
+const PrfsPanel = lazy(
+  () => import('../batch/Batch89Panels')
+    .then((m) => ({ default: m.PrfsPanel })));
 import {
   Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState,
 } from 'react';
@@ -1122,6 +1126,11 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
           {progress !== null && progress.length > 0 && !selected.seed && (
             <Suspense fallback={null}>
               <PfrPanel participants={progress} />
+            </Suspense>
+          )}
+          {progress !== null && progress.length > 0 && !selected.seed && (
+            <Suspense fallback={null}>
+              <PrfsPanel participants={progress} />
             </Suspense>
           )}
           {progress !== null && progress.length > 0 && (
