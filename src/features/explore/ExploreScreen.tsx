@@ -141,6 +141,10 @@ const MeetupCategoryTrendPanel = lazy(() =>
 const GroupTopicTrendPanel = lazy(() =>
   import('../batch/Batch76Panels')
     .then((m) => ({ default: m.GroupTopicTrendPanel })));
+// Batch unit 77: challenge category trend under group topic trend.
+const ChallengeCategoryTrendPanel = lazy(() =>
+  import('../batch/Batch77Panels')
+    .then((m) => ({ default: m.ChallengeCategoryTrendPanel })));
 import { ExploreComboPanel } from '../batch/Batch16Panels';
 import {
   discoverMembers,
@@ -985,6 +989,20 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
                   const group = home.allGroups.find(
                     (item) => item.id === groupId);
                   if (group) onOpenGroup?.(group);
+                }}
+              />
+            </Suspense>
+          )}
+          {home && (
+            <Suspense fallback={null}>
+              <ChallengeCategoryTrendPanel
+                challenges={home.allChallenges}
+                topicLabel={topicLabel}
+                onPickTopic={(t) => { setCategory('all'); setTopic(t); }}
+                onOpenChallenge={(challengeId) => {
+                  const challenge = home.allChallenges.find(
+                    (item) => item.id === challengeId);
+                  if (challenge) onOpenChallenge(challenge);
                 }}
               />
             </Suspense>

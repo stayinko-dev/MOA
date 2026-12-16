@@ -136,6 +136,10 @@ const MyChallengeDeadlinePanel = lazy(() =>
 const MyInterestWeekPanel = lazy(() =>
   import('../batch/Batch76Panels')
     .then((m) => ({ default: m.MyInterestWeekPanel })));
+// Batch unit 77: photo topics under photo authors.
+const PhotoTopicSummaryPanel = lazy(() =>
+  import('../batch/Batch77Panels')
+    .then((m) => ({ default: m.PhotoTopicSummaryPanel })));
 import {
   getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment,
   updatePost, deletePost, toggleSave, togglePin, recordFeedFeedback,
@@ -3251,6 +3255,15 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
               <PhotoAuthorsPanel
                 posts={posts}
                 onOpenMember={(userId) => setMemberId(userId)}
+              />
+            </Suspense>
+
+            <Suspense fallback={null}>
+              <PhotoTopicSummaryPanel
+                posts={posts}
+                topicLabel={topicLabel}
+                onPickTopic={setTopic}
+                onOpenPost={(postId) => void openPostById(postId)}
               />
             </Suspense>
 

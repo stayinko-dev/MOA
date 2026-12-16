@@ -95,6 +95,9 @@ const MyPostMonthPanel = lazy(() => import('../batch/Batch75Panels')
 // Batch unit 76: my meetup month under my post month.
 const MyMeetupMonthPanel = lazy(() => import('../batch/Batch76Panels')
   .then((m) => ({ default: m.MyMeetupMonthPanel })));
+// Batch unit 77: my challenge month under my meetup month.
+const MyChallengeMonthPanel = lazy(() => import('../batch/Batch77Panels')
+  .then((m) => ({ default: m.MyChallengeMonthPanel })));
 import { MyAttendancePanel } from '../batch/Batch10Panels';
 import { InterestChangePanel } from '../batch/Batch13Panels';
 import { MyContributionPanel } from '../batch/Batch16Panels';
@@ -742,6 +745,10 @@ export function ProfileScreen({
 
           <Suspense fallback={null}>
             <MyMeetupMonthPanel />
+          </Suspense>
+
+          <Suspense fallback={null}>
+            <MyChallengeMonthPanel topicLabel={topicLabel} />
           </Suspense>
 
           <h3 className="profile-posts-title">{copy.profile.myPosts}</h3>
