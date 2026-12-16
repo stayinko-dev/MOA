@@ -117,6 +117,10 @@ const BoardQuestionsPanel = lazy(
 const MemberFollowPanel = lazy(
   () => import('../batch/Batch65Panels')
     .then((m) => ({ default: m.MemberFollowPanel })));
+// Batch unit 66: board reviews under board questions.
+const BoardReviewsPanel = lazy(
+  () => import('../batch/Batch66Panels')
+    .then((m) => ({ default: m.BoardReviewsPanel })));
 import { GroupPendingGuidePanel } from '../batch/Batch35Panels';
 import { GroupWeeklyBoardPanel } from '../batch/Batch40Panels';
 import { GroupHandoverPanel } from '../batch/Batch42Panels';
@@ -1457,6 +1461,21 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
             posts={posts}
             onOpenPost={(postId) => {
               setBoardFilter('question');
+              requestAnimationFrame(() => {
+                document.getElementById(`group-post-${postId}`)
+                  ?.scrollIntoView({ behavior: preferredScrollBehavior(), block: 'center' });
+              });
+            }}
+          />
+        </Suspense>
+      )}
+
+      {group.member && posts !== null && !postsFailed && (
+        <Suspense fallback={null}>
+          <BoardReviewsPanel
+            posts={posts}
+            onOpenPost={(postId) => {
+              setBoardFilter('review');
               requestAnimationFrame(() => {
                 document.getElementById(`group-post-${postId}`)
                   ?.scrollIntoView({ behavior: preferredScrollBehavior(), block: 'center' });
