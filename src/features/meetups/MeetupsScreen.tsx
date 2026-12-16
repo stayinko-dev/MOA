@@ -52,6 +52,10 @@ const HostTrustCardPanel = lazy(() => import('../batch/Batch51Panels')
 const GreetingStartersPanel = lazy(() => import('../batch/Batch52Panels')
   .then((m) => ({ default: m.GreetingStartersPanel })));
 
+// Batch unit 53: prep checklist loads with the meetup detail.
+const MeetupPrepPanel = lazy(() => import('../batch/Batch53Panels')
+  .then((m) => ({ default: m.MeetupPrepPanel })));
+
 
 export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onOpenMember, onMessageMember, startCreating = false }: {
   focusMeetupId?: string | null;
@@ -465,6 +469,9 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onO
           </button>
         )}
         <WaitlistGuidePanel meetup={selected} />
+        <Suspense fallback={null}>
+          <MeetupPrepPanel meetup={selected} />
+        </Suspense>
         <MeetupCheckinPanel
           meetupId={selected.id}
           startsAt={selected.startsAt}

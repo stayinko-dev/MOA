@@ -44,6 +44,11 @@ import { CategoryPopularsPanel } from '../batch/Batch36Panels';
 const CategoryDetailSummaryPanel = lazy(() =>
   import('../batch/Batch52Panels')
     .then((m) => ({ default: m.CategoryDetailSummaryPanel })));
+
+// Batch unit 53: search topics panel loads with the explore home.
+const SearchTopicsPanel = lazy(() =>
+  import('../batch/Batch53Panels')
+    .then((m) => ({ default: m.SearchTopicsPanel })));
 import { ExploreComboPanel } from '../batch/Batch16Panels';
 import {
   discoverMembers,
@@ -589,6 +594,18 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
                 ))}
               </div>
             </div>
+          )}
+          {home && (
+            <Suspense fallback={null}>
+              <SearchTopicsPanel
+                meetups={home.allMeetups}
+                groups={home.allGroups}
+                challenges={home.allChallenges}
+                popularOrder={popular?.fromData ? popular.topics : []}
+                topicLabel={topicLabel}
+                onPickTopic={(t) => { setCategory('all'); setTopic(t); }}
+              />
+            </Suspense>
           )}
         </div>
       )}

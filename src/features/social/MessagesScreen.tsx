@@ -22,6 +22,11 @@ import {
 const ConversationSummaryPanel = lazy(() => import('../batch/Batch43Panels')
   .then((m) => ({ default: m.ConversationSummaryPanel })));
 
+// Batch unit 53: unread cleanup loads with the conversation list.
+const UnreadCleanupPanel = lazy(() => import('../batch/Batch53Panels')
+  .then((m) => ({ default: m.UnreadCleanupPanel })));
+import { sortUnreadOldestFirst } from '../batch/batch53Tools';
+
 export type MessageTarget =
   | { kind: 'direct'; userId: string }
   | { kind: 'community'; communityId: string };
@@ -55,6 +60,8 @@ export function MessagesScreen({ target, onUnreadChange, onOpenMember }: {
   // conversations (localStorage only, no schema change; pins are
   // a personal list preference like Instagram DM pins).
   const [unreadOnly, setUnreadOnly] = useState(false);
+  // Batch unit 53: oldest-unread-first cleanup order.
+  const [unreadOldestFirst, setUnreadOldestFirst] = useState(false);
   const [pinNotice, setPinNotice] = useState<string | null>(null);
   const [pinnedIds, setPinnedIds] = useState<string[]>(() => {
     try {
@@ -142,7 +149,9 @@ export function MessagesScreen({ target, onUnreadChange, onOpenMember }: {
   const filteredConversations = filterConversations(conversations ?? [], query);
   const unreadSummary = summarizeUnread(conversations ?? []);
   const visibleConversations = unreadOnly
-    ? unreadConversations(filteredConversations)
+    ? (unreadOldestFirst
+      ? sortUnreadOldestFirst(unreadConversations(filteredConversations))
+      : unreadConversations(filteredConversations))
     : filteredConversations;
   const { pinned: pinnedConversations, rest: restConversations } = unreadOnly
     ? { pinned: [] as ConversationSummary[], rest: visibleConversations }
@@ -193,6 +202,20 @@ export function MessagesScreen({ target, onUnreadChange, onOpenMember }: {
           </span>
         )}
       </div>
+      {conversations !== null && available && !loadFailed && (
+        <Suspense fallback={null}>
+          <UnreadCleanupPanel
+            conversations={conversations}
+            pinnedIds={pinnedIds}
+            oldestFirst={unreadOldestFirst}
+            onToggleOldestFirst={() => {
+              setUnreadOldestFirst((on) => !on);
+              setUnreadOnly(true);
+            }}
+            onOpenConversation={(id) => setOpenId(id)}
+          />
+        </Suspense>
+      )}
       {pinNotice && <p className="feed-compose-error" role="alert">{pinNotice}</p>}
       {startError && <p className="feed-compose-error" role="alert">{startError}</p>}
       {!available ? (

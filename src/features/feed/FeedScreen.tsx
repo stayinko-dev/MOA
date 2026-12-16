@@ -31,6 +31,11 @@ const QuestionBoostPanel = lazy(() =>
 const WeeklyBoostPanel = lazy(() =>
   import('../batch/Batch52Panels')
     .then((m) => ({ default: m.WeeklyBoostPanel })));
+
+// Batch unit 53: new-post card loads with the home news section.
+const NewPostsPanel = lazy(() =>
+  import('../batch/Batch53Panels')
+    .then((m) => ({ default: m.NewPostsPanel })));
 import {
   getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment,
   updatePost, deletePost, toggleSave, togglePin, recordFeedFeedback,
@@ -1957,6 +1962,13 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                 <button type="button" className="home-inline-link"
                   onClick={() => goCommunity('feed')}>{copy.home.seeAll}</button>
               </div>
+              <Suspense fallback={null}>
+                <NewPostsPanel
+                  posts={posts}
+                  interests={homeInterests ?? []}
+                  onOpenPost={openPost}
+                />
+              </Suspense>
               {isSample && posts && (
                 <p className="feed-sample-note">{copy.feed.sampleNote}{' '}
                   {copy.emptyState.sampleCta}{' '}
