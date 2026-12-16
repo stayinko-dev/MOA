@@ -201,6 +201,10 @@ const PirfsPanel = lazy(
 const CcptPanel = lazy(
   () => import('../batch/Batch96Panels')
     .then((m) => ({ default: m.CcptPanel })));
+// Batch unit 97: participant interest-region ranking under follow tiers.
+const PirrPanel = lazy(
+  () => import('../batch/Batch97Panels')
+    .then((m) => ({ default: m.PirrPanel })));
 import {
   Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState,
 } from 'react';
@@ -1179,6 +1183,15 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
           {progress !== null && progress.length > 0 && !selected.seed && (
             <Suspense fallback={null}>
               <PirfsPanel participants={progress} topicLabel={topicLabel} />
+            </Suspense>
+          )}
+          {progress !== null && progress.length > 0 && !selected.seed && (
+            <Suspense fallback={null}>
+              <PirrPanel
+                participants={progress}
+                checkins={checkins}
+                topicLabel={topicLabel}
+              />
             </Suspense>
           )}
           {progress !== null && progress.length > 0 && (

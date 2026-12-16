@@ -217,6 +217,10 @@ const CthsPanel = lazy(() =>
 const HmhtwPanel = lazy(() =>
   import('../batch/Batch96Panels')
     .then((m) => ({ default: m.HmhtwPanel })));
+// Batch unit 97: hashtag x topic ranking under comment topic x hashtag.
+const FhtrPanel = lazy(() =>
+  import('../batch/Batch97Panels')
+    .then((m) => ({ default: m.FhtrPanel })));
 import {
   getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment,
   updatePost, deletePost, toggleSave, togglePin, recordFeedFeedback,
@@ -3439,6 +3443,16 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
 
             <Suspense fallback={null}>
               <CthsPanel
+                posts={posts}
+                topicLabel={topicLabel}
+                onPickTopic={setTopic}
+                onPickHashtag={openHashtag}
+                onOpenPost={(postId) => void openPostById(postId)}
+              />
+            </Suspense>
+
+            <Suspense fallback={null}>
+              <FhtrPanel
                 posts={posts}
                 topicLabel={topicLabel}
                 onPickTopic={setTopic}
