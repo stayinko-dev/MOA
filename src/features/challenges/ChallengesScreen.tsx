@@ -15,6 +15,7 @@ import { TeamBattlePanel } from '../batch/Batch32Panels';
 import { ChallengeSeasonPanel } from '../batch/Batch34Panels';
 import { CelebrationSharePanel } from '../batch/Batch37Panels';
 import { ChallengeCategoryStatsPanel } from '../batch/Batch20Panels';
+import { ChallengeRetryPanel } from '../batch/Batch42Panels';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale } from '../../i18n/locale';
 import { ReportDialog, type ReportTarget } from '../safety/ReportDialog';
@@ -630,6 +631,15 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
             </button>
           </section>
         )}
+
+        <ChallengeRetryPanel
+          challenge={selected}
+          challenges={challenges}
+          formatDate={formatDate}
+          onOpenChallenge={(id) => setSelectedId(id)}
+          onDuplicate={() => void handleDuplicate(selected)}
+          duplicateBusy={busy}
+        />
 
         {selected.mine && (
           <section className="challenge-host-tools" aria-label={t.title}>

@@ -631,6 +631,15 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     { key: 'scheduleConflictMembers', label: copy.batch41Tools.adminScheduleConflictMembers, value: stats.scheduleConflictMembers },
     { key: 'scheduleConflictPairs', label: copy.batch41Tools.adminScheduleConflictPairs, value: stats.scheduleConflictPairs },
     { key: 'scheduleConflicts7d', label: copy.batch41Tools.adminScheduleConflicts7d, value: stats.scheduleConflicts7d },
+    { key: 'pairMeetupsUpcoming', label: copy.batch42Tools.adminPairMeetupsUpcoming, value: stats.pairMeetupsUpcoming },
+    { key: 'pairSharedPairsUpcoming', label: copy.batch42Tools.adminPairSharedPairsUpcoming, value: stats.pairSharedPairsUpcoming },
+    { key: 'pairAttendeesUpcoming', label: copy.batch42Tools.adminPairAttendeesUpcoming, value: stats.pairAttendeesUpcoming },
+    { key: 'handoverGroupsWithSuccessor', label: copy.batch42Tools.adminHandoverGroupsWithSuccessor, value: stats.handoverGroupsWithSuccessor },
+    { key: 'handoverGroupsHostOnly', label: copy.batch42Tools.adminHandoverGroupsHostOnly, value: stats.handoverGroupsHostOnly },
+    { key: 'handoverGroupsNoManager', label: copy.batch42Tools.adminHandoverGroupsNoManager, value: stats.handoverGroupsNoManager },
+    { key: 'retryEnded90d', label: copy.batch42Tools.adminRetryEnded90d, value: stats.retryEnded90d },
+    { key: 'retryWithNextEdition90d', label: copy.batch42Tools.adminRetryWithNextEdition90d, value: stats.retryWithNextEdition90d },
+    { key: 'retryCreators90d', label: copy.batch42Tools.adminRetryCreators90d, value: stats.retryCreators90d },
   ] : [];
 
   const formatMinutes = (value: number | null): string => {

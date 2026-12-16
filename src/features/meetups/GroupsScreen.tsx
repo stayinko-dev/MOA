@@ -49,6 +49,7 @@ import { MemberIntroCardsPanel } from '../batch/Batch32Panels';
 import { GroupMonthlyRecapPanel } from '../batch/Batch34Panels';
 import { GroupPendingGuidePanel } from '../batch/Batch35Panels';
 import { GroupWeeklyBoardPanel } from '../batch/Batch40Panels';
+import { GroupHandoverPanel } from '../batch/Batch42Panels';
 
 const ANNOUNCEMENT_READ_KEY = 'moa-batch29-announcement-read-';
 
@@ -1091,6 +1092,15 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
         <GroupAttendancePanel
           meetups={meetups}
           onOpenMeetup={onOpenMeetup}
+        />
+      )}
+
+      {group.member && isManager && !archived && (
+        <GroupHandoverPanel
+          groupName={group.name}
+          members={members}
+          posts={posts}
+          meetups={meetups}
         />
       )}
 
