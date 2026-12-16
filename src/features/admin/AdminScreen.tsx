@@ -1163,6 +1163,12 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
     ...batchCards(copy.batch79Tools, ['commentTopicComments30d', 'commentTopicPosts30d', 'commentTopicKinds30d', 'groupRegionTrendGroups', 'groupRegionTrendNext28d', 'groupRegionTrendFollowing28d', 'reviewRegionTrend28d', 'reviewRegionTrendPrior28d', 'reviewRegionTrendKinds', 'memberInterestTrendRecent28d', 'memberInterestTrendEarlier', 'memberInterestTrendKinds', 'participantInterestTrendCheckins7d', 'participantInterestTrendPrior7d', 'participantInterestTrendKinds', 'myCommentMonthComments', 'myCommentMonthMembers', 'myCommentMonthPosts']),
     ...batchCards(copy.batch80Tools, ['homeChallengeMonthChallenges', 'homeChallengeMonthMembers', 'homeChallengeMonthCheckins', 'meetupTopicTrendNext28d', 'meetupTopicTrendFollowing28d', 'meetupTopicTrendKinds', 'participantFollowTrendLinks28d', 'participantFollowTrendPrior28d', 'participantFollowTrendChallenges', 'myFollowerMonthNew', 'myFollowerMonthMembers', 'myFollowerMonthPending']),
     ...batchCards(copy.batch81Tools, ['hashtagAuthorRankPairs30d', 'hashtagAuthorRankPosts30d', 'hashtagAuthorRankAuthors30d', 'challengeRegionTrendJoins28d', 'challengeRegionTrendPrior28d', 'challengeRegionTrendKinds28d', 'attendeeFollowTrendLinks28d', 'attendeeFollowTrendPrior28d', 'attendeeFollowTrendMeetups28d', 'memberRegionTrendJoins28d', 'memberRegionTrendPrior28d', 'memberRegionTrendKinds28d', 'checkinWeeklyRankCheckins7d', 'checkinWeeklyRankPrior7d', 'checkinWeeklyRankMembers7d', 'notificationWeeklyTrend28d', 'notificationWeeklyTrendPrior28d', 'notificationWeeklyTrendUnread28d']),
+    // Batch 82 keys derive from its admin labels to keep the
+    // admin chunk under its bundle ceiling.
+    ...batchCards(copy.batch82Tools, (Object.keys(copy.batch82Tools)
+      .filter((key) => key.startsWith('admin'))
+      .map((key) => key[5].toLowerCase()
+        + key.slice(6)) as (keyof AdminStats)[])),
   ] : [];
 
   const formatMinutes = (value: number | null): string => {

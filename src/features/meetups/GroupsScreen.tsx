@@ -173,6 +173,10 @@ const MemberInterestTrendPanel = lazy(
 const MemberRegionTrendPanel = lazy(
   () => import('../batch/Batch81Panels')
     .then((m) => ({ default: m.MemberRegionTrendPanel })));
+// Batch unit 82: board category ranking under category trend.
+const BoardCategoryRankPanel = lazy(
+  () => import('../batch/Batch82Panels')
+    .then((m) => ({ default: m.BoardCategoryRankPanel })));
 import { GroupPendingGuidePanel } from '../batch/Batch35Panels';
 import { GroupWeeklyBoardPanel } from '../batch/Batch40Panels';
 import { GroupHandoverPanel } from '../batch/Batch42Panels';
@@ -1344,6 +1348,26 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
             categoryLabel={(category) =>
               gd.categories[category as keyof typeof gd.categories]
               ?? category}
+          />
+        </Suspense>
+      )}
+
+      {group.member && posts !== null && !postsFailed && (
+        <Suspense fallback={null}>
+          <BoardCategoryRankPanel
+            posts={posts}
+            categoryLabel={(category) =>
+              gd.categories[category as keyof typeof gd.categories]
+              ?? category}
+            onPickCategory={(category) =>
+              setBoardFilter(category as BoardCategoryFilter)}
+            onOpenPost={(postId) => {
+              setBoardFilter('all');
+              requestAnimationFrame(() => {
+                document.getElementById(`group-post-${postId}`)
+                  ?.scrollIntoView({ behavior: preferredScrollBehavior(), block: 'center' });
+              });
+            }}
           />
         </Suspense>
       )}

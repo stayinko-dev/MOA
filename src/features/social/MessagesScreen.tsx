@@ -31,6 +31,9 @@ const GroupChatSummaryPanel = lazy(() => import('../batch/Batch59Panels')
 // Batch unit 65: my message week under the unread cleanup panel.
 const MessageWeekPanel = lazy(() => import('../batch/Batch65Panels')
   .then((m) => ({ default: m.MessageWeekPanel })));
+// Batch unit 82: my message month under the message week panel.
+const MyMessageMonthPanel = lazy(() => import('../batch/Batch82Panels')
+  .then((m) => ({ default: m.MyMessageMonthPanel })));
 import { sortUnreadOldestFirst } from '../batch/batch53Tools';
 
 export type MessageTarget =
@@ -225,6 +228,14 @@ export function MessagesScreen({ target, onUnreadChange, onOpenMember }: {
       {conversations !== null && available && !loadFailed && (
         <Suspense fallback={null}>
           <MessageWeekPanel conversations={conversations} />
+        </Suspense>
+      )}
+      {conversations !== null && available && !loadFailed && (
+        <Suspense fallback={null}>
+          <MyMessageMonthPanel
+            conversations={conversations}
+            onOpenConversation={(id) => setOpenId(id)}
+          />
         </Suspense>
       )}
       {pinNotice && <p className="feed-compose-error" role="alert">{pinNotice}</p>}

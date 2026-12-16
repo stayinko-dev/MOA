@@ -156,6 +156,10 @@ const HomeChallengeMonthPanel = lazy(() =>
 const HashtagAuthorRankPanel = lazy(() =>
   import('../batch/Batch81Panels')
     .then((m) => ({ default: m.HashtagAuthorRankPanel })));
+// Batch unit 82: my groups this month under group week activity.
+const HomeGroupMonthPanel = lazy(() =>
+  import('../batch/Batch82Panels')
+    .then((m) => ({ default: m.HomeGroupMonthPanel })));
 import {
   getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment,
   updatePost, deletePost, toggleSave, togglePin, recordFeedFeedback,
@@ -1969,6 +1973,16 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                 <MyGroupActivityWeekPanel
                   groups={communityGroups}
                   meetups={homeMeetups}
+                  onOpenMeetup={(meetupId) => {
+                    setMeetupFocusId(meetupId); goCommunity('meetups');
+                  }}
+                />
+              </Suspense>
+              <Suspense fallback={null}>
+                <HomeGroupMonthPanel
+                  groups={communityGroups}
+                  meetups={homeMeetups}
+                  topicLabel={topicLabel}
                   onOpenMeetup={(meetupId) => {
                     setMeetupFocusId(meetupId); goCommunity('meetups');
                   }}
