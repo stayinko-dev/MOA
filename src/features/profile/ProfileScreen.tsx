@@ -48,6 +48,10 @@ const ContributionBadgesPanel = lazy(() => import('../batch/Batch47Panels')
 // Batch unit 56: comment activity loads with my comments.
 const MyCommentActivityPanel = lazy(() => import('../batch/Batch56Panels')
   .then((m) => ({ default: m.MyCommentActivityPanel })));
+
+// Batch unit 57: saved posts summary above the collections.
+const SavedWeeklyPanel = lazy(() => import('../batch/Batch57Panels')
+  .then((m) => ({ default: m.SavedWeeklyPanel })));
 import { MyAttendancePanel } from '../batch/Batch10Panels';
 import { InterestChangePanel } from '../batch/Batch13Panels';
 import { MyContributionPanel } from '../batch/Batch16Panels';
@@ -700,11 +704,19 @@ export function ProfileScreen({
           ) : savedPosts.length === 0 ? (
             <p className="feed-empty">{copy.profile.noSavedPosts}</p>
           ) : (
+            <>
+            <Suspense fallback={null}>
+              <SavedWeeklyPanel
+                posts={savedPosts}
+                topicLabel={topicLabel}
+              />
+            </Suspense>
             <SavedCollectionsPanel
               posts={savedPosts}
               onUnsave={(post) => void handleUnsave(post)}
               onOpenPost={onOpenSavedPost}
             />
+            </>
           )}
 
           <h3 id="my-settings" className="profile-posts-title">
