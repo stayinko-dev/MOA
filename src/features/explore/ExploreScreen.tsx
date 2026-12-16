@@ -205,6 +205,10 @@ const GtrfsPanel = lazy(() =>
 const MtrfsPanel = lazy(() =>
   import('../batch/Batch92Panels')
     .then((m) => ({ default: m.MtrfsPanel })));
+// Batch unit 93: challenge topic-region follow under it.
+const CtrfsPanel = lazy(() =>
+  import('../batch/Batch93Panels')
+    .then((m) => ({ default: m.CtrfsPanel })));
 import { ExploreComboPanel } from '../batch/Batch16Panels';
 import {
   discoverMembers,
@@ -859,6 +863,20 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
                   const meetup = home.allMeetups.find(
                     (item) => item.id === meetupId);
                   if (meetup) onOpenMeetup(meetup);
+                }}
+              />
+            </Suspense>
+          )}
+          {home && (
+            <Suspense fallback={null}>
+              <CtrfsPanel
+                challenges={home.allChallenges}
+                topicLabel={topicLabel}
+                onPickTopic={(t) => { setCategory('all'); setTopic(t); }}
+                onOpenChallenge={(challengeId) => {
+                  const challenge = home.allChallenges.find(
+                    (item) => item.id === challengeId);
+                  if (challenge) onOpenChallenge(challenge);
                 }}
               />
             </Suspense>
