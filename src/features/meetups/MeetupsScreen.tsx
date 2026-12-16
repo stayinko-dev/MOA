@@ -111,6 +111,10 @@ const AttendeeInterestRankPanel = lazy(
 const AttendeeRegionRankPanel = lazy(
   () => import('../batch/Batch72Panels')
     .then((m) => ({ default: m.AttendeeRegionRankPanel })));
+// Batch unit 73: review regions under attendee reviews.
+const ReviewRegionsPanel = lazy(
+  () => import('../batch/Batch73Panels')
+    .then((m) => ({ default: m.ReviewRegionsPanel })));
 
 
 export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onOpenMember, onMessageMember, startCreating = false }: {
@@ -1547,6 +1551,12 @@ function MeetupCommunitySections({ meetup, onOpenMember, onMessageMember, onMeet
                   attendees={attendees}
                   reviews={reviews}
                   onOpenMember={onOpenMember}
+                />
+              </Suspense>
+              <Suspense fallback={null}>
+                <ReviewRegionsPanel
+                  reviews={reviews}
+                  meetupLocation={meetup.location}
                 />
               </Suspense>
               <ul className="meetup-reviews">
