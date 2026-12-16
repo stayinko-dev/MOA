@@ -200,6 +200,10 @@ const ThsPanel = lazy(() =>
 const HpwPanel = lazy(() =>
   import('../batch/Batch92Panels')
     .then((m) => ({ default: m.HpwPanel })));
+// Batch unit 93: photo topic x hashtag under topic x hashtag.
+const PthsPanel = lazy(() =>
+  import('../batch/Batch93Panels')
+    .then((m) => ({ default: m.PthsPanel })));
 import {
   getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment,
   updatePost, deletePost, toggleSave, togglePin, recordFeedFeedback,
@@ -3402,6 +3406,16 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
             </Suspense>
             <Suspense fallback={null}>
               <ThsPanel
+                posts={posts}
+                topicLabel={topicLabel}
+                onPickTopic={setTopic}
+                onPickHashtag={openHashtag}
+                onOpenPost={(postId) => void openPostById(postId)}
+              />
+            </Suspense>
+
+            <Suspense fallback={null}>
+              <PthsPanel
                 posts={posts}
                 topicLabel={topicLabel}
                 onPickTopic={setTopic}
