@@ -201,6 +201,10 @@ const CtrtPanel = lazy(() =>
 const GtrfsPanel = lazy(() =>
   import('../batch/Batch91Panels')
     .then((m) => ({ default: m.GtrfsPanel })));
+// Batch unit 92: meetup topic-region follow summary under it.
+const MtrfsPanel = lazy(() =>
+  import('../batch/Batch92Panels')
+    .then((m) => ({ default: m.MtrfsPanel })));
 import { ExploreComboPanel } from '../batch/Batch16Panels';
 import {
   discoverMembers,
@@ -840,6 +844,21 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
                   const group = home.allGroups.find(
                     (item) => item.id === groupId);
                   if (group) onOpenGroup?.(group);
+                }}
+              />
+            </Suspense>
+          )}
+          {home && (
+            <Suspense fallback={null}>
+              <MtrfsPanel
+                meetups={home.allMeetups}
+                topicLabel={topicLabel}
+                onPickTopic={(t) => { setCategory('all'); setTopic(t); }}
+                onPickRegion={setBrowseRegion}
+                onOpenMeetup={(meetupId) => {
+                  const meetup = home.allMeetups.find(
+                    (item) => item.id === meetupId);
+                  if (meetup) onOpenMeetup(meetup);
                 }}
               />
             </Suspense>

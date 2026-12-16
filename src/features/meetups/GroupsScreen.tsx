@@ -209,6 +209,10 @@ const MifsPanel = lazy(
 const MrfsPanel = lazy(
   () => import('../batch/Batch91Panels')
     .then((m) => ({ default: m.MrfsPanel })));
+// Batch unit 92: board hashtag rank trend under hashtag trend.
+const BhrtPanel = lazy(
+  () => import('../batch/Batch92Panels')
+    .then((m) => ({ default: m.BhrtPanel })));
 import { GroupPendingGuidePanel } from '../batch/Batch35Panels';
 import { GroupWeeklyBoardPanel } from '../batch/Batch40Panels';
 import { GroupHandoverPanel } from '../batch/Batch42Panels';
@@ -1670,6 +1674,21 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
       {group.member && posts !== null && !postsFailed && (
         <Suspense fallback={null}>
           <BoardHashtagTrendPanel
+            posts={posts}
+            onOpenPost={(postId) => {
+              setBoardFilter('all');
+              requestAnimationFrame(() => {
+                document.getElementById(`group-post-${postId}`)
+                  ?.scrollIntoView({ behavior: preferredScrollBehavior(), block: 'center' });
+              });
+            }}
+          />
+        </Suspense>
+      )}
+
+      {group.member && posts !== null && !postsFailed && (
+        <Suspense fallback={null}>
+          <BhrtPanel
             posts={posts}
             onOpenPost={(postId) => {
               setBoardFilter('all');
