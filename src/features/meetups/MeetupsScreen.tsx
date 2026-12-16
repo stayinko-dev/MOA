@@ -43,6 +43,7 @@ import {
 } from '../batch/Batch37Panels';
 import { canShareRoster } from '../batch/batch29Tools';
 import { WaitlistGuidePanel } from '../batch/Batch40Panels';
+import { AttendeeInterestPairsPanel } from '../batch/Batch42Panels';
 
 
 export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onOpenMember, onMessageMember, startCreating = false }: {
@@ -1145,6 +1146,13 @@ function MeetupCommunitySections({ meetup, onOpenMember, onMessageMember, onMeet
           <AttendeeCommonInterestsPanel
             attendees={attendees}
             topicLabel={topicLabel}
+          />
+        )}
+        {attendees !== null && attendees.length > 1 && (
+          <AttendeeInterestPairsPanel
+            attendees={attendees}
+            topicLabel={topicLabel}
+            onOpenMember={onOpenMember}
           />
         )}
         {attendees === null ? (

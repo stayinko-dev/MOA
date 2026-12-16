@@ -161,3 +161,18 @@
 .batch41-conflicts { margin: 0 0 14px; padding: 14px; border: 1px solid var(--accent); border-radius: var(--radius-card); background: var(--accent-soft); color: var(--text); }
 .batch41-conflicts ul { margin: 8px 0; padding-left: 20px; line-height: 1.6; font-size: 14px; }
 .batch41-conflicts .batch41-note { margin: 0; }
+
+/* Batch unit 42: attendee pairs, handover guide, challenge retry. */
+.batch42-pairs { margin: 0 0 14px; }
+.batch42-pair-list { display: grid; gap: 8px; margin: 8px 0; padding: 0; list-style: none; }
+.batch42-pair { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+.batch42-pair-people { font-size: 14px; color: var(--text); }
+.batch42-pair-name { padding: 0; border: 0; background: none; color: var(--accent-dark); font: inherit; font-weight: 600; cursor: pointer; min-height: 44px; }
+.batch42-pair-topics { color: var(--text-muted); font-size: 13px; }
+.batch42-handover, .batch42-retry { display: grid; gap: 8px; margin: 0 0 14px; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+.batch42-handover h3, .batch42-retry h3 { margin: 0; }
+.batch42-handover-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.batch42-note { margin: 0; color: var(--text-muted); font-size: 13.5px; line-height: 1.55; }
+.batch42-check-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 14px; color: var(--text-muted); }
+.batch42-check-list li { display: flex; gap: 8px; align-items: baseline; }
+.batch42-check-list li.is-done { color: var(--text); }
