@@ -40,6 +40,17 @@ const NewPostsPanel = lazy(() =>
 const MyGroupNewsPanel = lazy(() =>
   import('../batch/Batch54Panels')
     .then((m) => ({ default: m.MyGroupNewsPanel })));
+// Batch unit 55: photo collection, follower summary and the
+// compose photo guide load with their sections.
+const PhotoPostCollectionPanel = lazy(() =>
+  import('../batch/Batch55Panels')
+    .then((m) => ({ default: m.PhotoPostCollectionPanel })));
+const FollowerActivitySummaryPanel = lazy(() =>
+  import('../batch/Batch55Panels')
+    .then((m) => ({ default: m.FollowerActivitySummaryPanel })));
+const ComposePhotoGuidePanel = lazy(() =>
+  import('../batch/Batch55Panels')
+    .then((m) => ({ default: m.ComposePhotoGuidePanel })));
 import {
   getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment,
   updatePost, deletePost, toggleSave, togglePin, recordFeedFeedback,
@@ -2479,6 +2490,19 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
               {` (${draftPhotos.length}/${MAX_POST_PHOTOS})`}
             </button>
             <p className="feed-photo-hint">{copy.feed.photoHint}</p>
+            <Suspense fallback={null}>
+              <ComposePhotoGuidePanel
+                photos={draftPhotos.map((photo) => ({
+                  sizeBytes: photo.blob.size,
+                  rotation: photo.edit.rotation,
+                  crop: photo.edit.crop,
+                }))}
+                draftLength={draft.trim().length}
+                topicCount={draftTopics.length}
+                hasLocation={locationTag.trim().length > 0}
+                maxPhotos={MAX_POST_PHOTOS}
+              />
+            </Suspense>
 
             <p className="feed-field-label">{copy.shorts.videoLabel}</p>
             <input
@@ -2971,6 +2995,14 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
               topicLabel={topicLabel}
             />
 
+            <Suspense fallback={null}>
+              <PhotoPostCollectionPanel
+                posts={posts}
+                topicLabel={topicLabel}
+                onOpenPost={openPost}
+              />
+            </Suspense>
+
             {newPostCount > 0 && pendingFeed && (
               <button type="button" className="feed-new-posts-badge"
                 aria-label={copy.batch11Tools.feedNewPostsAction}
@@ -3191,6 +3223,12 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
               posts={posts}
               onOpenPost={(postId) => void openPostById(postId)}
             />
+            <Suspense fallback={null}>
+              <FollowerActivitySummaryPanel
+                posts={posts}
+                onOpenAuthor={(authorId) => openAuthor(authorId, false)}
+              />
+            </Suspense>
             <WeeklyHighlightsPanel
               posts={posts}
               meetups={homeMeetups}
