@@ -72,6 +72,10 @@ const MyWeekSchedulePanel = lazy(() =>
 const NewCommentHighlightPanel = lazy(() =>
   import('../batch/Batch60Panels')
     .then((m) => ({ default: m.NewCommentHighlightPanel })));
+// Batch unit 73: comment authors under the new-comment highlight.
+const FeedCommentAuthorsPanel = lazy(() =>
+  import('../batch/Batch73Panels')
+    .then((m) => ({ default: m.FeedCommentAuthorsPanel })));
 // Batch unit 61: following new posts load with the home news.
 const FollowingFreshPanel = lazy(() =>
   import('../batch/Batch61Panels')
@@ -2342,6 +2346,14 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
             {!selected.sample && comments !== null && !commentsFailed && (
               <Suspense fallback={null}>
                 <NewCommentHighlightPanel comments={comments} />
+              </Suspense>
+            )}
+            {!selected.sample && comments !== null && !commentsFailed && (
+              <Suspense fallback={null}>
+                <FeedCommentAuthorsPanel
+                  comments={comments}
+                  onOpenMember={setMemberId}
+                />
               </Suspense>
             )}
             {!selected.sample && comments !== null && comments.length > 1 && (

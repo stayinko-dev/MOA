@@ -86,6 +86,9 @@ const MyFollowerWeekPanel = lazy(() => import('../batch/Batch71Panels')
   .then((m) => ({ default: m.MyFollowerWeekPanel })));
 const MyMeetupWeekPanel = lazy(() => import('../batch/Batch72Panels')
   .then((m) => ({ default: m.MyMeetupWeekPanel })));
+// Batch unit 73: my comment week under comment reactions.
+const MyCommentWeekPanel = lazy(() => import('../batch/Batch73Panels')
+  .then((m) => ({ default: m.MyCommentWeekPanel })));
 import { MyAttendancePanel } from '../batch/Batch10Panels';
 import { InterestChangePanel } from '../batch/Batch13Panels';
 import { MyContributionPanel } from '../batch/Batch16Panels';
@@ -646,6 +649,10 @@ export function ProfileScreen({
 
           <Suspense fallback={null}>
             <MyCommentReactionPanel />
+          </Suspense>
+
+          <Suspense fallback={null}>
+            <MyCommentWeekPanel />
           </Suspense>
 
           <ReviewCollectionPanel
