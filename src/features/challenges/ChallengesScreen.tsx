@@ -189,6 +189,10 @@ const PrrfPanel = lazy(
 const PirsPanel = lazy(
   () => import('../batch/Batch93Panels')
     .then((m) => ({ default: m.PirsPanel })));
+// Batch unit 94: cheer-photo under cheers-received trend.
+const CcpsPanel = lazy(
+  () => import('../batch/Batch94Panels')
+    .then((m) => ({ default: m.CcpsPanel })));
 import {
   Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState,
 } from 'react';
@@ -1334,6 +1338,11 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
             {!cheersPending && checkins !== null && checkins.length > 0 && (
               <Suspense fallback={null}>
                 <CrrtPanel checkins={checkins} cheers={cheers} />
+              </Suspense>
+            )}
+            {!cheersPending && checkins !== null && checkins.length > 0 && (
+              <Suspense fallback={null}>
+                <CcpsPanel checkins={checkins} cheers={cheers} />
               </Suspense>
             )}
             {cheersPending && checkins !== null && checkins.length > 0 && (

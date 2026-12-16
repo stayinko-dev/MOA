@@ -217,6 +217,10 @@ const BhrtPanel = lazy(
 const MirsPanel = lazy(
   () => import('../batch/Batch93Panels')
     .then((m) => ({ default: m.MirsPanel })));
+// Batch unit 94: board category-hashtag under hashtag rank.
+const BchsPanel = lazy(
+  () => import('../batch/Batch94Panels')
+    .then((m) => ({ default: m.BchsPanel })));
 import { GroupPendingGuidePanel } from '../batch/Batch35Panels';
 import { GroupWeeklyBoardPanel } from '../batch/Batch40Panels';
 import { GroupHandoverPanel } from '../batch/Batch42Panels';
@@ -1704,6 +1708,26 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
         <Suspense fallback={null}>
           <BhrtPanel
             posts={posts}
+            onOpenPost={(postId) => {
+              setBoardFilter('all');
+              requestAnimationFrame(() => {
+                document.getElementById(`group-post-${postId}`)
+                  ?.scrollIntoView({ behavior: preferredScrollBehavior(), block: 'center' });
+              });
+            }}
+          />
+        </Suspense>
+      )}
+
+      {group.member && posts !== null && !postsFailed && (
+        <Suspense fallback={null}>
+          <BchsPanel
+            posts={posts}
+            categoryLabel={(category) =>
+              gd.categories[category as keyof typeof gd.categories]
+              ?? category}
+            onPickCategory={(category) =>
+              setBoardFilter(category as BoardCategoryFilter)}
             onOpenPost={(postId) => {
               setBoardFilter('all');
               requestAnimationFrame(() => {
