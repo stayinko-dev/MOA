@@ -225,6 +225,10 @@ const BchsPanel = lazy(
 const MirfsPanel = lazy(
   () => import('../batch/Batch95Panels')
     .then((m) => ({ default: m.MirfsPanel })));
+// Batch unit 96: board category-hashtag trend under category-hashtag.
+const BchtPanel = lazy(
+  () => import('../batch/Batch96Panels')
+    .then((m) => ({ default: m.BchtPanel })));
 import { GroupPendingGuidePanel } from '../batch/Batch35Panels';
 import { GroupWeeklyBoardPanel } from '../batch/Batch40Panels';
 import { GroupHandoverPanel } from '../batch/Batch42Panels';
@@ -1736,6 +1740,26 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
       {group.member && posts !== null && !postsFailed && (
         <Suspense fallback={null}>
           <BchsPanel
+            posts={posts}
+            categoryLabel={(category) =>
+              gd.categories[category as keyof typeof gd.categories]
+              ?? category}
+            onPickCategory={(category) =>
+              setBoardFilter(category as BoardCategoryFilter)}
+            onOpenPost={(postId) => {
+              setBoardFilter('all');
+              requestAnimationFrame(() => {
+                document.getElementById(`group-post-${postId}`)
+                  ?.scrollIntoView({ behavior: preferredScrollBehavior(), block: 'center' });
+              });
+            }}
+          />
+        </Suspense>
+      )}
+
+      {group.member && posts !== null && !postsFailed && (
+        <Suspense fallback={null}>
+          <BchtPanel
             posts={posts}
             categoryLabel={(category) =>
               gd.categories[category as keyof typeof gd.categories]

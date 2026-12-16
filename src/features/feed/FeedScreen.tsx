@@ -213,6 +213,10 @@ const HcwPanel = lazy(() =>
 const CthsPanel = lazy(() =>
   import('../batch/Batch95Panels')
     .then((m) => ({ default: m.CthsPanel })));
+// Batch unit 96: my meetup hashtags this week under my comments.
+const HmhtwPanel = lazy(() =>
+  import('../batch/Batch96Panels')
+    .then((m) => ({ default: m.HmhtwPanel })));
 import {
   getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment,
   updatePost, deletePost, toggleSave, togglePin, recordFeedFeedback,
@@ -3740,6 +3744,14 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
             <Suspense fallback={null}>
               <HcwPanel
                 onOpenPost={(postId) => void openPostById(postId)}
+              />
+            </Suspense>
+            <Suspense fallback={null}>
+              <HmhtwPanel
+                meetups={homeMeetups}
+                onOpenMeetup={(meetupId) => {
+                  setMeetupFocusId(meetupId); goCommunity('meetups');
+                }}
               />
             </Suspense>
             <WeeklyHighlightsPanel

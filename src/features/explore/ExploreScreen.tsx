@@ -218,6 +218,10 @@ const GtriPanel = lazy(() =>
 const MtriPanel = lazy(() =>
   import('../batch/Batch95Panels')
     .then((m) => ({ default: m.MtriPanel })));
+// Batch unit 96: challenge topic-region-interest under meetup topic-region-interest.
+const CtriPanel = lazy(() =>
+  import('../batch/Batch96Panels')
+    .then((m) => ({ default: m.CtriPanel })));
 import { ExploreComboPanel } from '../batch/Batch16Panels';
 import {
   discoverMembers,
@@ -917,6 +921,20 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
                   const meetup = home.allMeetups.find(
                     (item) => item.id === meetupId);
                   if (meetup) onOpenMeetup(meetup);
+                }}
+              />
+            </Suspense>
+          )}
+          {home && (
+            <Suspense fallback={null}>
+              <CtriPanel
+                challenges={home.allChallenges}
+                topicLabel={topicLabel}
+                onPickTopic={(t) => { setCategory('all'); setTopic(t); }}
+                onOpenChallenge={(challengeId) => {
+                  const challenge = home.allChallenges.find(
+                    (item) => item.id === challengeId);
+                  if (challenge) onOpenChallenge(challenge);
                 }}
               />
             </Suspense>
