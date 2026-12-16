@@ -64,6 +64,10 @@ const TodayChallengePanel = lazy(() =>
 const CommentHeavyPanel = lazy(() =>
   import('../batch/Batch58Panels')
     .then((m) => ({ default: m.CommentHeavyPanel })));
+// Batch unit 59: my week schedule in the schedule section.
+const MyWeekSchedulePanel = lazy(() =>
+  import('../batch/Batch59Panels')
+    .then((m) => ({ default: m.MyWeekSchedulePanel })));
 import {
   getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment,
   updatePost, deletePost, toggleSave, togglePin, recordFeedFeedback,
@@ -1856,6 +1860,15 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                   )}
                 </div>
               )}
+              <Suspense fallback={null}>
+                <MyWeekSchedulePanel
+                  meetups={homeMeetups}
+                  challenges={homeChallenges}
+                  onOpenMeetup={(meetupId) => {
+                    setMeetupFocusId(meetupId); goCommunity('meetups');
+                  }}
+                />
+              </Suspense>
             </section>
     ),
     interests: (

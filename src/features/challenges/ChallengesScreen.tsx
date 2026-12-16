@@ -52,6 +52,10 @@ const WeekdayPatternPanel = lazy(
 const ParticipantActivityPanel = lazy(
   () => import('../batch/Batch58Panels')
     .then((m) => ({ default: m.ParticipantActivityPanel })));
+// Batch unit 59: photo highlights above the photo feed.
+const PhotoHighlightsPanel = lazy(
+  () => import('../batch/Batch59Panels')
+    .then((m) => ({ default: m.PhotoHighlightsPanel })));
 import {
   Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState,
 } from 'react';
@@ -932,7 +936,17 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
               <h3>{d.photoFeedTitle}</h3>
               {photos.length === 0 ? (
                 <p className="feed-empty">{d.photoFeedEmpty}</p>
-              ) : (
+              ) : (<>
+                <Suspense fallback={null}>
+                  <PhotoHighlightsPanel
+                    checkins={checkins}
+                    cheers={cheers}
+                    onOpenPhoto={(list, index) => {
+                      setViewerPhotos(list);
+                      setPhotoViewerIndex(index);
+                    }}
+                  />
+                </Suspense>
                 <ChallengePhotoFilterPanel
                   photos={photos}
                   formatDate={formatDate}
@@ -945,7 +959,7 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
                     setPhotoViewerIndex(index);
                   }}
                 />
-              )}
+              </>)}
             </section>
           )}
           <section className="meetup-section">

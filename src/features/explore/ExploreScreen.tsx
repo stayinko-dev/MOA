@@ -69,6 +69,10 @@ const NewGroupsPanel = lazy(() =>
 const GroupsByRegionPanel = lazy(() =>
   import('../batch/Batch58Panels')
     .then((m) => ({ default: m.GroupsByRegionPanel })));
+// Batch unit 59: popular meetup topics under groups by region.
+const PopularMeetupTopicsPanel = lazy(() =>
+  import('../batch/Batch59Panels')
+    .then((m) => ({ default: m.PopularMeetupTopicsPanel })));
 import { ExploreComboPanel } from '../batch/Batch16Panels';
 import {
   discoverMembers,
@@ -679,6 +683,15 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
                   if (group) onOpenGroup?.(group);
                 }}
                 onPickRegion={(regionName) => setRegion(regionName)}
+              />
+            </Suspense>
+          )}
+          {home && (
+            <Suspense fallback={null}>
+              <PopularMeetupTopicsPanel
+                meetups={home.allMeetups}
+                topicLabel={topicLabel}
+                onPickTopic={(t) => { setCategory('all'); setTopic(t); }}
               />
             </Suspense>
           )}
