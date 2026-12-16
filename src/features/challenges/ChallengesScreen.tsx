@@ -42,6 +42,11 @@ const CompletionForecastPanel = lazy(
 const ChallengeRankingBoostPanel = lazy(
   () => import('../batch/Batch56Panels')
     .then((m) => ({ default: m.ChallengeRankingBoostPanel })));
+
+// Batch unit 57: check-in weekday pattern under the forecast.
+const WeekdayPatternPanel = lazy(
+  () => import('../batch/Batch57Panels')
+    .then((m) => ({ default: m.WeekdayPatternPanel })));
 import {
   Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState,
 } from 'react';
@@ -771,6 +776,17 @@ export function ChallengesScreen({ focusChallengeId, startCreating = false }: { 
             <CompletionForecastPanel
               startsOn={selected.startsOn}
               endsOn={selected.endsOn}
+              checkedDates={checkins === null ? null : checkins
+                .filter((checkin) => checkin.mine
+                  && checkin.reviewStatus !== 'rejected')
+                .map((checkin) => checkin.checkinDate)}
+            />
+          </Suspense>
+        )}
+
+        {selected.joined && !checkinsFailed && (
+          <Suspense fallback={null}>
+            <WeekdayPatternPanel
               checkedDates={checkins === null ? null : checkins
                 .filter((checkin) => checkin.mine
                   && checkin.reviewStatus !== 'rejected')

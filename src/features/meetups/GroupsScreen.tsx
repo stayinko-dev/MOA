@@ -78,6 +78,11 @@ const RulesConsentPanel = lazy(
 const GroupNewMeetupsPanel = lazy(
   () => import('../batch/Batch56Panels')
     .then((m) => ({ default: m.GroupNewMeetupsPanel })));
+
+// Batch unit 57: board popular topics above the board list.
+const BoardTopicsPanel = lazy(
+  () => import('../batch/Batch57Panels')
+    .then((m) => ({ default: m.BoardTopicsPanel })));
 import { GroupPendingGuidePanel } from '../batch/Batch35Panels';
 import { GroupWeeklyBoardPanel } from '../batch/Batch40Panels';
 import { GroupHandoverPanel } from '../batch/Batch42Panels';
@@ -1348,6 +1353,16 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
                 {g.announcementPost}
               </button>
             </div>
+          )}
+          {posts !== null && !postsFailed && (
+            <Suspense fallback={null}>
+              <BoardTopicsPanel
+                posts={posts}
+                categoryLabel={(category) =>
+                  gd.categories[category as keyof typeof gd.categories]
+                  ?? category}
+              />
+            </Suspense>
           )}
           {postsFailed ? (
             <p className="feed-empty" role="alert">{m.boardError}</p>

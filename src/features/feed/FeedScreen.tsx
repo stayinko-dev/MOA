@@ -55,6 +55,10 @@ const ComposePhotoGuidePanel = lazy(() =>
 const RecommendedGroupsPanel = lazy(() =>
   import('../batch/Batch56Panels')
     .then((m) => ({ default: m.RecommendedGroupsPanel })));
+// Batch unit 57: today's challenge list loads with home news.
+const TodayChallengePanel = lazy(() =>
+  import('../batch/Batch57Panels')
+    .then((m) => ({ default: m.TodayChallengePanel })));
 import {
   getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment,
   updatePost, deletePost, toggleSave, togglePin, recordFeedFeedback,
@@ -2004,6 +2008,16 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                   topicLabel={topicLabel}
                   onOpenGroup={(groupId) => {
                     setGroupFocusId(groupId); goCommunity('groups');
+                  }}
+                />
+              </Suspense>
+              <Suspense fallback={null}>
+                <TodayChallengePanel
+                  challenges={homeChallenges}
+                  topicLabel={topicLabel}
+                  onOpenChallenge={(challengeId) => {
+                    setChallengeFocusId(challengeId);
+                    goCommunity('challenges');
                   }}
                 />
               </Suspense>
