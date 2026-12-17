@@ -45,9 +45,6 @@ const MyGroupNewsPanel = lazy(() =>
 const PhotoPostCollectionPanel = lazy(() =>
   import('../batch/Batch55Panels')
     .then((m) => ({ default: m.PhotoPostCollectionPanel })));
-const FollowerActivitySummaryPanel = lazy(() =>
-  import('../batch/Batch55Panels')
-    .then((m) => ({ default: m.FollowerActivitySummaryPanel })));
 const ComposePhotoGuidePanel = lazy(() =>
   import('../batch/Batch55Panels')
     .then((m) => ({ default: m.ComposePhotoGuidePanel })));
@@ -172,59 +169,31 @@ const MyInterestMonthPanel = lazy(() =>
 const PhotoHashtagSummaryPanel = lazy(() =>
   import('../batch/Batch85Panels')
     .then((m) => ({ default: m.PhotoHashtagSummaryPanel })));
-// Batch unit 86: home my followers this week under follower activity.
-const FwPanel = lazy(() =>
-  import('../batch/Batch86Panels')
-    .then((m) => ({ default: m.FwPanel })));
 // Batch unit 87: comment hashtags under photo hashtags.
 const ChPanel = lazy(() =>
   import('../batch/Batch87Panels')
     .then((m) => ({ default: m.ChPanel })));
-// Batch unit 88: my notifications this week under followers.
-const HnPanel = lazy(() =>
-  import('../batch/Batch88Panels')
-    .then((m) => ({ default: m.HnPanel })));
 // Batch unit 89: hashtag comment ranking under comment hashtags.
 const HcrPanel = lazy(() =>
   import('../batch/Batch89Panels')
     .then((m) => ({ default: m.HcrPanel })));
-// Batch unit 90: my messages this week under notifications.
-const HmPanel = lazy(() =>
-  import('../batch/Batch90Panels')
-    .then((m) => ({ default: m.HmPanel })));
 // Batch unit 91: topic x hashtag under hashtag comment rank.
 const ThsPanel = lazy(() =>
   import('../batch/Batch91Panels')
     .then((m) => ({ default: m.ThsPanel })));
-// Batch unit 92: my posts this week under my messages.
-const HpwPanel = lazy(() =>
-  import('../batch/Batch92Panels')
-    .then((m) => ({ default: m.HpwPanel })));
 // Batch unit 93: photo topic x hashtag under topic x hashtag.
 const PthsPanel = lazy(() =>
   import('../batch/Batch93Panels')
     .then((m) => ({ default: m.PthsPanel })));
-// Batch unit 94: my comments this week under my posts.
-const HcwPanel = lazy(() =>
-  import('../batch/Batch94Panels')
-    .then((m) => ({ default: m.HcwPanel })));
 
 // Batch unit 95: comment topic x hashtag under photo topic x hashtag.
 const CthsPanel = lazy(() =>
   import('../batch/Batch95Panels')
     .then((m) => ({ default: m.CthsPanel })));
-// Batch unit 96: my meetup hashtags this week under my comments.
-const HmhtwPanel = lazy(() =>
-  import('../batch/Batch96Panels')
-    .then((m) => ({ default: m.HmhtwPanel })));
 // Batch unit 97: hashtag x topic ranking under comment topic x hashtag.
 const FhtrPanel = lazy(() =>
   import('../batch/Batch97Panels')
     .then((m) => ({ default: m.FhtrPanel })));
-// Batch unit 98: my challenge hashtags this week under meetup hashtags.
-const HchtwPanel = lazy(() =>
-  import('../batch/Batch98Panels')
-    .then((m) => ({ default: m.HchtwPanel })));
 import {
   getHomeFeed, publishPost, toggleLike, getComments, addComment, deleteComment,
   updatePost, deletePost, toggleSave, togglePin, recordFeedFeedback,
@@ -253,7 +222,7 @@ import { OnboardingScreen } from '../onboarding/OnboardingScreen';
 import { EmptyState } from '../../components/EmptyState';
 import {
   checklistComplete, checklistProgress, firstConnectionChecklist,
-  needsOnboarding, nextChecklistItem,
+  needsOnboarding,
   parsePendingOnboarding, pendingOnboardingKey,
 } from '../onboarding/onboarding';
 import {
@@ -307,15 +276,9 @@ import {
   COMPOSE_TEMPLATE_IDS, applyComposeTemplate, weeklyActivitySummary,
   type ComposeTemplateId,
 } from '../batch/batch5Tools';
-import { ChallengeReminderCard } from '../batch/Batch6Panels';
 import { DailyQuestionCard } from '../batch/Batch13Panels';
-import { WeeklyHighlightsPanel } from '../batch/Batch16Panels';
-import { FollowerActivityCard } from '../batch/Batch18Panels';
 import { TopicCollectionsPanel } from '../batch/Batch19Panels';
-import { InterestDigestPanel, WeekStripPanel } from '../batch/Batch33Panels';
-import {
-  TodayMeetupPicksPanel, WeeklyBestPanel,
-} from '../batch/Batch36Panels';
+import { WeeklyBestPanel } from '../batch/Batch36Panels';
 import { isEditableTarget, matchShortcut, shortcutFor } from '../batch/batch28Tools';
 import {
   OVERVIEW_SORT_KEY, OVERVIEW_SORT_MODES, overviewSectionOrder,
@@ -324,11 +287,8 @@ import {
 import { ShortcutList } from '../batch/Batch28Panels';
 import { findMemberIdByUsername } from '../profile/profileApi';
 import { ScheduledDraftManager } from '../batch/Batch38Panels';
-import { NewMembersWelcomeCard } from '../batch/Batch41Panels';
 const TrendingHashtagsPanel = lazy(() => import('../batch/Batch43Panels')
   .then((m) => ({ default: m.TrendingHashtagsPanel })));
-const InterestSpotlightPanel = lazy(() => import('../batch/Batch47Panels')
-  .then((m) => ({ default: m.InterestSpotlightPanel })));
 const ComposeTopicSuggestions = lazy(() => import('../batch/Batch47Panels')
   .then((m) => ({ default: m.ComposeTopicSuggestions })));
 const FollowingSummaryPanel = lazy(() => import('../batch/Batch49FollowingPanel')
@@ -1005,7 +965,6 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
     joinedChallenge: firstActivity?.joinedChallenge
       ?? (homeChallenges ?? []).some((c) => c.joined || c.mine),
   });
-  const checklistNext = nextChecklistItem(checklist);
   const checklistCounts = checklistProgress(checklist);
   // First picks: one real meetup/group/challenge per kind, only with
   // an interest/activity/area reason, until the checklist completes.
@@ -3628,55 +3587,9 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                 </div>
               </section>
             )}
-            {!checklistComplete(checklist) && (
-              <section className="home-section onboarding-checklist"
-                aria-label={copy.home.checklistTitle}>
-                <h2 className="home-section-title">{copy.home.checklistTitle}</h2>
-                <p className="onboarding-hint">{copy.home.checklistBody}
-                  {' · '}
-                  {copy.onboardingTools.checklistProgress
-                    .replace('{done}', String(checklistCounts.done))
-                    .replace('{total}', String(checklistCounts.total))}
-                </p>
-                <div className="onboarding-progress" role="progressbar"
-                  aria-valuemin={0} aria-valuemax={checklistCounts.total}
-                  aria-valuenow={checklistCounts.done}
-                  aria-label={copy.home.checklistTitle}>
-                  <span style={{
-                    width: `${checklistCounts.total === 0 ? 0
-                      : (checklistCounts.done / checklistCounts.total) * 100}%`,
-                  }} />
-                </div>
-                <ul className="onboarding-checklist-items">
-                  {checklist.map((item) => (
-                    <li key={item.id}
-                      className={`${item.done ? 'is-done' : ''}${checklistNext?.id === item.id ? ' is-next' : ''}`}>
-                      <span aria-hidden="true">{item.done ? '✓' : '○'}</span>
-                      <button type="button" className="home-inline-link"
-                        disabled={item.done}
-                        onClick={() => {
-                          if (item.id === 'interests') setOnboardingRedo(true);
-                          else if (item.id === 'meetup') goCommunity('meetups');
-                          else if (item.id === 'group') goCommunity('groups');
-                          else if (item.id === 'challenge') goCommunity('challenges');
-                          else { setComposing(true); setSelectedId(null); setMemberId(null); }
-                        }}>
-                        {item.id === 'interests' ? copy.home.checklistInterests
-                          : item.id === 'meetup' ? copy.home.checklistMeetup
-                          : item.id === 'group' ? copy.onboardingTools.checklistGroup
-                          : item.id === 'post' ? copy.home.checklistPost
-                          : copy.home.checklistChallenge}
-                      </button>
-                      {checklistNext?.id === item.id && (
-                        <span className="onboarding-next-badge">
-                          {copy.onboardingTools.checklistNext}
-                        </span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-                {onboardingPicks.length > 0 && (
-                  <>
+            {onboardingPicks.length > 0 && (
+              <section className="home-section onboarding-picks"
+                aria-label={copy.onboardingTools.firstPicksTitle}>
                     <h3 className="onboarding-picks-title">
                       {copy.onboardingTools.firstPicksTitle}
                     </h3>
@@ -3716,145 +3629,8 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                         </button>
                       ))}
                     </div>
-                  </>
-                )}
               </section>
             )}
-            <ChallengeReminderCard challenges={homeChallenges}
-              onOpenChallenge={(challengeId) => {
-                setChallengeFocusId(challengeId); goCommunity('challenges');
-              }} />
-            <FollowerActivityCard
-              posts={posts}
-              onOpenPost={(postId) => void openPostById(postId)}
-            />
-            <Suspense fallback={null}>
-              <FollowerActivitySummaryPanel
-                posts={posts}
-                onOpenAuthor={(authorId) => openAuthor(authorId, false)}
-              />
-            </Suspense>
-            <Suspense fallback={null}>
-              <FwPanel
-                onOpenMember={(userId) => openAuthor(userId, false)}
-              />
-            </Suspense>
-            <Suspense fallback={null}>
-              <HnPanel />
-            </Suspense>
-            <Suspense fallback={null}>
-              <HmPanel
-                onOpenMessages={() => {
-                  setTab('messages'); setMessageTarget(null);
-                  setComposing(false); setSelectedId(null);
-                  setMemberId(null);
-                }}
-              />
-            </Suspense>
-            <Suspense fallback={null}>
-              <HpwPanel
-                posts={posts}
-                topicLabel={topicLabel}
-                onPickTopic={(t) => { setTopic(t); goCommunity('feed'); }}
-                onOpenPost={(postId) => void openPostById(postId)}
-              />
-            </Suspense>
-            <Suspense fallback={null}>
-              <HcwPanel
-                onOpenPost={(postId) => void openPostById(postId)}
-              />
-            </Suspense>
-            <Suspense fallback={null}>
-              <HmhtwPanel
-                meetups={homeMeetups}
-                onOpenMeetup={(meetupId) => {
-                  setMeetupFocusId(meetupId); goCommunity('meetups');
-                }}
-              />
-            </Suspense>
-            <Suspense fallback={null}>
-              <HchtwPanel
-                challenges={homeChallenges}
-                onOpenChallenge={(challengeId) => {
-                  setChallengeFocusId(challengeId);
-                  goCommunity('challenges');
-                }}
-              />
-            </Suspense>
-            <WeeklyHighlightsPanel
-              posts={posts}
-              meetups={homeMeetups}
-              challenges={homeChallenges}
-              topicLabel={topicLabel}
-              onOpenPost={(postId) => void openPostById(postId)}
-              onOpenMeetup={(meetupId) => {
-                setMeetupFocusId(meetupId); goCommunity('meetups');
-              }}
-              onOpenChallenge={(challengeId) => {
-                setChallengeFocusId(challengeId); goCommunity('challenges');
-              }}
-            />
-            <TodayMeetupPicksPanel
-              meetups={homeMeetups}
-              interests={homeInterests}
-              city={homeCity}
-              activityWeights={activityWeights}
-              topicLabel={topicLabel}
-              onOpenMeetup={(meetupId) => {
-                recordSearchQualityEvent('recommendation-click');
-                setMeetupFocusId(meetupId); goCommunity('meetups');
-              }}
-            />
-            <WeekStripPanel
-              meetups={homeMeetups}
-              onOpenMeetup={(meetupId) => {
-                setMeetupFocusId(meetupId); goCommunity('meetups');
-              }}
-            />
-            <Suspense fallback={null}>
-              <InterestSpotlightPanel
-                interests={homeInterests}
-                posts={posts}
-                meetups={homeMeetups}
-                challenges={homeChallenges}
-                groups={communityGroups}
-                topicLabel={topicLabel}
-                onPickInterest={(interest) => {
-                  setExploreQuery(topicLabel(interest));
-                  setExploreNonce((n) => n + 1);
-                  setComposing(false); setSelectedId(null); setMemberId(null);
-                  setTab('explore');
-                }}
-                onOpenMeetup={(meetupId) => {
-                  setMeetupFocusId(meetupId); goCommunity('meetups');
-                }}
-                onWrite={() => {
-                  setEditingPost(null);
-                  setComposing(true); setSelectedId(null); setMemberId(null);
-                }}
-              />
-            </Suspense>
-            <InterestDigestPanel
-              interests={homeInterests}
-              posts={posts}
-              meetups={homeMeetups}
-              challenges={homeChallenges}
-              groups={communityGroups}
-              topicLabel={topicLabel}
-              onPickInterest={(interest) => {
-                setExploreQuery(topicLabel(interest));
-                setExploreNonce((n) => n + 1);
-                setComposing(false); setSelectedId(null); setMemberId(null);
-                setTab('explore');
-              }}
-            />
-            <NewMembersWelcomeCard
-              topicLabel={topicLabel}
-              onOpenMember={(userId) => {
-                setComposing(false); setSelectedId(null);
-                setMemberId(userId);
-              }}
-            />
             <div className="home-customize-row">
               <button type="button" className="home-inline-link"
                 onClick={() => setCustomizeOpen(true)}>

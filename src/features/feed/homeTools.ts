@@ -18,7 +18,13 @@ export const HOME_SECTIONS: HomeSectionId[] = [
   'today', 'question', 'weekly', 'schedule', 'interests', 'meetups', 'challenges', 'news',
 ];
 
-export const HOME_LAYOUT_KEY = 'moa-home-layout-v1';
+// v2: home simplified to today/schedule/meetups by default; the
+// other sections stay available through the customize sheet.
+export const HOME_LAYOUT_KEY = 'moa-home-layout-v2';
+
+export const DEFAULT_HIDDEN_HOME_SECTIONS: HomeSectionId[] = [
+  'question', 'weekly', 'interests', 'challenges', 'news',
+];
 
 export type HomeLayout = {
   order: HomeSectionId[];
@@ -27,7 +33,7 @@ export type HomeLayout = {
 
 export const DEFAULT_HOME_LAYOUT: HomeLayout = {
   order: [...HOME_SECTIONS],
-  hidden: [],
+  hidden: [...DEFAULT_HIDDEN_HOME_SECTIONS],
 };
 
 function sanitizeIds(value: unknown): HomeSectionId[] {
@@ -45,7 +51,7 @@ function sanitizeIds(value: unknown): HomeSectionId[] {
 
 /** Parse a stored layout; unknown/duplicate ids drop, new sections append. */
 export function parseHomeLayout(raw: string | null): HomeLayout {
-  if (!raw) return { order: [...HOME_SECTIONS], hidden: [] };
+  if (!raw) return { order: [...HOME_SECTIONS], hidden: [...DEFAULT_HIDDEN_HOME_SECTIONS] };
   try {
     const parsed = JSON.parse(raw) as { order?: unknown; hidden?: unknown };
     const order = sanitizeIds(parsed.order);
@@ -59,7 +65,7 @@ export function parseHomeLayout(raw: string | null): HomeLayout {
       hidden: hidden.length >= HOME_SECTIONS.length ? [] : hidden,
     };
   } catch {
-    return { order: [...HOME_SECTIONS], hidden: [] };
+    return { order: [...HOME_SECTIONS], hidden: [...DEFAULT_HIDDEN_HOME_SECTIONS] };
   }
 }
 
@@ -94,7 +100,8 @@ export function toggleHomeSection(
 }
 
 export function isDefaultHomeLayout(layout: HomeLayout): boolean {
-  return layout.hidden.length === 0
+  return layout.hidden.length === DEFAULT_HIDDEN_HOME_SECTIONS.length
+    && DEFAULT_HIDDEN_HOME_SECTIONS.every((id) => layout.hidden.includes(id))
     && layout.order.every((id, index) => id === HOME_SECTIONS[index]);
 }
 

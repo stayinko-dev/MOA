@@ -30,6 +30,10 @@ const now = new Date('2026-12-15T09:00:00.000Z');
 describe('home layout', () => {
   it('defaults and sanitizes stored layouts', () => {
     expect(parseHomeLayout(null).order).toEqual(HOME_SECTIONS);
+    // Simplified home: only today, schedule and meetups show by
+    // default; the rest stay reachable through customize.
+    expect(visibleHomeSections(parseHomeLayout(null)))
+      .toEqual(['today', 'schedule', 'meetups']);
     expect(parseHomeLayout('not json').order).toEqual(HOME_SECTIONS);
     const parsed = parseHomeLayout(JSON.stringify({
       order: ['news', 'bogus', 'news', 'today'],
@@ -48,7 +52,9 @@ describe('home layout', () => {
     expect(moved.order[moved.order.length - 2]).toBe('news');
     expect(moveHomeSection(base, 'today', -1)).toBe(base);
     let layout = base;
-    for (const id of HOME_SECTIONS) layout = toggleHomeSection(layout, id);
+    for (const id of visibleHomeSections(base)) {
+      layout = toggleHomeSection(layout, id);
+    }
     expect(visibleHomeSections(layout)).toHaveLength(1);
     const restored = toggleHomeSection(layout, layout.hidden[0]);
     expect(visibleHomeSections(restored)).toHaveLength(2);
