@@ -280,9 +280,10 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
   }));
   // Batch 69+ keys derive from admin labels to keep the
   // admin chunk under its bundle ceiling.
-  const derivedCards = (section: Record<string, string>) =>
+  const derivedCards = (section: Record<string, unknown>) =>
     batchCards(section, Object.keys(section)
-      .filter((key) => key.startsWith('admin'))
+      .filter((key) => key.startsWith('admin')
+        && typeof section[key] === 'string')
       .map((key) => key[5].toLowerCase()
         + key.slice(6)) as (keyof AdminStats)[]);
   const statItems: { key: keyof AdminStats; label: string; value: number | null }[] = stats ? [
@@ -487,7 +488,8 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
       copy.batch106Tools, copy.batch107Tools,
       copy.batch108Tools, copy.batch109Tools,
       copy.batch110Tools, copy.batch111Tools,
-      copy.batch112Tools, copy.batch113Tools].flatMap(derivedCards),
+      copy.batch112Tools, copy.batch113Tools,
+      copy.batch114Tools].flatMap(derivedCards),
   ] : [];
 
   const formatMinutes = (value: number | null): string => {
