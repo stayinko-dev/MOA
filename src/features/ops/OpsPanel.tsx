@@ -26,6 +26,11 @@ import { OpsAutoCheckPanel } from '../batch/Batch24Panels';
 const Batch99AdminPanels = lazy(
   () => import('../admin/Batch99AdminPanels'));
 
+// Batch unit 100: error/report trends, sanction expiry queue and
+// audit CSV export, split out of the admin chunk.
+const Batch100AdminPanels = lazy(
+  () => import('../admin/Batch100AdminPanels'));
+
 /**
  * Admin operations checklist: deploy version, migration probes, seed
  * count, open reports and client/server error counts, plus the latest
@@ -296,6 +301,10 @@ export function OpsPanel() {
 
       <Suspense fallback={null}>
         <Batch99AdminPanels />
+      </Suspense>
+
+      <Suspense fallback={null}>
+        <Batch100AdminPanels />
       </Suspense>
 
       <LaunchReadinessPanel />
