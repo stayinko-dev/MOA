@@ -1040,7 +1040,7 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
       copy.batch94Tools, copy.batch95Tools,
       copy.batch96Tools, copy.batch97Tools,
       copy.batch98Tools, copy.batch99Tools,
-      copy.batch100Tools].flatMap(derivedCards),
+      copy.batch100Tools, copy.batch101Tools].flatMap(derivedCards),
   ] : [];
 
   const formatMinutes = (value: number | null): string => {
