@@ -61,6 +61,10 @@ const Batch105AdminPanels = lazy(
 const Batch106AdminPanels = lazy(
   () => import('../admin/Batch106AdminPanels'));
 
+// Batch unit 107: server-share trend, block check, repeat targets.
+const Batch107AdminPanels = lazy(
+  () => import('../admin/Batch107AdminPanels'));
+
 /**
  * Admin operations checklist: deploy version, migration probes, seed
  * count, open reports and client/server error counts, plus the latest
@@ -359,6 +363,10 @@ export function OpsPanel() {
 
       <Suspense fallback={null}>
         <Batch106AdminPanels />
+      </Suspense>
+
+      <Suspense fallback={null}>
+        <Batch107AdminPanels />
       </Suspense>
 
       <LaunchReadinessPanel />
