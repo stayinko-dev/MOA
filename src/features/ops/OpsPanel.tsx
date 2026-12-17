@@ -73,6 +73,11 @@ const Batch108AdminPanels = lazy(
 const Batch109AdminPanels = lazy(
   () => import('../admin/Batch109AdminPanels'));
 
+// Batch unit 110: gone/recurring routes, reviewing/dismissed reports,
+// revocation trend, audit admin ranking and ops signal change.
+const Batch110AdminPanels = lazy(
+  () => import('../admin/Batch110AdminPanels'));
+
 /**
  * Admin operations checklist: deploy version, migration probes, seed
  * count, open reports and client/server error counts, plus the latest
@@ -383,6 +388,10 @@ export function OpsPanel() {
 
       <Suspense fallback={null}>
         <Batch109AdminPanels />
+      </Suspense>
+
+      <Suspense fallback={null}>
+        <Batch110AdminPanels />
       </Suspense>
 
       <LaunchReadinessPanel />

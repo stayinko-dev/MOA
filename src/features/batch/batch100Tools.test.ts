@@ -45,15 +45,15 @@ describe('batch100 launch/admin trend tools', () => {
       .toEqual(Object.keys(en.batch100Tools).sort());
   });
 
-  it('keeps launch gates honest at PR #183 refresh', () => {
+  it('keeps launch gates honest at PR #193 refresh', () => {
     const byId = new Map(LAUNCH_GATES.map((g) => [g.id, g.state]));
     expect(byId.get('adminDashboard')).toBe('done');
     expect(byId.get('masterSql')).toBe('pending');
     expect(byId.get('realAccountE2e')).toBe('pending');
     expect(byId.get('payment')).toBe('owner');
     expect(byId.get('socialLogin')).toBe('owner');
-    expect(en.batch21Tools.body).toContain('PR #183');
-    expect(ko.batch21Tools.body).toContain('PR #183');
+    expect(en.batch21Tools.body).toContain('PR #193');
+    expect(ko.batch21Tools.body).toContain('PR #193');
     expect(summarizeLaunchReadiness().done).toBeLessThan(
       summarizeLaunchReadiness().total);
   });
