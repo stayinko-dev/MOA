@@ -20,8 +20,8 @@ const daysAgo = (days: number) =>
 
 describe('batch90 launch refresh', () => {
   it('launch panel copy points at PR #173 with matching keys', () => {
-    expect(en.batch21Tools.body).toContain('PR #198');
-    expect(ko.batch21Tools.body).toContain('PR #198');
+    expect(en.batch21Tools.body).toContain('PR #201');
+    expect(ko.batch21Tools.body).toContain('PR #201');
     expect(Object.keys(en.batch90Tools).sort())
       .toEqual(Object.keys(ko.batch90Tools).sort());
   });
