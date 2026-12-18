@@ -25,7 +25,7 @@ const iso = (dayOffset: number, hour = 18) => {
 describe('batch 70 launch refresh', () => {
   it('keeps unverified and owner gates honest, labeled in both locales', () => {
     const byId = new Map(LAUNCH_GATES.map((g) => [g.id, g.state]));
-    expect(byId.get('masterSql')).toBe('pending');
+    expect(byId.get('masterSql')).toBe('done');
     expect(byId.get('realAccountE2e')).toBe('pending');
     expect(byId.get('nativeRelease')).toBe('pending');
     expect(byId.get('payment')).toBe('owner');
@@ -34,8 +34,8 @@ describe('batch 70 launch refresh', () => {
       expect(ko.batch21Tools.gates).toHaveProperty(gate.id);
       expect(en.batch21Tools.gates).toHaveProperty(gate.id);
     }
-    expect(en.batch21Tools.body).toContain('PR #211');
-    expect(ko.batch21Tools.body).toContain('PR #211');
+    expect(en.batch21Tools.body).toContain('PR #212');
+    expect(ko.batch21Tools.body).toContain('PR #212');
   });
 });
 
