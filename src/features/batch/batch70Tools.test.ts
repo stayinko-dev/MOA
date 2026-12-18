@@ -34,8 +34,8 @@ describe('batch 70 launch refresh', () => {
       expect(ko.batch21Tools.gates).toHaveProperty(gate.id);
       expect(en.batch21Tools.gates).toHaveProperty(gate.id);
     }
-    expect(en.batch21Tools.body).toContain('PR #207');
-    expect(ko.batch21Tools.body).toContain('PR #207');
+    expect(en.batch21Tools.body).toContain('PR #211');
+    expect(ko.batch21Tools.body).toContain('PR #211');
   });
 });
 

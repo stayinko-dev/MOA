@@ -704,7 +704,7 @@ export const enBatchEarly = {
   },
   batch21Tools: {
     title: 'Launch readiness',
-    body: 'Same gates as the launch checklist (docs/launch-checklist.md, PR #207, 1553 tests). Admin error, security, audit and sanction panels are in; until the master SQL is applied they read preparing. Implemented but unverified work does not count as done.',
+    body: 'Same gates as the launch checklist (docs/launch-checklist.md, PR #211, 1577 tests). Admin error, security, audit and sanction panels are in; until the master SQL is applied they read preparing. Implemented but unverified work does not count as done.',
     donePercent: 'Done share',
     done: 'Done',
     pending: 'Verify / finish',

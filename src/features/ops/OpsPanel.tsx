@@ -152,6 +152,12 @@ const Batch126AdminPanels = lazy(
 const Batch127AdminPanels = lazy(
   () => import('../admin/Batch127AdminPanels'));
 
+// Batch unit 128: security/permission audit, access log, secret key,
+// token, session, password policy, account lock, anomalous login,
+// security incident response checks.
+const Batch128AdminPanels = lazy(
+  () => import('../admin/Batch128AdminPanels'));
+
 /**
  * Admin operations checklist: deploy version, migration probes, seed
  * count, open reports and client/server error counts, plus the latest
@@ -534,6 +540,10 @@ export function OpsPanel() {
 
       <Suspense fallback={null}>
         <Batch127AdminPanels />
+      </Suspense>
+
+      <Suspense fallback={null}>
+        <Batch128AdminPanels />
       </Suspense>
 
       <LaunchReadinessPanel />
