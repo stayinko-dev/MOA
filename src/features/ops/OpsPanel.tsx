@@ -127,6 +127,11 @@ const Batch121AdminPanels = lazy(
 const Batch122AdminPanels = lazy(
   () => import('../admin/Batch122AdminPanels'));
 
+// Batch unit 123: search/explore/home/community/shorts activity,
+// profile, onboarding/invite conversion, report/block/support/admin.
+const Batch123AdminPanels = lazy(
+  () => import('../admin/Batch123AdminPanels'));
+
 /**
  * Admin operations checklist: deploy version, migration probes, seed
  * count, open reports and client/server error counts, plus the latest
@@ -489,6 +494,10 @@ export function OpsPanel() {
 
       <Suspense fallback={null}>
         <Batch122AdminPanels />
+      </Suspense>
+
+      <Suspense fallback={null}>
+        <Batch123AdminPanels />
       </Suspense>
 
       <LaunchReadinessPanel />
