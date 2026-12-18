@@ -142,6 +142,11 @@ const Batch124AdminPanels = lazy(
 const Batch125AdminPanels = lazy(
   () => import('../admin/Batch125AdminPanels'));
 
+// Batch unit 126: capacity/storage/bandwidth/cost/plan/limits/
+// quota/rate-limit/cache/CDN/image-optimization/bundle checks.
+const Batch126AdminPanels = lazy(
+  () => import('../admin/Batch126AdminPanels'));
+
 /**
  * Admin operations checklist: deploy version, migration probes, seed
  * count, open reports and client/server error counts, plus the latest
@@ -516,6 +521,10 @@ export function OpsPanel() {
 
       <Suspense fallback={null}>
         <Batch125AdminPanels />
+      </Suspense>
+
+      <Suspense fallback={null}>
+        <Batch126AdminPanels />
       </Suspense>
 
       <LaunchReadinessPanel />
