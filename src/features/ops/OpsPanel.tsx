@@ -107,6 +107,10 @@ const Batch116AdminPanels = lazy(
 const Batch117AdminPanels = lazy(
   () => import('../admin/Batch117AdminPanels'));
 
+// Batch unit 118: launch-gate closing checks, round 5.
+const Batch118AdminPanels = lazy(
+  () => import('../admin/Batch118AdminPanels'));
+
 /**
  * Admin operations checklist: deploy version, migration probes, seed
  * count, open reports and client/server error counts, plus the latest
@@ -449,6 +453,10 @@ export function OpsPanel() {
 
       <Suspense fallback={null}>
         <Batch117AdminPanels />
+      </Suspense>
+
+      <Suspense fallback={null}>
+        <Batch118AdminPanels />
       </Suspense>
 
       <LaunchReadinessPanel />
