@@ -705,7 +705,7 @@ export const koBatchEarly: typeof enBatchEarly = {
   },
   batch21Tools: {
     title: '출시 준비 상태',
-    body: '출시 체크리스트(docs/launch-checklist.md)와 같은 기준이에요 (PR #201, 테스트 1501개). 관리자 에러·보안·감사·제재 패널은 붙었고, 마스터 SQL 적용 전에는 준비 중으로 떠요. 구현됐지만 실계정으로 확인 안 된 항목은 완료로 세지 않아요.',
+    body: '출시 체크리스트(docs/launch-checklist.md)와 같은 기준이에요 (PR #203, 테스트 1522개). 관리자 에러·보안·감사·제재 패널은 붙었고, 마스터 SQL 적용 전에는 준비 중으로 떠요. 구현됐지만 실계정으로 확인 안 된 항목은 완료로 세지 않아요.',
     donePercent: '완료 비율',
     done: '완료',
     pending: '검증·작업 남음',
