@@ -494,7 +494,8 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
       copy.batch116Tools,
       copy.batch117Tools,
       copy.batch118Tools,
-      copy.batch119Tools].flatMap(derivedCards),
+      copy.batch119Tools,
+      copy.batch120Tools].flatMap(derivedCards),
   ] : [];
 
   const formatMinutes = (value: number | null): string => {
