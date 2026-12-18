@@ -161,6 +161,8 @@ const Batch128AdminPanels = lazy(
 // Batch unit 129: post-SQL feature checks.
 const Batch129AdminPanels = lazy(
   () => import('../admin/Batch129AdminPanels'));
+const Batch130AdminPanels = lazy(
+  () => import('../admin/Batch130AdminPanels'));
 
 /**
  * Admin operations checklist: deploy version, migration probes, seed
@@ -552,6 +554,7 @@ export function OpsPanel() {
 
       <Suspense fallback={null}>
         <Batch129AdminPanels />
+        <Batch130AdminPanels />
       </Suspense>
 
       <LaunchReadinessPanel />
