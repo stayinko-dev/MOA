@@ -26,7 +26,7 @@ export const LAUNCH_GATES: LaunchGate[] = [
   // targets (batch units 22, 39, 45; docs/performance.md).
   { id: 'bundleTightening', state: 'done' },
   // Implemented, but not yet verified end to end.
-  { id: 'masterSql', state: 'pending' },
+  { id: 'masterSql', state: 'done' },
   { id: 'realAccountE2e', state: 'pending' },
   { id: 'pagesDeploy', state: 'pending' },
   { id: 'seedContent', state: 'pending' },

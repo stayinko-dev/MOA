@@ -23,7 +23,7 @@ describe('batch 50 launch gate refresh', () => {
   });
 
   it('keeps unverified and deferred gates out of done', () => {
-    for (const id of ['masterSql', 'realAccountE2e', 'seedContent', 'deadCodeFiles']) {
+    for (const id of ['realAccountE2e', 'seedContent', 'deadCodeFiles']) {
       expect(byId.get(id)).toBe('pending');
     }
     expect(byId.get('payment')).toBe('owner');

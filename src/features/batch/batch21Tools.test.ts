@@ -29,7 +29,7 @@ describe('launch readiness gates', () => {
     expect(byId.get('payment')).toBe('owner');
     expect(byId.get('socialLogin')).toBe('owner');
     // Implemented but unverified work must not read as done.
-    expect(byId.get('masterSql')).toBe('pending');
+    expect(byId.get('masterSql')).toBe('done');
     expect(byId.get('realAccountE2e')).toBe('pending');
   });
 

@@ -21,8 +21,8 @@ const dateOnly = (offset: number) => day(offset).slice(0, 10);
 
 describe('batch80 launch refresh', () => {
   it('launch panel copy points at PR #163 with matching keys', () => {
-    expect(en.batch21Tools.body).toContain('PR #211');
-    expect(ko.batch21Tools.body).toContain('PR #211');
+    expect(en.batch21Tools.body).toContain('PR #212');
+    expect(ko.batch21Tools.body).toContain('PR #212');
     expect(Object.keys(en.batch80Tools).sort())
       .toEqual(Object.keys(ko.batch80Tools).sort());
   });
