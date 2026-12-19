@@ -18,7 +18,7 @@ export default defineConfig({
           // Late parts per locale; pin each part to its own chunk
           // so no dictionary chunk nears the 340 KB ceiling.
           const batchCopy = id.match(
-            /src\/i18n\/(en|ko)Batch(Early|Mid|Late)\.ts$/);
+            /src\/i18n\/(en|ko)Batch(Early|Mid|Late|Final)\.ts$/);
           if (batchCopy) {
             return `${batchCopy[1]}-batch-${batchCopy[2].toLowerCase()}`;
           }

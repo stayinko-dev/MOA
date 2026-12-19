@@ -1,4 +1,5 @@
 import { enBatchEarly } from './enBatchEarly';
+import { enBatchFinal } from './enBatchFinal';
 import { enBatchLate } from './enBatchLate';
 import { enBatchMid } from './enBatchMid';
 
@@ -253,4 +254,5 @@ export const en = {
   ...enBatchEarly,
   ...enBatchMid,
   ...enBatchLate,
+  ...enBatchFinal,
 };
