@@ -33,6 +33,13 @@ export function localizeAuthError(message: string | null | undefined, text: Auth
 
 
 
+export function isWeakPasswordMix(password: string): boolean {
+  return password.length < 8 || !/[a-zA-Z]/.test(password) || !/[0-9]/.test(password);
+}
+export function loginCooldownSeconds(failures: number): number {
+  return failures >= 5 ? 30 : 0;
+}
+
 function GoogleMark() {
   return (<svg className="provider-mark" width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.3-2.3 4.3-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>);
 }
@@ -63,6 +70,9 @@ export function AuthScreen() {
   const [resendBusy, setResendBusy] = useState(false);
   const [noticeMessage, setNoticeMessage] = useState<string | null>(null);
   const [noticeError, setNoticeError] = useState<string | null>(null);
+  const [loginFailures, setLoginFailures] = useState(0);
+  const [loginCooldown, setLoginCooldown] = useState(0);
+  const [needsConfirmation, setNeedsConfirmation] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
   const noticeRef = useRef<HTMLDivElement>(null);
   const confirmedRef = useRef<HTMLDivElement>(null);
@@ -84,6 +94,12 @@ export function AuthScreen() {
     const field = cardRef.current?.querySelector<HTMLInputElement>('input[type="email"], #auth-password');
     field?.focus({ preventScroll: true });
   }, [mode]);
+
+  useEffect(() => {
+    if (loginCooldown <= 0) return;
+    const timer = window.setInterval(() => setLoginCooldown((v) => Math.max(0, v - 1)), 1000);
+    return () => window.clearInterval(timer);
+  }, [loginCooldown > 0]);
 
   useEffect(() => {
     if (resendCooldown <= 0) return;
@@ -114,7 +130,7 @@ export function AuthScreen() {
     }
     if (mode === 'login' || mode === 'signup' || recoveryMode) {
       if (!password) errors.password = text.passwordRequired;
-      else if ((mode === 'signup' || recoveryMode) && password.length < 8) errors.password = text.passwordTooShort;
+      else if ((mode === 'signup' || recoveryMode) && isWeakPasswordMix(password)) errors.password = text.passwordWeakMix;
     }
     if (mode === 'signup' || recoveryMode) {
       if (!confirmPassword) errors.confirmPassword = text.confirmRequired;
@@ -122,13 +138,25 @@ export function AuthScreen() {
     }
     if (mode === 'signup' && (!acceptedTerms || !acceptedPrivacy)) errors.consent = text.consentRequired;
     setFieldErrors(errors);
-    if (Object.keys(errors).length > 0) return;
+    if (Object.keys(errors).length > 0) {
+      if (errors.consent) cardRef.current?.querySelector<HTMLInputElement>('.consent-all input')?.focus();
+      return;
+    }
+    if (mode === 'login' && loginCooldown > 0) return;
 
     setBusy(true);
     try {
       if (mode === 'login') {
         const result = await signInWithEmail(email, password);
-        if (result.error) setErrorMessage(localizeAuthError(result.error.message, text));
+        if (result.error) {
+          setErrorMessage(localizeAuthError(result.error.message, text));
+          setNeedsConfirmation(/not confirmed/i.test(result.error.message ?? ''));
+          if (/invalid login credentials|invalid_credentials/i.test(result.error.message ?? '')) {
+            const next = loginFailures + 1;
+            setLoginFailures(next);
+            setLoginCooldown(loginCooldownSeconds(next));
+          }
+        } else { setLoginFailures(0); setNeedsConfirmation(false); }
       } else if (mode === 'signup') {
         const result = await signUpWithEmail(email, password, consentVersions);
         if (result.error) setErrorMessage(localizeAuthError(result.error.message, text));
@@ -192,6 +220,19 @@ export function AuthScreen() {
     } finally {
       setResendBusy(false);
     }
+  }
+
+  async function resendFromLogin() {
+    if (!email.trim() || resendBusy || resendCooldown > 0) {
+      if (!email.trim()) setFieldErrors((c) => ({ ...c, email: text.emailRequired }));
+      return;
+    }
+    setResendBusy(true);
+    try {
+      const result = await resendConfirmationEmail(email.trim());
+      if (result.error) setErrorMessage(localizeAuthError(result.error.message, text));
+      else { setSuccessMessage(text.emailResent); setResendCooldown(30); }
+    } finally { setResendBusy(false); }
   }
 
   function confirmEmailConfirmed() {
@@ -277,7 +318,14 @@ export function AuthScreen() {
           )}
 
           {errorMessage && <Toast>{errorMessage}</Toast>}
-          <Button className="auth-submit" type="submit" disabled={!authReady || busy}>
+          {mode === 'login' && loginFailures >= 3 && loginCooldown <= 0 && <p className="auth-link-hint">{text.loginFailHint}</p>}
+          {mode === 'login' && loginCooldown > 0 && <p className="auth-link-hint" role="alert">{text.loginCooldown.replace('{seconds}', String(loginCooldown))}</p>}
+          {(needsConfirmation || sessionError) && mode === 'login' && (
+            <Button variant="secondary" type="button" disabled={resendBusy || resendCooldown > 0} onClick={() => void resendFromLogin()}>
+              {resendCooldown > 0 ? text.resendCooldown.replace('{seconds}', String(resendCooldown)) : text.resendConfirmation}
+            </Button>
+          )}
+          <Button className="auth-submit" type="submit" disabled={!authReady || busy || (mode === 'login' && loginCooldown > 0)}>
             {busy ? text.sending : mode === 'login' ? text.login : mode === 'signup' ? text.signup : recoveryMode ? text.savePassword : text.sendResetLink}
           </Button>
         </form>
@@ -305,6 +353,7 @@ export function AuthScreen() {
             <h3 id="auth-notice-title">{emailNotice.kind === 'signup' ? text.confirmSentTitle : text.resetSentTitle}</h3>
             <p>{emailNotice.kind === 'signup' ? text.confirmSentBody : text.resetSentBody} <strong>{emailNotice.email}</strong></p>
             <p className="auth-modal-hint">{emailNotice.kind === 'signup' ? text.confirmSentHint : text.resetSentHint}</p>
+            {emailNotice.kind === 'reset' && <p className="auth-modal-hint">{text.resetOldLinkHint}</p>}
             {noticeError && <Toast>{noticeError}</Toast>}
             {noticeMessage && <Toast kind="success">{noticeMessage}</Toast>}
             <div className="auth-modal-actions">
