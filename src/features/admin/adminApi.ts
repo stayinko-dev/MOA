@@ -2997,6 +2997,30 @@ export type AdminStats = {
   b154RecoveryTimeRunDone: number | null;
   b154IncidentRunValue: number | null;
   b154IncidentRunDone: number | null;
+  b155DocsRunValue: number | null;
+  b155DocsRunDone: number | null;
+  b155SecurityRunValue: number | null;
+  b155SecurityRunDone: number | null;
+  b155PermissionRunValue: number | null;
+  b155PermissionRunDone: number | null;
+  b155TwoAccountRunValue: number | null;
+  b155TwoAccountRunDone: number | null;
+  b155Admin2faRunValue: number | null;
+  b155Admin2faRunDone: number | null;
+  b155CaptchaRunValue: number | null;
+  b155CaptchaRunDone: number | null;
+  b155SecretRunValue: number | null;
+  b155SecretRunDone: number | null;
+  b155SessionRunValue: number | null;
+  b155SessionRunDone: number | null;
+  b155LockoutRunValue: number | null;
+  b155LockoutRunDone: number | null;
+  b155AnomalyRunValue: number | null;
+  b155AnomalyRunDone: number | null;
+  b155AccessLogRunValue: number | null;
+  b155AccessLogRunDone: number | null;
+  b155TokenRunValue: number | null;
+  b155TokenRunDone: number | null;
 };
 
 /**
@@ -9481,7 +9505,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       `${titleColumn}.ilike.[Sample]%,${titleColumn}.ilike.[샘플]%`,
     ));
   }
-  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics, achievementMetrics, safetyMetrics, onboardingMetrics, batchMetrics, batch2Metrics, batch3Metrics, batch4Metrics, batch5Metrics, batch6Metrics, batch7Metrics, batch8Metrics, batch9Metrics, batch10Metrics, batch11Metrics, batch12Metrics, batch13Metrics, batch14Metrics, batch15Metrics, batch16Metrics, batch17Metrics, batch18Metrics, batch19Metrics, batch20Metrics, batch29Metrics, batch30Metrics, batch31Metrics, batch32Metrics, batch33Metrics, batch34Metrics, batch35Metrics, batch36Metrics, batch37Metrics, batch38Metrics, batch40Metrics, batch41Metrics, batch42Metrics, batch43Metrics, batch44Metrics, batch45Metrics, batch46Metrics, batch47Metrics, batch48Metrics, batch49Metrics, batch51Metrics, batch52Metrics, batch53Metrics, batch54Metrics, batch55Metrics, batch56Metrics, batch57Metrics, batch58Metrics, batch59Metrics, batch60Metrics, batch61Metrics, batch62Metrics, batch63Metrics, batch64Metrics, batch65Metrics, batch66Metrics, batch67Metrics, batch68Metrics, batch69Metrics, batch70Metrics, batch71Metrics, batch72Metrics, batch73Metrics, batch74Metrics, batch75Metrics, batch76Metrics, batch77Metrics, batch78Metrics, batch79Metrics, batch80Metrics, batch81Metrics, batch82Metrics, batch83Metrics, batch84Metrics, batch85Metrics, batch86Metrics, batch87Metrics, batch88Metrics, batch89Metrics, batch90Metrics, batch91Metrics, batch92Metrics, batch93Metrics, batch94Metrics, batch95Metrics, batch96Metrics, batch97Metrics, batch98Metrics, batch99Metrics, batch100Metrics, batch101Metrics, batch102Metrics, batch103Metrics, batch104Metrics, batch105Metrics, batch106Metrics, batch107Metrics, batch108Metrics, batch109Metrics, batch110Metrics, batch111Metrics, batch112Metrics, batch113Metrics, batch114Metrics, batch115Metrics, batch116Metrics, batch117Metrics, batch118Metrics, batch119Metrics, batch120Metrics, batch121Metrics, batch122Metrics, batch123Metrics, batch124Metrics, batch125Metrics, batch126Metrics, batch127Metrics, batch128Metrics, batch129Metrics, batch130Metrics, batch131Metrics, batch132Metrics, batch133Metrics, batch134Metrics, batch135Metrics, batch136Metrics, batch137Metrics, batch138Metrics, batch139Metrics, batch140Metrics, batch141Metrics, batch142Metrics, batch143Metrics, batch144Metrics, batch145Metrics, batch146Metrics, batch147Metrics, batch148Metrics, batch149Metrics, batch150Metrics, batch151Metrics, batch152Metrics, batch153Metrics, batch154Metrics] =
+  const [members, posts, meetups, communities, pendingJoinRequests, challenges, checkins, notifications, openReports, conversations, messages, referrals, onboardingCompleted, onboardingSkipped, noShows90d, seedCommunities, seedMeetups, seedChallenges, pushSubscriptions, dataExports, dataExports30d, waitlisted, announcements, reviewRequests, challengeAnnouncements, checkinsPendingReview, checkinsApproved, checkinsRejected, archivedGroups, pinnedAnnouncements, groupMembers, groupPosts, pinnedMessages, messageReplies, groupChatAnnouncements, notificationsUnread, notifications7d, notificationPreferenceRows, profileStats, hiddenPosts, notInterestedSignals, pinnedPosts, exploreMetrics, shortsMetrics, meetupDetailMetrics, challengeDetailMetrics, groupDetailMetrics, homeUpcoming7d, homeActiveChallenges, homePosts7d, homeNewMembers7d, myMetrics, composeMetrics, communityMetrics, inviteMetrics, achievementMetrics, safetyMetrics, onboardingMetrics, batchMetrics, batch2Metrics, batch3Metrics, batch4Metrics, batch5Metrics, batch6Metrics, batch7Metrics, batch8Metrics, batch9Metrics, batch10Metrics, batch11Metrics, batch12Metrics, batch13Metrics, batch14Metrics, batch15Metrics, batch16Metrics, batch17Metrics, batch18Metrics, batch19Metrics, batch20Metrics, batch29Metrics, batch30Metrics, batch31Metrics, batch32Metrics, batch33Metrics, batch34Metrics, batch35Metrics, batch36Metrics, batch37Metrics, batch38Metrics, batch40Metrics, batch41Metrics, batch42Metrics, batch43Metrics, batch44Metrics, batch45Metrics, batch46Metrics, batch47Metrics, batch48Metrics, batch49Metrics, batch51Metrics, batch52Metrics, batch53Metrics, batch54Metrics, batch55Metrics, batch56Metrics, batch57Metrics, batch58Metrics, batch59Metrics, batch60Metrics, batch61Metrics, batch62Metrics, batch63Metrics, batch64Metrics, batch65Metrics, batch66Metrics, batch67Metrics, batch68Metrics, batch69Metrics, batch70Metrics, batch71Metrics, batch72Metrics, batch73Metrics, batch74Metrics, batch75Metrics, batch76Metrics, batch77Metrics, batch78Metrics, batch79Metrics, batch80Metrics, batch81Metrics, batch82Metrics, batch83Metrics, batch84Metrics, batch85Metrics, batch86Metrics, batch87Metrics, batch88Metrics, batch89Metrics, batch90Metrics, batch91Metrics, batch92Metrics, batch93Metrics, batch94Metrics, batch95Metrics, batch96Metrics, batch97Metrics, batch98Metrics, batch99Metrics, batch100Metrics, batch101Metrics, batch102Metrics, batch103Metrics, batch104Metrics, batch105Metrics, batch106Metrics, batch107Metrics, batch108Metrics, batch109Metrics, batch110Metrics, batch111Metrics, batch112Metrics, batch113Metrics, batch114Metrics, batch115Metrics, batch116Metrics, batch117Metrics, batch118Metrics, batch119Metrics, batch120Metrics, batch121Metrics, batch122Metrics, batch123Metrics, batch124Metrics, batch125Metrics, batch126Metrics, batch127Metrics, batch128Metrics, batch129Metrics, batch130Metrics, batch131Metrics, batch132Metrics, batch133Metrics, batch134Metrics, batch135Metrics, batch136Metrics, batch137Metrics, batch138Metrics, batch139Metrics, batch140Metrics, batch141Metrics, batch142Metrics, batch143Metrics, batch144Metrics, batch145Metrics, batch146Metrics, batch147Metrics, batch148Metrics, batch149Metrics, batch150Metrics, batch151Metrics, batch152Metrics, batch153Metrics, batch154Metrics, batch155Metrics] =
     await Promise.all([
       count('profiles'),
       count('posts'),
@@ -9819,6 +9843,7 @@ export async function getAdminStats(): Promise<AdminStats> {
       import('./batch152Admin').then((m) => m.getBatch152Metrics(supabase)),
       import('./batch153Admin').then((m) => m.getBatch153Metrics(supabase)),
       import('./batch154Admin').then((m) => m.getBatch154Metrics(supabase)),
+      import('./batch155Admin').then((m) => m.getBatch155Metrics(supabase)),
     ]);
   return {
     members, posts, meetups, communities, pendingJoinRequests,
@@ -10831,6 +10856,7 @@ export async function getAdminStats(): Promise<AdminStats> {
     ...batch152Metrics,
     ...batch153Metrics,
     ...batch154Metrics,
+    ...batch155Metrics,
   };
 }
 
