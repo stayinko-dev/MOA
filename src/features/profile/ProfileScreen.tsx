@@ -351,6 +351,7 @@ export function ProfileScreen({
         message === 'username-taken' ? copy.profile.usernameTaken
           : message === 'username-invalid' ? copy.profile.usernameInvalid
             : message === 'profile-missing' ? copy.profile.profileMissing
+              : /fetch|network|load failed/i.test(message) ? copy.profile.saveNetworkError
               : copy.profile.saveError,
       );
     } finally {
@@ -366,7 +367,7 @@ export function ProfileScreen({
       setProfile((prev) => (prev ? { ...prev, avatarUrl } : prev));
     } catch (error) {
       const message = error instanceof Error ? error.message : '';
-      setPhotoError(message === 'avatar-too-large' ? copy.profile.photoTooLarge : copy.profile.photoError);
+      setPhotoError(message === 'avatar-too-large' ? copy.profile.photoTooLarge : message === 'avatar-not-image' ? copy.profile.photoNotImage : copy.profile.photoError);
     } finally {
       setUploading(false);
       if (fileInput.current) fileInput.current.value = '';

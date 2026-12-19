@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocale } from '../../i18n/locale';
 import { POST_TOPICS } from '../feed/feedApi';
 import { completeOnboarding, type MyProfile } from '../profile/profileApi';
@@ -25,8 +25,24 @@ export function OnboardingScreen({ profile, onDone, mode = 'first', onCancel }: 
   const { copy } = useLocale();
   const c = copy.onboarding;
   const t = copy.onboardingTools;
-  const [interests, setInterests] = useState<string[]>(profile.interests);
-  const [city, setCity] = useState(profile.city);
+  const draftKey = `moa-onboarding-draft-${profile.id}`;
+  const [interests, setInterests] = useState<string[]>(() => {
+    try {
+      const draft = JSON.parse(localStorage.getItem(draftKey) ?? 'null') as { interests?: string[] } | null;
+      return Array.isArray(draft?.interests) && draft.interests.length > 0 ? draft.interests : profile.interests;
+    } catch { return profile.interests; }
+  });
+  const [city, setCity] = useState(() => {
+    try {
+      const draft = JSON.parse(localStorage.getItem(draftKey) ?? 'null') as { city?: string } | null;
+      return draft?.city ? draft.city : profile.city;
+    } catch { return profile.city; }
+  });
+  // Mid-onboarding exit: keep picks on this device so returning
+  // resumes the same selection instead of starting over.
+  useEffect(() => {
+    try { localStorage.setItem(draftKey, JSON.stringify({ interests, city })); } catch { /* private mode */ }
+  }, [draftKey, interests, city]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const topicLabel = (topic: string) =>
@@ -48,6 +64,7 @@ export function OnboardingScreen({ profile, onDone, mode = 'first', onCancel }: 
     setBusy(true); setError(null);
     try {
       const saved = await completeOnboarding(picked);
+      try { localStorage.removeItem(draftKey); } catch { /* ignore */ }
       onDone(saved);
     } catch {
       // Local-first: a server save failure (network, RLS, missing
