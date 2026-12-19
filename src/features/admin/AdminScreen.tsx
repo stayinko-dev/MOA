@@ -520,7 +520,7 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
       copy.batch144Tools, copy.batch145Tools,
       copy.batch146Tools, copy.batch147Tools,
       copy.batch148Tools, copy.batch149Tools,
-      copy.batch150Tools].flatMap(derivedCards),
+      copy.batch150Tools, copy.batch151Tools].flatMap(derivedCards),
   ] : [];
 
   const formatMinutes = (value: number | null): string => {
