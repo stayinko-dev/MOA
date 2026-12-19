@@ -199,6 +199,8 @@ const Batch147AdminPanels = lazy(
   () => import('../admin/Batch147AdminPanels'));
 const Batch148AdminPanels = lazy(
   () => import('../admin/Batch148AdminPanels'));
+const Batch149AdminPanels = lazy(
+  () => import('../admin/Batch149AdminPanels'));
 
 /**
  * Admin operations checklist: deploy version, migration probes, seed
@@ -609,6 +611,7 @@ export function OpsPanel() {
         <Batch146AdminPanels />
         <Batch147AdminPanels />
         <Batch148AdminPanels />
+        <Batch149AdminPanels />
       </Suspense>
 
       <LaunchReadinessPanel />
