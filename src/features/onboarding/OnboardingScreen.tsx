@@ -6,6 +6,9 @@ import {
   MAX_ONBOARDING_INTERESTS, ONBOARDING_CITIES, pendingOnboardingKey,
   serializePendingOnboarding, toggleInterest,
 } from './onboarding';
+import {
+  onboardingDraftKey, parseOnboardingDraft, serializeOnboardingDraft,
+} from './onboardingDraft';
 
 /**
  * First-login onboarding: pick interests (up to 10) and a region, or
@@ -25,23 +28,22 @@ export function OnboardingScreen({ profile, onDone, mode = 'first', onCancel }: 
   const { copy } = useLocale();
   const c = copy.onboarding;
   const t = copy.onboardingTools;
-  const draftKey = `moa-onboarding-draft-${profile.id}`;
-  const [interests, setInterests] = useState<string[]>(() => {
+  const draftKey = onboardingDraftKey(profile.id);
+  const [initialDraft] = useState(() => {
     try {
-      const draft = JSON.parse(localStorage.getItem(draftKey) ?? 'null') as { interests?: string[] } | null;
-      return Array.isArray(draft?.interests) && draft.interests.length > 0 ? draft.interests : profile.interests;
-    } catch { return profile.interests; }
+      return parseOnboardingDraft(localStorage.getItem(draftKey), {
+        interests: profile.interests, city: profile.city,
+      });
+    } catch {
+      return { interests: profile.interests, city: profile.city };
+    }
   });
-  const [city, setCity] = useState(() => {
-    try {
-      const draft = JSON.parse(localStorage.getItem(draftKey) ?? 'null') as { city?: string } | null;
-      return draft?.city ? draft.city : profile.city;
-    } catch { return profile.city; }
-  });
+  const [interests, setInterests] = useState<string[]>(initialDraft.interests);
+  const [city, setCity] = useState(initialDraft.city);
   // Mid-onboarding exit: keep picks on this device so returning
   // resumes the same selection instead of starting over.
   useEffect(() => {
-    try { localStorage.setItem(draftKey, JSON.stringify({ interests, city })); } catch { /* private mode */ }
+    try { localStorage.setItem(draftKey, serializeOnboardingDraft({ interests, city })); } catch { /* private mode */ }
   }, [draftKey, interests, city]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

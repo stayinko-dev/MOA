@@ -172,8 +172,15 @@
   PR #183 배포 실행 #219 성공과 라이브 첫 화면은 확인됐고
   이후 병합분은 매번 재확인 필요)
 - 초기 시드 콘텐츠·실제 모임 공급
-- 푸시 실수신: VAPID 공개 키 등록·재배포와 발송 Edge Function
-- 예약 글 자동 발행: `publish_due_scheduled_posts()` 스케줄 연결
+- 푸시 실수신: 발송 Edge Function(`send-push`)과 빌드 배선은
+  묶음 166에서 준비 완료. 남은 것은 마이그레이션
+  `20261220_gate_push_scheduled.sql` 적용, VAPID 공개 키 변수 등록·
+  재배포, 개인키를 Edge Function secrets에만 등록, 분 단위 호출
+  스케줄 연결, 실기기 수신 확인 (`docs/push-scheduled-gates.md`)
+- 예약 글 자동 발행: 같은 마이그레이션의 pg_cron 스케줄 적용 후
+  확인 쿼리 5개 true 확인이 남음
+- 다른 회원 팔로워/팔로잉 수: 틀린 숫자 대신 "준비 중" 표시로
+  바꿨고(묶음 166), 정책 완화 여부는 결정 대기
 - 죽은 코드 파일 삭제: 데모·프로토타입·AppShell (`docs/dead-code.md`)
 - 네이티브 앱 기능 동등성·스토어 식별자·심사 준비 (웹이 기준)
 

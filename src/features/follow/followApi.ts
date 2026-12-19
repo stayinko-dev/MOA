@@ -55,8 +55,13 @@ export type MemberProfileResult = {
   isMe: boolean;
   followStatus: FollowStatus;
   blockedByMe: boolean;
-  followerCount: number;
-  followingCount: number;
+  /**
+   * Null for other members: "follows read" only exposes my own relation
+   * row, so any number would undercount and lie. The screen shows
+   * "preparing" until the owner decides to relax that policy.
+   */
+  followerCount: number | null;
+  followingCount: number | null;
   posts: MyPost[];
   postsFailed: boolean;
   meetups: MemberMeetupActivity[];
@@ -250,8 +255,8 @@ export async function getMemberProfile(userId: string): Promise<MemberProfileRes
     isMe,
     followStatus: status === 'active' || status === 'pending' ? status : 'none',
     blockedByMe: !!blockRes.data,
-    followerCount: counts.followerCount,
-    followingCount: counts.followingCount,
+    followerCount: isMe ? counts.followerCount : null,
+    followingCount: isMe ? counts.followingCount : null,
     posts,
     postsFailed,
     meetups,

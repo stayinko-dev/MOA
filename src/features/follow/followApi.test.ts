@@ -142,7 +142,10 @@ describe('getMemberProfile', () => {
     expect(result.profile?.displayName).toBe('Mina');
     expect(result.profile?.interests).toEqual(['Running']);
     expect(result.followStatus).toBe('active');
-    expect(result.followerCount).toBe(1);
+    // Other members' counts undercount under "follows read", so they
+    // stay null (preparing) instead of showing a wrong number.
+    expect(result.followerCount).toBeNull();
+    expect(result.followingCount).toBeNull();
     expect(result.posts).toHaveLength(1);
     expect(result.posts[0].likeCount).toBe(1);
   });
