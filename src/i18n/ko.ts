@@ -1,5 +1,6 @@
 import type { en } from './en';
 import { koBatchEarly } from './koBatchEarly';
+import { koBatchFinal } from './koBatchFinal';
 import { koBatchLate } from './koBatchLate';
 import { koBatchMid } from './koBatchMid';
 
@@ -254,4 +255,5 @@ export const ko: typeof en = {
   ...koBatchEarly,
   ...koBatchMid,
   ...koBatchLate,
+  ...koBatchFinal,
 };
