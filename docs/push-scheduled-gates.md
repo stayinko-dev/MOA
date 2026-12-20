@@ -19,9 +19,17 @@ read `true`:
 Generate a pair locally, e.g. `npx web-push generate-vapid-keys`.
 
 - **Public key** → GitHub repository variable `VITE_VAPID_PUBLIC_KEY`
-  (Settings → Secrets and variables → Actions → Variables). The Pages
-  workflow already passes it to the build; redeploy after registering.
-  Until then the push toggle honestly reads "preparing".
+  (Settings → Secrets and variables → Actions → Variables), plus one
+  line in `.github/workflows/pages.yml` under the build step's `env:`
+  (the automation integration cannot edit workflow files, so this
+  line is an owner edit):
+
+  ```yaml
+          VITE_VAPID_PUBLIC_KEY: ${{ vars.VITE_VAPID_PUBLIC_KEY }}
+  ```
+
+  Redeploy after registering. Until then the push toggle honestly
+  reads "preparing".
 - **Private key** → ONLY the Edge Function secrets below. Never commit
   it, never put it in GitHub variables, never paste it in chat.
 
