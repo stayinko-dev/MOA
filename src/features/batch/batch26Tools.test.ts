@@ -5,7 +5,7 @@ import {
 } from './batch26Tools';
 
 describe('batch26 theme preference', () => {
-  it('defaults to ivory light for missing or garbage values', () => {
+  it('defaults to white light for missing or garbage values', () => {
     expect(parseThemePreference(null)).toBe('light');
     expect(parseThemePreference('sepia')).toBe('light');
     expect(parseThemePreference(undefined)).toBe('light');
@@ -25,7 +25,7 @@ describe('batch26 theme preference', () => {
   });
 
   it('theme colors match the bg tokens', () => {
-    expect(THEME_COLORS.light).toBe('#f7f3ec');
+    expect(THEME_COLORS.light).toBe('#ffffff');
     expect(THEME_COLORS.dark).toBe('#171310');
   });
 });

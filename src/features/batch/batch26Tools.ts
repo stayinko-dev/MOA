@@ -35,7 +35,7 @@ export function resolveTheme(
 
 /** Browser chrome color per resolved theme (matches --bg tokens). */
 export const THEME_COLORS: Record<ResolvedTheme, string> = {
-  light: '#f7f3ec',
+  light: '#ffffff',
   dark: '#171310',
 };
 

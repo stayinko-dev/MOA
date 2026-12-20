@@ -237,7 +237,7 @@ export const en = {
     adminScheduleMeetups: 'Upcoming meetups on schedules',
     adminScheduleChallengeMembers: 'Active challenge members',
   },
-  themeTools: { title: 'Appearance', hint: 'Ivory light is the MOA default. Dark keeps the same espresso and gold after dark. Saved on this device only.', light: 'Light', dark: 'Dark', system: 'System' },
+  themeTools: { title: 'Appearance', hint: 'White light is the MOA default. Dark keeps the same layout after dark. Saved on this device only.', light: 'Light', dark: 'Dark', system: 'System' },
   displayTools: {
     textSizeTitle: 'Text size', textSizeHint: 'Scales text and layout together, like browser zoom. Saved on this device only.',
     small: 'Small', defaultSize: 'Default', large: 'Large', xlarge: 'Extra large',

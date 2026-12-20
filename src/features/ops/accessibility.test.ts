@@ -27,13 +27,13 @@ describe('accessibility audit record', () => {
 });
 
 describe('contrastRatio', () => {
-  it('keeps ivory-luxury text tokens at WCAG AA on every ground', () => {
-    // tokens.css: --text #2b2118, --text-muted #6f604c,
-    // --accent-dark #85622a on --bg / --surface / --accent-soft.
-    for (const ground of ['#f7f3ec', '#fffdf9', '#f3ead9']) {
-      expect(contrastRatio('#2b2118', ground)).toBeGreaterThanOrEqual(4.5);
-      expect(contrastRatio('#6f604c', ground)).toBeGreaterThanOrEqual(4.5);
-      expect(contrastRatio('#85622a', ground)).toBeGreaterThanOrEqual(4.5);
+  it('keeps white-pattern text tokens at WCAG AA on every ground', () => {
+    // tokens.css: --text #191919, --text-muted #6b6b6b,
+    // --accent-dark #c62f24 on --bg / --surface / --accent-soft.
+    for (const ground of ['#ffffff', '#f5f5f5']) {
+      expect(contrastRatio('#191919', ground)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio('#6b6b6b', ground)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio('#c62f24', ground)).toBeGreaterThanOrEqual(4.5);
     }
   });
 });
