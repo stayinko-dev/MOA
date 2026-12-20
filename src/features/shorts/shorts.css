@@ -133,3 +133,34 @@
 .batch45-history-meta { color: var(--text-muted); font-size: 12px; }
 .batch45-note { margin: 6px 0 0; color: var(--text-muted); font-size: 12px; line-height: 1.5; }
 .batch45-watched-badge { padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-dark); font-size: 11px; font-weight: 600; }
+
+/* ============================================================
+   Batch 168: English layout layer (shorts overlay).
+   Author/body clamp, topic chips cap, action labels shrink.
+   ============================================================ */
+.shorts-head { flex-wrap: wrap; row-gap: 8px; min-width: 0; }
+.shorts-title { min-width: 0; overflow-wrap: break-word; }
+.shorts-mute, .batch45-resume-go, .batch45-resume-skip,
+.batch45-history-clear {
+  min-width: 0; max-width: 100%; text-align: center;
+  line-height: 1.3; overflow-wrap: break-word; white-space: normal;
+}
+.shorts-author strong {
+  min-width: 0; overflow-wrap: break-word;
+  display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.shorts-body {
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+  overflow: hidden; overflow-wrap: break-word;
+}
+.shorts-topics li, .shorts-sample-badge, .batch45-watched-badge {
+  max-width: 100%; overflow-wrap: break-word; line-height: 1.3;
+}
+.shorts-actions { flex: none; }
+.shorts-action { min-width: 0; max-width: 72px; overflow-wrap: break-word; line-height: 1.25; }
+:lang(en) .shorts-action { font-size: 11.5px; }
+.shorts-overlay { gap: 10px; }
+.batch45-resume, .batch45-history-head { flex-wrap: wrap; row-gap: 8px; min-width: 0; }
+.batch45-resume-actions, .shorts-head-actions { flex-wrap: wrap; min-width: 0; }
+.batch45-history-item, .batch45-history-meta { min-width: 0; overflow-wrap: break-word; }
