@@ -3,7 +3,7 @@
  * and a reduce-motion setting.
  *
  * No migration: both choices are device state (localStorage), like
- * the theme choice from batch 26. Ivory luxury light stays default.
+ * the theme choice from batch 26. White light stays default (batch 167).
  */
 import { contrastRatio } from '../ops/accessibility';
 
@@ -63,29 +63,29 @@ export function resolveMotion(
  * fails if a pair drops below its WCAG floor, so a token tweak in
  * CSS must be mirrored here and re-checked. */
 export const LIGHT_TOKENS = {
-  bg: '#f7f3ec',
-  surface: '#fffdf9',
-  text: '#2b2118',
-  textMuted: '#6f6152',
-  accent: '#a67c37',
-  accentDark: '#85622a',
-  accentSoft: '#f3ead9',
-  danger: '#9a3b2e',
-  dangerBg: '#9a3b2c',
-  onDanger: '#f7f3ec',
+  bg: '#ffffff',
+  surface: '#ffffff',
+  text: '#191919',
+  textMuted: '#6b6b6b',
+  accent: '#e63b2e',
+  accentDark: '#c62f24',
+  accentSoft: '#f5f5f5',
+  danger: '#b3261e',
+  dangerBg: '#b3261e',
+  onDanger: '#ffffff',
 } as const;
 
 export const DARK_TOKENS = {
-  bg: '#171310',
-  surface: '#221c16',
-  text: '#f3ead9',
-  textMuted: '#c9b797',
-  accent: '#c99b4a',
-  accentDark: '#dbb96e',
-  accentSoft: '#33291b',
-  danger: '#e79a85',
-  dangerBg: '#8f4232',
-  onDanger: '#f7f3ec',
+  bg: '#121212',
+  surface: '#1c1c1c',
+  text: '#f5f5f5',
+  textMuted: '#b5b5b5',
+  accent: '#ff6b5e',
+  accentDark: '#ff8a7d',
+  accentSoft: '#262626',
+  danger: '#f2b8b5',
+  dangerBg: '#8f1d17',
+  onDanger: '#ffffff',
 } as const;
 
 export type ContrastPair = {

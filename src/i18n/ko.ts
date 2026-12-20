@@ -238,7 +238,7 @@ export const ko: typeof en = {
     adminScheduleMeetups: '일정에 잡힌 다가오는 모임',
     adminScheduleChallengeMembers: '진행 중 챌린지 참여 회원',
   },
-  themeTools: { title: '화면 테마', hint: '아이보리 라이트가 MOA 기본이에요. 다크는 같은 에스프레소와 골드를 밤 버전으로 보여줘요. 이 기기에만 저장돼요.', light: '라이트', dark: '다크', system: '시스템' },
+  themeTools: { title: '화면 테마', hint: '화이트 라이트가 MOA 기본이에요. 다크는 같은 화면을 밤 버전으로 보여줘요. 이 기기에만 저장돼요.', light: '라이트', dark: '다크', system: '시스템' },
   displayTools: {
     textSizeTitle: '글자 크기', textSizeHint: '브라우저 확대처럼 글자와 레이아웃을 함께 키워요. 이 기기에만 저장돼요.',
     small: '작게', defaultSize: '기본', large: '크게', xlarge: '아주 크게',

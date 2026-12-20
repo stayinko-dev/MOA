@@ -855,3 +855,6 @@
 .batch98-actions { display: flex; gap: 8px; margin-top: 6px; }
 .batch98-action { min-height: 44px; padding: 8px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); cursor: pointer; }
 .batch98-action:disabled { color: var(--text-muted); cursor: default; }
+
+/* Batch 167 pattern layer: flat surfaces, divider separation. */
+.feed-post, .feed-card { box-shadow: none; }

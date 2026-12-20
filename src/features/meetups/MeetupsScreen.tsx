@@ -622,6 +622,7 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onO
         {selected.past ? (
           selected.rsvpedByMe && <p className="meetup-join-note">{m.attended}</p>
         ) : !selected.member && !selected.sample && selected.joinPolicy === 'approval' ? (
+          <div className="meetup-detail-cta">
           <button type="button" className="feed-publish"
             disabled={selected.myStatus === 'pending'}
             onClick={() => void handleRequestJoin(selected)}>
@@ -631,7 +632,9 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onO
                 ? m.requestJoin
                 : m.requestJoin}
           </button>
+          </div>
         ) : (
+          <div className="meetup-detail-cta">
           <button type="button" className="feed-publish"
             onClick={() => void handleToggleRsvp(selected)}>
             {selected.rsvpedByMe
@@ -644,6 +647,7 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onO
                     ? m.joinAndRsvp
                     : m.rsvp}
           </button>
+          </div>
         )}
         <WaitlistGuidePanel meetup={selected} />
         <Suspense fallback={null}>

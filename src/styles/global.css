@@ -1460,3 +1460,136 @@ button.profile-follow-row { cursor: pointer; }
 /* Batch unit 30-38 member-app styles live in
    src/features/feed/feed.css (batch unit 39 split): they load with
    the lazy feed chunk after sign-in, not on the first screen. */
+
+/* ============================================================
+   Batch 167: UI pattern layer (UI Bowl grammar: Munto/Karrot/Band)
+   Role-differentiated layouts, one accent, dividers not shadows.
+   ============================================================ */
+
+/* --- Typography hierarchy: title large, meta small gray --- */
+.home-section-title, .meetup-section h3, .empty-state h3 {
+  font-family: var(--font-display); font-size: var(--type-title);
+  font-weight: 700; letter-spacing: -.02em; color: var(--text);
+}
+.meetup-title { font-family: var(--font-display); font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
+.meetup-card h3 { font-family: var(--font-display); font-size: var(--type-card-title); font-weight: 600; letter-spacing: -.01em; }
+.meetup-meta, .home-card-main { font-size: var(--type-meta); color: var(--text-muted); }
+.eyebrow, .meetup-label, .home-card-kicker {
+  font-size: var(--type-caption); font-weight: 600; letter-spacing: 0;
+  text-transform: none; color: var(--text-muted);
+}
+
+/* --- Buttons: primary black, secondary outline, ghost text --- */
+.feed-publish, .empty-state-primary {
+  background: var(--text); color: var(--bg); border: 0;
+  border-radius: var(--radius-button); font-weight: 700; box-shadow: none;
+}
+.feed-publish:hover:not(:disabled), .empty-state-primary:hover { background: var(--accent-dark); color: #fff; }
+.empty-state-secondary {
+  background: transparent; color: var(--text);
+  border: 1px solid var(--border); border-radius: var(--radius-button); font-weight: 600;
+}
+
+/* --- Chips/badges: selected black, unselected gray; no pastels --- */
+.feed-chip { background: var(--surface-muted); color: var(--text); border: 1px solid transparent; box-shadow: none; }
+.feed-chip.is-on { background: var(--text); color: var(--bg); border-color: var(--text); }
+.sample-badge, .meetup-open-badge {
+  background: var(--surface-muted); color: var(--text-muted);
+  border: 0; border-radius: 6px; font-weight: 600; letter-spacing: 0;
+}
+.home-card-reason { color: var(--accent-dark); font-weight: 600; }
+
+/* --- Home role: hero + horizontal scroll, not repeated cards --- */
+.home-card-list {
+  flex-direction: row; gap: var(--space-3); overflow-x: auto;
+  padding-bottom: var(--space-2); scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.home-card-list::-webkit-scrollbar { display: none; }
+.home-card {
+  flex: 0 0 72%; max-width: 320px; flex-direction: column; align-items: stretch;
+  gap: 0; padding: 0; border: 0; border-radius: 0; background: transparent;
+  scroll-snap-align: start;
+}
+.home-card-cover {
+  width: 100%; height: auto; aspect-ratio: var(--photo-hero);
+  object-fit: cover; border-radius: var(--radius-card);
+  background: var(--surface-muted); margin-bottom: var(--space-3);
+}
+.home-card:not(:has(.home-card-cover)) {
+  border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+  padding: var(--space-4) 0;
+}
+.home-section { margin-bottom: var(--space-8); }
+
+/* --- List role: text left, 1:1 thumbnail right, divider rows --- */
+.meetup-card {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-4); align-items: start;
+  padding: var(--space-4) 0; border-bottom: 1px solid var(--border);
+  background: transparent; box-shadow: none;
+}
+.meetup-card > * { grid-column: 1; min-width: 0; }
+.meetup-card-cover {
+  grid-column: 2; grid-row: 1 / span 6;
+  width: 96px; height: 96px; aspect-ratio: var(--photo-thumb);
+  object-fit: cover; border-radius: var(--radius-card);
+  background: var(--surface-muted); margin: 0;
+}
+.group-meetup-row {
+  border: 0; border-bottom: 1px solid var(--border); border-radius: 0;
+  padding: var(--space-4) 0; background: transparent;
+}
+.group-meetup-list { gap: 0; }
+
+/* --- Detail role: full-width photo + sticky bottom CTA --- */
+.meetup-cover {
+  width: 100%; aspect-ratio: var(--photo-card); object-fit: cover;
+  border-radius: var(--radius-card); background: var(--surface-muted);
+  margin-bottom: var(--space-5);
+}
+.meetup-detail-cta {
+  position: sticky; bottom: 0; z-index: 30;
+  display: flex; align-items: center; gap: var(--space-3);
+  margin: var(--space-6) calc(-1 * var(--space-4)) 0;
+  padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom));
+  background: var(--bg-translucent); border-top: 1px solid var(--border);
+  backdrop-filter: blur(8px);
+}
+.meetup-detail-cta .feed-publish { margin-top: 0; flex: 1; background: var(--accent); color: #fff; }
+.meetup-detail-cta .feed-publish:hover:not(:disabled) { background: var(--accent-dark); }
+.meetup-join-note {
+  border: 0; border-radius: 0; background: transparent;
+  border-left: 2px solid var(--border); padding: var(--space-1) 0 var(--space-1) var(--space-3);
+  color: var(--text-muted); font-size: var(--type-meta);
+}
+
+/* --- Photo ratios fixed everywhere; crop, never stretch --- */
+.feed-photo, .home-card-cover, .meetup-card-cover, .meetup-cover { object-fit: cover; }
+.feed-photo { aspect-ratio: var(--photo-card); background: var(--surface-muted); }
+
+/* --- Empty / loading / error states: plain, no card shell --- */
+.empty-state {
+  border: 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+  border-radius: 0; background: transparent; padding: var(--space-8) var(--space-4);
+}
+.empty-state h3 { font-size: var(--type-card-title); }
+.skeleton, .feed-skeleton {
+  background: var(--surface-muted); border-radius: var(--radius-card);
+  animation: moa-skeleton 1.4s ease-in-out infinite;
+}
+@keyframes moa-skeleton { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .skeleton, .feed-skeleton { animation: none; } }
+
+/* --- Header / bottom nav: one height, one position, labels on --- */
+.feed-bottom-nav {
+  border-top: 1px solid var(--border); background: var(--bg-translucent);
+  box-shadow: none; backdrop-filter: blur(8px);
+}
+.feed-bottom-nav button { color: var(--text-muted); font-size: 11px; font-weight: 600; }
+.feed-bottom-nav button.is-on { color: var(--text); box-shadow: none; font-weight: 700; }
+
+/* --- Shadows/gradients removed; modal keeps one soft shadow --- */
+.feed-post-menu, .notification-row.is-unread, .activities-row.is-reminder,
+.challenge-participants li.is-mine { box-shadow: none; }
+.notification-row.is-unread, .activities-row.is-reminder { background: var(--surface-muted); }
