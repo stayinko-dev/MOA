@@ -1556,8 +1556,6 @@ button.profile-follow-row { cursor: pointer; }
   background: var(--bg-translucent); border-top: 1px solid var(--border);
   backdrop-filter: blur(8px);
 }
-.meetup-detail-cta .feed-publish { margin-top: 0; flex: 1; background: var(--accent); color: #fff; }
-.meetup-detail-cta .feed-publish:hover:not(:disabled) { background: var(--accent-dark); }
 .meetup-join-note {
   border: 0; border-radius: 0; background: transparent;
   border-left: 2px solid var(--border); padding: var(--space-1) 0 var(--space-1) var(--space-3);
@@ -1593,3 +1591,34 @@ button.profile-follow-row { cursor: pointer; }
 .feed-post-menu, .notification-row.is-unread, .activities-row.is-reminder,
 .challenge-participants li.is-mine { box-shadow: none; }
 .notification-row.is-unread, .activities-row.is-reminder { background: var(--surface-muted); }
+
+/* Batch 168: English layout layer. EN copy ~1.6x longer: tabs scroll,
+   chips clamp, buttons/meta wrap, titles clamp. KO keeps word breaks. */
+:lang(en) :is(body,button,input,textarea,select){letter-spacing:0}
+:lang(en) :is(h1,h2,h3,p,li,dd,dt){overflow-wrap:break-word;word-break:normal;hyphens:none}
+:lang(ko) :is(h1,h2,h3){word-break:keep-all;overflow-wrap:break-word}
+:is(.page-heading,.home-section-head,.meetups-head,.notifications-head,.shorts-head)>*{min-width:0}
+:is(.page-heading h1,.welcome-card h1,.auth-card h2,.meetup-title,.home-section-title,.profile-identity h2){min-width:0;overflow-wrap:break-word}
+.onboarding-chips{max-width:100%}
+:is(.onboarding-chips button,.guest-topics li,.feed-topics li,.attendee-common-chip,.explore-popular-chip,.explore-favorite-chip){max-width:100%;overflow-wrap:break-word;text-align:left;line-height:1.3}
+:is(.button,.feed-publish,.feed-post-button,.feed-logout,.profile-edit-button,.profile-cancel,.notifications-mark-all,.account-delete-open,.account-delete-confirm,.follow-button,.challenge-create-button,.empty-state-primary,.empty-state-secondary,.sign-in-link,.language-button){min-width:0;max-width:100%;text-align:center;line-height:1.3;overflow-wrap:break-word;white-space:normal}
+:is(.feed-post-button,.feed-logout,.notifications-mark-all){padding-block:8px;height:auto;min-height:40px}
+:is(.auth-modal-actions,.profile-form-actions,.onboarding-actions,.meetup-detail-actions,.meetup-detail-action-row,.member-actions,.meetup-member-actions,.meetup-social-actions,.group-welcome-actions,.daily-question-actions,.empty-state-actions,.home-customize-actions,.home-schedule-actions,.host-tools-actions,.profile-share-actions,.auth-intro-actions,.safety-actions,.report-actions,.chat-actions,.growth-actions,.notifications-head-actions){display:flex;flex-wrap:wrap;gap:8px;min-width:0}
+:is(.auth-modal-actions,.profile-form-actions,.meetup-detail-actions,.onboarding-actions)>*{flex:1 1 auto;min-width:0}
+.profile-facts{gap:14px 22px}
+.profile-facts dt{letter-spacing:.06em;overflow-wrap:break-word}
+:is(.my-settings-row strong,.my-settings-row small){overflow-wrap:break-word}
+.sign-in-link{max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.topbar{gap:10px}
+:is(.form-field,.profile-field){min-width:0}
+:is(.form-field label,.profile-field>span,.feed-field-label,.consent-list legend){line-height:1.4;overflow-wrap:break-word}
+:is(.form-field input,.form-field select,.form-field textarea,.profile-field input,.profile-field textarea,.profile-field select,.explore-search input,.chat-composer textarea){width:100%;min-width:0;max-width:100%}
+.consent-list label{align-items:flex-start;padding-block:6px}
+.consent-list label>span{min-width:0;overflow-wrap:break-word}
+.challenge-date-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.auth-switch{flex-wrap:wrap;text-align:center;row-gap:4px}
+.auth-divider{min-width:0}
+.auth-divider span{overflow-wrap:break-word;text-align:center}
+.profile-photo-row{flex-wrap:wrap;row-gap:8px}
+.feed-visibility{flex-wrap:wrap}
+.feed-visibility>*{flex:1 1 auto;min-width:0}

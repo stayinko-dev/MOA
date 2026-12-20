@@ -36,7 +36,7 @@ export function resolveTheme(
 /** Browser chrome color per resolved theme (matches --bg tokens). */
 export const THEME_COLORS: Record<ResolvedTheme, string> = {
   light: '#ffffff',
-  dark: '#171310',
+  dark: '#121212',
 };
 
 /** Share/icon PNGs written into dist by the build script. Sizes are
