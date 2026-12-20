@@ -73,8 +73,9 @@ export function MemberProfileScreen({ userId, onBack, onFollowChange, onBlocked,
     setResult((prev) => (prev ? {
       ...prev,
       followStatus: next,
-      followerCount: Math.max(0, prev.followerCount
-        + (next === 'active' ? 1 : 0) - (previous === 'active' ? 1 : 0)),
+      followerCount: prev.followerCount === null ? null
+        : Math.max(0, prev.followerCount
+          + (next === 'active' ? 1 : 0) - (previous === 'active' ? 1 : 0)),
     } : prev));
     try {
       if (previous === 'none') {
@@ -87,8 +88,9 @@ export function MemberProfileScreen({ userId, onBack, onFollowChange, onBlocked,
       setResult((prev) => (prev ? {
         ...prev,
         followStatus: previous,
-        followerCount: Math.max(0, prev.followerCount
-          + (previous === 'active' ? 1 : 0) - (next === 'active' ? 1 : 0)),
+        followerCount: prev.followerCount === null ? null
+          : Math.max(0, prev.followerCount
+            + (previous === 'active' ? 1 : 0) - (next === 'active' ? 1 : 0)),
       } : prev));
       setActionError(
         error instanceof Error && error.message === 'blocked'
@@ -255,35 +257,43 @@ export function MemberProfileScreen({ userId, onBack, onFollowChange, onBlocked,
       <dl className="profile-counts">
         <div>
           <dd>
-            <button
-              type="button"
-              className="profile-count-button"
-              aria-pressed={followList === 'followers'}
-              onClick={() => setFollowList(
-                followList === 'followers' ? null : 'followers')}
-            >
-              {result.followerCount}
-            </button>
+{result.followerCount === null ? (
+              <span className="profile-count-preparing">{copy.follow.countsPreparing}</span>
+            ) : (
+              <button
+                type="button"
+                className="profile-count-button"
+                aria-pressed={followList === 'followers'}
+                onClick={() => setFollowList(
+                  followList === 'followers' ? null : 'followers')}
+              >
+                {result.followerCount}
+              </button>
+            )}
           </dd>
           <dt>{copy.follow.followers}</dt>
         </div>
         <div>
           <dd>
-            <button
-              type="button"
-              className="profile-count-button"
-              aria-pressed={followList === 'following'}
-              onClick={() => setFollowList(
-                followList === 'following' ? null : 'following')}
-            >
-              {result.followingCount}
-            </button>
+{result.followingCount === null ? (
+              <span className="profile-count-preparing">{copy.follow.countsPreparing}</span>
+            ) : (
+              <button
+                type="button"
+                className="profile-count-button"
+                aria-pressed={followList === 'following'}
+                onClick={() => setFollowList(
+                  followList === 'following' ? null : 'following')}
+              >
+                {result.followingCount}
+              </button>
+            )}
           </dd>
           <dt>{copy.follow.followingLabel}</dt>
         </div>
       </dl>
 
-      {followList && (
+      {followList && result.followerCount !== null && (
         <FollowListPanel userId={userId} kind={followList} onOpenMember={onOpenMember} />
       )}
 

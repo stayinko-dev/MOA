@@ -230,7 +230,20 @@ export async function updateMyProfile(input: {
   return mapProfile(data, await signedAvatarUrl(supabase, data.avatar_path));
 }
 
-const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
+export const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
+
+/**
+ * Avatar file gate, checked before any upload starts so a rejected
+ * file never touches storage and the current photo stays in place.
+ * Returns the error key the screen localizes, or null when acceptable.
+ */
+export function validateAvatarFile(
+  file: { type: string; size: number },
+): 'avatar-not-image' | 'avatar-too-large' | null {
+  if (!file.type.startsWith('image/')) return 'avatar-not-image';
+  if (file.size > MAX_AVATAR_BYTES) return 'avatar-too-large';
+  return null;
+}
 
 /**
  * Upload a profile photo to the private moa-media bucket under the user's
@@ -240,8 +253,8 @@ const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
 export async function uploadAvatar(file: File): Promise<string | null> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
-  if (!file.type.startsWith('image/')) throw new Error('avatar-not-image');
-  if (file.size > MAX_AVATAR_BYTES) throw new Error('avatar-too-large');
+  const invalid = validateAvatarFile(file);
+  if (invalid) throw new Error(invalid);
   const user = await requireUser(supabase);
 
   const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
