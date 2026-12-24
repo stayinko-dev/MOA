@@ -9,11 +9,12 @@ export type NotificationType =
   | 'meetup_announcement' | 'waitlist_promoted'
   | 'meetup_rescheduled' | 'review_request'
   | 'challenge_announcement' | 'challenge_checkin_approved'
-  | 'challenge_checkin_rejected' | 'challenge_checkin_comment' | 'mention';
+  | 'challenge_checkin_rejected' | 'challenge_checkin_comment' | 'mention'
+  | 'event_news';
 
 /** Settings groups, mirroring Instagram/Facebook notification controls. */
 export type NotificationCategory =
-  | 'social' | 'follows' | 'meetups' | 'challenges' | 'reminders';
+  | 'social' | 'follows' | 'meetups' | 'challenges' | 'reminders' | 'events';
 
 /**
  * Settings granularity (notifications unit): likes and comments are
@@ -23,16 +24,17 @@ export type NotificationCategory =
  * both switches until the member changes one.
  */
 export type NotificationPreferenceKey =
-  | 'likes' | 'comments' | 'follows' | 'meetups' | 'challenges' | 'reminders';
+  | 'likes' | 'comments' | 'follows' | 'meetups' | 'challenges' | 'reminders' | 'events';
 
 export type NotificationPreferences = Record<NotificationPreferenceKey, boolean>;
 
 export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
   likes: true, comments: true, follows: true,
-  meetups: true, challenges: true, reminders: true,
+  meetups: true, challenges: true, reminders: true, events: true,
 };
 
 export function categoryForType(type: NotificationType): NotificationCategory {
+  if (type === 'event_news') return 'events';
   if (type === 'like' || type === 'comment' || type === 'mention') return 'social';
   if (type === 'follow') return 'follows';
   if (type === 'rsvp' || type === 'community_approved' || type === 'community_rejected'
@@ -65,6 +67,7 @@ export function parsePreferences(value: unknown): NotificationPreferences {
     meetups: pick('meetups_enabled', pick('meetups', true)),
     challenges: pick('challenges_enabled', pick('challenges', true)),
     reminders: pick('reminders_enabled', pick('reminders', true)),
+    events: pick('events_enabled', pick('events', true)),
   };
 }
 
@@ -124,7 +127,7 @@ const NOTIFICATION_TYPES: NotificationType[] = [
   'meetup_announcement', 'waitlist_promoted',
   'meetup_rescheduled', 'review_request',
   'challenge_announcement', 'challenge_checkin_approved',
-  'challenge_checkin_rejected', 'challenge_checkin_comment', 'mention',
+  'challenge_checkin_rejected', 'challenge_checkin_comment', 'mention', 'event_news',
 ];
 
 /** PostgREST/Postgres errors that mean the table (or its columns) is absent. */

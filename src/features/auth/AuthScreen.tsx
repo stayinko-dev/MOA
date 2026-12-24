@@ -6,6 +6,7 @@ import { useFocusTrap } from '../../components/ui/useFocusTrap';
 import { useLocale } from '../../i18n/locale';
 import { preferredScrollBehavior } from '../../lib/display';
 import { useAuth } from './AuthProvider';
+import { GuestNeighborhoodCards } from '../direction/DirectionPanels';
 import { resendConfirmationEmail, sendPasswordReset, signInWithEmail, signInWithProvider, signUpWithEmail, updatePassword, type SupportedOAuthProvider } from './authApi';
 
 type ScreenMode = 'login' | 'signup' | 'reset';
@@ -338,12 +339,8 @@ export function AuthScreen() {
             </div>)}
       </div>
 
-      <div className="guest-preview">
-        <h3>{copy.guest.topicsTitle}</h3>
-        <ul className="guest-topics">{copy.guest.topics.map((topic) => <li key={topic}><button type="button" onClick={goToSignup}>{topic}</button></li>)}</ul>
-        <h3>{copy.guest.meetupsTitle}</h3>
-        <ul className="guest-meetups">{copy.guest.meetups.map((meetup) => <li key={meetup.title}><button type="button" onClick={goToSignup}><strong>{meetup.title}</strong><span>{meetup.meta}</span></button></li>)}</ul>
-        <p className="guest-preview-note">{copy.guest.previewNote}</p>
+      <div className="guest-preview guest-luxury">
+        <GuestNeighborhoodCards onJoin={goToSignup} />
       </div>
 
       {emailNotice && (

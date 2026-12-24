@@ -3,6 +3,7 @@ import { Fragment, Suspense, lazy, type ReactNode, useCallback, useEffect, useMe
 import { validateVideoFile, VIDEO_TYPES, MAX_VIDEO_SECONDS } from '../shorts/shortsApi';
 import { useLocale } from '../../i18n/locale';
 import { preferredScrollBehavior } from '../../lib/display';
+import { isKnowhowTopic } from '../direction/direction169';
 
 // Community subtabs load on first open, not with the home feed: each
 // screen is its own chunk so the feed chunk stays under its ceiling
@@ -21,6 +22,9 @@ const ExploreScreen = lazy(() =>
   import('../explore/ExploreScreen').then((m) => ({ default: m.ExploreScreen })));
 // Batch unit 51: weekend curation loads with the home meetups
 // section only when rendered, keeping the feed chunk lean.
+const DirectionHomePanel = lazy(() =>
+  import('../direction/DirectionPanels')
+    .then((m) => ({ default: m.DirectionHomePanel })));
 const WeekendCurationPanel = lazy(() =>
   import('../batch/Batch51Panels')
     .then((m) => ({ default: m.WeekendCurationPanel })));
@@ -494,10 +498,14 @@ function PostCard({ post, locale, copy, sponsored, imagePriority, onToggleLike, 
           type="button"
           className={post.likedByMe ? 'feed-like is-liked' : 'feed-like'}
           aria-pressed={post.likedByMe}
-          aria-label={copy.feed.likes}
+          aria-label={post.topics.some(isKnowhowTopic)
+            ? copy.direction169.helped : copy.feed.likes}
           onClick={() => onToggleLike(post)}
         >
           {post.likedByMe ? '♥' : '♡'} {post.likeCount}
+          {post.topics.some(isKnowhowTopic) && (
+            <> · {copy.direction169.helped}</>
+          )}
         </button>
         <button type="button" className="feed-like" aria-label={copy.feed.comments}
           onClick={onOpen ? () => onOpen(post) : undefined}>
@@ -2086,6 +2094,9 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                 <button type="button" className="home-inline-link"
                   onClick={() => goCommunity('meetups')}>{copy.home.seeAll}</button>
               </div>
+              <Suspense fallback={null}>
+                <DirectionHomePanel onPickTopic={(t) => { setTopic(t); goCommunity('feed'); }} />
+              </Suspense>
               {homeMeetupsSample && recommendedMeetups.length > 0 && (
                 <p className="feed-sample-note">{copy.feed.sampleNote}{' '}
                   {copy.emptyState.sampleCta}{' '}

@@ -24,6 +24,7 @@ import {
   FollowListPanel, InterestChips, ProfileCompletenessCard,
 } from './ProfileTools';
 import { normalizePrimaryInterest } from './profileUnit';
+import { SPOKEN_LANGUAGES, isSpokenLanguage } from '../direction/direction169';
 import { HelpSupportSection, MyActivitySummary, MyMenu } from './MyTools';
 import { ThemeSettingsPanel } from '../batch/ThemeSettingsPanel';
 import { KeyboardSettingsPanel } from '../batch/Batch28Panels';
@@ -561,6 +562,21 @@ export function ProfileScreen({
             ))}
           </div>
 
+          <p className="feed-field-label">{copy.direction169.spokenLanguages}</p>
+          <div className="feed-chips feed-topic-picker">
+            {SPOKEN_LANGUAGES.map((lang) => (
+              <button
+                key={lang}
+                type="button"
+                aria-pressed={form.interests.includes(lang)}
+                className={form.interests.includes(lang) ? 'feed-chip is-on' : 'feed-chip'}
+                onClick={() => toggleInterest(lang)}
+              >
+                {lang.replace('Speaks ', '')}
+              </button>
+            ))}
+          </div>
+
           <p className="feed-field-label">{copy.profile.interests}</p>
           <div className="feed-chips feed-topic-picker">
             {POST_TOPICS.map((topic) => (
@@ -647,6 +663,13 @@ export function ProfileScreen({
               <dt>{copy.profile.language}</dt>
               <dd>{profile.language === 'ko' ? copy.profile.languageKo : copy.profile.languageEn}</dd>
             </div>
+            {profile.interests.some(isSpokenLanguage) && (
+              <div>
+                <dt>{copy.direction169.spokenLanguages}</dt>
+                <dd>{profile.interests.filter(isSpokenLanguage)
+                  .map((l) => l.replace('Speaks ', '')).join(' · ')}</dd>
+              </div>
+            )}
             <div><dt>{copy.profile.visibility}</dt><dd>{visibilityLabel}</dd></div>
           </dl>
           <InterestChips

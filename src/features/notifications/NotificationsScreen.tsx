@@ -114,6 +114,7 @@ export function NotificationsScreen({ onOpen, onUnreadChange, onOpenMeetup, onOp
       challenge_checkin_rejected: copy.challengeTools.notifRejected,
       challenge_checkin_comment: copy.challengeDetail.notifCheer,
       mention: copy.composeTools.notifMention,
+      event_news: copy.direction169.eventNewsBody,
     }[notification.type];
     return template.replace('{name}', notification.actorName);
   }
@@ -237,6 +238,7 @@ export function NotificationsScreen({ onOpen, onUnreadChange, onOpenMeetup, onOp
     { category: 'meetups', label: copy.notifications.settingMeetups },
     { category: 'challenges', label: copy.notifications.settingChallenges },
     { category: 'reminders', label: copy.notifications.settingReminders },
+    { category: 'events', label: copy.direction169.eventNews },
   ];
 
   const counts = notificationFilterCounts(items ?? []);
@@ -250,6 +252,7 @@ export function NotificationsScreen({ onOpen, onUnreadChange, onOpenMeetup, onOp
     { value: 'meetups', label: copy.notificationTools.filterMeetups },
     { value: 'challenges', label: copy.notificationTools.filterChallenges },
     { value: 'reminders', label: copy.notificationTools.filterReminders },
+    { value: 'events', label: copy.direction169.eventNews },
   ];
 
   return (

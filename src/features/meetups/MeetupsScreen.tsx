@@ -25,6 +25,11 @@ import { TrustPanel } from '../trust/TrustPanel';
 import { getAttendance, markAttendance } from '../trust/trustApi';
 import type { AttendanceStatus } from '../trust/trust';
 import { recordRecentView } from '../batch/batch2Api';
+import { getMyProfile } from '../profile/profileApi';
+import {
+  helpMeetupReady, isLifeHelpTopic, sortByNeighborhood,
+} from '../direction/direction169';
+import { PriceBadge } from '../direction/DirectionPanels';
 import { HostChecklistPanel } from '../batch/Batch6Panels';
 import { canGreetAttendee } from '../batch/batch7Tools';
 import { ReviewPhotosPanel } from '../batch/Batch8Panels';
@@ -228,6 +233,7 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onO
   const [isSample, setIsSample] = useState(false);
   const [failed, setFailed] = useState(false);
   const [topic, setTopic] = useState<string>('all');
+  const [myCity, setMyCity] = useState('');
   const [whenTab, setWhenTab] = useState<'upcoming' | 'past'>('upcoming');
   const [reportOpen, setReportOpen] = useState(false);
   const [joinNote, setJoinNote] = useState<string | null>(null);
@@ -262,6 +268,9 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onO
   }, []);
 
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    void getMyProfile().then((p) => setMyCity(p.city)).catch(() => undefined);
+  }, []);
 
   // Arriving from Explore search opens that meetup's detail directly.
   useEffect(() => {
@@ -286,11 +295,11 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onO
   }, [meetups]);
 
   const visible = useMemo(
-    () => (meetups ?? []).filter(
+    () => sortByNeighborhood((meetups ?? []).filter(
       (x) => (topic === 'all' || x.topic === topic)
         && (whenTab === 'past' ? x.past : !x.past),
-    ),
-    [meetups, topic, whenTab],
+    ), myCity),
+    [meetups, topic, whenTab, myCity],
   );
 
   const topicLabel = (t: string) =>
@@ -441,6 +450,18 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onO
         </button>
         <h2 className="meetup-title">{m.createTitle}</h2>
         <p className="feed-composer-subtitle">{m.createSubtitle}</p>
+        <button type="button" className="feed-chip"
+          aria-pressed={isLifeHelpTopic(draftTopic)}
+          onClick={() => setDraftTopic('Hospital help')}>
+          {copy.direction169.helpMeetup}
+        </button>
+        <p className="meetup-field-hint">{copy.direction169.helpMeetupHint}</p>
+        {isLifeHelpTopic(draftTopic)
+          && !helpMeetupReady({ title, when, place }) && (
+          <p className="meetup-field-hint" role="note">
+            {copy.direction169.helpMeetupHint}
+          </p>
+        )}
 
         <label className="profile-field">
           <span>{m.fieldTitle}</span>
@@ -816,7 +837,8 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onO
                 {x.communityName}
                 {x.location && <> · {x.location}</>}
                 {' · '}{seatsLabel(x)}
-                {' · '}{isPaidMeetup(x.priceKrw) ? formatPriceKrw(x.priceKrw, locale) : m.priceFree}
+                {' · '}<PriceBadge priceKrw={x.priceKrw} />
+                {isPaidMeetup(x.priceKrw) && <> {formatPriceKrw(x.priceKrw, locale)}</>}
                 {!x.member && !x.sample && (
                   <> · <span className="meetup-open-badge">
                     {x.joinPolicy === 'approval' ? m.approvalBadge : m.openBadge}
