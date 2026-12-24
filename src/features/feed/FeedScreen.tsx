@@ -2375,7 +2375,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   ];
 
   return (
-    <div className="feed-shell">
+    <div className={tab === 'home' ? 'feed-shell feed-shell--home' : 'feed-shell'}>
       <header className="feed-header">
         <strong className="feed-brand">{copy.brand}</strong>
         <span className="feed-header-actions">
@@ -3570,14 +3570,100 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
             )}
           </>
         ) : (
-          <div className="home-dashboard">
+          <div className="home-dashboard home-dark">
             <section className="home-hero" aria-label={copy.direction169.heroTitle}>
-              <p className="home-hero-eyebrow">{copy.direction169.heroEyebrow}</p>
-              <h2>{copy.direction169.heroTitle}</h2>
-              <p className="home-hero-body">{copy.direction169.heroBody}</p>
-              <button type="button" className="home-hero-cta"
-                onClick={() => goCommunity('meetups')}>
-                {copy.direction169.heroCta}</button>
+              <img className="home-hero-bg" src={`${import.meta.env.BASE_URL}assets/home-hero-photo.svg`} alt="" />
+              <div className="home-hero-copy">
+                <p className="home-hero-eyebrow">— {copy.direction169.heroEyebrow}</p>
+                <h2>{copy.direction171.heroTitleA}<br />{copy.direction171.heroTitleB} <em>{copy.direction171.heroTitleGold}</em>{copy.direction171.heroTitleC}</h2>
+                <p className="home-hero-body">{copy.direction171.heroBody}</p>
+                <p className="home-hero-sub">{copy.direction171.heroSub}</p>
+                <div className="home-hero-actions">
+                  <button type="button" className="home-hero-cta"
+                    onClick={() => goCommunity('meetups')}>
+                    {copy.direction169.heroCta} <span aria-hidden="true">→</span></button>
+                  <button type="button" className="home-hero-ghost"
+                    onClick={() => setTab('explore')}>
+                    {copy.direction171.heroAbout}</button>
+                </div>
+                <ul className="home-hero-stats">
+                  <li><strong>{homeMeetups?.length ?? '—'}</strong><span>{copy.direction171.statMeetups}</span></li>
+                  <li><strong>{homeChallenges?.length ?? '—'}</strong><span>{copy.direction171.statChallenges}</span></li>
+                  <li><strong>{posts?.length ?? '—'}</strong><span>{copy.direction171.statPosts}</span></li>
+                </ul>
+              </div>
+              <figure className="home-hero-quote">
+                <blockquote>“{copy.direction171.quote}”</blockquote>
+                <figcaption>— {copy.direction171.quoteBy}</figcaption>
+              </figure>
+              <p className="home-hero-scroll" aria-hidden="true">SCROLL ⌄</p>
+            </section>
+
+            <section className="home-gather" aria-label={copy.direction171.gatherTitle}>
+              <div className="home-gather-head">
+                <div>
+                  <p className="home-eyebrow">{copy.direction171.gatherEyebrow}</p>
+                  <h2>{copy.direction171.gatherTitle}</h2>
+                </div>
+                <div className="home-gather-side">
+                  <p>{copy.direction171.gatherBody}</p>
+                  <button type="button" className="home-gather-all"
+                    onClick={() => goCommunity('meetups')}>
+                    {copy.direction171.gatherAll} <span aria-hidden="true">→</span></button>
+                </div>
+              </div>
+              <div className="home-gather-grid">
+                {(recommendedMeetups.length > 0 ? recommendedMeetups.slice(0, 3) : []).map((m, i) => (
+                  <button key={m.id} type="button" className="home-gather-card"
+                    onClick={() => { recordSearchQualityEvent('recommendation-click'); setMeetupFocusId(m.id); goCommunity('meetups'); }}>
+                    <span className="home-gather-photo">
+                      <img src={m.coverUrl ?? [`${import.meta.env.BASE_URL}assets/home-card-ballet.svg`, `${import.meta.env.BASE_URL}assets/home-card-cooking.svg`, `${import.meta.env.BASE_URL}assets/home-card-language.svg`][i % 3]} alt="" loading="lazy" />
+                      <span className="home-gather-badge">{topicLabel(m.topic)}{(m.sample || m.seed) ? ` · ${copy.feed.sampleBadge}` : ''}</span>
+                      <span className="home-gather-heart" aria-hidden="true">♡</span>
+                    </span>
+                    <span className="home-gather-main">
+                      <span className="home-eyebrow">{m.priceKrw > 0 ? copy.direction169.paid : copy.direction169.free}</span>
+                      <strong>{m.title}</strong>
+                      <span className="home-gather-desc">{m.description}</span>
+                      <span className="home-gather-meta">
+                        <span>{m.location || copy.direction171.noPlace}</span>
+                        <span>{formatDateTime(m.startsAt, locale, m.timezone)}</span>
+                      </span>
+                      <span className="home-gather-price">
+                        <span>{m.priceKrw > 0 ? `${m.priceKrw.toLocaleString()}${copy.direction171.won}` : copy.direction169.free}</span>
+                        <span className="home-gather-arrow" aria-hidden="true">→</span>
+                      </span>
+                    </span>
+                  </button>
+                ))}
+                {recommendedMeetups.length === 0 && copy.direction171.sampleCards.map((card, i) => (
+                  <button key={card.title} type="button" className="home-gather-card"
+                    onClick={() => goCommunity('meetups')}>
+                    <span className="home-gather-photo">
+                      <img src={[`${import.meta.env.BASE_URL}assets/home-card-ballet.svg`, `${import.meta.env.BASE_URL}assets/home-card-cooking.svg`, `${import.meta.env.BASE_URL}assets/home-card-language.svg`][i % 3]} alt="" loading="lazy" />
+                      <span className="home-gather-badge">{card.badge} · {copy.feed.sampleBadge}</span>
+                      <span className="home-gather-heart" aria-hidden="true">♡</span>
+                    </span>
+                    <span className="home-gather-main">
+                      <span className="home-eyebrow">{card.eyebrow}</span>
+                      <strong>{card.title}</strong>
+                      <span className="home-gather-desc">{card.body}</span>
+                      <span className="home-gather-meta"><span>{card.place}</span><span>{card.when}</span></span>
+                      <span className="home-gather-price"><span>{card.price}</span>
+                        <span className="home-gather-arrow" aria-hidden="true">→</span></span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            <section className="home-features" aria-label={copy.direction171.featureTitle}>
+              {copy.direction171.features.map((f) => (
+                <div key={f.title} className="home-feature">
+                  <span className="home-feature-icon" aria-hidden="true">{f.icon}</span>
+                  <strong>{f.title}</strong><p>{f.body}</p>
+                </div>
+              ))}
             </section>
             {nudge && (
               <section className="home-section onboarding-nudge"
@@ -3658,6 +3744,19 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
             {visibleHomeSections(homeLayout).map((id) => (
               <Fragment key={id}>{homeSectionNodes[id]}</Fragment>
             ))}
+            <section className="home-host" aria-label={copy.direction171.hostTitle}>
+              <img className="home-host-bg" src={`${import.meta.env.BASE_URL}assets/home-host-photo.svg`} alt="" loading="lazy" />
+              <p className="home-eyebrow">{copy.direction171.hostEyebrow}</p>
+              <h2>{copy.direction171.hostTitle}</h2>
+              <p>{copy.direction171.hostBody}</p>
+              <button type="button" className="home-hero-cta"
+                onClick={() => { setMeetupCreateNonce((n) => n + 1); goCommunity('meetups'); }}>
+                {copy.direction171.hostCta} <span aria-hidden="true">→</span></button>
+            </section>
+            <footer className="home-footer">
+              <strong>MOA<span>MORE OF US</span></strong>
+              <span>{copy.direction171.footer}</span>
+            </footer>
           </div>
         )}
       </main>
