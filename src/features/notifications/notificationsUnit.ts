@@ -96,7 +96,7 @@ export function notificationFilterCounts(
 ): NotificationFilterCounts {
   const counts: NotificationFilterCounts = {
     all: 0, social: 0, follows: 0, meetups: 0, challenges: 0,
-    reminders: 0, unread: 0,
+    reminders: 0, events: 0, unread: 0,
   };
   for (const item of items) {
     if (item.read) continue;

@@ -141,7 +141,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .feed-logout { min-height: 40px; padding: 0 14px; border: 1px solid var(--border); border-radius: var(--radius-button); background: var(--surface); color: var(--text); font-size: 14px; font-weight: 700; white-space: nowrap; cursor: pointer; }
 .profile-logout { display: block; width: 100%; min-height: 48px; margin-top: 28px; border: 1px solid var(--border); border-radius: var(--radius-button); background: var(--surface); color: var(--text); font-size: 14.5px; font-weight: 700; cursor: pointer; }
 .profile-policy-links { margin: 8px 0 0; font-size: 14px; line-height: 1.8; }
-.profile-policy-links a { color: var(--accent-dark, #85622a); }
+.profile-policy-links a { color: var(--accent-dark, #e63b2e); }
 .feed-main { width: 100%; max-width: 640px; margin: 0 auto; padding: 14px 16px 96px; }
 .feed-filter-bar { display: flex; align-items: center; gap: 10px; }
 .feed-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
@@ -1622,3 +1622,17 @@ button.profile-follow-row { cursor: pointer; }
 .profile-photo-row{flex-wrap:wrap;row-gap:8px}
 .feed-visibility{flex-wrap:wrap}
 .feed-visibility>*{flex:1 1 auto;min-width:0}
+
+/* Batch 169: guest landing dark luxury; app interior stays white. */
+.guest-luxury { background: #14100c; color: #f5efe4; border-radius: 20px; padding: 28px 24px; }
+.guest-luxury h3 { font-family: Georgia, 'Noto Serif KR', serif; font-size: 30px; line-height: 1.25; margin: 6px 0 10px; }
+.guest-luxury p { color: #d8cdb8; line-height: 1.7; }
+.guest-neighborhood-eyebrow { color: #c9a45c; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; margin: 0; }
+.guest-luxury .guest-meetups button { background: #1e1812; border-color: #3a2f22; color: #f5efe4; }
+.guest-luxury .guest-meetups span { color: #c9bda3; }
+.guest-join { margin-top: 16px; width: 100%; min-height: 48px; border: 0; border-radius: 12px; background: #c9a45c; color: #14100c; font: inherit; font-weight: 700; cursor: pointer; }
+.direction169-body { color: var(--text-muted); line-height: 1.6; margin: 4px 0 10px; }
+.direction169-sub { font-size: 16px; margin: 18px 0 0; }
+.direction169-note { color: var(--text-muted); font-size: 13px; margin-top: 12px; }
+.direction169-badge { border: 1px solid var(--border); border-radius: 999px; padding: 2px 8px; font-size: 12px; font-weight: 700; color: var(--text); }
+.direction169-badge.is-paid { border-color: var(--accent); color: var(--accent); }

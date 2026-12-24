@@ -86,7 +86,7 @@ describe('authentication screen', () => {
 
   it('preview chips lead to signup and language can be switched', async () => {
     renderSignedOut();
-    fireEvent.click(await screen.findByRole('button', { name: /^running$/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /join to take part/i }));
     expect(await screen.findByRole('heading', { name: /create your account/i })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /change language/i }));
     expect(await screen.findByRole('heading', { name: /계정 만들기/ })).toBeInTheDocument();
