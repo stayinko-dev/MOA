@@ -27,3 +27,9 @@
 - 폼 라벨·동의 항목은 위 정렬, 입력 칸 min-width 0.
 - 관리자 통계·필터·버튼은 minmax(0,1fr) 그리드와 wrap, 430px 이하 2열.
 - 한국어는 제목 word-break: keep-all, 영어는 overflow-wrap: break-word.
+
+## 컴포넌트·효과 (묶음 172)
+- 공용 킷은 `src/components/ui/kit.tsx` 하나: Reveal, Accordion(details), Dropdown(details), Tooltip, Drawer, Modal, Tabs, Carousel(scroll-snap), SkeletonCard. 새 패턴은 여기 추가하고 화면에서 재사용한다.
+- 레이아웃: 홈 다크 럭셔리(히어로+캐러셀+벤토+FAQ 아코디언), 데스크톱(1024px+)만 사이드바+하단 메뉴 숨김, 모바일은 드로어 메뉴, 글 상세는 데스크톱에서 본문/댓글 Split.
+- 효과는 약하게: 히어로 패럴랙스(scroll-timeline), Scroll Reveal+Stagger, 카드 Hover lift, 버튼 Micro-interaction(scale), 글래스는 히어로 인용 카드와 스티키 헤더만.
+- `prefers-reduced-motion`과 앱 모션 설정(reduce)에서는 모든 애니메이션·전환을 끈다. 가독성을 해치는 효과는 넣지 않는다.

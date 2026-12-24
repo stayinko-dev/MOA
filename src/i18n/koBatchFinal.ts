@@ -1975,4 +1975,20 @@ export const koBatchFinal: typeof enBatchFinal = {
     hostBody: "호스트로 등록하고, 동네의 사람들과 당신만의 모임을 시작할 수 있어요.",
     hostCta: "호스트로 시작하기", footer: "© MOA. All rights reserved.",
   },
+  direction172: {
+    menu: "메뉴", more: "더보기", close: "닫기", prev: "이전 모임", next: "다음 모임",
+    carouselLabel: "추천 모임", freeTip: "무료로 참여해요", paidTip: "유료 모임, 가격 표시",
+    bentoEyebrow: "여기서 시작", bentoTitle: "오늘 뭐가 필요하세요?",
+    tabHelp: "생활 도움", tabKnowhow: "노하우", tabMeetup: "모임",
+    bentoHelpTitle: "생활 도움, 같이 해요", bentoHelpBody: "언어·병원·관공서·서류·집. 요청하면 날짜와 장소가 정해진 작은 모임으로 열려요.",
+    bentoKnowhowTitle: "남는 노하우 기록", bentoKnowhowBody: "발레 동작, 요리, 언어. 다시 쓸 수 있는 기록에 도움받았어요 표시가 붙어요.",
+    bentoMeetupTitle: "유무료 모임", bentoMeetupBody: "취미든 생활이든 같은 목록이에요. 가격은 표시만 하고 결제는 나중에 붙여요.",
+    bentoEventTitle: "동네 행사 소식", bentoEventBody: "운영자가 고른 행사를 소식으로 보내요.",
+    faqTitle: "자주 묻는 질문", faqEyebrow: "FAQ",
+    faq: [
+      { title: "가입은 무료인가요?", body: "둘러보기와 무료 모임 참여는 무료예요. 유료 모임은 가격이 먼저 보여요." },
+      { title: "가입 없이 볼 수 있나요?", body: "네. 모임은 가입 없이 보고, 참여할 때 가입하면 돼요." },
+      { title: "생활 도움은 어떻게 되나요?", body: "필요한 걸 올리면 날짜와 장소가 정해져 작은 모임으로 열려요." },
+    ],
+  },
 };
