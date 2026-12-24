@@ -1973,4 +1973,20 @@ export const enBatchFinal = {
     hostBody: "Register as a host and start your own gathering with people in your neighborhood.",
     hostCta: "Start as a host", footer: "© MOA. All rights reserved.",
   },
+  direction172: {
+    menu: "Menu", more: "More", close: "Close", prev: "Previous meetups", next: "Next meetups",
+    carouselLabel: "Recommended meetups", freeTip: "Free to join", paidTip: "Paid meetup, price shown",
+    bentoEyebrow: "START HERE", bentoTitle: "What do you need today?",
+    tabHelp: "Life help", tabKnowhow: "Know-how", tabMeetup: "Meetups",
+    bentoHelpTitle: "Life help, together", bentoHelpBody: "Language, hospital, office, documents, housing. Ask, and it opens as a small meetup with a date and place.",
+    bentoKnowhowTitle: "Know-how that stays", bentoKnowhowBody: "Ballet moves, cooking, language. Records people can use again, with a helped-me mark.",
+    bentoMeetupTitle: "Free and paid meetups", bentoMeetupBody: "Hobby or life, one list. Price is shown only; payment comes later.",
+    bentoEventTitle: "Neighborhood events", bentoEventBody: "Events picked by the operator, sent as news.",
+    faqTitle: "Questions", faqEyebrow: "FAQ",
+    faq: [
+      { title: "Is joining free?", body: "Browsing and joining free meetups is free. Paid meetups show their price first." },
+      { title: "Can guests look around?", body: "Yes. You can browse meetups without an account and join when you are ready." },
+      { title: "How does life help work?", body: "Post what you need. When a date and place are set, it opens as a small meetup." },
+    ],
+  },
 };

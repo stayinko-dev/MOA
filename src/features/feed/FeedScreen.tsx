@@ -1,4 +1,5 @@
 import './feed.css';
+import { Accordion, Carousel, Drawer, Dropdown, Modal, Reveal, Tabs, Tooltip } from '../../components/ui/kit';
 import { Fragment, Suspense, lazy, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { validateVideoFile, VIDEO_TYPES, MAX_VIDEO_SECONDS } from '../shorts/shortsApi';
 import { useLocale } from '../../i18n/locale';
@@ -609,6 +610,8 @@ function MediaViewer({ images, index, copy, onStep, onClose }: {
 export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   const { copy, locale } = useLocale();
   const [tab, setTab] = useState<Tab | 'notifications' | 'messages'>('home');
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [bentoTab, setBentoTab] = useState('help');
   const [unreadMessages, setUnreadMessages] = useState(0);
   const [messageTarget, setMessageTarget] = useState<MessageTarget | null>(null);
   const [posts, setPosts] = useState<FeedPost[] | null>(null);
@@ -705,7 +708,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const shortcutsDialogRef = useRef<HTMLElement>(null);
   useFocusTrap(shortcutsDialogRef, shortcutsOpen, () => setShortcutsOpen(false));
-  const deleteDialogRef = useRef<HTMLElement>(null);
+  const deleteDialogRef = useRef<HTMLDivElement>(null);
   const createSheetRef = useRef<HTMLElement>(null);
   useFocusTrap(deleteDialogRef, Boolean(deleteTarget), () => setDeleteTarget(null));
   useFocusTrap(createSheetRef, createOpen, () => setCreateOpen(false));
@@ -2377,6 +2380,10 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   return (
     <div className={tab === 'home' ? 'feed-shell feed-shell--home' : 'feed-shell'}>
       <header className="feed-header">
+        <button type="button" className="feed-menu-button" aria-label={copy.direction172.menu}
+          aria-haspopup="dialog" aria-expanded={drawerOpen} onClick={() => setDrawerOpen(true)}>
+          <span aria-hidden="true">☰</span>
+        </button>
         <strong className="feed-brand">{copy.brand}</strong>
         <span className="feed-header-actions">
         <button type="button" className="feed-bell-button"
@@ -2413,8 +2420,54 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
             </span>
           )}
         </button>
+        <Dropdown label={copy.direction172.more} items={[
+          { label: copy.home.my, onSelect: () => { setTab('profile'); setComposing(false); setSelectedId(null); setMemberId(null); } },
+          { label: copy.header.notifications, onSelect: () => { setTab('notifications'); setComposing(false); setSelectedId(null); setMemberId(null); } },
+          { label: copy.social.messagesTitle, onSelect: () => { setTab('messages'); setMessageTarget(null); setComposing(false); setSelectedId(null); setMemberId(null); } },
+          { label: copy.header.logout, onSelect: onLogout },
+        ]} />
         </span>
       </header>
+
+      <aside className="feed-sidebar" aria-label={copy.primaryNavigation}>
+        <strong className="feed-sidebar-brand">{copy.brand}</strong>
+        {([
+          { id: 'home' as const, label: copy.feed.navHome },
+          { id: 'explore' as const, label: copy.explore.nav },
+          { id: 'community' as const, label: copy.home.community },
+          { id: 'profile' as const, label: copy.home.my },
+        ]).map((t) => (
+          <button key={t.id} type="button" aria-current={tab === t.id ? 'page' : undefined}
+            className={tab === t.id ? 'is-on' : ''}
+            onClick={() => { setTab(t.id); setComposing(false); setSelectedId(null); setMemberId(null); }}>
+            <TabIcon tab={t.id} /><span>{t.label}</span>
+          </button>
+        ))}
+        <button type="button" className="feed-sidebar-create" onClick={() => setCreateOpen(true)}>
+          <span aria-hidden="true">+</span><span>{copy.home.create}</span>
+        </button>
+      </aside>
+
+      <Drawer open={drawerOpen} label={copy.direction172.menu}
+        closeLabel={copy.direction172.close} onClose={() => setDrawerOpen(false)}>
+        <nav className="feed-drawer-nav" aria-label={copy.primaryNavigation}>
+          {([
+            { id: 'home' as const, label: copy.feed.navHome },
+            { id: 'explore' as const, label: copy.explore.nav },
+            { id: 'community' as const, label: copy.home.community },
+            { id: 'profile' as const, label: copy.home.my },
+          ]).map((t) => (
+            <button key={t.id} type="button" aria-current={tab === t.id ? 'page' : undefined}
+              className={tab === t.id ? 'is-on' : ''}
+              onClick={() => { setTab(t.id); setComposing(false); setSelectedId(null); setMemberId(null); setDrawerOpen(false); }}>
+              <TabIcon tab={t.id} /><span>{t.label}</span>
+            </button>
+          ))}
+          <button type="button" onClick={() => { setDrawerOpen(false); setCreateOpen(true); }}>
+            <span aria-hidden="true">+</span><span>{copy.home.create}</span>
+          </button>
+        </nav>
+      </Drawer>
 
       <main id="main-content" tabIndex={-1} className="feed-main">
         {safetyNote && <p className="profile-saved" role="status">{safetyNote}</p>}
@@ -3612,7 +3665,8 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                     {copy.direction171.gatherAll} <span aria-hidden="true">→</span></button>
                 </div>
               </div>
-              <div className="home-gather-grid">
+              <Carousel label={copy.direction172.carouselLabel}
+                prevLabel={copy.direction172.prev} nextLabel={copy.direction172.next}>
                 {(recommendedMeetups.length > 0 ? recommendedMeetups.slice(0, 3) : []).map((m, i) => (
                   <button key={m.id} type="button" className="home-gather-card"
                     onClick={() => { recordSearchQualityEvent('recommendation-click'); setMeetupFocusId(m.id); goCommunity('meetups'); }}>
@@ -3622,7 +3676,9 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                       <span className="home-gather-heart" aria-hidden="true">♡</span>
                     </span>
                     <span className="home-gather-main">
-                      <span className="home-eyebrow">{m.priceKrw > 0 ? copy.direction169.paid : copy.direction169.free}</span>
+                      <Tooltip label={m.priceKrw > 0 ? copy.direction172.paidTip : copy.direction172.freeTip}>
+                        <span className="home-eyebrow">{m.priceKrw > 0 ? copy.direction169.paid : copy.direction169.free}</span>
+                      </Tooltip>
                       <strong>{m.title}</strong>
                       <span className="home-gather-desc">{m.description}</span>
                       <span className="home-gather-meta">
@@ -3654,8 +3710,45 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                     </span>
                   </button>
                 ))}
-              </div>
+              </Carousel>
             </section>
+
+            <Reveal><section className="home-bento" aria-label={copy.direction172.bentoTitle}>
+              <p className="home-eyebrow">{copy.direction172.bentoEyebrow}</p>
+              <h2>{copy.direction172.bentoTitle}</h2>
+              <Tabs label={copy.direction172.bentoTitle} active={bentoTab} onSelect={setBentoTab}
+                items={[
+                  { id: 'help', label: copy.direction172.tabHelp },
+                  { id: 'knowhow', label: copy.direction172.tabKnowhow },
+                  { id: 'meetup', label: copy.direction172.tabMeetup },
+                ]} />
+              <div className="home-bento-grid">
+                <button type="button" className={`home-bento-tile is-wide${bentoTab === 'help' ? ' is-on' : ''}`}
+                  onClick={() => goCommunity('meetups')}>
+                  <span className="home-eyebrow">{copy.direction172.tabHelp}</span>
+                  <strong>{copy.direction172.bentoHelpTitle}</strong>
+                  <span>{copy.direction172.bentoHelpBody}</span>
+                </button>
+                <button type="button" className={`home-bento-tile${bentoTab === 'knowhow' ? ' is-on' : ''}`}
+                  onClick={() => goCommunity('feed')}>
+                  <span className="home-eyebrow">{copy.direction172.tabKnowhow}</span>
+                  <strong>{copy.direction172.bentoKnowhowTitle}</strong>
+                  <span>{copy.direction172.bentoKnowhowBody}</span>
+                </button>
+                <button type="button" className={`home-bento-tile${bentoTab === 'meetup' ? ' is-on' : ''}`}
+                  onClick={() => goCommunity('meetups')}>
+                  <span className="home-eyebrow">{copy.direction172.tabMeetup}</span>
+                  <strong>{copy.direction172.bentoMeetupTitle}</strong>
+                  <span>{copy.direction172.bentoMeetupBody}</span>
+                </button>
+                <button type="button" className="home-bento-tile"
+                  onClick={() => { setTab('notifications'); setComposing(false); setSelectedId(null); setMemberId(null); }}>
+                  <span className="home-eyebrow">{copy.direction169.eventNews}</span>
+                  <strong>{copy.direction172.bentoEventTitle}</strong>
+                  <span>{copy.direction172.bentoEventBody}</span>
+                </button>
+              </div>
+            </section></Reveal>
 
             <section className="home-features" aria-label={copy.direction171.featureTitle}>
               {copy.direction171.features.map((f) => (
@@ -3744,6 +3837,11 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
             {visibleHomeSections(homeLayout).map((id) => (
               <Fragment key={id}>{homeSectionNodes[id]}</Fragment>
             ))}
+            <Reveal index={1}><section className="home-faq" aria-label={copy.direction172.faqTitle}>
+              <p className="home-eyebrow">{copy.direction172.faqEyebrow}</p>
+              <h2>{copy.direction172.faqTitle}</h2>
+              <Accordion label={copy.direction172.faqTitle} items={copy.direction172.faq} />
+            </section></Reveal>
             <section className="home-host" aria-label={copy.direction171.hostTitle}>
               <img className="home-host-bg" src={`${import.meta.env.BASE_URL}assets/home-host-photo.svg`} alt="" loading="lazy" />
               <p className="home-eyebrow">{copy.direction171.hostEyebrow}</p>
@@ -3770,9 +3868,8 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
       })()}
 
       {deleteTarget && (
-        <div className="auth-modal-backdrop" role="presentation">
-          <section className="auth-modal" ref={deleteDialogRef} role="alertdialog" aria-modal="true"
-            aria-label={copy.feed.deleteTitle} tabIndex={-1}>
+        <Modal label={copy.feed.deleteTitle} onClose={() => setDeleteTarget(null)}>
+          <div ref={deleteDialogRef}>
             <h3>{copy.feed.deleteTitle}</h3>
             <p>{copy.feed.deleteBody}</p>
             <div className="auth-modal-actions">
@@ -3785,8 +3882,8 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                 {deleting ? copy.feed.deleting : copy.feed.deleteConfirm}
               </button>
             </div>
-          </section>
-        </div>
+          </div>
+        </Modal>
       )}
 
       {reportTarget && (
