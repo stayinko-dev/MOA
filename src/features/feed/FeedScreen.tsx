@@ -3571,6 +3571,14 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
           </>
         ) : (
           <div className="home-dashboard">
+            <section className="home-hero" aria-label={copy.direction169.heroTitle}>
+              <p className="home-hero-eyebrow">{copy.direction169.heroEyebrow}</p>
+              <h2>{copy.direction169.heroTitle}</h2>
+              <p className="home-hero-body">{copy.direction169.heroBody}</p>
+              <button type="button" className="home-hero-cta"
+                onClick={() => goCommunity('meetups')}>
+                {copy.direction169.heroCta}</button>
+            </section>
             {nudge && (
               <section className="home-section onboarding-nudge"
                 aria-label={nudge === 'pick'
