@@ -48,7 +48,7 @@ describe('mapNotificationRow', () => {
       event_id: null, read_at: null, created_at: '2026-12-13T00:00:00Z',
       actor: null, posts: null, community_events: null,
     });
-    expect(mapped?.actorName).toBe('MOA member');
+    expect(mapped?.actorName).toBe('MOAFANS member');
     expect(mapNotificationRow({ id: 'n4', type: 'poke' })).toBeNull();
     expect(mapNotificationRow({ id: 'n5', type: 'mention', actor_id: 'a5' })?.type).toBe('mention');
   });
@@ -111,7 +111,7 @@ describe('notification preferences', () => {
     });
     expect(completed).toMatchObject({
       type: 'challenge_completed', challengeId: 'ch1',
-      actorName: 'MOA', targetLabel: 'Read daily',
+      actorName: 'MOAFANS', targetLabel: 'Read daily',
     });
   });
 });

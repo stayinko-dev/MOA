@@ -102,7 +102,7 @@ export async function getHallOfFame(): Promise<HallOfFamePerson[] | null> {
       const profile = profiles.get(entry.userId);
       return {
         ...entry,
-        displayName: profile.display_name || profile.username || 'MOA member',
+        displayName: profile.display_name || profile.username || 'MOAFANS member',
         username: profile.username ?? '',
       };
     });

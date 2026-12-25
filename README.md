@@ -1,4 +1,4 @@
-# MOA — 관심사 커뮤니티
+# MOAFANS — 관심사 커뮤니티
 
 한국인 중심 관심사 모임 커뮤니티. 모임·그룹·챌린지·피드·Shorts를
 하나의 앱에서 쓴다. 라이브: https://stayinko-dev.github.io/MOA/

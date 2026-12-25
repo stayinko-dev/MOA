@@ -1,4 +1,4 @@
-# MOA accessibility
+# MOAFANS accessibility
 
 Target: WCAG 2.2 AA for the web app. Ivory-luxury tokens stay; the
 muted text token was darkened so small text passes AA on every ground.

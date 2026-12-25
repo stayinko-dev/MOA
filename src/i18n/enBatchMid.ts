@@ -1006,7 +1006,7 @@ export const enBatchMid = {
     adminFollowingActivityPosts7d: 'Followed member posts (7d)',
   },
   batch64Tools: {
-    monthTitle: 'This month at MOA',
+    monthTitle: 'This month at MOAFANS',
     monthSummary: '{posts} posts this month · {authors} authors',
     monthPrevious: '{count} last month',
     monthReactions: '{count} reactions',

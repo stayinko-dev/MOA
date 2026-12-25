@@ -53,14 +53,14 @@ export default function LoginScreen() {
     catch (error) { Alert.alert('Could not send the link', error instanceof Error ? error.message : 'Please try again.'); }
     finally { setBusy(false); }
   }
-  return <Screen><KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}><Link href="/(tabs)" style={styles.back}>‹  MOAFANS</Link><Text style={styles.eyebrow}>WELCOME TO MOA</Text><Text style={styles.title}>{mode === 'login' ? 'Find your people.' : 'Join your community.'}</Text><Text style={styles.subtitle}>Sign in or create an account to connect through what you love.</Text>
+  return <Screen><KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}><Link href="/(tabs)" style={styles.back}>‹  MOAFANS</Link><Text style={styles.eyebrow}>WELCOME TO MOAFANS</Text><Text style={styles.title}>{mode === 'login' ? 'Find your people.' : 'Join your community.'}</Text><Text style={styles.subtitle}>Sign in or create an account to connect through what you love.</Text>
     <Text style={styles.label}>Email address</Text><TextInput autoCapitalize="none" autoComplete="email" keyboardType="email-address" value={email} onChangeText={setEmail} placeholder="you@example.com" placeholderTextColor={colors.muted} style={styles.input} />
     <Text style={styles.label}>Password</Text><TextInput autoCapitalize="none" secureTextEntry value={password} onChangeText={setPassword} placeholder="At least 8 characters" placeholderTextColor={colors.muted} style={styles.input} />
     {mode === 'login' && <Pressable onPress={() => void resetPassword()}><Text style={styles.forgot}>Forgot password?</Text></Pressable>}
     {mode === 'signup' && <View style={styles.consent}><Switch value={terms} onValueChange={setTerms} trackColor={{ true: colors.brand }} /><Text style={styles.consentText}>I agree to the Terms of Service</Text><Switch value={privacy} onValueChange={setPrivacy} trackColor={{ true: colors.brand }} /><Text style={styles.consentText}>I agree to the Privacy Policy</Text></View>}
     <Pressable accessibilityRole="button" disabled={busy} onPress={() => void submit()} style={[styles.primary, busy && { opacity: 0.7 }]}>{busy ? <ActivityIndicator color="white" /> : <Text style={styles.primaryText}>{mode === 'login' ? 'Log in' : 'Create account'}</Text>}</Pressable>
     <Text style={styles.or}>OR CONTINUE WITH</Text>{([{ label: 'Google', key: 'google' }, { label: 'Apple', key: 'apple' }, { label: 'Kakao', key: 'kakao' }] as const).map((provider) => <Pressable key={provider.key} disabled={busy} onPress={() => void continueWith(provider.key)} style={styles.social}><Text style={styles.socialText}>{provider.label}</Text></Pressable>)}
-    <Pressable onPress={() => setMode(mode === 'login' ? 'signup' : 'login')}><Text style={styles.switch}>{mode === 'login' ? 'New to MOA?  Create an account' : 'Already have an account?  Log in'}</Text></Pressable>
+    <Pressable onPress={() => setMode(mode === 'login' ? 'signup' : 'login')}><Text style={styles.switch}>{mode === 'login' ? 'New to MOAFANS?  Create an account' : 'Already have an account?  Log in'}</Text></Pressable>
     <Text style={styles.draft}>Consent versions are recorded at signup. Publish final policy pages before public release.</Text>
   </KeyboardAvoidingView></Screen>;
 }

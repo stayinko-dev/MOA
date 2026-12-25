@@ -54,10 +54,10 @@ message or post content ever leaves in a push.
 
 ## 4. Verify with a real device
 
-1. Register the public key variable and redeploy; open MOA, enable
+1. Register the public key variable and redeploy; open MOAFANS, enable
    push in notification settings, allow the browser prompt.
 2. From a second account, like/comment so a notification row is made.
-3. Within a minute the device should show the MOA notification;
+3. Within a minute the device should show the MOAFANS notification;
    tapping it lands on Activity.
 4. The same notification must not push again on the next run.
 

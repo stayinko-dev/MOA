@@ -179,7 +179,7 @@ export async function getMeetups(): Promise<MeetupsResult> {
       return {
         id: row.id,
         communityId: row.community_id,
-        communityName: community?.name || 'MOA community',
+        communityName: community?.name || 'MOAFANS community',
         topic: community?.topic || '',
         title: row.title ?? '',
         description: detailByEvent.get(row.id)?.description || community?.description || '',

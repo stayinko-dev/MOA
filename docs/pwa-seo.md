@@ -27,7 +27,7 @@
 
 - **robots.txt on a project site**: crawlers read `robots.txt` from
   the domain root (`stayinko-dev.github.io/robots.txt`), which this
-  repo does not control. `/MOA/robots.txt` is advisory until MOA
+  repo does not control. `/MOA/robots.txt` is advisory until MOAFANS
   moves to its own domain. The sitemap URL can still be submitted
   directly in Google Search Console / Naver Search Advisor.
 - **og:image is an SVG icon**: several messengers (KakaoTalk

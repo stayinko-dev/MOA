@@ -85,7 +85,7 @@ const LINES: GroupReportLines = {
   deltaUp: '지난달보다 +{count}',
   deltaDown: '지난달보다 -{count}',
   deltaSame: '지난달과 같음',
-  footer: '— MOA에서 공유',
+  footer: '— MOAFANS에서 공유',
 };
 
 describe('group report share text', () => {
@@ -103,7 +103,7 @@ describe('group report share text', () => {
     expect(text).toContain('게시판 글: 12개 (지난달보다 +4)');
     expect(text).toContain('모임: 3개 (지난달보다 -1)');
     expect(text).toContain('가장 활발한 게시판: 사진 (6개)');
-    expect(text.endsWith('— MOA에서 공유')).toBe(true);
+    expect(text.endsWith('— MOAFANS에서 공유')).toBe(true);
   });
 
   it('reports a quiet month in one line, no zero dressing', () => {

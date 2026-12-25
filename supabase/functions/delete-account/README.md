@@ -1,6 +1,6 @@
 # delete-account Edge Function
 
-Deletes the MOA account of whoever the caller's JWT belongs to: storage
+Deletes the MOAFANS account of whoever the caller's JWT belongs to: storage
 objects in the private `moa-media` bucket, report snapshots about the
 member's content, and finally the auth user (the database cascades from
 `profiles`). See the header comment in `index.ts` for the full order and

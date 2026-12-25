@@ -170,7 +170,7 @@ export function buildGroupReportText(
   lines: GroupReportLines,
 ): string {
   const title = lines.title
-    .replace('{group}', input.groupName.trim() || 'MOA')
+    .replace('{group}', input.groupName.trim() || 'MOAFANS')
     .replace('{month}', input.monthLabel);
   if (input.quiet) {
     return [title, lines.quiet, lines.footer].join('\n');

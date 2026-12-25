@@ -1,11 +1,11 @@
 /**
  * Batch unit 31 pure logic, no migration:
  * 1. Meetup weather guidance without any weather API key:
- *    MOA never invents a forecast. The panel links out to
+ *    MOAFANS never invents a forecast. The panel links out to
  *    public weather searches for the meetup place and says
  *    how far ahead a forecast is worth checking, based only
  *    on the real start time. No temperature, rain chance,
- *    or condition is ever shown as if MOA knew it.
+ *    or condition is ever shown as if MOAFANS knew it.
  * 2. Supplies list sharing: the host picks preset items
  *    and/or adds their own, and posts the list through the
  *    existing announcement flow with a stable marker line.

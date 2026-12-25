@@ -3,7 +3,7 @@
 ## What shipped
 
 - **OG PNG**: `og-image.png` (1200×630, ivory ground, espresso serif
-  MOA + gold dot, Korean tagline) is now the `og:image` /
+  MOAFANS + gold dot, Korean tagline) is now the `og:image` /
   `twitter:image` (`summary_large_image`), replacing the SVG icon
   several messengers ignore. Width/height/type meta included.
 - **PNG icons**: `icons/icon-192.png`, `icon-512.png`,

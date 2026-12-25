@@ -191,13 +191,13 @@ export async function getFollowingActivity(): Promise<FollowingActivityResult> {
   const names = new Map<string, { name: string; username: string }>();
   for (const row of (profiles.data ?? []) as any[]) {
     names.set(row.id, {
-      name: row.display_name || row.username || 'MOA member',
+      name: row.display_name || row.username || 'MOAFANS member',
       username: row.username ?? 'member',
     });
   }
   const actor = (userId: string) => ({
     actorId: userId,
-    actorName: names.get(userId)?.name ?? 'MOA member',
+    actorName: names.get(userId)?.name ?? 'MOAFANS member',
     actorUsername: names.get(userId)?.username ?? 'member',
   });
   const one = (value: any) => (Array.isArray(value) ? value[0] : value);

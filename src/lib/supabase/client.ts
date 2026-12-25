@@ -5,7 +5,7 @@ export type SupabaseConfig =
   | { configured: true; url: string; key: string }
   | { configured: false; reason: 'missing-url-or-key' | 'invalid-url' };
 
-// MOA production Supabase project (moa-development). The previous project was deleted;
+// MOAFANS production Supabase project (moa-development). The previous project was deleted;
 // ignore a stale VITE_SUPABASE_URL pointing at it so deploys cannot reconnect to it.
 export const MOA_SUPABASE_URL = 'https://cjqolkchlxkhpwmkneya.supabase.co';
 // Publishable keys are public by design (access is governed by RLS), so the

@@ -272,7 +272,7 @@ export async function getCheerComments(
       checkinId: row.checkin_id,
       challengeId: row.challenge_id,
       userId: row.user_id,
-      displayName: profile?.display_name || profile?.username || 'MOA member',
+      displayName: profile?.display_name || profile?.username || 'MOAFANS member',
       username: profile?.username || '',
       body: row.body ?? '',
       createdAt: row.created_at,

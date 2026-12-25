@@ -24,11 +24,11 @@ describe('lazy dictionaries', () => {
   it('shows a skeleton first, then copy, and toggles language', async () => {
     window.localStorage.setItem('moa-locale', 'ko');
     render(<LocaleProvider><Probe /></LocaleProvider>);
-    expect(await screen.findByText('ko:MOA:홈')).toBeInTheDocument();
+    expect(await screen.findByText('ko:MOAFANS:홈')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'toggle' }));
-    expect(await screen.findByText('en:MOA:Home')).toBeInTheDocument();
+    expect(await screen.findByText('en:MOAFANS:Home')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'toggle' }));
-    expect(await screen.findByText('ko:MOA:홈')).toBeInTheDocument();
+    expect(await screen.findByText('ko:MOAFANS:홈')).toBeInTheDocument();
     window.localStorage.removeItem('moa-locale');
   });
 });

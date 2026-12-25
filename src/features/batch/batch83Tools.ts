@@ -303,7 +303,7 @@ export function summarizeCategoryRegionTrend(input: {
     } else {
       meetupsFollowing += 1;
     }
-    const key = `${category} ${region}`;
+    const key = `${category}MOA${region}`;
     const entry = byPair.get(key) ?? {
       category, region, next: 0, following: 0,
       goingNext: 0, freeNext: 0,

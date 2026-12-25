@@ -383,7 +383,7 @@ export async function getCheckins(challengeId: string): Promise<ChallengeCheckin
       id: row.id,
       challengeId: row.challenge_id,
       userId: row.user_id,
-      displayName: profile?.display_name || profile?.username || 'MOA member',
+      displayName: profile?.display_name || profile?.username || 'MOAFANS member',
       username: profile?.username || '',
       checkinDate: row.checkin_date,
       body: row.body ?? '',

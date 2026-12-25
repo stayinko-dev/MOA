@@ -22,7 +22,7 @@ describe('batch166 push gate', () => {
 
   it('builds a generic payload with no member content', () => {
     const payload = buildPushPayload(row);
-    expect(payload.title).toBe('MOA');
+    expect(payload.title).toBe('MOAFANS');
     expect(payload.body.length).toBeGreaterThan(0);
     expect(payload.url).toContain('view=activity');
     expect(buildPushPayload({ ...row, type: 'unknown-type' }).body)
