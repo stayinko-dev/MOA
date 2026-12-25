@@ -33,4 +33,21 @@ describe('security IDOR guard migration', () => {
     expect(sql).toContain('communities_cover_path_guard');
     expect(sql).toContain('challenges_cover_path_guard');
   });
+
+  it('uses created_by as the community owner, never owner_id', () => {
+    // owner_id may only appear in comments explaining it does not exist.
+    const code = sql.split('\n')
+      .filter((line) => !line.trimStart().startsWith('--')).join('\n');
+    expect(code).not.toContain('owner_id');
+    expect(sql).toContain("('communities', 'created_by')");
+    expect(sql).toContain('new.created_by is distinct from old.created_by');
+    expect(sql).toContain('communities_owner_update_guard');
+  });
+
+  it('prechecks tables and columns without building arrays', () => {
+    expect(sql).toContain('information_schema.columns');
+    expect(sql).toContain('string_agg(name');
+    expect(sql).not.toContain('unnest(array[');
+    expect(sql).not.toMatch(/missing\s*:=\s*missing\s*\|\|/);
+  });
 });
