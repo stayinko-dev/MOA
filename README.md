@@ -12,10 +12,8 @@
   동등성은 아직 맞추는 중이다.
 - DB: `supabase/migrations/`가 구조의 기준이다. 이미 적용된
   마이그레이션은 고치지 않고 새 파일로만 바꾼다.
-  `supabase/schema.sql`은 초기 초안이라 적용하면 안 된다.
-- 옛 프로토타입(`outputs/index.html`, `public/moa-prototype.html`,
-  `public/admin-demo.html`)은 참조용으로만 남아 있다.
-  삭제 목록은 `docs/dead-code.md` 참고.
+- 관리자 데모 콘솔(`public/admin-demo.html`)은 샘플 데이터
+  화면이라 실제 관리자 대시보드와 다르다.
 
 ## 개발
 

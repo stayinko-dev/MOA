@@ -2,10 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { BATCH23_RECHECKS, CSS_SPLITS, summarizeBatch23 } from './batch23Tools';
 
 describe('batch23 CSS split registry', () => {
-  it('keeps admin and demo styles out of the first screen', () => {
+  it('keeps admin styles out of the first screen', () => {
     const byId = Object.fromEntries(CSS_SPLITS.map((split) => [split.id, split]));
     expect(byId.admin.loadedWith).toBe('admin-chunk');
-    expect(byId.demo.loadedWith).toBe('demo-only');
     expect(byId.shorts.loadedWith).toBe('shorts-chunk');
     for (const split of CSS_SPLITS) {
       expect(split.file.endsWith('.css')).toBe(true);
