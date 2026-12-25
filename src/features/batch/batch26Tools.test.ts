@@ -26,7 +26,7 @@ describe('batch26 theme preference', () => {
 
   it('theme colors match the bg tokens', () => {
     expect(THEME_COLORS.light).toBe('#ffffff');
-    expect(THEME_COLORS.dark).toBe('#121212');
+    expect(THEME_COLORS.dark).toBe('#2b2118');
   });
 });
 

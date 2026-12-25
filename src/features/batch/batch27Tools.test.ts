@@ -46,6 +46,6 @@ describe('batch 27 contrast audit', () => {
   it('danger text passes AA in dark (was ~2.4:1 hardcoded)', () => {
     expect(contrastRatio('#9a3b2e', '#221c16')).toBeLessThan(4.5);
     expect(contrastRatio('#e79a85', '#221c16')).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio('#e79a85', '#121212')).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio('#e79a85', '#2b2118')).toBeGreaterThanOrEqual(4.5);
   });
 });

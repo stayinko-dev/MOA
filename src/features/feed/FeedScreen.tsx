@@ -3648,7 +3648,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
         ) : (
           <div className="home-dashboard home-dark">
             <section className="home-hero" aria-label={copy.direction169.heroTitle}>
-              <img className="home-hero-bg" src={`${import.meta.env.BASE_URL}assets/home-hero-photo.svg`} alt="" />
+              <img className="home-hero-bg" src={`${import.meta.env.BASE_URL}assets/home-hero-calm.svg`} alt="" />
               <div className="home-hero-copy">
                 <p className="home-hero-eyebrow">— {copy.direction169.heroEyebrow}</p>
                 <h2>{copy.direction171.heroTitleA}<br />{copy.direction171.heroTitleB} <em>{copy.direction171.heroTitleGold}</em>{copy.direction171.heroTitleC}</h2>

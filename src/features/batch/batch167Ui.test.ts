@@ -7,17 +7,17 @@ const shortsCss = readFileSync('src/features/shorts/shorts.css', 'utf8');
 const meetups = readFileSync('src/features/meetups/MeetupsScreen.tsx', 'utf8');
 
 describe('batch 167 UI pattern layer', () => {
-  it('uses white ground, black text, one accent, sans display', () => {
-    expect(tokens).toContain('--bg: #ffffff');
-    expect(tokens).toContain('--text: #191919');
-    expect(tokens).toContain('--accent: #e63b2e');
+  it('uses calm ivory ground, deep brown text, gold accent, sans display', () => {
+    expect(tokens).toContain('--bg: #fffdf8');
+    expect(tokens).toContain('--text: #3d2f23');
+    expect(tokens).toContain('--accent: #8a6420');
     expect(tokens).not.toContain('Georgia');
     expect(tokens).not.toContain('#f7f3ec');
   });
 
   it('keeps dark mode in the same neutral grammar', () => {
     expect(tokens).toContain("[data-theme='dark']");
-    expect(tokens).toContain('--bg: #121212');
+    expect(tokens).toContain('--bg: #2b2118');
   });
 
   it('differentiates home, list and detail layouts', () => {
