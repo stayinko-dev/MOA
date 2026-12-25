@@ -1989,4 +1989,9 @@ export const enBatchFinal = {
       { title: "How does life help work?", body: "Post what you need. When a date and place are set, it opens as a small meetup." },
     ],
   },
+  direction183: {
+    title: "A warm neighborhood, shared with neighbors", titleA: "Shared with neighbors,", titleGold: "a warm", titleB: "neighborhood",
+    sub: "Small stories from neighbors you meet nearby", cta: "Join the neighborhood",
+    storiesTitle: "Neighborhood stories", more: "More", moreSections: "See more",
+  },
 };

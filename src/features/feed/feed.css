@@ -1204,3 +1204,23 @@
 .feed-header{box-shadow:0 1px 0 rgba(231,220,200,.7)}
 @media (prefers-reduced-motion:reduce){.home-dark .home-hero-bg,.home-bento-tile{animation:none}.home-bento-tile:active{transform:none}}
 :root[data-motion='reduce'] :is(.home-dark .home-hero-bg,.home-bento-tile){animation:none}
+
+/* Batch 183: simple landing A — one photo, one line, one button, 3 stories. */
+.home-simple{max-width:760px;margin:0 auto;padding:clamp(20px,5vw,56px) 20px 8px;background:#faf6ef;color:#191919}
+.home-simple h2{margin:0;font-family:Georgia,'Noto Serif KR',serif;font-size:clamp(34px,6vw,54px);font-weight:500;line-height:1.25;letter-spacing:-.02em}
+.home-simple h2 em{font-style:normal;color:#a9823f}
+.home-simple-sub{margin:14px 0 22px;color:#6b5d4f;font-size:16px}
+.home-simple-photo{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:18px}
+.home-simple-cta{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:58px;margin-top:18px;padding:0 24px;border:0;border-radius:16px;background:#c9a45c;color:#191919;font:inherit;font-size:17px;font-weight:700;cursor:pointer}
+.home-simple-cta:active{transform:scale(.99)}
+.home-stories{max-width:760px;margin:0 auto;padding:28px 20px 8px;background:#faf6ef;color:#191919}
+.home-stories-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.home-stories-head h3{margin:0;font-size:18px}
+.home-story{display:flex;gap:14px;align-items:center;width:100%;padding:14px 0;border:0;border-bottom:1px solid #e7dcc8;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.home-story img{width:76px;height:76px;flex:0 0 76px;object-fit:cover;border-radius:12px}
+.home-story-main{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}
+.home-story-main strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:15px;line-height:1.45}
+.home-story-main span{color:#8a7a63;font-size:13px}
+.home-more{max-width:760px;margin:0 auto;padding:16px 20px 32px;background:#faf6ef;color:#191919}
+.home-more>summary{cursor:pointer;color:#8a6420;font-weight:700;padding:10px 0}
+@media (prefers-reduced-motion:reduce){.home-simple-cta:active{transform:none}}

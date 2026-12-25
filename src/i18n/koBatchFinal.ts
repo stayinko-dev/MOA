@@ -1991,4 +1991,9 @@ export const koBatchFinal: typeof enBatchFinal = {
       { title: "생활 도움은 어떻게 되나요?", body: "필요한 걸 올리면 날짜와 장소가 정해져 작은 모임으로 열려요." },
     ],
   },
+  direction183: {
+    title: "이웃과 나누는 따뜻한 우리 동네", titleA: "이웃과 나누는", titleGold: "따뜻한", titleB: "우리 동네",
+    sub: "카페에서 만난 이웃들의 소소한 이야기", cta: "동네에 함께하기",
+    storiesTitle: "우리 동네 이야기", more: "더보기", moreSections: "더 보기",
+  },
 };
