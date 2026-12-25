@@ -16,8 +16,6 @@ const ShortsScreen = lazy(() =>
   import('../shorts/ShortsScreen').then((m) => ({ default: m.ShortsScreen })));
 // Batch unit 45: Explore loads on first open too, keeping the
 // feed chunk under its ceiling as both screens grow.
-const ExploreScreen = lazy(() =>
-  import('../explore/ExploreScreen').then((m) => ({ default: m.ExploreScreen })));
 // Batch unit 51: weekend curation loads with the home meetups
 // section only when rendered, keeping the feed chunk lean.
 // Batch unit 52: question boost + weekly boost load lazily too.
@@ -606,8 +604,6 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   const [draftSavedNote, setDraftSavedNote] = useState(false);
   const [scheduledPosts, setScheduledPosts] = useState<FeedPost[]>([]);
   const [scheduledBusyId, setScheduledBusyId] = useState<string | null>(null);
-  const [exploreQuery, setExploreQuery] = useState('');
-  const [exploreNonce, setExploreNonce] = useState(0);
   const draftLoadedRef = useRef(false);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<{ done: number; total: number } | null>(null);
@@ -675,7 +671,6 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   const createSheetRef = useRef<HTMLElement>(null);
   useFocusTrap(deleteDialogRef, Boolean(deleteTarget), () => setDeleteTarget(null));
   useFocusTrap(createSheetRef, createOpen, () => setCreateOpen(false));
-  const [, setMeetupCreateNonce] = useState(0);
   const [challengeCreateNonce, setChallengeCreateNonce] = useState(0);
   const [groupCreateNonce, setGroupCreateNonce] = useState(0);
   const [groupFocusId, setGroupFocusId] = useState<string | null>(null);
@@ -710,14 +705,8 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
         setTab(next); setComposing(false); setSelectedId(null); setMemberId(null);
       };
       if (action === 'home') go('home');
-      else if (action === 'explore') go('explore');
-      else if (action === 'search') {
-        go('explore');
-        // Focus after the explore tab renders its search box.
-        requestAnimationFrame(() => requestAnimationFrame(() => {
-          document.querySelector<HTMLInputElement>('.explore-search input')?.focus();
-        }));
-      }
+      else if (action === 'explore') go('community');
+      else if (action === 'search') go('community');
       else if (action === 'create') setCreateOpen(true);
       else if (action === 'community') go('community');
       else if (action === 'profile') go('profile');
@@ -1283,18 +1272,14 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
     setMemberId(authorId);
   }
 
-  function openHashtag(tag: string) {
-    setExploreQuery(`#${tag}`);
-    setExploreNonce((n) => n + 1);
+  function openHashtag(_tag: string) {
     setComposing(false); setSelectedId(null); setMemberId(null);
-    setTab('explore');
+    setTab('community');
   }
 
-  function openMention(username: string) {
-    setExploreQuery(username);
-    setExploreNonce((n) => n + 1);
+  function openMention(_username: string) {
     setComposing(false); setSelectedId(null); setMemberId(null);
-    setTab('explore');
+    setTab('community');
   }
 
   function closeMember() {
@@ -1814,7 +1799,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                 <div className="feed-chips">
                   {homeInterests.map((t) => (
                     <button key={t} type="button" className="feed-chip"
-                      onClick={() => setTab('explore')}>{topicLabel(t)}</button>
+                      onClick={() => setTab('community')}>{topicLabel(t)}</button>
                   ))}
                 </div>
               )}
@@ -1826,7 +1811,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                   challenges={homeChallenges}
                   groups={communityGroups}
                   topicLabel={topicLabel}
-                  onPickTopic={() => setTab('explore')}
+                  onPickTopic={() => setTab('community')}
                   onOpenMeetup={(meetupId) => {
                     setMeetupFocusId(meetupId); goCommunity('groups');
                   }}
@@ -1840,7 +1825,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                   challenges={homeChallenges}
                   groups={communityGroups}
                   topicLabel={topicLabel}
-                  onPickTopic={() => setTab('explore')}
+                  onPickTopic={() => setTab('community')}
                   onOpenMeetup={(meetupId) => {
                     setMeetupFocusId(meetupId); goCommunity('groups');
                   }}
@@ -2112,10 +2097,6 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
       </aside>
 
       <aside className="feed-rail" aria-label={copy.follow.railTopics}>
-        <button type="button" className="feed-rail-search"
-          onClick={() => { setTab('explore'); setComposing(false); setSelectedId(null); setMemberId(null); }}>
-          {copy.follow.railSearch}
-        </button>
         <h2>{copy.follow.railMembers}</h2>
         <ul>
           {[...new Map((posts ?? []).filter((post) => !post.mine && post.authorId).map((post) => [post.authorId, post])).values()].slice(0, 3).map((post) => (
@@ -2711,22 +2692,6 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
             onOpenChallenge={(challengeId) => {
               setChallengeFocusId(challengeId); goCommunity('challenges');
             }} />
-        ) : tab === 'explore' ? (
-          <Suspense fallback={<div className="feed-skeleton" role="status" aria-label={copy.performance.loadingScreen}><div className="feed-skeleton-card" aria-hidden="true"><div className="feed-skeleton-line short" /><div className="feed-skeleton-photo" /><div className="feed-skeleton-line" /></div></div>}>
-          <ExploreScreen
-            key={`explore-${exploreNonce}`}
-            initialQuery={exploreQuery}
-            onOpenPost={openExplorePost}
-            onOpenMember={(member) => openAuthor(member.id, member.mine)}
-            onOpenMeetup={(meetup) => { setMeetupFocusId(meetup.id); goCommunity('groups'); }}
-            onOpenChallenge={(challenge) => { setChallengeFocusId(challenge.id); goCommunity('challenges'); }}
-            onOpenGroup={(group) => { setGroupFocusId(group.id); goCommunity('groups'); }}
-            onCreate={(kind) => {
-              if (kind === 'meetup') { setMeetupCreateNonce((n) => n + 1); goCommunity('groups'); }
-              else if (kind === 'group') { setGroupCreateNonce((n) => n + 1); setGroupFocusId(null); goCommunity('groups'); }
-              else { setChallengeCreateNonce((n) => n + 1); goCommunity('challenges'); }
-            }} />
-          </Suspense>
         ) : tab === 'community' ? (
           <>
             <div className="feed-chips community-subtabs" role="tablist" aria-label={copy.home.community}>
@@ -2748,10 +2713,6 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                   ) : null}
                 </button>
               ))}
-              <button type="button" className="feed-chip"
-                onClick={() => { setTab('explore'); setComposing(false); setSelectedId(null); setMemberId(null); }}>
-                {copy.follow.railSearch}
-              </button>
             </div>
             {communitySub === 'overview' ? (
               <div className="home-dashboard community-overview">
@@ -2806,7 +2767,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                   ) : communityMyGroups.length === 0 ? (
                     <p className="feed-empty">{copy.communityTools.myGroupsEmpty}{' '}
                       <button type="button" className="home-inline-link"
-                        onClick={() => setTab('explore')}>
+                        onClick={() => setTab('community')}>
                         {copy.communityTools.exploreGroups}</button>{' · '}
                       <button type="button" className="home-inline-link"
                         onClick={() => { setGroupCreateNonce((n) => n + 1); setGroupFocusId(null); selectCommunitySub('groups'); }}>
@@ -2848,7 +2809,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                   ) : communityMyMeetups.length === 0 ? (
                     <p className="feed-empty">{copy.communityTools.myMeetupsEmpty}{' '}
                       <button type="button" className="home-inline-link"
-                        onClick={() => setTab('explore')}>
+                        onClick={() => setTab('community')}>
                         {copy.communityTools.exploreMeetups}</button>
                     </p>
                   ) : (
