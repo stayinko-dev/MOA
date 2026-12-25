@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button } from '../../components/ui/Button';
+import { MoreMenu } from '../../components/ui/MoreMenu';
 import { TextField } from '../../components/ui/TextField';
 import { Toast } from '../../components/ui/Toast';
 import { useFocusTrap } from '../../components/ui/useFocusTrap';
@@ -272,7 +273,15 @@ export function AuthScreen() {
       <div className="auth-intro">
         <div className="auth-intro-top">
           <button type="button" className="auth-brand" aria-label="MOAFANS" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>MOA<span className="brand-fans">FANS</span></button>
-          <button type="button" className="auth-language" aria-label={copy.header.language} onClick={toggleLocale}>{text.languageToggle}</button>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+            <button type="button" className="auth-language" aria-label={copy.header.language} onClick={toggleLocale}>{text.languageToggle}</button>
+            <MoreMenu
+              label={copy.direction172.more}
+              items={[
+                { label: text.login, onSelect: () => { switchMode('login'); cardRef.current?.scrollIntoView?.({ behavior: preferredScrollBehavior(), block: 'start' }); } },
+                { label: text.signup, onSelect: () => { goToSignup(); cardRef.current?.scrollIntoView?.({ behavior: preferredScrollBehavior(), block: 'start' }); } },
+              ]} />
+          </span>
         </div>
         <h2>{text.introTitle}</h2>
         <p>{text.introBody}</p>

@@ -1,5 +1,6 @@
 import './feed.css';
 import { Modal } from '../../components/ui/kit';
+import { MoreMenu } from '../../components/ui/MoreMenu';
 import { Fragment, Suspense, lazy, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { validateVideoFile, VIDEO_TYPES, MAX_VIDEO_SECONDS } from '../shorts/shortsApi';
 import { useLocale } from '../../i18n/locale';
@@ -2071,10 +2072,17 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
             </span>
           )}
         </button>
-        <button type="button" className="feed-bell-button feed-more-button"
-          aria-label={copy.direction172.more}>
-          <span aria-hidden="true">☰</span>
-        </button>
+        <MoreMenu
+          label={copy.direction172.more}
+          items={[
+            { label: copy.home.my, onSelect: () => { setTab('profile'); setComposing(false); setSelectedId(null); setMemberId(null); } },
+            { label: copy.myTools.settingsTitle, onSelect: () => {
+              setTab('profile'); setComposing(false); setSelectedId(null); setMemberId(null);
+              window.setTimeout(() => document.getElementById('my-settings')
+                ?.scrollIntoView({ behavior: preferredScrollBehavior(), block: 'start' }), 50);
+            } },
+            { label: copy.header.logout, onSelect: onLogout },
+          ]} />
         </span>
       </header>
 
