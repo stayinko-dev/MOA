@@ -178,13 +178,13 @@ export function segmentBody(body: string): BodySegment[] {
 // ------------------------------------------------------------ location tag
 
 /**
- * Clean a free-text place tag: collapse whitespace, strip leading
- * @/# (it is a place, not a tag), cap length. Empty stays empty.
+ * Keep a free-text place tag exactly as typed (special characters and
+ * spacing included); only the ends are trimmed and the visible input
+ * length cap applies. Empty stays empty.
  * Coordinates are never collected; this is a label only.
  */
 export function normalizeLocationTag(raw: string): string {
-  return raw.replace(/\s+/g, ' ').trim().replace(/^[@#]+/, '')
-    .slice(0, MAX_LOCATION_LENGTH).trim();
+  return raw.trim().slice(0, MAX_LOCATION_LENGTH).trim();
 }
 
 // -------------------------------------------------------------- scheduling

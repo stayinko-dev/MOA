@@ -72,9 +72,10 @@ describe('hashtags and mentions', () => {
 });
 
 describe('location tag', () => {
-  it('normalizes a label and never keeps coordinates', () => {
-    expect(normalizeLocationTag('  Yeonnam-dong,   Seoul ')).toBe('Yeonnam-dong, Seoul');
-    expect(normalizeLocationTag('#Seoul')).toBe('Seoul');
+  it('keeps the label exactly as typed', () => {
+    expect(normalizeLocationTag('  Yeonnam-dong,   Seoul ')).toBe('Yeonnam-dong,   Seoul');
+    expect(normalizeLocationTag('#Seoul')).toBe('#Seoul');
+    expect(normalizeLocationTag('010 카페')).toBe('010 카페');
     expect(normalizeLocationTag('   ')).toBe('');
     expect(normalizeLocationTag('x'.repeat(80))).toHaveLength(60);
   });

@@ -213,8 +213,7 @@ async function ensureProfile(supabase: SupabaseLike, user: { id: string; user_me
 
   const meta = user.user_metadata ?? {};
   const rawUsername = typeof meta.username === 'string' ? meta.username : '';
-  const cleaned = rawUsername.replace(/[^a-zA-Z0-9_.]/g, '').slice(0, 30);
-  const username = cleaned.length >= 3 ? cleaned : `member_${user.id.slice(0, 8)}`;
+  const username = /^[a-zA-Z0-9_.]{3,30}$/.test(rawUsername) ? rawUsername : `member_${user.id.slice(0, 8)}`;
   const displayName = typeof meta.display_name === 'string' ? meta.display_name : '';
   const { error: insertError } = await supabase
     .from('profiles').insert({ id: user.id, username, display_name: displayName });
