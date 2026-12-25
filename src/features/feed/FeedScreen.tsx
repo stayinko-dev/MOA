@@ -218,6 +218,7 @@ import { claimPendingInvite, getUnreadMessageCount } from '../social/socialApi';
 import { relativeTime } from '../../lib/datetime';
 import { getSponsoredPostIds } from '../monetization/monetizationApi';
 import { getGroups, getMeetups, type Group, type Meetup } from '../meetups/meetupsApi';
+import { meetupCoverUrl } from '../meetups/meetupCover';
 import { parseRoomParam } from '../meetups/roomFeatures';
 import { getChallenges, type Challenge } from '../challenges/challengesApi';
 import { completeOnboarding, getFirstActivity, getMyProfile, type FirstActivityState, type MyProfile } from '../profile/profileApi';
@@ -2128,7 +2129,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                   {recommendedMeetups.map((m) => (
                     <button key={m.id} type="button" className="home-card"
                       onClick={() => { recordSearchQualityEvent('recommendation-click'); setMeetupFocusId(m.id); goCommunity('meetups'); }}>
-                      {m.coverUrl && <LazyImage className="home-card-cover" src={m.coverUrl} alt="" />}
+                      <LazyImage className="home-card-cover" src={meetupCoverUrl(m.coverUrl, m.topic)} alt="" />
                       <span className="home-card-main">
                         <strong>{m.title}</strong>
                         <span>{formatDateTime(m.startsAt, locale, m.timezone)}
@@ -3213,7 +3214,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                       {communityMyMeetups.map((meetup) => (
                         <button key={meetup.id} type="button" className="home-card"
                           onClick={() => { setMeetupFocusId(meetup.id); selectCommunitySub('meetups'); }}>
-                          {meetup.coverUrl && <LazyImage className="home-card-cover" src={meetup.coverUrl} alt="" />}
+                          <LazyImage className="home-card-cover" src={meetupCoverUrl(meetup.coverUrl, meetup.topic)} alt="" />
                           <span className="home-card-main">
                             <strong>{meetup.title}</strong>
                             <span>{formatDateTime(meetup.startsAt, locale, meetup.timezone)}

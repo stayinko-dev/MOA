@@ -12,6 +12,7 @@ import {
   type Attendee, type EventReview, type RosterEntry,
 } from './meetupsApi';
 import { buildRosterCsv, rosterFileName } from './hostTools';
+import { meetupCoverUrl } from './meetupCover';
 import {
   buildMeetupIcs, daysUntil, googleCalendarUrl, groupAttendees, mapLinks,
   meetupIcsFileName, seatsLeft, summarizeReviews,
@@ -812,7 +813,7 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onO
           {visible.map((x) => (
             <article key={x.id} className="meetup-card"
               onClick={() => { setSelectedId(x.id); setRsvpError(null); setJoinNote(null); }}>
-              {x.coverUrl && <img className="meetup-card-cover" src={x.coverUrl} alt="" loading="lazy" decoding="async" />}
+              <img className="meetup-card-cover" src={meetupCoverUrl(x.coverUrl, x.topic)} alt="" loading="lazy" decoding="async" />
               <p className="meetup-label">
                 {topicLabel(x.topic)} · {formatDateTime(x.startsAt, locale, x.timezone)}
                 {(x.sample || x.seed) && <> · {copy.feed.sampleBadge}</>}
