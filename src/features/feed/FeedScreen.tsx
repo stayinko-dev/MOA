@@ -1,5 +1,5 @@
 import './feed.css';
-import { Accordion, Carousel, Drawer, Dropdown, Modal, Reveal, Tooltip } from '../../components/ui/kit';
+import { Accordion, Carousel, Drawer, Dropdown, Modal, Reveal, Tabs, Tooltip } from '../../components/ui/kit';
 import { Fragment, Suspense, lazy, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { validateVideoFile, VIDEO_TYPES, MAX_VIDEO_SECONDS } from '../shorts/shortsApi';
 import { useLocale } from '../../i18n/locale';
@@ -610,6 +610,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   const { copy, locale } = useLocale();
   const [tab, setTab] = useState<Tab | 'notifications' | 'messages'>('home');
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [bentoTab, setBentoTab] = useState('help');
   const [unreadMessages, setUnreadMessages] = useState(0);
   const [messageTarget, setMessageTarget] = useState<MessageTarget | null>(null);
   const [posts, setPosts] = useState<FeedPost[] | null>(null);
@@ -3704,6 +3705,32 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
               </Carousel>
             </section>
 
+
+            <Reveal index={0}><section className="home-bento" aria-label={copy.direction172.bentoTitle}>
+              <p className="home-eyebrow">{copy.direction172.bentoEyebrow}</p>
+              <h2>{copy.direction172.bentoTitle}</h2>
+              <Tabs label={copy.direction172.bentoTitle} active={bentoTab} onSelect={setBentoTab} items={[
+                { id: 'help', label: copy.direction172.tabHelp },
+                { id: 'knowhow', label: copy.direction172.tabKnowhow },
+                { id: 'meetup', label: copy.direction172.tabMeetup },
+              ]} />
+              <div className="home-bento-grid">
+                {[
+                  { id: 'help', title: copy.direction172.bentoHelpTitle, body: copy.direction172.bentoHelpBody, wide: true },
+                  { id: 'knowhow', title: copy.direction172.bentoKnowhowTitle, body: copy.direction172.bentoKnowhowBody, wide: false },
+                  { id: 'meetup', title: copy.direction172.bentoMeetupTitle, body: copy.direction172.bentoMeetupBody, wide: false },
+                  { id: 'event', title: copy.direction172.bentoEventTitle, body: copy.direction172.bentoEventBody, wide: true },
+                ].map((tile, i) => (
+                  <button key={tile.id} type="button"
+                    className={`home-bento-tile${tile.wide ? ' is-wide' : ''}${bentoTab === tile.id ? ' is-on' : ''}`}
+                    style={{ animationDelay: `${i * 70}ms` }}
+                    onClick={() => goCommunity('meetups')}>
+                    <span className="home-eyebrow">{tile.id === 'event' ? copy.direction172.tabMeetup : copy.direction172[`tab${tile.id[0].toUpperCase()}${tile.id.slice(1)}` as 'tabHelp' | 'tabKnowhow' | 'tabMeetup']}</span>
+                    <strong>{tile.title}</strong><span>{tile.body}</span>
+                  </button>
+                ))}
+              </div>
+            </section></Reveal>
 
             <section className="home-features" aria-label={copy.direction171.featureTitle}>
               {copy.direction171.features.map((f) => (

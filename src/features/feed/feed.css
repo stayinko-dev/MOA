@@ -1187,3 +1187,20 @@
 .feed-sidebar .feed-sidebar-brand:hover{background:none;color:#111111}
 :root[data-theme='dark'] :is(.feed-brand,.feed-sidebar-brand,.wordmark,.auth-brand){color:#f7efe0}
 :root[data-theme='dark'] .brand-fans{color:#b8b0a4}
+
+/* Batch 182: UI list re-applied on calm ivory + community structure.
+   Existing kit reused; missing bento/tabs restored, glass quote and
+   weak parallax returned in calm form, stagger on bento tiles. */
+.home-dark .ui-tabs button{background:#fffdf8;border-color:#e0d0ae;color:#8a7a63}
+.home-dark .ui-tabs button.is-on{background:#14532d;border-color:#14532d;color:#fffdf8}
+.home-bento-tile{animation:ui-card-in .55s ease both}
+.home-bento-tile:active{transform:scale(.985)}
+@media (min-width:761px){
+  .home-hero-quote{display:block;right:4%;bottom:48px;max-width:300px;border-color:rgba(201,164,92,.45);background:rgba(250,246,238,.72);color:#3d2f23;backdrop-filter:blur(14px) saturate(1.15)}
+  .home-hero-quote figcaption{color:#8a6420}
+  .home-dark .home-hero-bg{animation:home-parallax-calm linear both;animation-timeline:scroll();animation-range:0 90vh}
+}
+@keyframes home-parallax-calm{from{transform:translateY(0) scale(1.03)}to{transform:translateY(22px) scale(1.03)}}
+.feed-header{box-shadow:0 1px 0 rgba(231,220,200,.7)}
+@media (prefers-reduced-motion:reduce){.home-dark .home-hero-bg,.home-bento-tile{animation:none}.home-bento-tile:active{transform:none}}
+:root[data-motion='reduce'] :is(.home-dark .home-hero-bg,.home-bento-tile){animation:none}
