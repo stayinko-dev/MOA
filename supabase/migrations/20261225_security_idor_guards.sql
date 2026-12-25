@@ -3,6 +3,56 @@
 -- them, a member could rewrite the linking IDs on a row they own
 -- (or manage) and thereby reach another member's data (IDOR).
 -- Idempotent: safe to run more than once.
+--
+-- Batch 191 fix: a first run reported
+-- "relation public.household_members does not exist". That table is
+-- not part of this app -- the member table is public.community_members
+-- (see 20261208_moa_mvp_core.sql and every .from('community_members')
+-- call in src/). The error can only come from a stale helper-function
+-- body or SQL left over in the editor, so this file now (a) checks up
+-- front that every table it touches exists in THIS project and stops
+-- with a clear message if not, and (b) recreates the two helper
+-- functions it relies on with bodies that read community_members.
+
+do $$
+declare
+  missing text;
+begin
+  select string_agg(t, ', ' order by t) into missing
+  from unnest(array[
+    'community_members', 'conversation_participants', 'room_inquiries',
+    'event_reviews', 'challenge_checkins', 'comments',
+    'profiles', 'communities', 'challenges'
+  ]) as t
+  where to_regclass('public.' || t) is null;
+  if missing is not null then
+    raise exception
+      'security guards: missing table(s) in this project: %. Run in the moa-development project after the earlier migrations.',
+      missing using errcode = '42P01';
+  end if;
+end;
+$$;
+
+-- Helpers, recreated so no stale body can reference a table this app
+-- does not have. Definitions match 20261208_moa_mvp_core.sql
+-- (is_community_manager) and 20261215_group_tools_unit.sql
+-- (is_community_host, including the creator fallback).
+create or replace function public.is_community_manager(target_community uuid)
+returns boolean language sql stable security definer set search_path = public
+as $$ select exists (select 1 from public.community_members m where m.community_id = target_community and m.user_id = auth.uid() and m.status = 'active' and m.role in ('host', 'moderator')) $$;
+
+create or replace function public.is_community_host(target_community uuid)
+returns boolean language sql stable security definer set search_path = public
+as $$ select exists (
+  select 1 from public.community_members m
+  where m.community_id = target_community
+    and m.user_id = auth.uid()
+    and m.status = 'active'
+    and m.role = 'host'
+) or exists (
+  select 1 from public.communities c
+  where c.id = target_community and c.created_by = auth.uid()
+) $$;
 
 -- 1) community_members: user_id / community_id are immutable.
 --    Replaces the guard from 20261215_group_tools_unit.sql, keeping
