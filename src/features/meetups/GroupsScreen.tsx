@@ -13,6 +13,7 @@ import {
 } from './meetupsApi';
 import { ReportDialog } from '../safety/ReportDialog';
 import { RoomSpecPanels } from './RoomSpecPanels';
+import { meetupCoverUrl } from './meetupCover';
 import {
   ROOM_FEATURE_KEYS, ROOM_TEMPLATES, flagsFromKeys, normalizeRoomFeatures,
   type RoomFeatureFlags, type RoomTemplateKey,
@@ -860,7 +861,7 @@ export function GroupsScreen({ focusGroupId, startCreating = false, onOpenMeetup
           {visible.map((x) => (
             <article key={x.id} className="meetup-card"
               onClick={() => { setSelectedId(x.id); setNote(null); setActionError(null); }}>
-              {x.coverUrl && <img className="meetup-card-cover" src={x.coverUrl} alt="" loading="lazy" decoding="async" />}
+              <img className="meetup-card-cover" src={meetupCoverUrl(x.coverUrl, x.topic)} alt="" loading="lazy" decoding="async" />
               <p className="meetup-label">
                 {topicLabel(x.topic)}
                 {x.member && <> · {g.joinedBadge}</>}
