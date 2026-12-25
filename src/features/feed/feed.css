@@ -1107,21 +1107,21 @@
 
 /* Batch 175: calm premium sample A. Ivory/beige, arched daylight
    photo, refined serif, one gold button. No pure black on home. */
-.feed-shell--home{background:#faf6ee;color:#3d2f23}
-.feed-shell--home .feed-header{background:rgba(250,246,238,.94);border-bottom:1px solid #e7dcc8;color:#3d2f23}
+.feed-shell--home{background:#faf6ee;color:#191919}
+.feed-shell--home .feed-header{background:rgba(250,246,238,.94);border-bottom:1px solid #e7dcc8;color:#191919}
 .feed-shell--home .feed-bottom-nav{background:rgba(250,246,238,.97);border-top:1px solid #e7dcc8}
 .feed-shell--home .feed-bottom-nav button{color:#8a7a63}
 .feed-shell--home .feed-bottom-nav button.is-on{color:#8a6420}
 .feed-shell--home .feed-drawer-nav button.is-on{background:#f1e7d3;color:#6f4f16}
 .feed-shell--home .feed-menu-button{border-color:#dcc9a3}
-.home-dark{background:#faf6ee;color:#3d2f23}
+.home-dark{background:#faf6ee;color:#191919}
 .home-dark .home-hero{min-height:min(88svh,820px);justify-content:center;padding:clamp(28px,6vw,72px);background:#faf6ee}
 .home-dark .home-hero-bg{left:auto;right:0;width:47%;height:100%;object-fit:cover;border-radius:999px 0 0 0;animation:none;transform:none}
 .home-hero-copy{max-width:52%;position:relative;z-index:1}
 .home-hero-eyebrow{color:#a67c37;letter-spacing:.14em}
-.home-dark .home-hero h2{font-size:clamp(34px,4.6vw,58px);line-height:1.3;color:#3d2f23;text-shadow:none}
+.home-dark .home-hero h2{font-size:clamp(34px,4.6vw,58px);line-height:1.3;color:#191919;text-shadow:none}
 .home-dark .home-hero h2 em{color:#a67c37}
-.home-hero-body{color:#6f5f4c}
+.home-hero-body{color:#666666}
 .home-hero-sub{color:#a08b6d}
 .home-dark .home-hero-cta{background:#c9a45c;color:#fffdf8}
 .home-hero-ghost{border-color:#cbb27f;background:transparent;color:#6f4f16}
@@ -1131,9 +1131,9 @@
 .home-hero-scroll{color:#a08b6d}
 .home-eyebrow{color:#a67c37}
 .home-gather,.home-bento,.home-faq,.home-features{border-top:1px solid #e7dcc8;background:#faf6ee}
-.home-gather-side,.home-gather-desc,.home-feature p,.home-bento-tile span:last-child{color:#6f5f4c}
+.home-gather-side,.home-gather-desc,.home-feature p,.home-bento-tile span:last-child{color:#666666}
 .home-gather-all{border-bottom-color:#c9a45c;color:#6f4f16}
-.home-gather-card,.home-bento-tile{background:#fffdf8;border-color:#e7dcc8;color:#3d2f23}
+.home-gather-card,.home-bento-tile{background:#fffdf8;border-color:#e7dcc8;color:#191919}
 .home-gather-card:hover,.home-bento-tile:hover{border-color:#c9a45c}
 .home-gather-badge{background:rgba(250,246,238,.92);color:#6f4f16}
 .home-gather-heart{color:#a67c37}
@@ -1142,32 +1142,32 @@
 .home-gather-card:hover .home-gather-arrow{background:#c9a45c;color:#fffdf8}
 .home-feature{border-left-color:#e7dcc8}
 .home-feature-icon{color:#a67c37}
-.home-dark .home-section{border-top:1px solid #e7dcc8;background:#faf6ee;color:#3d2f23}
-.home-dark .home-section-title{color:#3d2f23}
-.home-dark .home-card{background:#fffdf8;border-color:#e7dcc8;color:#3d2f23}
-.home-dark .home-card-reason,.home-dark .feed-empty,.home-dark .onboarding-hint{color:#6f5f4c}
+.home-dark .home-section{border-top:1px solid #e7dcc8;background:#faf6ee;color:#191919}
+.home-dark .home-section-title{color:#191919}
+.home-dark .home-card{background:#fffdf8;border-color:#e7dcc8;color:#191919}
+.home-dark .home-card-reason,.home-dark .feed-empty,.home-dark .onboarding-hint{color:#666666}
 .home-dark .home-inline-link{color:#8a6420}
-.home-dark .feed-chip{background:#f1e7d3;border-color:#e0d0ae;color:#3d2f23}
+.home-dark .feed-chip{background:#f1e7d3;border-color:#e0d0ae;color:#191919}
 .home-dark .feed-chip.is-on{background:#14532d;border-color:#14532d;color:#fffdf8}
 .home-bento-tile.is-wide{background:linear-gradient(135deg,#f6ecd7,#fffdf8)}
 .home-bento-tile.is-on{border-color:#c9a45c}
-.home-host{border-top:1px solid #e7dcc8;background:#f3ead8;color:#3d2f23}
-.home-host p{color:#6f5f4c}
+.home-host{border-top:1px solid #e7dcc8;background:#f3ead8;color:#191919}
+.home-host p{color:#666666}
 .home-footer{border-top:1px solid #e7dcc8;color:#8a7a63;background:#faf6ee}
-.home-footer strong{color:#3d2f23}
+.home-footer strong{color:#191919}
 .home-footer strong span{color:#a08b6d}
 .feed-sidebar button.is-on{background:#14532d;color:#fffdf8}
 @media (min-width:1024px){
-  .feed-shell--home .feed-sidebar{background:#faf6ee;border-right-color:#e7dcc8;color:#3d2f23}
+  .feed-shell--home .feed-sidebar{background:#faf6ee;border-right-color:#e7dcc8;color:#191919}
   .feed-shell--home .feed-sidebar button{color:#8a7a63}
-  .feed-shell--home .feed-sidebar button:hover{background:#f1e7d3;color:#3d2f23}
+  .feed-shell--home .feed-sidebar button:hover{background:#f1e7d3;color:#191919}
   .feed-shell--home .feed-sidebar button.is-on{background:#14532d;color:#fffdf8}
   .feed-shell--home .feed-sidebar .feed-sidebar-create{background:#c9a45c;color:#fffdf8}
 }
 @media (min-width:1280px){
-  .feed-shell--home .feed-rail{background:#faf6ee;border-left-color:#e7dcc8;color:#3d2f23}
+  .feed-shell--home .feed-rail{background:#faf6ee;border-left-color:#e7dcc8;color:#191919}
   .feed-shell--home .feed-rail li button{color:#8a7a63}
-  .feed-shell--home .feed-rail li button:hover{background:#f1e7d3;color:#3d2f23}
+  .feed-shell--home .feed-rail li button:hover{background:#f1e7d3;color:#191919}
   .feed-shell--home .feed-rail-search{background:#f6efe3;border-color:#e7dcc8;color:#8a7a63}
 }
 @media (max-width:760px){
@@ -1176,3 +1176,14 @@
   .home-hero-copy{max-width:100%}
   .home-feature{border-top-color:#e7dcc8}
 }
+
+/* Batch 176: wordmark per MOAFANS doc (Syne 800, 24px, tight,
+   MOA black + FANS gray); black text, ivory surfaces stay. */
+.feed-brand,.feed-sidebar-brand{font-family:Syne,-apple-system,'Noto Sans KR',sans-serif;font-size:24px;font-weight:800;letter-spacing:-.04em;color:#111111;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+.feed-shell--home .feed-brand,.feed-shell--home .feed-sidebar-brand{font-family:Syne,-apple-system,'Noto Sans KR',sans-serif;font-size:24px;font-weight:800;letter-spacing:-.04em;color:#111111}
+.brand-fans,.feed-shell--home .brand-fans{color:#737373}
+@media (max-width:520px){.feed-brand,.feed-shell--home .feed-brand{font-size:20px}}
+.feed-sidebar .feed-sidebar-brand{color:#111111;background:none;min-height:0;padding:0;margin-bottom:22px}
+.feed-sidebar .feed-sidebar-brand:hover{background:none;color:#111111}
+:root[data-theme='dark'] :is(.feed-brand,.feed-sidebar-brand,.wordmark,.auth-brand){color:#f7efe0}
+:root[data-theme='dark'] .brand-fans{color:#b8b0a4}

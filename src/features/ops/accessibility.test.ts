@@ -28,11 +28,11 @@ describe('accessibility audit record', () => {
 
 describe('contrastRatio', () => {
   it('keeps white-pattern text tokens at WCAG AA on every ground', () => {
-    // tokens.css: --text #3d2f23, --text-muted #6f5f4c,
+    // tokens.css: --text #191919, --text-muted #666666,
     // --accent-dark #6f4f16 on --bg / --surface / --accent-soft.
     for (const ground of ['#fffdf8', '#f6efe3']) {
-      expect(contrastRatio('#3d2f23', ground)).toBeGreaterThanOrEqual(4.5);
-      expect(contrastRatio('#6f5f4c', ground)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio('#191919', ground)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio('#666666', ground)).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio('#6f4f16', ground)).toBeGreaterThanOrEqual(4.5);
     }
   });

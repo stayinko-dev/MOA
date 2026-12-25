@@ -1,6 +1,7 @@
 /* MOAFANS UI pattern tokens (batch 167).
-   Calm premium (batch 175, sample A): ivory/beige ground, deep
-   brown text, gold accent. No pure black anywhere. */
+   Calm premium (batch 175, sample A): ivory/beige ground, gold
+   accent. Batch 176: black is for logo and text only; surfaces
+   stay ivory/brown/gold via --strong. */
 :root {
   color-scheme: light;
   font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", sans-serif;
@@ -9,8 +10,10 @@
   --bg: #fffdf8;
   --surface: #ffffff;
   --surface-muted: #f6efe3;
-  --text: #3d2f23;
-  --text-muted: #6f5f4c;
+  --text: #191919;
+  --text-muted: #666666;
+  --strong: #3d2f23;
+  --on-strong: #fffdf8;
   --danger: #b3261e;
   --danger-bg: #b3261e;
   --danger-bg-hover: #8f1d17;

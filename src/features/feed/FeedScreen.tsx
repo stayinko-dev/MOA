@@ -2385,7 +2385,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
           aria-haspopup="dialog" aria-expanded={drawerOpen} onClick={() => setDrawerOpen(true)}>
           <span aria-hidden="true">☰</span>
         </button>
-        <strong className="feed-brand">MOA<span className="brand-fans">FANS</span></strong>
+        <button type="button" className="feed-brand" aria-label="MOAFANS" onClick={() => { setTab('home'); setComposing(false); setSelectedId(null); setMemberId(null); }}>MOA<span className="brand-fans">FANS</span></button>
         <span className="feed-header-actions">
         <button type="button" className="feed-bell-button"
           aria-label={unreadMessages > 0
@@ -2431,7 +2431,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
       </header>
 
       <aside className="feed-sidebar" aria-label={copy.primaryNavigation}>
-        <strong className="feed-sidebar-brand">MOA<span className="brand-fans">FANS</span></strong>
+        <button type="button" className="feed-sidebar-brand" aria-label="MOAFANS" onClick={() => { setTab('home'); setComposing(false); setSelectedId(null); setMemberId(null); }}>MOA<span className="brand-fans">FANS</span></button>
         {([
           { id: 'home' as const, label: copy.feed.navHome },
           { id: 'explore' as const, label: copy.explore.nav },
