@@ -2359,7 +2359,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   // Batch 177: one community, no classification. A Threads-like post
   // feed plus rooms each host opens; search lives inside community.
   const communitySubs: { id: CommunitySub; label: string }[] = [
-    { id: 'feed', label: copy.home.feedTab },
+    { id: 'groups', label: copy.home.community },
     { id: 'meetups', label: copy.feed.navMeetups },
   ];
 
@@ -3935,6 +3935,17 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
           onClick={() => setCreateOpen(true)}>
           <span className="feed-create-icon"><TabIcon tab="create" /></span>
           <span className="feed-tab-label">{copy.home.create}</span>
+        </button>
+        <button type="button" aria-current={tab === 'notifications' ? 'page' : undefined}
+          className={tab === 'notifications' ? 'is-on' : ''}
+          onClick={() => { setTab('notifications'); setComposing(false); setSelectedId(null); setMemberId(null); }}>
+          <TabIcon tab="community" />
+          <span className="feed-tab-label">{copy.header.notifications}</span>
+          {unreadNotifications > 0 && (
+            <span className="feed-bell-badge" aria-hidden="true">
+              {unreadNotifications > 99 ? '99+' : unreadNotifications}
+            </span>
+          )}
         </button>
         {([
           { id: 'profile' as const, label: copy.home.my },
