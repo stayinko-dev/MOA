@@ -100,39 +100,40 @@ export async function mapPostRow(
   };
 }
 
-const SAMPLE_POSTS: FeedPost[] = [
-  {
-    id: 'sample-1', authorId: '', mine: false, displayName: 'Doyun', username: 'doyoon_roast',
-    body: 'Found a quiet cafe in Yeonnam where the owner lets our book club stay for two hours. Saturday reading session, anyone?',
-    createdAt: new Date(Date.now() - 2 * 3600_000).toISOString(),
-    likeCount: 24, likedByMe: false, commentCount: 6, topics: ['Books', 'Cafes'],
-    imageUrls: ['https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1000&q=80'],
-    sample: true, visibility: 'public', savedByMe: false, edited: false, pinned: false, locationTag: null, scheduledAt: null,
-  },
-  {
-    id: 'sample-2', authorId: '', mine: false, displayName: 'Mina', username: 'mina_runs',
-    body: 'Han River 5K at sunrise done. We meet every Saturday at 7, all paces welcome.',
-    createdAt: new Date(Date.now() - 5 * 3600_000).toISOString(),
-    likeCount: 41, likedByMe: false, commentCount: 12, topics: ['Running'],
-    imageUrls: ['https://images.unsplash.com/photo-1552674605-db6ffd4facb5?auto=format&fit=crop&w=1000&q=80'],
-    sample: true, visibility: 'public', savedByMe: false, edited: false, pinned: false, locationTag: null, scheduledAt: null,
-  },
-  {
-    id: 'sample-3', authorId: '', mine: false, displayName: 'Jae', username: 'jae_cooks',
-    body: 'Home cooking exchange this month: bring one recipe from your hometown. Last time we had six dishes and zero leftovers.',
-    createdAt: new Date(Date.now() - 26 * 3600_000).toISOString(),
-    likeCount: 18, likedByMe: false, commentCount: 4, topics: ['Cooking'],
-    imageUrls: ['https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=1000&q=80'],
-    sample: true, visibility: 'public', savedByMe: false, edited: false, pinned: false, locationTag: null, scheduledAt: null,
-  },
-  {
-    id: 'sample-4', authorId: '', mine: false, displayName: 'Sora', username: 'sora_shoots',
-    body: 'Film photography walk through Bukchon this Sunday. Bring any camera, phones count too.',
-    createdAt: new Date(Date.now() - 49 * 3600_000).toISOString(),
-    likeCount: 33, likedByMe: false, commentCount: 9, topics: ['Photography'],
-    imageUrls: ['https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=1000&q=80'],
-    sample: true, visibility: 'public', savedByMe: false, edited: false, pinned: false, locationTag: null, scheduledAt: null,
-  },
+const sampleImage = (name: string) => `${import.meta.env.BASE_URL}assets/samples/${name}`;
+const samplePost = (
+  id: string, displayName: string, username: string, body: string,
+  hoursAgo: number, topics: string[], image: string,
+): FeedPost => ({
+  id, authorId: '', mine: false, displayName, username, body,
+  createdAt: new Date(Date.now() - hoursAgo * 3600_000).toISOString(),
+  likeCount: 0, likedByMe: false, commentCount: 0, topics,
+  imageUrls: [sampleImage(image)], sample: true, visibility: 'public',
+  savedByMe: false, edited: false, pinned: false, locationTag: null, scheduledAt: null,
+});
+
+/** Labeled sample posts (batch 180): hiking, cooking, yoga, ballet,
+ *  reading, and a shop promotion, each with a photo. App sample data,
+ *  not DB rows; the sample badge is shown wherever they render. */
+export const SAMPLE_POSTS: FeedPost[] = [
+  samplePost('sample-hiking', '등산 커뮤니티', 'sample_hiking',
+    '[샘플] 토요일 아침, 천천히 오르는 등산 커뮤니티예요. 정상보다 함께 걷는 시간을 좋아하는 분들과 가볍게 다녀왔어요.',
+    2, ['Hiking'], 'hiking.svg'),
+  samplePost('sample-cooking', '요리 커뮤니티', 'sample_cooking',
+    '[샘플] 집밥 레시피를 나누는 요리 커뮤니티예요. 오늘은 제철 채소로 만든 따뜻한 한 접시를 공유해요.',
+    5, ['Cooking', 'Cooking know-how'], 'cooking.svg'),
+  samplePost('sample-yoga', '요가 커뮤니티', 'sample_yoga',
+    '[샘플] 아침 요가로 몸을 깨우는 커뮤니티예요. 초보자도 무리 없이 따라 할 수 있는 동작부터 시작해요.',
+    9, ['Yoga', 'Fitness'], 'yoga.svg'),
+  samplePost('sample-ballet', '발레 커뮤니티', 'sample_ballet',
+    '[샘플] 발레 동작을 기록하고 나누는 커뮤니티예요. 학원 수업에서 배운 기본 자세를 사진으로 남겨요.',
+    14, ['Ballet'], 'ballet.svg'),
+  samplePost('sample-reading', '독서 커뮤니티', 'sample_reading',
+    '[샘플] 조용한 카페에서 책을 읽고 짧게 감상을 나누는 독서 커뮤니티예요. 이번 주 책은 각자 좋아하는 소설이에요.',
+    22, ['Books', 'Cafes'], 'reading.svg'),
+  samplePost('sample-shop', '동네 가게', 'sample_shop',
+    '[샘플 · 가게 홍보] 동네 작은 가게의 새 상품을 소개해요. 운영자가 사진과 가격, 예약 가능 시간을 커뮤니티에 올려요.',
+    30, ['Life skills'], 'shop.svg'),
 ];
 
 /**
@@ -173,7 +174,9 @@ export async function getHomeFeed(followingIds?: string[] | null): Promise<FeedR
     }
 
     const posts = await Promise.all(data.map((row: any) => mapPostRow(supabase, row, myId)));
-    return { posts, sample: false };
+    return followingOnly
+      ? { posts, sample: false }
+      : { posts: [...SAMPLE_POSTS, ...posts], sample: true };
   } catch (error) {
     if (followingOnly) throw error;
     return { posts: SAMPLE_POSTS, sample: true };
