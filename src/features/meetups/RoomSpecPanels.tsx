@@ -5,6 +5,10 @@ import {
   updateRoomInquiry,
   type Group, type RoomInquiry, type RoomInquiryStatus,
 } from './meetupsApi';
+import {
+  ROOM_FEATURE_KEYS, normalizeRoomFeatures, roomUrl,
+  type RoomFeatureFlags, type RoomFeatureKey,
+} from './roomFeatures';
 
 const NEXT_STATUS: RoomInquiryStatus[] = [
   'received', 'reviewing', 'quote_sent', 'reservation_requested',
@@ -19,10 +23,11 @@ export function RoomSpecPanels({ group, onChanged }: {
   const { copy } = useLocale();
   const r = copy.roomSpec;
   const manager = group.myRole === 'host' || group.myRole === 'moderator';
-  const [board, setBoard] = useState(group.boardEnabled !== false);
-  const [chat, setChat] = useState(group.chatEnabled !== false);
-  const [service, setService] = useState(group.serviceEnabled === true);
-  const [inquiryOn, setInquiryOn] = useState(group.inquiryEnabled === true);
+  const [flags, setFlags] = useState<RoomFeatureFlags>(() =>
+    normalizeRoomFeatures(group.roomFeatures, group));
+  const [accent, setAccent] = useState(group.accentColor ?? '#c9a45c');
+  const board = flags.board; const chat = flags.chat;
+  const service = flags.products; const inquiryOn = flags.reservation;
   const [note, setNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [inquiries, setInquiries] = useState<RoomInquiry[]>([]);
@@ -34,9 +39,9 @@ export function RoomSpecPanels({ group, onChanged }: {
   }>>({});
 
   const load = useCallback(async () => {
-    if (!group.inquiryEnabled) return;
+    if (!(group.roomFeatures?.reservation ?? group.inquiryEnabled)) return;
     setInquiries(await getRoomInquiries(group.id));
-  }, [group.id, group.inquiryEnabled]);
+  }, [group.id, group.inquiryEnabled, group.roomFeatures?.reservation]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -46,10 +51,14 @@ export function RoomSpecPanels({ group, onChanged }: {
       await updateRoomFeatures(group.id, {
         boardEnabled: board, chatEnabled: chat,
         serviceEnabled: service, inquiryEnabled: inquiryOn,
+        roomFeatures: flags, accentColor: accent,
+        joinPolicy: flags.joinApproval ? 'approval' : 'open',
       });
       onChanged({
         boardEnabled: board, chatEnabled: chat,
         serviceEnabled: service, inquiryEnabled: inquiryOn,
+        roomFeatures: flags, accentColor: accent,
+        joinPolicy: flags.joinApproval ? 'approval' : 'open',
       });
       setNote(r.featureSaved);
     } catch {
@@ -97,25 +106,64 @@ export function RoomSpecPanels({ group, onChanged }: {
 
   return (
     <section className="group-detail-info" aria-label={r.featureSettings}>
+      <h3>{r.roomHome}</h3>
+      <p className="meetup-field-hint">
+        {group.visibility === 'private' ? r.privateRoomProtect : r.publicRoomNote}
+      </p>
+      <p className="meetup-meta">{r.roomUrl}: {roomUrl(window.location.href, group.id)}</p>
+      <button type="button" className="feed-chip" onClick={() => {
+        void navigator.clipboard?.writeText(roomUrl(window.location.href, group.id))
+          .then(() => setNote(r.linkCopied)).catch(() => undefined);
+      }}>{r.copyRoomUrl}</button>
+      <h3>{r.enabledMenus}</h3>
+      <div className="feed-chips" aria-label={r.enabledMenus}>
+        {ROOM_FEATURE_KEYS.filter((key) =>
+          normalizeRoomFeatures(group.roomFeatures, group)[key])
+          .map((key) => (
+            <span key={key} className="feed-chip is-on"
+              style={{ borderColor: group.accentColor ?? undefined }}>
+              {r.features[key]}
+            </span>
+          ))}
+      </div>
+      <p className="meetup-field-hint">{r.enabledOnlyNote}</p>
+      {(flags.dues || flags.paidMembership || flags.products) && (
+        <p className="meetup-field-hint">{r.settingOnly}</p>
+      )}
+      <h3>{r.businessCases}</h3>
+      <ul>
+        <li>{r.caseSalon}</li><li>{r.caseYoga}</li><li>{r.caseEquipment}</li>
+      </ul>
+      <h3>{r.pricingTitle}</h3>
+      <ul>
+        <li>{r.planFree}</li><li>{r.planPlus}</li>
+        <li>{r.planPro}</li><li>{r.planBusiness}</li>
+      </ul>
+      <p className="meetup-field-hint">{r.pricingNote} {r.feesNote}</p>
       {manager && (
         <>
           <h3>{r.featureSettings}</h3>
           <div className="feed-chips">
-            {toggle(r.board, board, setBoard)}
-            {toggle(r.chat, chat, setChat)}
-            {toggle(r.serviceIntro, service, setService)}
-            {toggle(r.inquiry, inquiryOn, setInquiryOn)}
+            {ROOM_FEATURE_KEYS.map((key: RoomFeatureKey) => (
+              <span key={key}>{toggle(r.features[key], flags[key],
+                (v) => setFlags((prev) => ({ ...prev, [key]: v })))}</span>
+            ))}
           </div>
+          <label className="profile-field">
+            <span>{r.accent}</span>
+            <input type="color" value={accent}
+              onChange={(e) => setAccent(e.target.value)} />
+          </label>
           <p className="meetup-field-hint">{r.featureNote}</p>
           <button type="button" className="feed-chip is-on"
             disabled={!board && !chat}
             onClick={() => void saveFeatures()}>{r.save}</button>
         </>
       )}
-      {group.serviceEnabled && group.description && (
+      {(group.roomFeatures?.products ?? group.serviceEnabled) && group.description && (
         <p className="profile-bio">{group.description}</p>
       )}
-      {group.inquiryEnabled && !manager && (
+      {(group.roomFeatures?.reservation ?? group.inquiryEnabled) && !manager && (
         <>
           <h3>{r.inquiryTitle}</h3>
           <label className="profile-field">
@@ -136,7 +184,7 @@ export function RoomSpecPanels({ group, onChanged }: {
             onClick={() => void sendInquiry()}>{r.inquirySend}</button>
         </>
       )}
-      {group.inquiryEnabled && (
+      {(group.roomFeatures?.reservation ?? group.inquiryEnabled) && (
         <>
           <h3>{r.myInquiries}</h3>
           {inquiries.length === 0
