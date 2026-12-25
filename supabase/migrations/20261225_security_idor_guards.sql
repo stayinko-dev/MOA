@@ -13,21 +13,84 @@
 -- front that every table it touches exists in THIS project and stops
 -- with a clear message if not, and (b) recreates the two helper
 -- functions it relies on with bodies that read community_members.
+--
+-- Batch 192 fix: a run then reported a malformed array literal for
+-- public.communities.owner_id. There is no owner_id column anywhere
+-- in this schema: the community owner column is created_by
+-- (20261208_moa_mvp_core.sql, communities table), and every guard and
+-- helper below uses created_by. The precheck now also verifies every
+-- column the guards touch -- created_by included, owner_id nowhere --
+-- and builds its missing list with string_agg over an explicit VALUES
+-- list instead of appending to an array, so no array literal is ever
+-- constructed from text.
 
 do $$
 declare
   missing text;
 begin
-  select string_agg(t, ', ' order by t) into missing
-  from unnest(array[
-    'community_members', 'conversation_participants', 'room_inquiries',
-    'event_reviews', 'challenge_checkins', 'comments',
-    'profiles', 'communities', 'challenges'
-  ]) as t
-  where to_regclass('public.' || t) is null;
+  -- Tables first, then every column the guards below read or write.
+  -- Explicit VALUES lists only: nothing is appended to an array, so
+  -- a missing name can never surface as a malformed array literal.
+  select string_agg(name, ', ' order by name) into missing
+  from (
+    select 'public.' || t as name
+    from (values
+      ('community_members'), ('conversation_participants'),
+      ('room_inquiries'), ('event_reviews'), ('challenge_checkins'),
+      ('comments'), ('profiles'), ('communities'), ('challenges')
+    ) as v(t)
+    where to_regclass('public.' || t) is null
+    union all
+    select 'public.' || c.tbl || '.' || c.col
+    from (values
+      ('community_members', 'community_id'),
+      ('community_members', 'user_id'),
+      ('community_members', 'role'),
+      ('community_members', 'status'),
+      ('conversation_participants', 'conversation_id'),
+      ('conversation_participants', 'user_id'),
+      ('room_inquiries', 'id'),
+      ('room_inquiries', 'community_id'),
+      ('room_inquiries', 'requester_id'),
+      ('room_inquiries', 'body'),
+      ('room_inquiries', 'starts_on'),
+      ('room_inquiries', 'ends_on'),
+      ('room_inquiries', 'status'),
+      ('room_inquiries', 'quote_amount'),
+      ('room_inquiries', 'reply'),
+      ('room_inquiries', 'created_at'),
+      ('event_reviews', 'id'),
+      ('event_reviews', 'event_id'),
+      ('event_reviews', 'user_id'),
+      ('event_reviews', 'created_at'),
+      ('challenge_checkins', 'id'),
+      ('challenge_checkins', 'challenge_id'),
+      ('challenge_checkins', 'user_id'),
+      ('challenge_checkins', 'checkin_date'),
+      ('challenge_checkins', 'created_at'),
+      ('comments', 'id'),
+      ('comments', 'post_id'),
+      ('comments', 'user_id'),
+      ('comments', 'parent_id'),
+      ('comments', 'created_at'),
+      ('profiles', 'avatar_path'),
+      ('communities', 'id'),
+      ('communities', 'created_by'),
+      ('communities', 'cover_path'),
+      ('challenges', 'created_by'),
+      ('challenges', 'cover_path')
+    ) as c(tbl, col)
+    where to_regclass('public.' || c.tbl) is not null
+      and not exists (
+        select 1 from information_schema.columns ic
+        where ic.table_schema = 'public'
+          and ic.table_name = c.tbl
+          and ic.column_name = c.col
+      )
+  ) as missing_names(name);
   if missing is not null then
     raise exception
-      'security guards: missing table(s) in this project: %. Run in the moa-development project after the earlier migrations.',
+      'security guards: missing table(s)/column(s) in this project: %. Run in the moa-development project after the earlier migrations.',
       missing using errcode = '42P01';
   end if;
 end;
@@ -268,6 +331,30 @@ create trigger comments_update_guard
   before update on public.comments
   for each row execute function public.guard_comment_update();
 
+-- 4b) Community owner: created_by is the owner column (there is no
+--     owner_id). It cannot be rewritten after creation, so a manager
+--     cannot transfer ownership to themselves by updating the row.
+create or replace function public.guard_community_owner_update()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if new.id is distinct from old.id
+     or new.created_by is distinct from old.created_by then
+    raise exception 'community owner cannot be changed'
+      using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists communities_owner_update_guard on public.communities;
+create trigger communities_owner_update_guard
+  before update on public.communities
+  for each row execute function public.guard_community_owner_update();
+
 -- 5) Avatar/cover paths must point into the uploader's own storage
 --    folder (<auth.uid()>/...). The storage read policy trusts these
 --    paths, so pointing one at another member's private photo would
@@ -376,6 +463,9 @@ select
   exists (select 1 from pg_trigger
     where tgname = 'comments_update_guard'
       and not tgisinternal) as comment_guard,
+  exists (select 1 from pg_trigger
+    where tgname = 'communities_owner_update_guard'
+      and not tgisinternal) as community_owner_guard,
   exists (select 1 from pg_trigger
     where tgname = 'profiles_avatar_path_guard'
       and not tgisinternal) as profile_avatar_guard,
