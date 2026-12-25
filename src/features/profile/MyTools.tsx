@@ -21,7 +21,6 @@ export function MyMenu() {
   const labels = {
     activity: copy.myTools.menuActivity,
     settings: copy.myTools.menuSettings,
-    help: copy.myTools.menuHelp,
   };
   return (
     <nav className="my-menu" aria-label={copy.myTools.menuLabel}>

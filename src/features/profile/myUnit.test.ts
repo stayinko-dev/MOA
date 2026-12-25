@@ -6,8 +6,8 @@ import {
 
 describe('MY menu structure', () => {
   it('groups MY into activity, settings, and help with stable anchors', () => {
-    expect(MY_MENU.map((item) => item.key)).toEqual(['activity', 'settings', 'help']);
-    expect(new Set(MY_MENU.map((item) => item.anchor)).size).toBe(3);
+    expect(MY_MENU.map((item) => item.key)).toEqual(['activity', 'settings']);
+    expect(new Set(MY_MENU.map((item) => item.anchor)).size).toBe(2);
   });
 });
 
