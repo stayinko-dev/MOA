@@ -351,7 +351,8 @@ export async function duplicateChallenge(challenge: Challenge): Promise<string> 
       description: original.description ?? '',
       topic: original.topic,
       daily_goal: original.daily_goal,
-      cover_path: original.cover_path ?? null,
+      cover_path: original.cover_path?.startsWith(`${myId}/`)
+        ? original.cover_path : null,
       starts_on: dates.startsOn,
       ends_on: dates.endsOn,
     })
