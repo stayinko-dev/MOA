@@ -43,7 +43,7 @@ export function pushUrlFor(_row: PushNotificationRow): string {
 
 export function buildPushPayload(row: PushNotificationRow): PushPayload {
   return {
-    title: 'MOA',
+    title: 'MOAFANS',
     body: BODY_BY_TYPE[row.type] ?? '새 알림이 있어요.',
     url: pushUrlFor(row),
   };

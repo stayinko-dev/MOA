@@ -12,7 +12,7 @@ import {
 /**
  * Batch unit 31 panels, no migration:
  * 1. Weather guidance: links out to public weather
- *    searches only. MOA shows no forecast of its own.
+ *    searches only. MOAFANS shows no forecast of its own.
  * 2. Supplies list: managers build and post through the
  *    existing announcement flow; members tick the newest
  *    shared list on this device only.

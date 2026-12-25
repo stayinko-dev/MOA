@@ -1,4 +1,4 @@
-// MOA web-push sender (Supabase Edge Function).
+// MOAFANS web-push sender (Supabase Edge Function).
 //
 // Sends Web Push for fresh, unread, unsent notification rows and stamps
 // notifications.push_sent_at so each notification is pushed at most

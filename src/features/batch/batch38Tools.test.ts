@@ -117,14 +117,14 @@ describe('saved collection sharing', () => {
         { body: 'Sample', username: 'sora', visibility: 'public', sample: true },
         { body: 'Second', username: 'sora_shoots', visibility: 'public', sample: false },
       ],
-      headerTemplate: 'MOA collection "{name}" ({count})',
+      headerTemplate: 'MOAFANS collection "{name}" ({count})',
       lineTemplate: '{index}. {excerpt} — @{username}',
       excludedTemplate: '{count} more stay private.',
     });
     expect(share.included).toBe(2);
     expect(share.excluded).toBe(2);
     expect(share.overflow).toBe(0);
-    expect(share.text).toContain('MOA collection "Weekend" (2)');
+    expect(share.text).toContain('MOAFANS collection "Weekend" (2)');
     expect(share.text).toContain('1. First post — @mina_runs');
     expect(share.text).not.toContain('Secret');
     expect(share.text).toContain('2 more stay private.');

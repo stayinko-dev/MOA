@@ -118,7 +118,7 @@ export async function getShorts(): Promise<ShortsResult> {
       id: row.id,
       authorId: row.user_id,
       mine: !!myId && row.user_id === myId,
-      displayName: profile?.display_name || profile?.username || 'MOA member',
+      displayName: profile?.display_name || profile?.username || 'MOAFANS member',
       username: profile?.username || 'member',
       body: row.body ?? '',
       createdAt: row.created_at,

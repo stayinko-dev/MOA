@@ -1,4 +1,4 @@
-/* MOA service worker: app-shell cache + offline fallback.
+/* MOAFANS service worker: app-shell cache + offline fallback.
    API and auth traffic (Supabase) is never cached, so members always see
    live data and no private response is stored on the device. */
 const CACHE = 'moa-shell-v5';
@@ -58,7 +58,7 @@ self.addEventListener('fetch', (event) => {
 });
 
 // Web Push (push & reminders unit). Payloads are JSON
-// { title, body, url }; anything else falls back to a generic MOA
+// { title, body, url }; anything else falls back to a generic MOAFANS
 // notification so a malformed payload never shows raw data.
 self.addEventListener('push', (event) => {
   let payload = {};
@@ -67,7 +67,7 @@ self.addEventListener('push', (event) => {
   } catch {
     payload = {};
   }
-  const title = typeof payload.title === 'string' && payload.title ? payload.title : 'MOA';
+  const title = typeof payload.title === 'string' && payload.title ? payload.title : 'MOAFANS';
   const body = typeof payload.body === 'string' ? payload.body : '';
   const url = typeof payload.url === 'string' && payload.url ? payload.url : './';
   event.waitUntil(

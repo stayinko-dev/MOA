@@ -271,7 +271,7 @@ export function AuthScreen() {
     <main id="main-content" tabIndex={-1} className="auth-layout" aria-labelledby="auth-title">
       <div className="auth-intro">
         <div className="auth-intro-top">
-          <span className="auth-brand">MOA<span aria-hidden="true">.</span></span>
+          <span className="auth-brand">MOA<span className="brand-fans">FANS</span></span>
           <button type="button" className="auth-language" aria-label={copy.header.language} onClick={toggleLocale}>{text.languageToggle}</button>
         </div>
         <h2>{text.introTitle}</h2>

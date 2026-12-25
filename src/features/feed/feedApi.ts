@@ -76,7 +76,7 @@ export async function mapPostRow(
     id: row.id,
     authorId: row.user_id,
     mine: !!myId && row.user_id === myId,
-    displayName: profile?.display_name || profile?.username || 'MOA member',
+    displayName: profile?.display_name || profile?.username || 'MOAFANS member',
     username: profile?.username || 'member',
     body: row.body ?? '',
     createdAt: row.created_at,
@@ -137,7 +137,7 @@ const SAMPLE_POSTS: FeedPost[] = [
 
 /**
  * Read-only home feed. Mirrors the native query in native/lib/feedApi.ts and
- * adds topics/media. The MOA schema may not be applied to the live Supabase
+ * adds topics/media. The MOAFANS schema may not be applied to the live Supabase
  * project yet, so any query failure or empty result falls back to clearly
  * labeled sample posts instead of an empty or broken screen.
  */
@@ -426,7 +426,7 @@ export async function getComments(postId: string): Promise<PostComment[]> {
       return {
         id: row.id,
         authorId: row.user_id,
-        displayName: profile?.display_name || profile?.username || 'MOA member',
+        displayName: profile?.display_name || profile?.username || 'MOAFANS member',
         username: profile?.username || 'member',
         body: row.body ?? '',
         createdAt: row.created_at,
@@ -911,7 +911,7 @@ export async function getMyCommentMentions(): Promise<CommentMentionRow[]> {
       id: row.id,
       postId: row.post_id,
       authorId: row.user_id,
-      displayName: author?.display_name || author?.username || 'MOA member',
+      displayName: author?.display_name || author?.username || 'MOAFANS member',
       username: author?.username || 'member',
       body: row.body ?? '',
       createdAt: row.created_at,

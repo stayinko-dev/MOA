@@ -4,13 +4,13 @@ import App, { AppContent } from './App';
 import { AuthProvider } from './features/auth/AuthProvider';
 import { LocaleProvider } from './i18n/locale';
 
-describe('MOA app entry', () => {
+describe('MOAFANS app entry', () => {
   beforeEach(() => localStorage.clear());
 
   it('shows the sign-in screen to signed-out visitors', async () => {
     render(<App />);
     expect(await screen.findByRole('button', { name: /get started/i })).toBeInTheDocument();
-    expect(screen.queryByTitle('MOA interactive prototype')).not.toBeInTheDocument();
+    expect(screen.queryByTitle('MOAFANS interactive prototype')).not.toBeInTheDocument();
   });
 
   it('shows the new-password form, not the feed, after a recovery link', async () => {

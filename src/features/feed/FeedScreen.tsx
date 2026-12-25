@@ -5,6 +5,7 @@ import { validateVideoFile, VIDEO_TYPES, MAX_VIDEO_SECONDS } from '../shorts/sho
 import { useLocale } from '../../i18n/locale';
 import { preferredScrollBehavior } from '../../lib/display';
 import { isKnowhowTopic } from '../direction/direction169';
+import { CATEGORIES } from '../../lib/categories';
 
 // Community subtabs load on first open, not with the home feed: each
 // screen is its own chunk so the feed chunk stays under its ceiling
@@ -2384,7 +2385,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
           aria-haspopup="dialog" aria-expanded={drawerOpen} onClick={() => setDrawerOpen(true)}>
           <span aria-hidden="true">☰</span>
         </button>
-        <strong className="feed-brand">{copy.brand}</strong>
+        <strong className="feed-brand">MOA<span className="brand-fans">FANS</span></strong>
         <span className="feed-header-actions">
         <button type="button" className="feed-bell-button"
           aria-label={unreadMessages > 0
@@ -2430,7 +2431,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
       </header>
 
       <aside className="feed-sidebar" aria-label={copy.primaryNavigation}>
-        <strong className="feed-sidebar-brand">{copy.brand}</strong>
+        <strong className="feed-sidebar-brand">MOA<span className="brand-fans">FANS</span></strong>
         {([
           { id: 'home' as const, label: copy.feed.navHome },
           { id: 'explore' as const, label: copy.explore.nav },
@@ -2446,6 +2447,25 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
         <button type="button" className="feed-sidebar-create" onClick={() => setCreateOpen(true)}>
           <span aria-hidden="true">+</span><span>{copy.home.create}</span>
         </button>
+      </aside>
+
+      <aside className="feed-rail" aria-label={copy.follow.railTopics}>
+        <button type="button" className="feed-rail-search"
+          onClick={() => { setTab('explore'); setComposing(false); setSelectedId(null); setMemberId(null); }}>
+          {copy.follow.railSearch}
+        </button>
+        <h2>{copy.follow.railTopics}</h2>
+        <ul>
+          {CATEGORIES.slice(0, 6).map((c) => (
+            <li key={c}><button type="button" onClick={() => { setTab('community'); setCommunitySub('feed'); setTopic(c); }}>{topicLabel(c)}</button></li>
+          ))}
+        </ul>
+        <h2>{copy.follow.railMembers}</h2>
+        <ul>
+          {[...new Map((posts ?? []).filter((post) => !post.mine && post.authorId).map((post) => [post.authorId, post])).values()].slice(0, 3).map((post) => (
+            <li key={post.authorId}><button type="button" onClick={() => openAuthor(post.authorId, false)}>{post.displayName}</button></li>
+          ))}
+        </ul>
       </aside>
 
       <Drawer open={drawerOpen} label={copy.direction172.menu}
@@ -3322,12 +3342,15 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
             ) : (
           <>
             <div className="feed-filter-bar">
-              <div className="feed-chips feed-scope" role="group" aria-label={copy.follow.scopeFollowing}>
-                {(['all', 'following'] as const).map((value) => (
-                  <button key={value} type="button" aria-pressed={scope === value}
-                    className={scope === value ? 'feed-chip is-on' : 'feed-chip'}
-                    onClick={() => handleScope(value)}>
-                    {value === 'all' ? copy.follow.scopeAll : copy.follow.scopeFollowing}
+              <div className="feed-chips feed-scope feed-tabs" role="tablist" aria-label={copy.feed.title}>
+                {([
+                  { id: 'foryou', label: copy.follow.tabForYou, on: scope === 'all' && feedSort === 'interests', act: () => { handleScope('all'); handleFeedSort('interests'); } },
+                  { id: 'latest', label: copy.follow.tabLatest, on: scope === 'all' && feedSort === 'latest', act: () => { handleScope('all'); handleFeedSort('latest'); } },
+                  { id: 'following', label: copy.follow.scopeFollowing, on: scope === 'following', act: () => handleScope('following') },
+                ]).map((t) => (
+                  <button key={t.id} type="button" role="tab" aria-selected={t.on}
+                    className={t.on ? 'feed-chip is-on' : 'feed-chip'} onClick={t.act}>
+                    {t.label}
                   </button>
                 ))}
               </div>
@@ -3852,7 +3875,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                 {copy.direction171.hostCta} <span aria-hidden="true">→</span></button>
             </section>
             <footer className="home-footer">
-              <strong>MOA<span>MORE OF US</span></strong>
+              <strong>MOAFANS<span>MORE OF US</span></strong>
               <span>{copy.direction171.footer}</span>
             </footer>
           </div>

@@ -1,4 +1,4 @@
-/** MOA FANS visual system: warm editorial neutrals with one clay accent. */
+/** MOAFANS FANS visual system: warm editorial neutrals with one clay accent. */
 export const colors = {
   paper: '#F8F5F1',
   surface: '#FFFFFF',

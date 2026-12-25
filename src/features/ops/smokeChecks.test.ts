@@ -6,12 +6,12 @@ import {
 } from './smokeChecks';
 
 const BODIES: Record<SmokeObservation['id'], string> = {
-  home: '<title>MOA</title><meta property="og:title" content="MOA" /><link rel="canonical" href="https://stayinko-dev.github.io/MOA/" /><meta property="og:image" content="https://stayinko-dev.github.io/MOA/og-image.png" /><script type="application/ld+json">{}</script><div id="root"></div>',
-  terms: '<title>MOA 이용약관 | Terms of Service</title>',
-  privacy: '<title>MOA 개인정보 처리방침 | Privacy Policy</title>',
-  'community-policy': '<title>MOA 커뮤니티 운영정책 | Community Policy</title>',
-  manifest: '{"short_name":"MOA","display":"standalone"}',
-  offline: '<title>MOA — Offline</title>',
+  home: '<title>MOAFANS</title><meta property="og:title" content="MOAFANS" /><link rel="canonical" href="https://stayinko-dev.github.io/MOA/" /><meta property="og:image" content="https://stayinko-dev.github.io/MOA/og-image.png" /><script type="application/ld+json">{}</script><div id="root"></div>',
+  terms: '<title>MOAFANS 이용약관 | Terms of Service</title>',
+  privacy: '<title>MOAFANS 개인정보 처리방침 | Privacy Policy</title>',
+  'community-policy': '<title>MOAFANS 커뮤니티 운영정책 | Community Policy</title>',
+  manifest: '{"short_name":"MOAFANS","display":"standalone"}',
+  offline: '<title>MOAFANS — Offline</title>',
   'service-worker': "const CACHE = 'moa-shell-v5';",
   robots: 'User-agent: *\nSitemap: https://stayinko-dev.github.io/MOA/sitemap.xml',
   sitemap: '<urlset><loc>https://stayinko-dev.github.io/MOA/terms.html</loc></urlset>',
@@ -59,7 +59,7 @@ describe('smoke check evaluation', () => {
     expect(byId.home).toMatchObject({ ok: true, reason: null, missingMarkers: [] });
     expect(byId.terms).toMatchObject({ ok: false, reason: 'http', status: 404 });
     expect(byId.privacy).toMatchObject({
-      ok: false, reason: 'marker', missingMarkers: ['MOA 개인정보 처리방침'],
+      ok: false, reason: 'marker', missingMarkers: ['MOAFANS 개인정보 처리방침'],
     });
     expect(byId['community-policy']).toMatchObject({
       ok: false, reason: 'missing', status: null,

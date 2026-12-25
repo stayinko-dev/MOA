@@ -275,7 +275,7 @@ export async function getParticipantProgress(
     const profile = profileById.get(row.user_id);
     return {
       userId: row.user_id,
-      displayName: profile?.display_name || profile?.username || 'MOA member',
+      displayName: profile?.display_name || profile?.username || 'MOAFANS member',
       username: profile?.username || '',
       joinedAt: row.joined_at ?? '',
     };

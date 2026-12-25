@@ -84,7 +84,7 @@ export function shortcutFor(action: ShortcutAction): ShortcutDef {
 
 /* ---- Touch-target audit ---- */
 
-/** WCAG 2.5.8 / platform guidance floor for MOA tap targets. */
+/** WCAG 2.5.8 / platform guidance floor for MOAFANS tap targets. */
 export const MIN_TOUCH_TARGET_PX = 44;
 
 /**

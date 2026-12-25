@@ -7,7 +7,7 @@ import {
 describe('invite share copy', () => {
   it('fills meetup details into the template', () => {
     const text = fillInviteShareText(
-      '모임에 초대해요: {name}\n{when}\n{where}\nMOA에서 함께해요.',
+      '모임에 초대해요: {name}\n{when}\n{where}\nMOAFANS에서 함께해요.',
       {
         name: '토요일 아침 독서',
         when: '12월 20일 오전 10:00',
@@ -15,16 +15,16 @@ describe('invite share copy', () => {
       },
     );
     expect(text).toBe(
-      '모임에 초대해요: 토요일 아침 독서\n12월 20일 오전 10:00\n연남 북라운지\nMOA에서 함께해요.',
+      '모임에 초대해요: 토요일 아침 독서\n12월 20일 오전 10:00\n연남 북라운지\nMOAFANS에서 함께해요.',
     );
   });
 
   it('drops lines whose details are missing instead of dangling labels', () => {
     const text = fillInviteShareText(
-      'Join my group: {name}\n{topic}\n{when}\nJoin us on MOA.',
+      'Join my group: {name}\n{topic}\n{when}\nJoin us on MOAFANS.',
       { name: 'Han River Runners', topic: 'Running', when: null },
     );
-    expect(text).toBe('Join my group: Han River Runners\nRunning\nJoin us on MOA.');
+    expect(text).toBe('Join my group: Han River Runners\nRunning\nJoin us on MOAFANS.');
     expect(fillInviteShareText('{name}\n· {where}', { name: 'A', where: '' }))
       .toBe('A');
   });

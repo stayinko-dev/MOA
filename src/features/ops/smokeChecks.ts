@@ -10,7 +10,7 @@
  * offline shell (manifest, offline page, service worker) and gave
  * batch unit 25 added robots.txt/sitemap.xml and share-meta markers
  * on the home target; it also
- * each target page-specific markers instead of one shared "MOA".
+ * each target page-specific markers instead of one shared "MOAFANS".
  */
 
 export type SmokeTargetId =
@@ -27,12 +27,12 @@ export type SmokeTarget = {
 };
 
 export const SMOKE_TARGETS: SmokeTarget[] = [
-  { id: 'home', path: '', markers: ['MOA', 'id="root"', 'property="og:title"', 'rel="canonical"', 'og-image.png', 'application/ld+json'] },
-  { id: 'terms', path: 'terms.html', markers: ['MOA 이용약관'] },
-  { id: 'privacy', path: 'privacy.html', markers: ['MOA 개인정보 처리방침'] },
-  { id: 'community-policy', path: 'community-policy.html', markers: ['MOA 커뮤니티 운영정책'] },
-  { id: 'manifest', path: 'manifest.webmanifest', markers: ['"short_name":"MOA"', '"display":"standalone"'] },
-  { id: 'offline', path: 'offline.html', markers: ['MOA — Offline'] },
+  { id: 'home', path: '', markers: ['MOAFANS', 'id="root"', 'property="og:title"', 'rel="canonical"', 'og-image.png', 'application/ld+json'] },
+  { id: 'terms', path: 'terms.html', markers: ['MOAFANS 이용약관'] },
+  { id: 'privacy', path: 'privacy.html', markers: ['MOAFANS 개인정보 처리방침'] },
+  { id: 'community-policy', path: 'community-policy.html', markers: ['MOAFANS 커뮤니티 운영정책'] },
+  { id: 'manifest', path: 'manifest.webmanifest', markers: ['"short_name":"MOAFANS"', '"display":"standalone"'] },
+  { id: 'offline', path: 'offline.html', markers: ['MOAFANS — Offline'] },
   { id: 'service-worker', path: 'sw.js', markers: ['moa-shell'] },
   { id: 'robots', path: 'robots.txt', markers: ['User-agent: *', 'Sitemap: https://stayinko-dev.github.io/MOA/sitemap.xml'] },
   { id: 'sitemap', path: 'sitemap.xml', markers: ['<urlset', 'https://stayinko-dev.github.io/MOA/terms.html'] },

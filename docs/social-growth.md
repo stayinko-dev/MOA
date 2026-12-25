@@ -1,4 +1,4 @@
-# MOA social & growth unit (P2) — scope and analysis
+# MOAFANS social & growth unit (P2) — scope and analysis
 
 Implemented in this unit: 1:1 messages (conversation list, chat thread,
 read receipts, block enforcement), community group chat, friend and
@@ -56,7 +56,7 @@ billing, an Edge Function to hold the API key, a translations cache
 table keyed by (content, target language) so each post/message is paid
 for once, language detection, and a "show original / translated" UI on
 posts, comments, and messages. Cost scales with content volume and
-cache misses; at MOA's current size the fixed integration + key
+cache misses; at MOAFANS's current size the fixed integration + key
 management is the real cost, not the per-character price. Privacy:
 message bodies would leave Supabase to a third party, which needs a
 policy decision and disclosure. Recommendation: wait until there is
@@ -64,7 +64,7 @@ real cross-language traffic to justify it; the EN/KO UI already covers
 the interface.
 
 ### AI matching / recommendations
-Needs behavioural signals MOA does not collect (views, dwell, message
+Needs behavioural signals MOAFANS does not collect (views, dwell, message
 graph), an embedding or ranking pipeline, offline evaluation, and
 ongoing cost per recommendation refresh — plus a privacy story for
 profiling members. With the current member count, interest-overlap

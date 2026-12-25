@@ -94,7 +94,7 @@ async function getJoinedCommunities(): Promise<JoinedCommunity[]> {
     const community = Array.isArray(row.communities) ? row.communities[0] : row.communities;
     return {
       id: row.community_id,
-      name: community?.name || 'MOA community',
+      name: community?.name || 'MOAFANS community',
       topic: community?.topic || '',
       role: row.role ?? 'member',
       status: row.status,

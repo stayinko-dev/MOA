@@ -33,10 +33,10 @@ export function buildSitemapXml(siteUrl: string = SITE_URL): string {
 export function buildRobotsTxt(siteUrl: string = SITE_URL): string {
   const base = siteUrl.replace(/\/?$/, '/');
   return [
-    '# MOA — interest community. Member content is behind sign-in;',
+    '# MOAFANS — interest community. Member content is behind sign-in;',
     '# only the public pages in the sitemap are meant to be indexed.',
     '# Note: crawlers read robots.txt from the domain root, so on the',
-    '# GitHub Pages project site this file is advisory until MOA moves',
+    '# GitHub Pages project site this file is advisory until MOAFANS moves',
     '# to its own domain. The sitemap can still be submitted directly.',
     'User-agent: *',
     'Allow: /',

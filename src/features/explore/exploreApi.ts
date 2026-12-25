@@ -339,7 +339,7 @@ export async function searchMembers(filters: ExploreFilters): Promise<ExploreMem
     return {
       id: row.id,
       username: row.username || 'member',
-      displayName: row.display_name || row.username || 'MOA member',
+      displayName: row.display_name || row.username || 'MOAFANS member',
       avatarUrl,
       bio: row.bio ?? '',
       city: row.city ?? '',

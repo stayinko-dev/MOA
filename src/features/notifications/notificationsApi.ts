@@ -158,7 +158,7 @@ export function mapNotificationRow(row: any): AppNotification | null {
     actorId: row.actor_id ?? null,
     // The actor profile can be hidden by profiles RLS (private/blocked);
     // fall back to a generic member label instead of dropping the row.
-    actorName: actor?.display_name || actor?.username || (row.actor_id ? 'MOA member' : 'MOA'),
+    actorName: actor?.display_name || actor?.username || (row.actor_id ? 'MOAFANS member' : 'MOAFANS'),
     actorUsername: actor?.username || 'member',
     postId: row.post_id ?? null,
     commentId: row.comment_id ?? null,

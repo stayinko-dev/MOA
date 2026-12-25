@@ -9,7 +9,7 @@ export async function getHomeFeed(userId: string | null): Promise<FeedPost[]> {
     const profile = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
     const likes = Array.isArray(row.likes) ? row.likes : [];
     const comments = Array.isArray(row.comments) ? row.comments : [];
-    return { id: row.id, userId: row.user_id, displayName: profile?.display_name || profile?.username || 'MOA member', username: profile?.username || 'member', body: row.body, createdAt: row.created_at, likeCount: likes.length, commentCount: comments.length, likedByMe: Boolean(userId && likes.some((like: { user_id: string }) => like.user_id === userId)) };
+    return { id: row.id, userId: row.user_id, displayName: profile?.display_name || profile?.username || 'MOAFANS member', username: profile?.username || 'member', body: row.body, createdAt: row.created_at, likeCount: likes.length, commentCount: comments.length, likedByMe: Boolean(userId && likes.some((like: { user_id: string }) => like.user_id === userId)) };
   });
 }
 

@@ -1,4 +1,4 @@
-# MOA direction (2026-12-24)
+# MOAFANS direction (2026-12-24)
 
 Foreigners and locals make and join life-help meetups and record
 know-how. One structure, more categories: life help is a meetup

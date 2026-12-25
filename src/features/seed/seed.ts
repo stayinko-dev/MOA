@@ -1,7 +1,7 @@
 /**
  * Seed (sample) content templates for the admin seed tool.
  *
- * Seed rows are REAL rows an admin creates on purpose so a fresh MOA
+ * Seed rows are REAL rows an admin creates on purpose so a fresh MOAFANS
  * never opens on a blank screen — but they are never disguised as
  * member activity: every title carries a "[Sample]"/"[샘플]" prefix,
  * the description says an admin made it, counts stay real (the host is
@@ -40,7 +40,7 @@ const TEMPLATES: Record<'en' | 'ko', Record<SeedKind, SeedTemplate>> = {
       topic: 'Books',
       title: '[Sample] Yeonnam Readers',
       description:
-        'A sample group created by the MOA team so you can see how groups work. '
+        'A sample group created by the MOAFANS team so you can see how groups work. '
         + 'It is a real group — join, say hello, and post on the board. '
         + 'Sample groups are labeled and can be removed by an admin at any time.',
     },
@@ -49,7 +49,7 @@ const TEMPLATES: Record<'en' | 'ko', Record<SeedKind, SeedTemplate>> = {
       topic: 'Books',
       title: '[Sample] Saturday morning silent reading',
       description:
-        'A sample meetup created by the MOA team. Bring any book: we read '
+        'A sample meetup created by the MOAFANS team. Bring any book: we read '
         + 'quietly for an hour, then share one line that stayed with us. '
         + 'RSVPs here are real, so only tap going if you plan to come.',
       location: 'Yeonnam Book Lounge, 2F',
@@ -60,7 +60,7 @@ const TEMPLATES: Record<'en' | 'ko', Record<SeedKind, SeedTemplate>> = {
       topic: 'Fitness',
       title: '[Sample] 14-day morning walk',
       description:
-        'A sample challenge created by the MOA team so you can try daily '
+        'A sample challenge created by the MOAFANS team so you can try daily '
         + 'check-ins. Join and check in each day you walk — your streak '
         + 'and progress are counted for real.',
       dailyGoal: 'Walk for 20 minutes and check in',
@@ -72,7 +72,7 @@ const TEMPLATES: Record<'en' | 'ko', Record<SeedKind, SeedTemplate>> = {
       topic: 'Books',
       title: '[샘플] 연남 독서 모임',
       description:
-        '그룹이 어떻게 동작하는지 보여 주려고 MOA 운영팀이 만든 샘플 그룹이에요. '
+        '그룹이 어떻게 동작하는지 보여 주려고 MOAFANS 운영팀이 만든 샘플 그룹이에요. '
         + '실제 그룹이라 가입해서 인사하고 게시판에 글을 쓸 수 있어요. '
         + '샘플 그룹은 표기가 붙어 있고 관리자가 언제든 지울 수 있어요.',
     },
@@ -81,7 +81,7 @@ const TEMPLATES: Record<'en' | 'ko', Record<SeedKind, SeedTemplate>> = {
       topic: 'Books',
       title: '[샘플] 토요일 아침 조용한 독서',
       description:
-        'MOA 운영팀이 만든 샘플 모임이에요. 아무 책이나 가져오세요. '
+        'MOAFANS 운영팀이 만든 샘플 모임이에요. 아무 책이나 가져오세요. '
         + '한 시간 조용히 읽고, 마음에 남은 한 줄을 나눠요. '
         + '참석 신청은 실제 기록이라 올 계획일 때만 눌러 주세요.',
       location: '연남 북라운지 2층',
@@ -92,7 +92,7 @@ const TEMPLATES: Record<'en' | 'ko', Record<SeedKind, SeedTemplate>> = {
       topic: 'Fitness',
       title: '[샘플] 14일 아침 산책',
       description:
-        '매일 인증이 어떻게 동작하는지 보여 주려고 MOA 운영팀이 만든 샘플 챌린지예요. '
+        '매일 인증이 어떻게 동작하는지 보여 주려고 MOAFANS 운영팀이 만든 샘플 챌린지예요. '
         + '참가해서 산책한 날마다 인증하면 연속 기록과 진행률이 실제로 쌓여요.',
       dailyGoal: '20분 산책하고 인증하기',
     },

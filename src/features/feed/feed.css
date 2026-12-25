@@ -1086,3 +1086,21 @@
 }
 :root[data-motion='reduce'] .home-hero-bg{animation:none;transform:none}
 :root[data-motion='reduce'] :is(.home-gather-card,.toast){animation:none}
+/* MOAFANS doc: Syne wordmark, right rail 1280px+, feed tabs */
+.feed-brand,.feed-sidebar-brand,.auth-brand{font-family:Syne,-apple-system,'Noto Sans KR',sans-serif;font-weight:800;letter-spacing:-.02em}
+.feed-rail{display:none}
+@media (min-width:1280px){
+  .feed-shell{padding-right:320px}
+  .feed-rail{position:fixed;right:0;top:0;bottom:0;z-index:34;display:block;width:320px;padding:26px 22px;border-left:1px solid var(--border);background:var(--surface);overflow-y:auto}
+  .feed-rail h2{font-size:16px;margin:22px 0 10px}
+  .feed-rail ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+  .feed-rail li button{width:100%;text-align:left;border:0;background:none;color:var(--text-muted);font:inherit;font-weight:600;padding:8px 10px;border-radius:10px;cursor:pointer}
+  .feed-rail li button:hover{background:var(--surface-muted);color:var(--text)}
+  .feed-rail-search{width:100%;min-height:44px;border:1px solid var(--border);border-radius:999px;background:var(--surface-muted);color:var(--text-muted);font:inherit;cursor:pointer}
+  .feed-shell--home .feed-rail{background:#0b0a09;border-left-color:#2c2619;color:#f3ecdd}
+  .feed-shell--home .feed-rail li button{color:#a99f8a}
+  .feed-shell--home .feed-rail li button:hover{background:#171410;color:#f3ecdd}
+  .feed-shell--home .feed-rail-search{background:#171410;border-color:#2c2619;color:#a99f8a}
+}
+.profile-photo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
+.profile-photo-grid img{width:100%;aspect-ratio:1;object-fit:cover;display:block}

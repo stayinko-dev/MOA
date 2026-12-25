@@ -200,6 +200,7 @@ export function ProfileScreen({
   const { copy, locale } = useLocale();
   const [profile, setProfile] = useState<MyProfile | null>(null);
   const [posts, setPosts] = useState<MyPost[] | null>(null);
+  const [postsTab, setPostsTab] = useState<'posts' | 'photos'>('posts');
   const [loadFailed, setLoadFailed] = useState(false);
   const [postsFailed, setPostsFailed] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -896,6 +897,15 @@ export function ProfileScreen({
           </Suspense>
 
           <h3 className="profile-posts-title">{copy.profile.myPosts}</h3>
+          <div className="feed-chips" role="tablist" aria-label={copy.profile.myPosts}>
+            {(['posts', 'photos'] as const).map((t) => (
+              <button key={t} type="button" role="tab" aria-selected={postsTab === t}
+                className={postsTab === t ? 'feed-chip is-on' : 'feed-chip'}
+                onClick={() => setPostsTab(t)}>
+                {t === 'posts' ? copy.profile.postsTab : copy.profile.photosTab}
+              </button>
+            ))}
+          </div>
           {pinError && <p className="feed-compose-error" role="alert">{pinError}</p>}
           {postsFailed ? (
             <p className="feed-empty">{copy.profile.postsError}</p>
@@ -903,6 +913,16 @@ export function ProfileScreen({
             <p className="feed-empty" role="status">{copy.profile.loading}</p>
           ) : posts.length === 0 ? (
             <p className="feed-empty">{copy.profile.noPosts}</p>
+          ) : postsTab === 'photos' ? (
+            sortProfilePosts(posts).flatMap((post) => post.imageUrls).length === 0 ? (
+              <p className="feed-empty">{copy.profile.noPhotos}</p>
+            ) : (
+              <div className="profile-photo-grid">
+                {sortProfilePosts(posts).flatMap((post) => post.imageUrls.map((url, i) => (
+                  <img key={`${post.id}-${i}`} src={url} alt="" loading="lazy" decoding="async" />
+                )))}
+              </div>
+            )
           ) : (
             <div className="feed-list">
               {sortProfilePosts(posts).map((post) => (

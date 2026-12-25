@@ -4,7 +4,7 @@
  *
  * Why embedded base64: binary files cannot ride the text snapshot
  * push used for PRs, so the images (ivory ground, espresso serif
- * MOA, gold dot — same look as public/icons/*.svg) travel as text
+ * MOAFANS, gold dot — same look as public/icons/*.svg) travel as text
  * here and are materialized during `npm run build`, which is what
  * GitHub Pages runs. Dimensions are verified from the PNG IHDR
  * before writing, so a corrupted payload fails the build loudly.

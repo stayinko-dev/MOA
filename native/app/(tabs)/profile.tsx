@@ -52,7 +52,7 @@ export default function ProfileScreen() {
       const { error } = await supabase.from('profiles').upsert({ id: session.user.id, username, display_name: profile.display_name.trim(), bio: profile.bio.trim(), region: profile.region.trim() || null, language: profile.language, interests: profile.interests }, { onConflict: 'id' });
       if (error) throw error;
       setProfile((prev) => ({ ...prev, username }));
-      Alert.alert('Profile saved', 'Your MOA profile has been updated.');
+      Alert.alert('Profile saved', 'Your MOAFANS profile has been updated.');
     } catch (error) { Alert.alert('Could not save profile', error instanceof Error ? error.message : 'Please try again.'); }
     finally { setSaving(false); }
   }

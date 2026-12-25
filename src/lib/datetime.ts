@@ -1,7 +1,7 @@
 /**
  * Shared date/time formatting.
  *
- * MOA serves members in many time zones, so every timestamp is rendered in
+ * MOAFANS serves members in many time zones, so every timestamp is rendered in
  * the viewer's own time zone (the browser default) with an international
  * date order, instead of each screen inventing its own format. Meetups keep
  * the event's stored time zone when one is provided, because an offline

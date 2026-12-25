@@ -146,7 +146,7 @@ function InvitePanel() {
                           )}
                         <span className="conversation-main">
                           <strong>
-                            {entry.displayName || entry.username || 'MOA'}
+                            {entry.displayName || entry.username || 'MOAFANS'}
                             {entry.username && (
                               <span className="conversation-kind"> @{entry.username}</span>
                             )}

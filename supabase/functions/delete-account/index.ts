@@ -1,4 +1,4 @@
-// MOA account deletion (Supabase Edge Function).
+// MOAFANS account deletion (Supabase Edge Function).
 //
 // Deletes the account of whoever the caller's JWT belongs to. There is no
 // user-id parameter, so one member can never delete another. Deploy with:

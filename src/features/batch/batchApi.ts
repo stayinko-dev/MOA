@@ -71,7 +71,7 @@ export async function getMemberRecommendations(): Promise<MemberRecommendation[]
   const candidates = (profiles.data ?? []).map((row: any) => ({
     id: row.id as string,
     username: row.username ?? 'member',
-    displayName: row.display_name || row.username || 'MOA member',
+    displayName: row.display_name || row.username || 'MOAFANS member',
     city: row.city ?? '',
     interests: Array.isArray(row.interests) ? row.interests.filter(Boolean) : [],
     visibility: (row.visibility ?? 'public') as 'public' | 'followers' | 'private',

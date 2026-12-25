@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { authStorage } from './supabaseStorage';
 
-// MOA production Supabase project (moa-development); previous project was deleted.
+// MOAFANS production Supabase project (moa-development); previous project was deleted.
 const MOA_SUPABASE_URL = 'https://cjqolkchlxkhpwmkneya.supabase.co';
 // Publishable keys are public by design (access is governed by RLS).
 const MOA_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_FSGFG8-U9djcNUSbwD0TIQ_I9yx7Zyp';

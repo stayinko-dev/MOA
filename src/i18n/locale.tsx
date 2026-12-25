@@ -97,7 +97,7 @@ export function LocaleProvider({ children }: PropsWithChildren) {
     // copy. While toggling, the previous dictionary stays on screen
     // (copy is non-null), so this only shows on first load.
     return (
-      <main className="screen-skeleton" role="status" aria-label="MOA">
+      <main className="screen-skeleton" role="status" aria-label="MOAFANS">
         <div className="feed-skeleton-card">
           <div className="feed-skeleton-line short" />
           <div className="feed-skeleton-photo" />

@@ -12,7 +12,7 @@ const labels = {
   place: '장소: {place}',
   going: '참석 {count}명',
   waitlisted: '대기 {count}명',
-  footer: 'MOA에서 공유했어요.',
+  footer: 'MOAFANS에서 공유했어요.',
 };
 
 describe('roster sharing', () => {
