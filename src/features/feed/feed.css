@@ -1007,15 +1007,9 @@
    sticky glass header, weak hero parallax, hover/micro motion.
    Reduced motion turns every effect off. */
 .feed-header{position:sticky;top:0;z-index:30;backdrop-filter:blur(14px);background:var(--bg-translucent)}
-.feed-menu-button{display:grid;place-items:center;width:42px;height:42px;border:1px solid var(--border);border-radius:50%;background:transparent;color:inherit;font-size:18px;cursor:pointer}
+.feed-more-button{font-size:20px;line-height:1}
 .feed-sidebar{display:none}
-.feed-drawer-nav{display:grid;gap:6px}
-.feed-drawer-nav button{display:flex;align-items:center;gap:12px;min-height:52px;padding:0 14px;border:0;border-radius:12px;background:none;color:inherit;font:inherit;font-weight:600;text-align:left;cursor:pointer}
-.feed-drawer-nav button.is-on{background:var(--surface-muted)}
-.feed-shell--home .feed-drawer-nav button.is-on{background:#f1e7d3;color:#c9a45c}
-.feed-shell--home .feed-menu-button{border-color:#4a3f28}
 @media (min-width:1024px){
-  .feed-menu-button{display:none}
   .feed-shell{padding-left:232px}
   .feed-sidebar{position:fixed;left:0;top:0;bottom:0;z-index:35;display:flex;flex-direction:column;gap:6px;width:232px;padding:26px 18px;border-right:1px solid var(--border);background:var(--surface)}
   .feed-sidebar-brand{font-family:Georgia,'Noto Serif KR',serif;font-size:30px;font-weight:500;letter-spacing:.14em;margin-bottom:22px}
@@ -1112,8 +1106,6 @@
 .feed-shell--home .feed-bottom-nav{background:rgba(250,246,238,.97);border-top:1px solid #e7dcc8}
 .feed-shell--home .feed-bottom-nav button{color:#8a7a63}
 .feed-shell--home .feed-bottom-nav button.is-on{color:#8a6420}
-.feed-shell--home .feed-drawer-nav button.is-on{background:#f1e7d3;color:#6f4f16}
-.feed-shell--home .feed-menu-button{border-color:#dcc9a3}
 .home-dark{background:#faf6ee;color:#191919}
 .home-dark .home-hero{min-height:min(88svh,820px);justify-content:center;padding:clamp(28px,6vw,72px);background:#faf6ee}
 .home-dark .home-hero-bg{left:auto;right:0;width:47%;height:100%;object-fit:cover;border-radius:999px 0 0 0;animation:none;transform:none}
