@@ -14,6 +14,7 @@ import {
 import { ReportDialog } from '../safety/ReportDialog';
 import { RoomSpecPanels } from './RoomSpecPanels';
 import { meetupCoverUrl } from './meetupCover';
+import { parseCountInput } from './numberInput';
 import {
   ROOM_FEATURE_KEYS, ROOM_TEMPLATES, flagsFromKeys, normalizeRoomFeatures,
   type RoomFeatureFlags, type RoomTemplateKey,
@@ -1085,8 +1086,8 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
       setMeetupError(m.createInvalid);
       return;
     }
-    const cap = capacity.trim() ? Number(capacity) : null;
-    if (cap !== null && (!Number.isInteger(cap) || cap <= 0)) {
+    const cap = parseCountInput(capacity);
+    if (cap === undefined || (cap !== null && cap <= 0)) {
       setMeetupError(m.createInvalid);
       return;
     }
@@ -1630,7 +1631,7 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
             <label className="profile-field">
               <span>{m.fieldCapacity}</span>
               <input value={capacity} inputMode="numeric" placeholder={m.capacityPlaceholder}
-                onChange={(e) => setCapacity(e.target.value.replace(/[^0-9]/g, ''))} />
+                onChange={(e) => setCapacity(e.target.value)} />
             </label>
             <p className="feed-field-label">{g.repeatLabel}</p>
             <div className="feed-chips feed-topic-picker" role="radiogroup" aria-label={g.repeatLabel}>

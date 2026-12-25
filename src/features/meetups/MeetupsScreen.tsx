@@ -13,6 +13,7 @@ import {
 } from './meetupsApi';
 import { buildRosterCsv, rosterFileName } from './hostTools';
 import { meetupCoverUrl } from './meetupCover';
+import { parseCountInput } from './numberInput';
 import {
   buildMeetupIcs, daysUntil, googleCalendarUrl, groupAttendees, mapLinks,
   meetupIcsFileName, seatsLeft, summarizeReviews,
@@ -397,13 +398,13 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onO
       setCreateError(m.createInvalid);
       return;
     }
-    const cap = capacity.trim() ? Number(capacity) : null;
-    if (cap !== null && (!Number.isInteger(cap) || cap <= 0)) {
+    const cap = parseCountInput(capacity);
+    if (cap === undefined || (cap !== null && cap <= 0)) {
       setCreateError(m.createInvalid);
       return;
     }
-    const priceKrw = price.trim() ? Number(price) : 0;
-    if (!Number.isInteger(priceKrw) || priceKrw < 0 || priceKrw > 10000000) {
+    const priceKrw = parseCountInput(price) ?? 0;
+    if (parseCountInput(price) === undefined || priceKrw > 10000000) {
       setCreateError(m.priceInvalid);
       return;
     }
@@ -485,15 +486,15 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onO
         <label className="profile-field">
           <span>{m.fieldCapacity}</span>
           <input value={capacity} inputMode="numeric" placeholder={m.capacityPlaceholder}
-            onChange={(e) => setCapacity(e.target.value.replace(/[^0-9]/g, ''))} />
+            onChange={(e) => setCapacity(e.target.value)} />
         </label>
 
         <label className="profile-field">
           <span>{m.fieldPrice}</span>
           <input value={price} inputMode="numeric" placeholder={m.pricePlaceholder}
-            onChange={(e) => setPrice(e.target.value.replace(/[^0-9]/g, ''))} />
+            onChange={(e) => setPrice(e.target.value)} />
         </label>
-        {Number(price || 0) > 0 && <p className="meetup-field-hint">{m.pricePaidNote}</p>}
+        {(parseCountInput(price) ?? 0) > 0 && <p className="meetup-field-hint">{m.pricePaidNote}</p>}
 
         <label className="profile-field">
           <span>{m.cover}</span>
@@ -534,7 +535,7 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onO
         </div>
 
         <p className="meetup-field-hint">{copy.trust.cancelPolicy}</p>
-        {Number(price || 0) > 0 && (
+        {(parseCountInput(price) ?? 0) > 0 && (
           <p className="meetup-field-hint">{copy.trust.refundPolicy}</p>
         )}
 

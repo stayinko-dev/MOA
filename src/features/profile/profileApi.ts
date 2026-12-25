@@ -138,8 +138,7 @@ export async function getMyProfile(): Promise<MyProfile> {
   // Pre-trigger account: try to create the row the trigger would have made.
   const meta = user.user_metadata ?? {};
   const raw = typeof meta.username === 'string' ? meta.username : '';
-  const cleaned = raw.replace(/[^a-zA-Z0-9_.]/g, '').slice(0, 30);
-  const username = cleaned.length >= 3 ? cleaned : `member_${user.id.slice(0, 8)}`;
+  const username = /^[a-zA-Z0-9_.]{3,30}$/.test(raw) ? raw : `member_${user.id.slice(0, 8)}`;
   const displayName = typeof meta.display_name === 'string' ? meta.display_name : '';
   const { data: created, error: insertError } = await supabase
     .from('profiles')
@@ -358,8 +357,7 @@ export async function completeOnboarding(input: {
     // made, then save once more instead of failing with a generic error.
     const meta = user.user_metadata ?? {};
     const raw = typeof meta.username === 'string' ? meta.username : '';
-    const cleaned = raw.replace(/[^a-zA-Z0-9_.]/g, '').slice(0, 30);
-    const username = cleaned.length >= 3 ? cleaned : `member_${user.id.slice(0, 8)}`;
+    const username = /^[a-zA-Z0-9_.]{3,30}$/.test(raw) ? raw : `member_${user.id.slice(0, 8)}`;
     const displayName = typeof meta.display_name === 'string' ? meta.display_name : '';
     await supabase.from('profiles')
       .insert({ id: user.id, username, display_name: displayName });

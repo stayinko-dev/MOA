@@ -9,6 +9,7 @@ import {
   ROOM_FEATURE_KEYS, normalizeRoomFeatures, roomUrl,
   type RoomFeatureFlags, type RoomFeatureKey,
 } from './roomFeatures';
+import { parseCountInput } from './numberInput';
 
 const NEXT_STATUS: RoomInquiryStatus[] = [
   'received', 'reviewing', 'quote_sent', 'reservation_requested',
@@ -84,10 +85,12 @@ export function RoomSpecPanels({ group, onChanged }: {
   async function saveInquiry(item: RoomInquiry) {
     const draft = drafts[item.id];
     if (!draft) return;
+    const quoteAmount = parseCountInput(draft.quote);
+    if (quoteAmount === undefined) { setError(r.inquiryError); return; }
     try {
       await updateRoomInquiry(item.id, {
         status: draft.status,
-        quoteAmount: draft.quote ? Number(draft.quote) : null,
+        quoteAmount,
         reply: draft.reply,
       });
       await load();
