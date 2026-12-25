@@ -1,5 +1,5 @@
 import './feed.css';
-import { Drawer, Dropdown, Modal } from '../../components/ui/kit';
+import { Modal } from '../../components/ui/kit';
 import { Fragment, Suspense, lazy, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { validateVideoFile, VIDEO_TYPES, MAX_VIDEO_SECONDS } from '../shorts/shortsApi';
 import { useLocale } from '../../i18n/locale';
@@ -609,7 +609,6 @@ function MediaViewer({ images, index, copy, onStep, onClose }: {
 export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   const { copy, locale } = useLocale();
   const [tab, setTab] = useState<Tab | 'notifications' | 'messages'>('home');
-  const [drawerOpen, setDrawerOpen] = useState(false);
   const [unreadMessages, setUnreadMessages] = useState(0);
   const [messageTarget, setMessageTarget] = useState<MessageTarget | null>(null);
   const [posts, setPosts] = useState<FeedPost[] | null>(null);
@@ -2383,10 +2382,6 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   return (
     <div className={tab === 'home' ? 'feed-shell feed-shell--home' : 'feed-shell'}>
       <header className="feed-header">
-        <button type="button" className="feed-menu-button" aria-label={copy.direction172.menu}
-          aria-haspopup="dialog" aria-expanded={drawerOpen} onClick={() => setDrawerOpen(true)}>
-          <span aria-hidden="true">☰</span>
-        </button>
         <button type="button" className="feed-brand" aria-label="MOAFANS" onClick={() => { setTab('home'); setComposing(false); setSelectedId(null); setMemberId(null); }}>MOA<span className="brand-fans">FANS</span></button>
         <span className="feed-header-actions">
         <button type="button" className="feed-bell-button"
@@ -2423,12 +2418,10 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
             </span>
           )}
         </button>
-        <Dropdown label={copy.direction172.more} items={[
-          { label: copy.home.my, onSelect: () => { setTab('profile'); setComposing(false); setSelectedId(null); setMemberId(null); } },
-          { label: copy.header.notifications, onSelect: () => { setTab('notifications'); setComposing(false); setSelectedId(null); setMemberId(null); } },
-          { label: copy.social.messagesTitle, onSelect: () => { setTab('messages'); setMessageTarget(null); setComposing(false); setSelectedId(null); setMemberId(null); } },
-          { label: copy.header.logout, onSelect: onLogout },
-        ]} />
+        <button type="button" className="feed-bell-button feed-more-button"
+          aria-label={copy.direction172.more}>
+          <span aria-hidden="true">☰</span>
+        </button>
         </span>
       </header>
 
@@ -2463,25 +2456,6 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
         </ul>
       </aside>
 
-      <Drawer open={drawerOpen} label={copy.direction172.menu}
-        closeLabel={copy.direction172.close} onClose={() => setDrawerOpen(false)}>
-        <nav className="feed-drawer-nav" aria-label={copy.primaryNavigation}>
-          {([
-            { id: 'home' as const, label: copy.feed.navHome },
-              { id: 'community' as const, label: copy.home.community },
-            { id: 'profile' as const, label: copy.home.my },
-          ]).map((t) => (
-            <button key={t.id} type="button" aria-current={tab === t.id ? 'page' : undefined}
-              className={tab === t.id ? 'is-on' : ''}
-              onClick={() => { setTab(t.id); setComposing(false); setSelectedId(null); setMemberId(null); setDrawerOpen(false); }}>
-              <TabIcon tab={t.id} /><span>{t.label}</span>
-            </button>
-          ))}
-          <button type="button" onClick={() => { setDrawerOpen(false); setCreateOpen(true); }}>
-            <span aria-hidden="true">+</span><span>{copy.home.create}</span>
-          </button>
-        </nav>
-      </Drawer>
 
       <main id="main-content" tabIndex={-1} className="feed-main">
         {safetyNote && <p className="profile-saved" role="status">{safetyNote}</p>}
