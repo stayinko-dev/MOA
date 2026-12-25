@@ -75,7 +75,7 @@ describe('OnboardingScreen chips and actions', () => {
 
     await user.click(screen.getByRole('button', { name: '독서' }));
     await user.click(screen.getByRole('button', { name: '서울' }));
-    await user.click(screen.getByRole('button', { name: '맞는 모임 보기' }));
+    await user.click(screen.getByRole('button', { name: '맞는 커뮤니티 보기' }));
 
     expect(completeOnboarding).toHaveBeenCalledWith({
       interests: ['Books'],
@@ -105,7 +105,7 @@ describe('OnboardingScreen chips and actions', () => {
     const user = userEvent.setup();
     const onDone = renderScreen();
 
-    await user.click(screen.getByRole('button', { name: '맞는 모임 보기' }));
+    await user.click(screen.getByRole('button', { name: '맞는 커뮤니티 보기' }));
 
     expect(completeOnboarding).not.toHaveBeenCalled();
     expect(onDone).not.toHaveBeenCalled();
@@ -132,7 +132,7 @@ describe('OnboardingScreen chips and actions', () => {
 
     await user.click(screen.getByRole('button', { name: '독서' }));
     await user.click(screen.getByRole('button', { name: '서울' }));
-    await user.click(screen.getByRole('button', { name: '맞는 모임 보기' }));
+    await user.click(screen.getByRole('button', { name: '맞는 커뮤니티 보기' }));
 
     // Local-first: never trapped on setup; picks are kept for retry.
     expect(onDone).toHaveBeenCalledTimes(1);
