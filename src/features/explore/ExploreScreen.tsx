@@ -32,7 +32,7 @@ import {
 } from '../batch/Batch7Panels';
 import { getMyDiscoveryProfile } from '../batch/batch7Api';
 import {
-  InterestTrendsPanel, MeetupRecommendPanel,
+  InterestTrendsPanel,
 } from '../batch/Batch9Panels';
 import { RegionStatsPanel } from '../batch/Batch13Panels';
 import { RegionCardsPanel } from '../batch/Batch33Panels';
@@ -50,9 +50,6 @@ const SearchTopicsPanel = lazy(() =>
   import('../batch/Batch53Panels')
     .then((m) => ({ default: m.SearchTopicsPanel })));
 // Batch unit 54: free meetups load with the explore home.
-const FreeMeetupsPanel = lazy(() =>
-  import('../batch/Batch54Panels')
-    .then((m) => ({ default: m.FreeMeetupsPanel })));
 // Batch unit 55: weekly challenges load with the explore home.
 const WeeklyChallengesPanel = lazy(() =>
   import('../batch/Batch55Panels')
@@ -70,25 +67,13 @@ const GroupsByRegionPanel = lazy(() =>
   import('../batch/Batch58Panels')
     .then((m) => ({ default: m.GroupsByRegionPanel })));
 // Batch unit 59: popular meetup topics under groups by region.
-const PopularMeetupTopicsPanel = lazy(() =>
-  import('../batch/Batch59Panels')
-    .then((m) => ({ default: m.PopularMeetupTopicsPanel })));
 // Batch unit 60: meetups starting today under popular topics.
-const TodayMeetupsPanel = lazy(() =>
-  import('../batch/Batch60Panels')
-    .then((m) => ({ default: m.TodayMeetupsPanel })));
 // Batch unit 61: weekend challenges under today's meetups.
 const WeekendChallengesPanel = lazy(() =>
   import('../batch/Batch61Panels')
     .then((m) => ({ default: m.WeekendChallengesPanel })));
 // Batch unit 62: new meetups under weekend challenges.
-const NewMeetupsPanel = lazy(() =>
-  import('../batch/Batch62Panels')
-    .then((m) => ({ default: m.NewMeetupsPanel })));
 // Batch unit 63: my-region meetups under new meetups.
-const MyRegionMeetupsPanel = lazy(() =>
-  import('../batch/Batch63Panels')
-    .then((m) => ({ default: m.MyRegionMeetupsPanel })));
 // Batch unit 64: challenges by category under my-region meetups.
 const ChallengesByCategoryPanel = lazy(() =>
   import('../batch/Batch64Panels')
@@ -102,41 +87,26 @@ const GroupActivityRankPanel = lazy(() =>
   import('../batch/Batch66Panels')
     .then((m) => ({ default: m.GroupActivityRankPanel })));
 // Batch unit 67: meetup region ranking under group activity.
-const MeetupRegionRankPanel = lazy(() =>
-  import('../batch/Batch67Panels')
-    .then((m) => ({ default: m.MeetupRegionRankPanel })));
 // Batch unit 68: challenge category ranking under meetup regions.
 const ChallengeCategoryRankPanel = lazy(() =>
   import('../batch/Batch68Panels')
     .then((m) => ({ default: m.ChallengeCategoryRankPanel })));
 // Batch unit 69: meetup topic ranking under challenge topics.
-const MeetupTopicRankPanel = lazy(() =>
-  import('../batch/Batch69Panels')
-    .then((m) => ({ default: m.MeetupTopicRankPanel })));
 // Batch unit 70: group region ranking under meetup topics.
 const ExploreGroupRegionPanel = lazy(() =>
   import('../batch/Batch70Panels')
     .then((m) => ({ default: m.ExploreGroupRegionPanel })));
 // Batch unit 71: meetup category ranking under group regions.
-const MeetupCategoryRankPanel = lazy(() =>
-  import('../batch/Batch71Panels')
-    .then((m) => ({ default: m.MeetupCategoryRankPanel })));
 // Batch unit 72: group topic ranking under meetup categories.
 const GroupTopicRankPanel = lazy(() =>
   import('../batch/Batch72Panels')
     .then((m) => ({ default: m.GroupTopicRankPanel })));
 // Batch unit 73: meetup region trend under group topic ranking.
-const MeetupRegionTrendPanel = lazy(() =>
-  import('../batch/Batch73Panels')
-    .then((m) => ({ default: m.MeetupRegionTrendPanel })));
 // Batch unit 74: challenge regions under meetup region trend.
 const ChallengeRegionsPanel = lazy(() =>
   import('../batch/Batch74Panels')
     .then((m) => ({ default: m.ChallengeRegionsPanel })));
 // Batch unit 75: meetup category trend under challenge regions.
-const MeetupCategoryTrendPanel = lazy(() =>
-  import('../batch/Batch75Panels')
-    .then((m) => ({ default: m.MeetupCategoryTrendPanel })));
 // Batch unit 76: group topic trend under meetup category trend.
 const GroupTopicTrendPanel = lazy(() =>
   import('../batch/Batch76Panels')
@@ -154,9 +124,6 @@ const GroupRegionTrendPanel = lazy(() =>
   import('../batch/Batch79Panels')
     .then((m) => ({ default: m.GroupRegionTrendPanel })));
 // Batch unit 80: meetup topic trend under group region trend.
-const MeetupTopicTrendPanel = lazy(() =>
-  import('../batch/Batch80Panels')
-    .then((m) => ({ default: m.MeetupTopicTrendPanel })));
 // Batch unit 81: challenge region trend under meetup topic trend.
 const ChallengeRegionTrendPanel = lazy(() =>
   import('../batch/Batch81Panels')
@@ -577,7 +544,6 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
   const tabs: { id: ExploreTab; label: string }[] = [
     { id: 'posts', label: x.tabPosts },
     { id: 'members', label: x.tabMembers },
-    { id: 'meetups', label: x.tabMeetups },
     { id: 'challenges', label: x.tabChallenges },
   ];
 
@@ -790,15 +756,6 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
           )}
           {home && (
             <Suspense fallback={null}>
-              <FreeMeetupsPanel
-                meetups={home.allMeetups}
-                topicLabel={topicLabel}
-                onOpenMeetup={onOpenMeetup}
-              />
-            </Suspense>
-          )}
-          {home && (
-            <Suspense fallback={null}>
               <WeeklyChallengesPanel
                 challenges={home.allChallenges}
                 topicLabel={topicLabel}
@@ -995,28 +952,6 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
           )}
           {home && (
             <Suspense fallback={null}>
-              <PopularMeetupTopicsPanel
-                meetups={home.allMeetups}
-                topicLabel={topicLabel}
-                onPickTopic={(t) => { setCategory('all'); setTopic(t); }}
-              />
-            </Suspense>
-          )}
-          {home && (
-            <Suspense fallback={null}>
-              <TodayMeetupsPanel
-                meetups={home.allMeetups}
-                topicLabel={topicLabel}
-                onOpenMeetup={(meetupId) => {
-                  const meetup = home.allMeetups.find(
-                    (item) => item.id === meetupId);
-                  if (meetup) onOpenMeetup(meetup);
-                }}
-              />
-            </Suspense>
-          )}
-          {home && (
-            <Suspense fallback={null}>
               <WeekendChallengesPanel
                 challenges={home.allChallenges}
                 topicLabel={topicLabel}
@@ -1024,34 +959,6 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
                   const challenge = home.allChallenges.find(
                     (item) => item.id === challengeId);
                   if (challenge) onOpenChallenge(challenge);
-                }}
-              />
-            </Suspense>
-          )}
-          {home && (
-            <Suspense fallback={null}>
-              <NewMeetupsPanel
-                meetups={home.allMeetups}
-                topicLabel={topicLabel}
-                onOpenMeetup={(meetupId) => {
-                  const meetup = home.allMeetups.find(
-                    (item) => item.id === meetupId);
-                  if (meetup) onOpenMeetup(meetup);
-                }}
-              />
-            </Suspense>
-          )}
-          {home && (
-            <Suspense fallback={null}>
-              <MyRegionMeetupsPanel
-                meetups={home.allMeetups}
-                myCity={myDiscovery?.city ?? ''}
-                favoriteRegions={favorites.regions}
-                topicLabel={topicLabel}
-                onOpenMeetup={(meetupId) => {
-                  const meetup = home.allMeetups.find(
-                    (item) => item.id === meetupId);
-                  if (meetup) onOpenMeetup(meetup);
                 }}
               />
             </Suspense>
@@ -1098,14 +1005,6 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
           )}
           {home && (
             <Suspense fallback={null}>
-              <MeetupRegionRankPanel
-                meetups={home.allMeetups}
-                onPickRegion={setBrowseRegion}
-              />
-            </Suspense>
-          )}
-          {home && (
-            <Suspense fallback={null}>
               <ChallengeCategoryRankPanel
                 challenges={home.allChallenges}
                 topicLabel={topicLabel}
@@ -1114,20 +1013,6 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
                   const challenge = home.allChallenges.find(
                     (item) => item.id === challengeId);
                   if (challenge) onOpenChallenge?.(challenge);
-                }}
-              />
-            </Suspense>
-          )}
-          {home && (
-            <Suspense fallback={null}>
-              <MeetupTopicRankPanel
-                meetups={home.allMeetups}
-                topicLabel={topicLabel}
-                onPickTopic={(t) => { setCategory('all'); setTopic(t); }}
-                onOpenMeetup={(meetupId) => {
-                  const meetup = home.allMeetups.find(
-                    (item) => item.id === meetupId);
-                  if (meetup) onOpenMeetup(meetup);
                 }}
               />
             </Suspense>
@@ -1148,20 +1033,6 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
           )}
           {home && (
             <Suspense fallback={null}>
-              <MeetupCategoryRankPanel
-                meetups={home.allMeetups}
-                topicLabel={topicLabel}
-                onPickTopic={(t) => { setCategory('all'); setTopic(t); }}
-                onOpenMeetup={(meetupId) => {
-                  const meetup = home.allMeetups.find(
-                    (item) => item.id === meetupId);
-                  if (meetup) onOpenMeetup(meetup);
-                }}
-              />
-            </Suspense>
-          )}
-          {home && (
-            <Suspense fallback={null}>
               <GroupTopicRankPanel
                 groups={home.allGroups}
                 topicLabel={topicLabel}
@@ -1176,39 +1047,12 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
           )}
           {home && (
             <Suspense fallback={null}>
-              <MeetupRegionTrendPanel
-                meetups={home.allMeetups}
-                onPickRegion={setBrowseRegion}
-                onOpenMeetup={(meetupId) => {
-                  const meetup = home.allMeetups.find(
-                    (item) => item.id === meetupId);
-                  if (meetup) onOpenMeetup(meetup);
-                }}
-              />
-            </Suspense>
-          )}
-          {home && (
-            <Suspense fallback={null}>
               <ChallengeRegionsPanel
                 challenges={home.allChallenges}
                 onOpenChallenge={(challengeId) => {
                   const challenge = home.allChallenges.find(
                     (item) => item.id === challengeId);
                   if (challenge) onOpenChallenge(challenge);
-                }}
-              />
-            </Suspense>
-          )}
-          {home && (
-            <Suspense fallback={null}>
-              <MeetupCategoryTrendPanel
-                meetups={home.allMeetups}
-                topicLabel={topicLabel}
-                onPickTopic={(t) => { setCategory('all'); setTopic(t); }}
-                onOpenMeetup={(meetupId) => {
-                  const meetup = home.allMeetups.find(
-                    (item) => item.id === meetupId);
-                  if (meetup) onOpenMeetup(meetup);
                 }}
               />
             </Suspense>
@@ -1267,20 +1111,6 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
                   const group = home.allGroups.find(
                     (item) => item.id === groupId);
                   if (group) onOpenGroup?.(group);
-                }}
-              />
-            </Suspense>
-          )}
-          {home && (
-            <Suspense fallback={null}>
-              <MeetupTopicTrendPanel
-                meetups={home.allMeetups}
-                topicLabel={topicLabel}
-                onPickTopic={(t) => { setCategory('all'); setTopic(t); }}
-                onOpenMeetup={(meetupId) => {
-                  const meetup = home.allMeetups.find(
-                    (item) => item.id === meetupId);
-                  if (meetup) onOpenMeetup(meetup);
                 }}
               />
             </Suspense>
@@ -1521,18 +1351,6 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
               ))}
           </div>
 
-          <h3>{xt.categoryMeetups}</h3>
-          {categoryDetail && categoryDetail.meetups.length > 0 ? (
-            <div className="meetup-list">{categoryDetail.meetups.map(meetupCard)}</div>
-          ) : (
-            <p className="explore-home-empty">{xt.categoryEmpty}{' '}
-              {onCreate && (
-                <button type="button" className="home-inline-link"
-                  onClick={() => onCreate('meetup')}>{copy.meetups.create}</button>
-              )}
-            </p>
-          )}
-
           <h3>{xt.categoryGroups}</h3>
           {categoryDetail && categoryDetail.groups.length > 0 ? (
             <div className="meetup-list">
@@ -1649,13 +1467,6 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
         }} />
       )}
 
-      {!searching && !categoryDetailId && home && (
-        <MeetupRecommendPanel
-          meetups={home.allMeetups}
-          sample={home.meetupsSample}
-          onOpenMeetup={onOpenMeetup}
-        />
-      )}
 
       {!searching && !categoryDetailId && (
         <div className="explore-home">
@@ -1847,7 +1658,7 @@ export function ExploreScreen({ onOpenPost, onOpenMember, onOpenMeetup, onOpenCh
             <p className="explore-home-empty">{x.homeEmpty}{' '}
               {onCreate && (
                 <button type="button" className="home-inline-link"
-                  onClick={() => onCreate('meetup')}>{copy.meetups.create}</button>
+                  onClick={() => onCreate('group')}>{copy.home.createGroup}</button>
               )}
             </p>
           )}

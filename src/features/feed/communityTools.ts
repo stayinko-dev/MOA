@@ -22,7 +22,9 @@ export const COMMUNITY_SUB_KEY = 'moa-community-sub-v1';
 export function parseCommunitySub(raw: string | null): CommunitySub {
   // Batch 177: classification removed from the screen. Only meetups and
   // Room spec: the rooms tab lists rooms; feed lives on home.
-  return raw === 'meetups' ? 'meetups' : 'groups';
+  // Batch 185: meetups removed from the screen; old memory lands on groups.
+  void raw;
+  return 'groups';
 }
 
 const DAY_MS = 24 * 3600_000;
