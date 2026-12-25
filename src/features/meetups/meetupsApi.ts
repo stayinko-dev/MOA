@@ -917,6 +917,11 @@ export type Group = {
   status?: 'active' | 'archived';
   /** Storage path of the cover, kept so a duplicate can reuse it. */
   coverPath?: string | null;
+  /** Room spec: host-chosen features. Default board+chat on. */
+  boardEnabled?: boolean;
+  chatEnabled?: boolean;
+  serviceEnabled?: boolean;
+  inquiryEnabled?: boolean;
 };
 
 export type GroupsResult = { groups: Group[]; sample: boolean };
@@ -941,6 +946,8 @@ function sampleGroups(): Group[] {
     sample: true,
     status: 'active' as const,
     coverPath: null,
+    boardEnabled: true, chatEnabled: true,
+    serviceEnabled: false, inquiryEnabled: false,
   }));
 }
 
@@ -1021,6 +1028,13 @@ export async function getGroups(): Promise<GroupsResult> {
       if (row.is_seed) seedGroupIds.add(row.id);
     });
 
+    const featureByGroup = new Map<string, any>();
+    const { data: featureRows } = await supabase
+      .from('communities')
+      .select('id,board_enabled,chat_enabled,service_enabled,inquiry_enabled')
+      .in('id', data.map((row: any) => row.id));
+    (featureRows ?? []).forEach((row: any) => featureByGroup.set(row.id, row));
+
     const groups = await Promise.all(data.map(async (row: any): Promise<Group> => {
       const membership = myMemberships.get(row.id);
       const counts = eventsByGroup.get(row.id);
@@ -1047,6 +1061,10 @@ export async function getGroups(): Promise<GroupsResult> {
         createdAt: row.created_at ?? '',
         status: row.status === 'archived' ? 'archived' as const : 'active' as const,
         coverPath: row.cover_path ?? null,
+        boardEnabled: featureByGroup.get(row.id)?.board_enabled !== false,
+        chatEnabled: featureByGroup.get(row.id)?.chat_enabled !== false,
+        serviceEnabled: featureByGroup.get(row.id)?.service_enabled === true,
+        inquiryEnabled: featureByGroup.get(row.id)?.inquiry_enabled === true,
       };
     }));
     // Archived groups leave discovery: only their members still see
@@ -1076,6 +1094,11 @@ export type CreateGroupInput = {
   description: string;
   topic: string;
   joinPolicy: 'open' | 'approval';
+  visibility?: 'public' | 'private';
+  boardEnabled?: boolean;
+  chatEnabled?: boolean;
+  serviceEnabled?: boolean;
+  inquiryEnabled?: boolean;
   coverFile?: File | null;
   /** Admin seed tool only: label the group as sample data. */
   isSeed?: boolean;
@@ -1097,24 +1120,37 @@ export async function createGroup(input: CreateGroupInput): Promise<string> {
       .from('moa-media').upload(coverPath, blob, { contentType: 'image/jpeg' });
     if (uploadError) throw uploadError;
   }
-  const { data, error } = await supabase
+  const base = {
+    created_by: userId,
+    name,
+    description: input.description.trim().slice(0, 1000),
+    topic: input.topic,
+    cover_path: coverPath,
+    visibility: input.visibility ?? 'public',
+    join_policy: input.visibility === 'private' ? 'approval' : input.joinPolicy,
+    status: 'active',
+  };
+  let { data, error } = await supabase
     .from('communities')
     .insert({
-      created_by: userId,
-      name,
-      description: input.description.trim().slice(0, 1000),
-      topic: input.topic,
-      cover_path: coverPath,
-      visibility: 'public',
-      join_policy: input.joinPolicy,
-      status: 'active',
+      ...base,
+      board_enabled: input.boardEnabled !== false,
+      chat_enabled: input.chatEnabled !== false,
+      service_enabled: input.serviceEnabled === true,
+      inquiry_enabled: input.inquiryEnabled === true,
     })
     .select('id')
     .single();
+  if (error && /board_enabled|chat_enabled|service_enabled|inquiry_enabled/.test(error.message ?? '')) {
+    // Room-spec migration not applied yet: create the room plainly.
+    ({ data, error } = await supabase
+      .from('communities').insert(base).select('id').single());
+  }
   if (error) {
     if (coverPath) await supabase.storage.from('moa-media').remove([coverPath]);
     throw error;
   }
+  if (!data) throw new Error('create-failed');
   if (input.isSeed) await markSeed(supabase, 'communities', data.id);
   return data.id as string;
 }
@@ -1382,4 +1418,117 @@ export async function rescheduleMeetup(
     .select('id');
   if (error) throw error;
   if (!data || data.length === 0) throw new Error('not-manager');
+}
+
+/* Room spec: host feature toggles + business inquiries. */
+
+export type RoomFeatures = {
+  boardEnabled: boolean;
+  chatEnabled: boolean;
+  serviceEnabled: boolean;
+  inquiryEnabled: boolean;
+};
+
+export async function updateRoomFeatures(
+  communityId: string, features: RoomFeatures,
+): Promise<void> {
+  if (!features.boardEnabled && !features.chatEnabled) {
+    throw new Error('room-feature-required');
+  }
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  const { error } = await supabase.from('communities').update({
+    board_enabled: features.boardEnabled,
+    chat_enabled: features.chatEnabled,
+    service_enabled: features.serviceEnabled,
+    inquiry_enabled: features.inquiryEnabled,
+  }).eq('id', communityId);
+  if (error) throw error;
+}
+
+export async function setCommunityPostHidden(
+  postId: string, hidden: boolean,
+): Promise<void> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  const { error } = await supabase.from('community_posts')
+    .update({ hidden_at: hidden ? new Date().toISOString() : null })
+    .eq('id', postId);
+  if (error) throw error;
+}
+
+export type RoomInquiryStatus =
+  | 'received' | 'reviewing' | 'quote_sent' | 'reservation_requested'
+  | 'confirmed' | 'completed' | 'cancelled' | 'rejected';
+
+export type RoomInquiry = {
+  id: string;
+  communityId: string;
+  requesterId: string;
+  mine: boolean;
+  body: string;
+  startsOn: string | null;
+  endsOn: string | null;
+  status: RoomInquiryStatus;
+  quoteAmount: number | null;
+  reply: string;
+  createdAt: string;
+};
+
+export async function getRoomInquiries(
+  communityId: string,
+): Promise<RoomInquiry[]> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return [];
+  const { data: sessionData } = await supabase.auth.getSession();
+  const myId = sessionData.session?.user.id ?? null;
+  const { data, error } = await supabase.from('room_inquiries')
+    .select('id,community_id,requester_id,body,starts_on,ends_on,status,quote_amount,reply,created_at')
+    .eq('community_id', communityId)
+    .order('created_at', { ascending: false })
+    .limit(100);
+  if (error) return [];
+  return (data ?? []).map((row: any) => ({
+    id: row.id, communityId: row.community_id,
+    requesterId: row.requester_id, mine: row.requester_id === myId,
+    body: row.body ?? '', startsOn: row.starts_on ?? null,
+    endsOn: row.ends_on ?? null, status: row.status,
+    quoteAmount: row.quote_amount ?? null, reply: row.reply ?? '',
+    createdAt: row.created_at ?? '',
+  }));
+}
+
+export async function createRoomInquiry(input: {
+  communityId: string; body: string;
+  startsOn?: string | null; endsOn?: string | null;
+}): Promise<void> {
+  const body = input.body.trim();
+  if (body.length < 2) throw new Error('invalid-body');
+  if (input.startsOn && input.endsOn && input.endsOn < input.startsOn) {
+    throw new Error('invalid-dates');
+  }
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  const userId = await requireUserId(supabase);
+  const { error } = await supabase.from('room_inquiries').insert({
+    community_id: input.communityId, requester_id: userId, body,
+    starts_on: input.startsOn || null, ends_on: input.endsOn || null,
+  });
+  if (error) throw error;
+}
+
+export async function updateRoomInquiry(
+  inquiryId: string,
+  patch: { status: RoomInquiryStatus; quoteAmount?: number | null; reply?: string },
+): Promise<void> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('not-configured');
+  const { error } = await supabase.from('room_inquiries').update({
+    status: patch.status,
+    ...(patch.quoteAmount !== undefined
+      ? { quote_amount: patch.quoteAmount } : {}),
+    ...(patch.reply !== undefined ? { reply: patch.reply } : {}),
+    updated_at: new Date().toISOString(),
+  }).eq('id', inquiryId);
+  if (error) throw error;
 }

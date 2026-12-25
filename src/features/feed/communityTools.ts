@@ -21,8 +21,8 @@ export const COMMUNITY_SUB_KEY = 'moa-community-sub-v1';
 /** Parse the device-remembered subtab; unknown values land on overview. */
 export function parseCommunitySub(raw: string | null): CommunitySub {
   // Batch 177: classification removed from the screen. Only meetups and
-  // posts are visible; older remembered subtabs land on meetups.
-  return raw === 'meetups' ? 'meetups' : 'feed';
+  // Room spec: the rooms tab lists rooms; feed lives on home.
+  return raw === 'meetups' ? 'meetups' : 'groups';
 }
 
 const DAY_MS = 24 * 3600_000;

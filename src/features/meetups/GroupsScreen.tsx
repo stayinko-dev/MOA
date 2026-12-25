@@ -12,6 +12,7 @@ import {
   type BoardCategory,
 } from './meetupsApi';
 import { ReportDialog } from '../safety/ReportDialog';
+import { RoomSpecPanels } from './RoomSpecPanels';
 import { EmptyState } from '../../components/EmptyState';
 import { CommunityInviteButton } from '../social/GrowthPanel';
 import { formatDateTime, viewerTimeZone } from '../../lib/datetime';
@@ -366,6 +367,10 @@ export function GroupsScreen({ focusGroupId, startCreating = false, onOpenMeetup
   const [description, setDescription] = useState('');
   const [draftTopic, setDraftTopic] = useState<string>(MEETUP_TOPICS[0]);
   const [joinPolicy, setJoinPolicy] = useState<'open' | 'approval'>('open');
+  const [visibility, setVisibility] = useState<'public' | 'private'>('public');
+  const [preset, setPreset] = useState<'chat' | 'board' | 'both'>('both');
+  const [serviceOn, setServiceOn] = useState(false);
+  const [inquiryOn, setInquiryOn] = useState(false);
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [coverPreview, setCoverPreview] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -462,6 +467,11 @@ export function GroupsScreen({ focusGroupId, startCreating = false, onOpenMeetup
     try {
       const id = await createGroup({
         name, description, topic: draftTopic, joinPolicy, coverFile,
+        visibility,
+        boardEnabled: preset !== 'chat',
+        chatEnabled: preset !== 'board',
+        serviceEnabled: serviceOn,
+        inquiryEnabled: inquiryOn,
       });
       setName(''); setDescription(''); setJoinPolicy('open');
       setCoverFile(null); setCoverPreview(null);
@@ -539,6 +549,38 @@ export function GroupsScreen({ focusGroupId, startCreating = false, onOpenMeetup
         <p className="meetup-field-hint">
           {joinPolicy === 'open' ? m.joinOpenNote : m.joinApprovalNote}
         </p>
+        <p className="feed-field-label">{copy.roomSpec.visibility}</p>
+        <div className="feed-chips feed-topic-picker" role="radiogroup" aria-label={copy.roomSpec.visibility}>
+          {(['public', 'private'] as const).map((v) => (
+            <button key={v} type="button" role="radio" aria-checked={visibility === v}
+              className={visibility === v ? 'feed-chip is-on' : 'feed-chip'}
+              onClick={() => setVisibility(v)}>
+              {v === 'public' ? copy.roomSpec.publicRoom : copy.roomSpec.privateRoom}
+            </button>
+          ))}
+        </div>
+        {visibility === 'private' && (
+          <p className="meetup-field-hint">{copy.roomSpec.privateNote}</p>
+        )}
+        <p className="feed-field-label">{copy.roomSpec.featurePreset}</p>
+        <div className="feed-chips feed-topic-picker" role="radiogroup" aria-label={copy.roomSpec.featurePreset}>
+          {(['chat', 'board', 'both'] as const).map((v) => (
+            <button key={v} type="button" role="radio" aria-checked={preset === v}
+              className={preset === v ? 'feed-chip is-on' : 'feed-chip'}
+              onClick={() => setPreset(v)}>
+              {v === 'chat' ? copy.roomSpec.chatRoom
+                : v === 'board' ? copy.roomSpec.boardRoom
+                  : copy.roomSpec.bothRoom}
+            </button>
+          ))}
+          <button type="button" aria-pressed={serviceOn}
+            className={serviceOn ? 'feed-chip is-on' : 'feed-chip'}
+            onClick={() => setServiceOn(!serviceOn)}>{copy.roomSpec.serviceIntro}</button>
+          <button type="button" aria-pressed={inquiryOn}
+            className={inquiryOn ? 'feed-chip is-on' : 'feed-chip'}
+            onClick={() => setInquiryOn(!inquiryOn)}>{copy.roomSpec.inquiry}</button>
+        </div>
+        <p className="meetup-field-hint">{copy.roomSpec.featureNote}</p>
         <p className="feed-field-label">{m.fieldTopic}</p>
         <div className="feed-chips feed-topic-picker">
           {MEETUP_TOPICS.map((t) => (
@@ -623,7 +665,7 @@ export function GroupsScreen({ focusGroupId, startCreating = false, onOpenMeetup
               ? formatDateTime(
                 selected.nextStartsAt, locale, viewerTimeZone())
               : null}
-            onOpenChat={onOpenGroupChat
+            onOpenChat={onOpenGroupChat && selected.chatEnabled !== false
               ? () => onOpenGroupChat(selected.id) : undefined}
             onDismiss={() => setJustJoinedId(null)}
           />
@@ -642,7 +684,7 @@ export function GroupsScreen({ focusGroupId, startCreating = false, onOpenMeetup
         )}
         {!selected.sample && (
           <div className="growth-actions meetup-social-actions">
-            {selected.member && onOpenGroupChat && (
+            {selected.member && selected.chatEnabled !== false && onOpenGroupChat && (
               <button type="button" className="feed-chip is-on"
                 onClick={() => onOpenGroupChat(selected.id)}>
                 {copy.social.groupChat}
@@ -665,6 +707,12 @@ export function GroupsScreen({ focusGroupId, startCreating = false, onOpenMeetup
               }}
             />
           </div>
+        )}
+        {!selected.sample && (
+          <RoomSpecPanels group={selected} onChanged={(patch) => {
+            setGroups((prev) => (prev ?? []).map((x) => (
+              x.id === selected.id ? { ...x, ...patch } : x)));
+          }} />
         )}
         {!selected.sample && (
           <GroupSections
