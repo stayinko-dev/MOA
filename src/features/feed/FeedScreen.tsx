@@ -268,8 +268,8 @@ import {
   type ComposeDraft, type PhotoEdit,
 } from './composeTools';
 import {
-  COMMUNITY_SUB_KEY, communitySubCounts, myGroups, myMeetups,
-  newGroupRecommendations, parseCommunitySub, popularPosts,
+  communitySubCounts, myGroups, myMeetups,
+  newGroupRecommendations, popularPosts,
   type CommunitySub, type NewGroupReason,
 } from './communityTools';
 import { sortComments, type CommentSortMode } from '../batch/batchTools';
@@ -606,7 +606,7 @@ function MediaViewer({ images, index, copy, onStep, onClose }: {
 
 export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   const { copy, locale } = useLocale();
-  const [tab, setTab] = useState<Tab | 'notifications' | 'messages'>('home');
+  const [tab, setTab] = useState<Tab | 'notifications' | 'messages'>('community');
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [unreadMessages, setUnreadMessages] = useState(0);
   const [messageTarget, setMessageTarget] = useState<MessageTarget | null>(null);
@@ -685,10 +685,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   const [followingStale, setFollowingStale] = useState(false);
   const [meetupFocusId, setMeetupFocusId] = useState<string | null>(null);
   const [challengeFocusId, setChallengeFocusId] = useState<string | null>(null);
-  const [communitySub, setCommunitySub] = useState<CommunitySub>(() => {
-    try { return parseCommunitySub(localStorage.getItem(COMMUNITY_SUB_KEY)); }
-    catch { return 'overview'; }
-  });
+  const [communitySub, setCommunitySub] = useState<CommunitySub>('feed');
   // Batch unit 45: community overview order, device only.
   const [overviewSort, setOverviewSort] = useState<OverviewSortMode>(() => {
     try { return parseOverviewSort(localStorage.getItem(OVERVIEW_SORT_KEY)); }
@@ -835,9 +832,10 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
 
   const selectCommunitySub = useCallback((sub: CommunitySub) => {
     setCommunitySub(sub);
-    // Device-only memory of the last subtab; never reported anywhere.
-    try { localStorage.setItem(COMMUNITY_SUB_KEY, sub); }
-    catch { /* private mode: lasts for this session */ }
+    if (sub === 'feed') {
+      setGroupCreateNonce(0);
+      setGroupFocusId(null);
+    }
   }, []);
 
   const goCommunity = useCallback((sub: CommunitySub) => {
@@ -2360,7 +2358,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   // feed plus rooms each host opens; search lives inside community.
   const communitySubs: { id: CommunitySub; label: string }[] = [
     { id: 'feed', label: copy.home.feedTab },
-    { id: 'meetups', label: copy.feed.navMeetups },
+    { id: 'groups', label: locale === 'ko' ? '방' : 'Rooms' },
   ];
 
   return (
@@ -2370,7 +2368,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
           aria-haspopup="dialog" aria-expanded={drawerOpen} onClick={() => setDrawerOpen(true)}>
           <span aria-hidden="true">☰</span>
         </button>
-        <button type="button" className="feed-brand" aria-label="MOAFANS" onClick={() => { setTab('home'); setComposing(false); setSelectedId(null); setMemberId(null); }}>MOA<span className="brand-fans">FANS</span></button>
+        <button type="button" className="feed-brand" aria-label="MOAFANS" onClick={() => { goCommunity('feed'); }}>MOA<span className="brand-fans">FANS</span></button>
         <span className="feed-header-actions">
         <button type="button" className="feed-bell-button"
           aria-label={unreadMessages > 0
@@ -2416,15 +2414,15 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
       </header>
 
       <aside className="feed-sidebar" aria-label={copy.primaryNavigation}>
-        <button type="button" className="feed-sidebar-brand" aria-label="MOAFANS" onClick={() => { setTab('home'); setComposing(false); setSelectedId(null); setMemberId(null); }}>MOA<span className="brand-fans">FANS</span></button>
+        <button type="button" className="feed-sidebar-brand" aria-label="MOAFANS" onClick={() => { goCommunity('feed'); }}>MOA<span className="brand-fans">FANS</span></button>
         {([
           { id: 'home' as const, label: copy.feed.navHome },
-          { id: 'community' as const, label: copy.home.community },
+          { id: 'community' as const, label: locale === 'ko' ? '피드 · 방' : 'Feed · Rooms' },
           { id: 'profile' as const, label: copy.home.my },
         ]).map((t) => (
           <button key={t.id} type="button" aria-current={tab === t.id ? 'page' : undefined}
             className={tab === t.id ? 'is-on' : ''}
-            onClick={() => { setTab(t.id); setComposing(false); setSelectedId(null); setMemberId(null); }}>
+            onClick={() => { setTab(t.id); selectCommunitySub('feed'); setComposing(false); setSelectedId(null); setMemberId(null); }}>
             <TabIcon tab={t.id} /><span>{t.label}</span>
           </button>
         ))}
@@ -2451,12 +2449,12 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
         <nav className="feed-drawer-nav" aria-label={copy.primaryNavigation}>
           {([
             { id: 'home' as const, label: copy.feed.navHome },
-              { id: 'community' as const, label: copy.home.community },
+              { id: 'community' as const, label: locale === 'ko' ? '피드 · 방' : 'Feed · Rooms' },
             { id: 'profile' as const, label: copy.home.my },
           ]).map((t) => (
             <button key={t.id} type="button" aria-current={tab === t.id ? 'page' : undefined}
               className={tab === t.id ? 'is-on' : ''}
-              onClick={() => { setTab(t.id); setComposing(false); setSelectedId(null); setMemberId(null); setDrawerOpen(false); }}>
+              onClick={() => { setTab(t.id); selectCommunitySub('feed'); setComposing(false); setSelectedId(null); setMemberId(null); setDrawerOpen(false); }}>
               <TabIcon tab={t.id} /><span>{t.label}</span>
             </button>
           ))}
@@ -3302,7 +3300,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
               <Suspense fallback={<div className="feed-skeleton" role="status" aria-label={copy.performance.loadingScreen}><div className="feed-skeleton-card" aria-hidden="true"><div className="feed-skeleton-line short" /><div className="feed-skeleton-photo" /><div className="feed-skeleton-line" /></div></div>}>
               <GroupsScreen key={`groups-${groupCreateNonce}`}
                 focusGroupId={groupFocusId}
-                startCreating={groupCreateNonce > 0}
+                startCreating={groupCreateNonce > 0 && !groupFocusId}
                 onOpenMeetup={(meetupId) => { setMeetupFocusId(meetupId); goCommunity('meetups'); }}
                 onOpenMember={(userId) => setMemberId(userId)}
                 onOpenGroupChat={(communityId) => {
@@ -3882,12 +3880,12 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
             <h3>{copy.home.create}</h3>
             <div className="create-sheet-options">
               <button type="button" className="create-sheet-option"
-                onClick={() => { setCreateOpen(false); setComposing(true); setMemberId(null); setSelectedId(null); }}>
+                onClick={() => { goCommunity('feed'); setComposing(true); }}>
                 {copy.home.createPost}
               </button>
               <button type="button" className="create-sheet-option"
-                onClick={() => { setMeetupCreateNonce((n) => n + 1); goCommunity('meetups'); }}>
-                {copy.home.createMeetup}
+                onClick={() => { setGroupCreateNonce((n) => n + 1); setGroupFocusId(null); goCommunity('groups'); }}>
+                {locale === 'ko' ? '방 만들기' : 'Create room'}
               </button>
               <button type="button" className="create-sheet-option is-cancel"
                 onClick={() => setCreateOpen(false)}>
@@ -3919,12 +3917,12 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
       <nav className="feed-bottom-nav" aria-label={copy.primaryNavigation}>
         {([
           { id: 'home' as const, label: copy.feed.navHome },
-          { id: 'community' as const, label: copy.home.community },
+          { id: 'community' as const, label: locale === 'ko' ? '피드 · 방' : 'Feed · Rooms' },
         ]).map((t) => (
           <button key={t.id} type="button" aria-current={tab === t.id ? 'page' : undefined}
             aria-keyshortcuts={shortcutFor(t.id).ariaKeys}
             className={tab === t.id ? 'is-on' : ''}
-            onClick={() => { setTab(t.id); setComposing(false); setSelectedId(null); setMemberId(null); }}>
+            onClick={() => { setTab(t.id); selectCommunitySub('feed'); setComposing(false); setSelectedId(null); setMemberId(null); }}>
             <TabIcon tab={t.id} />
             <span className="feed-tab-label">{t.label}</span>
           </button>
@@ -3942,7 +3940,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
           <button key={t.id} type="button" aria-current={tab === t.id ? 'page' : undefined}
             aria-keyshortcuts={shortcutFor(t.id).ariaKeys}
             className={tab === t.id ? 'is-on' : ''}
-            onClick={() => { setTab(t.id); setComposing(false); setSelectedId(null); setMemberId(null); }}>
+            onClick={() => { setTab(t.id); selectCommunitySub('feed'); setComposing(false); setSelectedId(null); setMemberId(null); }}>
             <TabIcon tab={t.id} />
             <span className="feed-tab-label">{t.label}</span>
           </button>
