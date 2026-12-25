@@ -7,9 +7,10 @@ const shortsCss = readFileSync('src/features/shorts/shorts.css', 'utf8');
 const meetups = readFileSync('src/features/meetups/MeetupsScreen.tsx', 'utf8');
 
 describe('batch 167 UI pattern layer', () => {
-  it('uses calm ivory ground, deep brown text, gold accent, sans display', () => {
+  it('uses calm ivory ground, black text, gold accent, sans display', () => {
     expect(tokens).toContain('--bg: #fffdf8');
-    expect(tokens).toContain('--text: #3d2f23');
+    expect(tokens).toContain('--text: #191919');
+    expect(tokens).toContain('--strong: #3d2f23');
     expect(tokens).toContain('--accent: #8a6420');
     expect(tokens).not.toContain('Georgia');
     expect(tokens).not.toContain('#f7f3ec');
@@ -39,7 +40,7 @@ describe('batch 167 UI pattern layer', () => {
     expect(globalCss).not.toContain('linear-gradient');
     expect(shortsCss).not.toContain('160deg');
     expect(globalCss).toContain('.feed-chip.is-on');
-    expect(globalCss).toContain('background: var(--text)');
+    expect(globalCss).toContain('background: var(--strong)');
   });
 
   it('defines spacing and type hierarchy tokens', () => {

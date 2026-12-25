@@ -622,7 +622,7 @@ export function AdminScreen({ email, onLogout }: { email: string; onLogout: () =
   return (
     <div className="feed-shell admin-shell">
       <header className="feed-header">
-        <strong className="feed-brand">{copy.brand}</strong>
+        <strong className="feed-brand">MOA<span className="brand-fans">FANS</span></strong>
         <span className="feed-header-title">{copy.admin.title}</span>
         <span className="admin-email">{email}</span>
         <button type="button" className="feed-logout" onClick={onLogout}>
