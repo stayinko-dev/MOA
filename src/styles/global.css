@@ -1479,7 +1479,7 @@ button.profile-follow-row { cursor: pointer; }
   text-transform: none; color: var(--text-muted);
 }
 
-/* --- Buttons: primary black, secondary outline, ghost text --- */
+/* --- Buttons: primary deep brown, secondary outline, ghost text --- */
 .feed-publish, .empty-state-primary {
   background: var(--text); color: var(--bg); border: 0;
   border-radius: var(--radius-button); font-weight: 700; box-shadow: none;
@@ -1490,7 +1490,7 @@ button.profile-follow-row { cursor: pointer; }
   border: 1px solid var(--border); border-radius: var(--radius-button); font-weight: 600;
 }
 
-/* --- Chips/badges: selected black, unselected gray; no pastels --- */
+/* --- Chips/badges: selected deep brown, unselected beige; no pastels --- */
 .feed-chip { background: var(--surface-muted); color: var(--text); border: 1px solid transparent; box-shadow: none; }
 .feed-chip.is-on { background: var(--text); color: var(--bg); border-color: var(--text); }
 .sample-badge, .meetup-open-badge {
@@ -1637,5 +1637,5 @@ button.profile-follow-row { cursor: pointer; }
 .direction169-badge { border: 1px solid var(--border); border-radius: 999px; padding: 2px 8px; font-size: 12px; font-weight: 700; color: var(--text); }
 .direction169-badge.is-paid { border-color: var(--accent); color: var(--accent); }
 
-.brand-fans{color:var(--text-muted)}
-.feed-shell--home .brand-fans{color:#c9a45c}
+.brand-fans{color:#a67c37}
+.feed-shell--home .brand-fans{color:#a67c37}

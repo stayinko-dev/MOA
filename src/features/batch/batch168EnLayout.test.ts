@@ -56,6 +56,6 @@ describe('batch 168 English layout layer', () => {
     expect(adminCss).toContain('repeat(3, minmax(0, 1fr))');
     expect(adminCss).toContain('@media (max-width: 430px)');
     expect(shortsCss).toContain(':lang(en) .shorts-action');
-    expect(indexHtml).toContain('content="#121212"');
+    expect(indexHtml).toContain('content="#2b2118"');
   });
 });

@@ -65,7 +65,7 @@ export function resolveMotion(
 export const LIGHT_TOKENS = {
   bg: '#ffffff',
   surface: '#ffffff',
-  text: '#191919',
+  text: '#3d2f23',
   textMuted: '#6b6b6b',
   accent: '#e63b2e',
   accentDark: '#c62f24',
@@ -76,7 +76,7 @@ export const LIGHT_TOKENS = {
 } as const;
 
 export const DARK_TOKENS = {
-  bg: '#121212',
+  bg: '#2b2118',
   surface: '#1c1c1c',
   text: '#f5f5f5',
   textMuted: '#b5b5b5',

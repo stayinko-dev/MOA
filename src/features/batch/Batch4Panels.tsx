@@ -104,7 +104,7 @@ export function ProfileShareCard({ username, displayName, visibility }: {
               aria-label={text.qrAlt.replace('{username}', username)}
             >
               <rect width={qr.size + 8} height={qr.size + 8} fill="#ffffff" />
-              <path d={qrPath} fill="#191919" />
+              <path d={qrPath} fill="#3d2f23" />
             </svg>
             <figcaption>{text.qrHint}</figcaption>
           </figure>
