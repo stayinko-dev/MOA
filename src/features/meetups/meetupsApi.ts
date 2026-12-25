@@ -4,6 +4,8 @@ import { compressPhoto } from '../feed/photo';
 import { duplicateStartsAt, sortRoster, type RosterEntry } from './hostTools';
 import { myWaitlistQueue } from '../batch/batch12Tools';
 import { normalizeBoardCategory, type BoardCategory } from './groupDetail';
+import { normalizeRoomFeatures, type RoomFeatureFlags } from './roomFeatures';
+export type { RoomFeatureFlags };
 
 export type { BoardCategory };
 
@@ -922,6 +924,8 @@ export type Group = {
   chatEnabled?: boolean;
   serviceEnabled?: boolean;
   inquiryEnabled?: boolean;
+  roomFeatures?: RoomFeatureFlags;
+  accentColor?: string;
 };
 
 export type GroupsResult = { groups: Group[]; sample: boolean };
@@ -948,6 +952,7 @@ function sampleGroups(): Group[] {
     coverPath: null,
     boardEnabled: true, chatEnabled: true,
     serviceEnabled: false, inquiryEnabled: false,
+    roomFeatures: normalizeRoomFeatures(null),
   }));
 }
 
@@ -1031,9 +1036,15 @@ export async function getGroups(): Promise<GroupsResult> {
     const featureByGroup = new Map<string, any>();
     const { data: featureRows } = await supabase
       .from('communities')
-      .select('id,board_enabled,chat_enabled,service_enabled,inquiry_enabled')
+      .select('id,board_enabled,chat_enabled,service_enabled,inquiry_enabled,feature_flags,accent_color')
       .in('id', data.map((row: any) => row.id));
     (featureRows ?? []).forEach((row: any) => featureByGroup.set(row.id, row));
+    if (!featureRows) {
+      const { data: legacyRows } = await supabase.from('communities')
+        .select('id,board_enabled,chat_enabled,service_enabled,inquiry_enabled')
+        .in('id', data.map((row: any) => row.id));
+      (legacyRows ?? []).forEach((row: any) => featureByGroup.set(row.id, row));
+    }
 
     const groups = await Promise.all(data.map(async (row: any): Promise<Group> => {
       const membership = myMemberships.get(row.id);
@@ -1065,6 +1076,14 @@ export async function getGroups(): Promise<GroupsResult> {
         chatEnabled: featureByGroup.get(row.id)?.chat_enabled !== false,
         serviceEnabled: featureByGroup.get(row.id)?.service_enabled === true,
         inquiryEnabled: featureByGroup.get(row.id)?.inquiry_enabled === true,
+        roomFeatures: normalizeRoomFeatures(
+          featureByGroup.get(row.id)?.feature_flags, {
+            boardEnabled: featureByGroup.get(row.id)?.board_enabled !== false,
+            chatEnabled: featureByGroup.get(row.id)?.chat_enabled !== false,
+            serviceEnabled: featureByGroup.get(row.id)?.service_enabled === true,
+            inquiryEnabled: featureByGroup.get(row.id)?.inquiry_enabled === true,
+          }),
+        accentColor: featureByGroup.get(row.id)?.accent_color ?? undefined,
       };
     }));
     // Archived groups leave discovery: only their members still see
@@ -1099,6 +1118,8 @@ export type CreateGroupInput = {
   chatEnabled?: boolean;
   serviceEnabled?: boolean;
   inquiryEnabled?: boolean;
+  roomFeatures?: RoomFeatureFlags;
+  accentColor?: string;
   coverFile?: File | null;
   /** Admin seed tool only: label the group as sample data. */
   isSeed?: boolean;
@@ -1138,10 +1159,12 @@ export async function createGroup(input: CreateGroupInput): Promise<string> {
       chat_enabled: input.chatEnabled !== false,
       service_enabled: input.serviceEnabled === true,
       inquiry_enabled: input.inquiryEnabled === true,
+      feature_flags: input.roomFeatures ?? {},
+      accent_color: input.accentColor ?? '#c9a45c',
     })
     .select('id')
     .single();
-  if (error && /board_enabled|chat_enabled|service_enabled|inquiry_enabled/.test(error.message ?? '')) {
+  if (error && /board_enabled|chat_enabled|service_enabled|inquiry_enabled|feature_flags|accent_color/.test(error.message ?? '')) {
     // Room-spec migration not applied yet: create the room plainly.
     ({ data, error } = await supabase
       .from('communities').insert(base).select('id').single());
@@ -1427,6 +1450,9 @@ export type RoomFeatures = {
   chatEnabled: boolean;
   serviceEnabled: boolean;
   inquiryEnabled: boolean;
+  roomFeatures?: RoomFeatureFlags;
+  accentColor?: string;
+  joinPolicy?: 'open' | 'approval';
 };
 
 export async function updateRoomFeatures(
@@ -1437,12 +1463,23 @@ export async function updateRoomFeatures(
   }
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error('not-configured');
-  const { error } = await supabase.from('communities').update({
+  const patch: Record<string, unknown> = {
     board_enabled: features.boardEnabled,
     chat_enabled: features.chatEnabled,
     service_enabled: features.serviceEnabled,
     inquiry_enabled: features.inquiryEnabled,
-  }).eq('id', communityId);
+  };
+  if (features.roomFeatures) patch.feature_flags = features.roomFeatures;
+  if (features.accentColor) patch.accent_color = features.accentColor;
+  if (features.joinPolicy) patch.join_policy = features.joinPolicy;
+  let { error } = await supabase.from('communities')
+    .update(patch).eq('id', communityId);
+  if (error && /feature_flags|accent_color/.test(error.message ?? '')) {
+    // Feature-flag migration not applied yet: keep legacy toggles.
+    delete patch.feature_flags; delete patch.accent_color;
+    ({ error } = await supabase.from('communities')
+      .update(patch).eq('id', communityId));
+  }
   if (error) throw error;
 }
 

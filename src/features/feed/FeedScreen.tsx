@@ -218,6 +218,7 @@ import { claimPendingInvite, getUnreadMessageCount } from '../social/socialApi';
 import { relativeTime } from '../../lib/datetime';
 import { getSponsoredPostIds } from '../monetization/monetizationApi';
 import { getGroups, getMeetups, type Group, type Meetup } from '../meetups/meetupsApi';
+import { parseRoomParam } from '../meetups/roomFeatures';
 import { getChallenges, type Challenge } from '../challenges/challengesApi';
 import { completeOnboarding, getFirstActivity, getMyProfile, type FirstActivityState, type MyProfile } from '../profile/profileApi';
 import { OnboardingScreen } from '../onboarding/OnboardingScreen';
@@ -1528,6 +1529,21 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
       .catch(() => undefined);
     return () => { cancelled = true; };
     // Runs once on entry; copy only picks the note language.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Room mini-homepage link (?room=<id>): open that room once.
+  const roomParamHandled = useRef(false);
+  useEffect(() => {
+    if (roomParamHandled.current) return;
+    roomParamHandled.current = true;
+    const roomId = parseRoomParam(window.location.search);
+    if (!roomId) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete('room');
+    window.history.replaceState(null, '', url.toString());
+    setGroupFocusId(roomId); goCommunity('groups');
+    // Runs once on entry.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

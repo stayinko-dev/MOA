@@ -13,6 +13,10 @@ import {
 } from './meetupsApi';
 import { ReportDialog } from '../safety/ReportDialog';
 import { RoomSpecPanels } from './RoomSpecPanels';
+import {
+  ROOM_FEATURE_KEYS, ROOM_TEMPLATES, flagsFromKeys, normalizeRoomFeatures,
+  type RoomFeatureFlags, type RoomTemplateKey,
+} from './roomFeatures';
 import { EmptyState } from '../../components/EmptyState';
 import { CommunityInviteButton } from '../social/GrowthPanel';
 import { formatDateTime, viewerTimeZone } from '../../lib/datetime';
@@ -368,9 +372,9 @@ export function GroupsScreen({ focusGroupId, startCreating = false, onOpenMeetup
   const [draftTopic, setDraftTopic] = useState<string>(MEETUP_TOPICS[0]);
   const [joinPolicy, setJoinPolicy] = useState<'open' | 'approval'>('open');
   const [visibility, setVisibility] = useState<'public' | 'private'>('public');
-  const [preset, setPreset] = useState<'chat' | 'board' | 'both'>('both');
-  const [serviceOn, setServiceOn] = useState(false);
-  const [inquiryOn, setInquiryOn] = useState(false);
+  const [template, setTemplate] = useState<RoomTemplateKey>('social');
+  const [roomFlags, setRoomFlags] = useState<RoomFeatureFlags>(
+    () => flagsFromKeys(ROOM_TEMPLATES.social));
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [coverPreview, setCoverPreview] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -466,12 +470,14 @@ export function GroupsScreen({ focusGroupId, startCreating = false, onOpenMeetup
     setSaving(true); setCreateError(null);
     try {
       const id = await createGroup({
-        name, description, topic: draftTopic, joinPolicy, coverFile,
+        name, description, topic: draftTopic, coverFile,
         visibility,
-        boardEnabled: preset !== 'chat',
-        chatEnabled: preset !== 'board',
-        serviceEnabled: serviceOn,
-        inquiryEnabled: inquiryOn,
+        boardEnabled: roomFlags.board,
+        chatEnabled: roomFlags.chat,
+        serviceEnabled: roomFlags.products,
+        inquiryEnabled: roomFlags.reservation,
+        roomFeatures: roomFlags,
+        joinPolicy: roomFlags.joinApproval ? 'approval' : joinPolicy,
       });
       setName(''); setDescription(''); setJoinPolicy('open');
       setCoverFile(null); setCoverPreview(null);
@@ -562,25 +568,33 @@ export function GroupsScreen({ focusGroupId, startCreating = false, onOpenMeetup
         {visibility === 'private' && (
           <p className="meetup-field-hint">{copy.roomSpec.privateNote}</p>
         )}
-        <p className="feed-field-label">{copy.roomSpec.featurePreset}</p>
-        <div className="feed-chips feed-topic-picker" role="radiogroup" aria-label={copy.roomSpec.featurePreset}>
-          {(['chat', 'board', 'both'] as const).map((v) => (
-            <button key={v} type="button" role="radio" aria-checked={preset === v}
-              className={preset === v ? 'feed-chip is-on' : 'feed-chip'}
-              onClick={() => setPreset(v)}>
-              {v === 'chat' ? copy.roomSpec.chatRoom
-                : v === 'board' ? copy.roomSpec.boardRoom
-                  : copy.roomSpec.bothRoom}
+        <p className="feed-field-label">{copy.roomSpec.templateTitle}</p>
+        <div className="feed-chips feed-topic-picker" role="radiogroup" aria-label={copy.roomSpec.templateTitle}>
+          {(Object.keys(ROOM_TEMPLATES) as RoomTemplateKey[]).map((key) => (
+            <button key={key} type="button" role="radio" aria-checked={template === key}
+              className={template === key ? 'feed-chip is-on' : 'feed-chip'}
+              onClick={() => {
+                setTemplate(key);
+                if (key !== 'custom') setRoomFlags(flagsFromKeys(ROOM_TEMPLATES[key]));
+              }}>
+              {copy.roomSpec.templates[key]}
             </button>
           ))}
-          <button type="button" aria-pressed={serviceOn}
-            className={serviceOn ? 'feed-chip is-on' : 'feed-chip'}
-            onClick={() => setServiceOn(!serviceOn)}>{copy.roomSpec.serviceIntro}</button>
-          <button type="button" aria-pressed={inquiryOn}
-            className={inquiryOn ? 'feed-chip is-on' : 'feed-chip'}
-            onClick={() => setInquiryOn(!inquiryOn)}>{copy.roomSpec.inquiry}</button>
         </div>
-        <p className="meetup-field-hint">{copy.roomSpec.featureNote}</p>
+        <p className="feed-field-label">{copy.roomSpec.featurePreset}</p>
+        <div className="feed-chips feed-topic-picker">
+          {ROOM_FEATURE_KEYS.map((key) => (
+            <button key={key} type="button" aria-pressed={roomFlags[key]}
+              className={roomFlags[key] ? 'feed-chip is-on' : 'feed-chip'}
+              onClick={() => {
+                setTemplate('custom');
+                setRoomFlags((prev) => ({ ...prev, [key]: !prev[key] }));
+              }}>
+              {copy.roomSpec.features[key]}
+            </button>
+          ))}
+        </div>
+        <p className="meetup-field-hint">{copy.roomSpec.featureNote} {copy.roomSpec.enabledOnlyNote}</p>
         <p className="feed-field-label">{m.fieldTopic}</p>
         <div className="feed-chips feed-topic-picker">
           {MEETUP_TOPICS.map((t) => (
@@ -904,6 +918,7 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
   const isManager = group.myRole === 'host' || group.myRole === 'moderator';
   const isHost = canAdministerGroup(group.myRole);
   const archived = isArchivedGroup(group.status);
+  const roomFlags = normalizeRoomFeatures(group.roomFeatures, group);
   const [toolBusy, setToolBusy] = useState(false);
   const [meetups, setMeetups] = useState<Meetup[] | null>(null);
   const [members, setMembers] = useState<CommunityMember[] | null>(null);
@@ -1363,7 +1378,7 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
         </Suspense>
       )}
 
-      {group.member && isManager && (
+      {group.member && isManager && roomFlags.attendance && (
         <GroupAttendancePanel
           meetups={meetups}
           onOpenMeetup={onOpenMeetup}
@@ -1583,7 +1598,7 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
         </Suspense>
       )}
 
-      <section className="meetup-section">
+      <section className="meetup-section" hidden={!roomFlags.calendar && !roomFlags.offlineMeetups}>
         <h3>{g.upcomingMeetups}</h3>
         {meetups === null ? (
           <p className="feed-empty" role="status">{m.loadingSection}</p>
@@ -1651,7 +1666,7 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
         )}
       </section>
 
-      <section className="meetup-section">
+      <section className="meetup-section" hidden={!roomFlags.calendar && !roomFlags.offlineMeetups}>
         <h3>{g.pastMeetups}</h3>
         {meetups === null ? (
           <p className="feed-empty" role="status">{m.loadingSection}</p>
@@ -1950,7 +1965,7 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
         />
       )}
 
-      {group.member && (
+      {group.member && roomFlags.board && (
         <section className="meetup-section">
           <h3>{m.board}</h3>
           <div className="feed-chips" role="tablist" aria-label={gd.boardCategory}>
@@ -2019,7 +2034,7 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
         </section>
       )}
 
-      {group.member && (
+      {group.member && roomFlags.photos && (
         <section className="meetup-section">
           <h3>{gd.galleryTitle}</h3>
           {postsFailed ? (
