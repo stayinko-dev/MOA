@@ -8,7 +8,6 @@ import {
 } from './profileApi';
 import { DeleteAccountSection } from './DeleteAccountSection';
 import { DataRightsSection } from './DataRightsSection';
-import { AccountSecurityPanel, BackupGuidePanel } from '../batch/Batch30Panels';
 import { GrowthPanel } from '../social/GrowthPanel';
 import {
   listBlockedMembers, unblockMember, type BlockedMember,
@@ -27,7 +26,7 @@ import { normalizePrimaryInterest } from './profileUnit';
 import { SPOKEN_LANGUAGES, isSpokenLanguage } from '../direction/direction169';
 import { HelpSupportSection, MyActivitySummary, MyMenu } from './MyTools';
 import { ThemeSettingsPanel } from '../batch/ThemeSettingsPanel';
-import { KeyboardSettingsPanel } from '../batch/Batch28Panels';
+import { SettingsHub } from './SettingsHub';
 import {
   MemberRecommendPanel, MyCommentsPanel, MySchedulePanel,
 } from '../batch/BatchPanels';
@@ -999,59 +998,22 @@ export function ProfileScreen({
           <h3 id="my-settings" className="profile-posts-title">
             {copy.myTools.settingsTitle}
           </h3>
-          <p className="feed-sample-note">{copy.myTools.settingsNote}</p>
-          <div className="my-settings-list">
-            <button type="button" className="my-settings-row" onClick={startEditing}>
-              <span>
-                <strong>{copy.myTools.settingsEditProfile}</strong>
-                <small>{copy.myTools.settingsEditHint}</small>
-              </span>
-              <span aria-hidden="true">›</span>
-            </button>
-            {onOpenNotifications && (
-              <button type="button" className="my-settings-row"
-                onClick={onOpenNotifications}>
-                <span>
-                  <strong>{copy.myTools.settingsNotifications}</strong>
-                  <small>{copy.myTools.settingsNotificationsHint}</small>
-                </span>
-                <span aria-hidden="true">›</span>
-              </button>
+          <SettingsHub
+            onEditProfile={startEditing}
+            onOpenNotifications={onOpenNotifications}
+            onLogout={onLogout}
+            safety={(
+              <SafetyPanel
+                blocked={blocked}
+                blockedFailed={blockedFailed}
+                onUnblock={handleUnblock}
+              />
             )}
-          </div>
-          <ThemeSettingsPanel />
-          <KeyboardSettingsPanel />
-
-          <SafetyPanel
-            blocked={blocked}
-            blockedFailed={blockedFailed}
-            onUnblock={handleUnblock}
+            display={<ThemeSettingsPanel />}
+            support={<HelpSupportSection />}
+            dataRights={<DataRightsSection />}
+            deleteAccount={<DeleteAccountSection username={profile.username} />}
           />
-
-          <DataRightsSection />
-          <BackupGuidePanel />
-          <AccountSecurityPanel visibility={profile.visibility} />
-
-          {onLogout && (
-            <button type="button" className="profile-logout" onClick={onLogout}>
-              {copy.header.logout}
-            </button>
-          )}
-          <DeleteAccountSection username={profile.username} />
-
-          <h3 id="my-help" className="profile-posts-title">
-            {copy.myTools.helpTitle}
-          </h3>
-          <HelpSupportSection />
-
-          <h3 className="profile-posts-title">{copy.profile.policyTitle}</h3>
-          <p className="profile-policy-links">
-            <a href={`${import.meta.env.BASE_URL}terms.html`} target="_blank" rel="noreferrer">{copy.profile.policyTerms}</a>
-            {' · '}
-            <a href={`${import.meta.env.BASE_URL}privacy.html`} target="_blank" rel="noreferrer">{copy.profile.policyPrivacy}</a>
-            {' · '}
-            <a href={`${import.meta.env.BASE_URL}community-policy.html`} target="_blank" rel="noreferrer">{copy.profile.policyCommunity}</a>
-          </p>
 
         </>
       )}

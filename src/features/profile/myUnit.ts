@@ -11,12 +11,11 @@
  * ("preparing"), never a fake zero.
  */
 
-export type MyMenuKey = 'activity' | 'settings' | 'help';
+export type MyMenuKey = 'activity' | 'settings';
 
 export const MY_MENU: { key: MyMenuKey; anchor: string }[] = [
   { key: 'activity', anchor: 'my-activity' },
   { key: 'settings', anchor: 'my-settings' },
-  { key: 'help', anchor: 'my-help' },
 ];
 
 export type MyActivityInput = {
