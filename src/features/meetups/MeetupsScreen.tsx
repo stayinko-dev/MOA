@@ -288,11 +288,6 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onO
     }).catch(() => undefined);
   }, [selected?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const topics = useMemo(() => {
-    const set = new Set<string>();
-    (meetups ?? []).forEach((x) => { if (x.topic) set.add(x.topic); });
-    return [...set];
-  }, [meetups]);
 
   const visible = useMemo(
     () => sortByNeighborhood((meetups ?? []).filter(
@@ -780,16 +775,6 @@ export function MeetupsScreen({ focusMeetupId, onOpenGroupChat, onOpenGroup, onO
         ))}
       </div>
 
-      <div className="feed-chips" role="tablist" aria-label={m.fieldTopic}>
-        <button type="button" role="tab" aria-selected={topic === 'all'}
-          className={topic === 'all' ? 'feed-chip is-on' : 'feed-chip'}
-          onClick={() => setTopic('all')}>{copy.feed.allTopics}</button>
-        {topics.map((t) => (
-          <button key={t} type="button" role="tab" aria-selected={topic === t}
-            className={topic === t ? 'feed-chip is-on' : 'feed-chip'}
-            onClick={() => setTopic(t)}>{topicLabel(t)}</button>
-        ))}
-      </div>
 
       {isSample && meetups && (
         <p className="feed-sample-note">{m.sampleNote}{' '}

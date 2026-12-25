@@ -1,11 +1,10 @@
 import './feed.css';
-import { Accordion, Carousel, Drawer, Dropdown, Modal, Reveal, Tabs, Tooltip } from '../../components/ui/kit';
+import { Accordion, Carousel, Drawer, Dropdown, Modal, Reveal, Tooltip } from '../../components/ui/kit';
 import { Fragment, Suspense, lazy, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { validateVideoFile, VIDEO_TYPES, MAX_VIDEO_SECONDS } from '../shorts/shortsApi';
 import { useLocale } from '../../i18n/locale';
 import { preferredScrollBehavior } from '../../lib/display';
 import { isKnowhowTopic } from '../direction/direction169';
-import { CATEGORIES } from '../../lib/categories';
 
 // Community subtabs load on first open, not with the home feed: each
 // screen is its own chunk so the feed chunk stays under its ceiling
@@ -24,9 +23,6 @@ const ExploreScreen = lazy(() =>
   import('../explore/ExploreScreen').then((m) => ({ default: m.ExploreScreen })));
 // Batch unit 51: weekend curation loads with the home meetups
 // section only when rendered, keeping the feed chunk lean.
-const DirectionHomePanel = lazy(() =>
-  import('../direction/DirectionPanels')
-    .then((m) => ({ default: m.DirectionHomePanel })));
 const WeekendCurationPanel = lazy(() =>
   import('../batch/Batch51Panels')
     .then((m) => ({ default: m.WeekendCurationPanel })));
@@ -253,7 +249,7 @@ import {
   currentConnection, initialVisibleCount, isSlowConnection, nextVisibleCount,
 } from '../ops/performance';
 import {
-  FEED_FEEDBACK_KEY, FEED_SORTS, FEED_SORT_KEY, applyNotInterested,
+  FEED_FEEDBACK_KEY, FEED_SORT_KEY, applyNotInterested,
   hidePost, isHidden, mergeFeedFeedback, parseFeedFeedback, parseFeedSort,
   sortFeedPosts, swipeDelta, unhidePost, viewerStep,
   type FeedFeedback, type FeedSort,
@@ -612,7 +608,6 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
   const { copy, locale } = useLocale();
   const [tab, setTab] = useState<Tab | 'notifications' | 'messages'>('home');
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [bentoTab, setBentoTab] = useState('help');
   const [unreadMessages, setUnreadMessages] = useState(0);
   const [messageTarget, setMessageTarget] = useState<MessageTarget | null>(null);
   const [posts, setPosts] = useState<FeedPost[] | null>(null);
@@ -1374,11 +1369,6 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
     setFollowingStale(true);
   }
 
-  const topics = useMemo(() => {
-    const set = new Set<string>();
-    (posts ?? []).forEach((p) => p.topics.forEach((t) => set.add(t)));
-    return [...set];
-  }, [posts]);
 
   const visible = useMemo(
     () => sortFeedPosts(
@@ -2098,9 +2088,6 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                 <button type="button" className="home-inline-link"
                   onClick={() => goCommunity('meetups')}>{copy.home.seeAll}</button>
               </div>
-              <Suspense fallback={null}>
-                <DirectionHomePanel onPickTopic={(t) => { setTopic(t); goCommunity('feed'); }} />
-              </Suspense>
               {homeMeetupsSample && recommendedMeetups.length > 0 && (
                 <p className="feed-sample-note">{copy.feed.sampleNote}{' '}
                   {copy.emptyState.sampleCta}{' '}
@@ -2369,13 +2356,11 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
     ),
   };
 
+  // Batch 177: one community, no classification. A Threads-like post
+  // feed plus rooms each host opens; search lives inside community.
   const communitySubs: { id: CommunitySub; label: string }[] = [
-    { id: 'overview', label: copy.communityTools.overview },
-    { id: 'meetups', label: copy.feed.navMeetups },
-    { id: 'groups', label: copy.groups.nav },
-    { id: 'challenges', label: copy.challenges.nav },
-    { id: 'shorts', label: copy.feed.navShorts },
     { id: 'feed', label: copy.home.feedTab },
+    { id: 'meetups', label: copy.feed.navMeetups },
   ];
 
   return (
@@ -2434,7 +2419,6 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
         <button type="button" className="feed-sidebar-brand" aria-label="MOAFANS" onClick={() => { setTab('home'); setComposing(false); setSelectedId(null); setMemberId(null); }}>MOA<span className="brand-fans">FANS</span></button>
         {([
           { id: 'home' as const, label: copy.feed.navHome },
-          { id: 'explore' as const, label: copy.explore.nav },
           { id: 'community' as const, label: copy.home.community },
           { id: 'profile' as const, label: copy.home.my },
         ]).map((t) => (
@@ -2454,12 +2438,6 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
           onClick={() => { setTab('explore'); setComposing(false); setSelectedId(null); setMemberId(null); }}>
           {copy.follow.railSearch}
         </button>
-        <h2>{copy.follow.railTopics}</h2>
-        <ul>
-          {CATEGORIES.slice(0, 6).map((c) => (
-            <li key={c}><button type="button" onClick={() => { setTab('community'); setCommunitySub('feed'); setTopic(c); }}>{topicLabel(c)}</button></li>
-          ))}
-        </ul>
         <h2>{copy.follow.railMembers}</h2>
         <ul>
           {[...new Map((posts ?? []).filter((post) => !post.mine && post.authorId).map((post) => [post.authorId, post])).values()].slice(0, 3).map((post) => (
@@ -2473,8 +2451,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
         <nav className="feed-drawer-nav" aria-label={copy.primaryNavigation}>
           {([
             { id: 'home' as const, label: copy.feed.navHome },
-            { id: 'explore' as const, label: copy.explore.nav },
-            { id: 'community' as const, label: copy.home.community },
+              { id: 'community' as const, label: copy.home.community },
             { id: 'profile' as const, label: copy.home.my },
           ]).map((t) => (
             <button key={t.id} type="button" aria-current={tab === t.id ? 'page' : undefined}
@@ -3112,6 +3089,10 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                   ) : null}
                 </button>
               ))}
+              <button type="button" className="feed-chip"
+                onClick={() => { setTab('explore'); setComposing(false); setSelectedId(null); setMemberId(null); }}>
+                {copy.follow.railSearch}
+              </button>
             </div>
             {communitySub === 'overview' ? (
               <div className="home-dashboard community-overview">
@@ -3354,38 +3335,8 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                   </button>
                 ))}
               </div>
-              <span className="feed-filter-divider" aria-hidden="true" />
-              <div className="feed-chips feed-topics-row" role="tablist" aria-label={copy.feed.title}>
-                <button type="button" role="tab" aria-selected={topic === 'all'}
-                  className={topic === 'all' ? 'feed-chip is-on' : 'feed-chip'}
-                  onClick={() => setTopic('all')}>{copy.feed.allTopics}</button>
-                {topics.map((t) => (
-                  <button key={t} type="button" role="tab" aria-selected={topic === t}
-                    className={topic === t ? 'feed-chip is-on' : 'feed-chip'}
-                    onClick={() => setTopic(t)}>{topicLabel(t)}</button>
-                ))}
-              </div>
             </div>
 
-            <div className="feed-chips feed-sort-row" role="group"
-              aria-label={copy.feedTools.sortLabel}>
-              {FEED_SORTS.map((value) => (
-                <button key={value} type="button" aria-pressed={feedSort === value}
-                  className={feedSort === value ? 'feed-chip is-on' : 'feed-chip'}
-                  onClick={() => handleFeedSort(value)}>
-                  {value === 'latest' ? copy.feedTools.sortLatest
-                    : value === 'popular' ? copy.feedTools.sortPopular
-                    : copy.feedTools.sortInterests}
-                </button>
-              ))}
-              <button type="button" className="feed-chip feed-refresh"
-                disabled={feedRefreshing || posts === null}
-                onClick={() => void refreshFeed('apply')}>
-                {feedRefreshing
-                  ? copy.batch11Tools.feedRefreshing
-                  : copy.batch11Tools.feedRefresh}
-              </button>
-            </div>
 
             <Suspense fallback={null}>
               <TrendingHashtagsPanel posts={posts} onPick={openHashtag} />
@@ -3736,42 +3687,6 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
               </Carousel>
             </section>
 
-            <Reveal><section className="home-bento" aria-label={copy.direction172.bentoTitle}>
-              <p className="home-eyebrow">{copy.direction172.bentoEyebrow}</p>
-              <h2>{copy.direction172.bentoTitle}</h2>
-              <Tabs label={copy.direction172.bentoTitle} active={bentoTab} onSelect={setBentoTab}
-                items={[
-                  { id: 'help', label: copy.direction172.tabHelp },
-                  { id: 'knowhow', label: copy.direction172.tabKnowhow },
-                  { id: 'meetup', label: copy.direction172.tabMeetup },
-                ]} />
-              <div className="home-bento-grid">
-                <button type="button" className={`home-bento-tile is-wide${bentoTab === 'help' ? ' is-on' : ''}`}
-                  onClick={() => goCommunity('meetups')}>
-                  <span className="home-eyebrow">{copy.direction172.tabHelp}</span>
-                  <strong>{copy.direction172.bentoHelpTitle}</strong>
-                  <span>{copy.direction172.bentoHelpBody}</span>
-                </button>
-                <button type="button" className={`home-bento-tile${bentoTab === 'knowhow' ? ' is-on' : ''}`}
-                  onClick={() => goCommunity('feed')}>
-                  <span className="home-eyebrow">{copy.direction172.tabKnowhow}</span>
-                  <strong>{copy.direction172.bentoKnowhowTitle}</strong>
-                  <span>{copy.direction172.bentoKnowhowBody}</span>
-                </button>
-                <button type="button" className={`home-bento-tile${bentoTab === 'meetup' ? ' is-on' : ''}`}
-                  onClick={() => goCommunity('meetups')}>
-                  <span className="home-eyebrow">{copy.direction172.tabMeetup}</span>
-                  <strong>{copy.direction172.bentoMeetupTitle}</strong>
-                  <span>{copy.direction172.bentoMeetupBody}</span>
-                </button>
-                <button type="button" className="home-bento-tile"
-                  onClick={() => { setTab('notifications'); setComposing(false); setSelectedId(null); setMemberId(null); }}>
-                  <span className="home-eyebrow">{copy.direction169.eventNews}</span>
-                  <strong>{copy.direction172.bentoEventTitle}</strong>
-                  <span>{copy.direction172.bentoEventBody}</span>
-                </button>
-              </div>
-            </section></Reveal>
 
             <section className="home-features" aria-label={copy.direction171.featureTitle}>
               {copy.direction171.features.map((f) => (
@@ -3974,14 +3889,6 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
                 onClick={() => { setMeetupCreateNonce((n) => n + 1); goCommunity('meetups'); }}>
                 {copy.home.createMeetup}
               </button>
-              <button type="button" className="create-sheet-option"
-                onClick={() => { setGroupCreateNonce((n) => n + 1); setGroupFocusId(null); goCommunity('groups'); }}>
-                {copy.home.createGroup}
-              </button>
-              <button type="button" className="create-sheet-option"
-                onClick={() => { setChallengeCreateNonce((n) => n + 1); goCommunity('challenges'); }}>
-                {copy.home.createChallenge}
-              </button>
               <button type="button" className="create-sheet-option is-cancel"
                 onClick={() => setCreateOpen(false)}>
                 {copy.home.createCancel}
@@ -4012,7 +3919,7 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
       <nav className="feed-bottom-nav" aria-label={copy.primaryNavigation}>
         {([
           { id: 'home' as const, label: copy.feed.navHome },
-          { id: 'explore' as const, label: copy.explore.nav },
+          { id: 'community' as const, label: copy.home.community },
         ]).map((t) => (
           <button key={t.id} type="button" aria-current={tab === t.id ? 'page' : undefined}
             aria-keyshortcuts={shortcutFor(t.id).ariaKeys}
@@ -4030,7 +3937,6 @@ export function FeedScreen({ onLogout }: { onLogout: () => void }) {
           <span className="feed-tab-label">{copy.home.create}</span>
         </button>
         {([
-          { id: 'community' as const, label: copy.home.community },
           { id: 'profile' as const, label: copy.home.my },
         ]).map((t) => (
           <button key={t.id} type="button" aria-current={tab === t.id ? 'page' : undefined}
