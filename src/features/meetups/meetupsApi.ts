@@ -1201,7 +1201,10 @@ export async function duplicateGroup(
       name: trimmed,
       description: source.description.slice(0, 1000),
       topic: source.topic,
-      cover_path: source.coverPath ?? null,
+      // Only carry a cover from the duplicator's own storage folder;
+      // the database guard rejects paths into another member's folder.
+      cover_path: source.coverPath?.startsWith(`${userId}/`)
+        ? source.coverPath : null,
       visibility: source.visibility || 'public',
       join_policy: source.joinPolicy || 'open',
       status: 'active',
