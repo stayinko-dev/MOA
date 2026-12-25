@@ -30,19 +30,19 @@ const now = new Date('2026-12-15T09:00:00.000Z');
 describe('home layout', () => {
   it('defaults and sanitizes stored layouts', () => {
     expect(parseHomeLayout(null).order).toEqual(HOME_SECTIONS);
-    // Simplified home: only today, schedule and meetups show by
-    // default; the rest stay reachable through customize.
+    // Batch 185: meetup-driven sections removed; only news shows
+    // by default in the fold, the rest via customize.
     expect(visibleHomeSections(parseHomeLayout(null)))
-      .toEqual(['today', 'schedule', 'meetups']);
+      .toEqual(['news']);
     expect(parseHomeLayout('not json').order).toEqual(HOME_SECTIONS);
     const parsed = parseHomeLayout(JSON.stringify({
-      order: ['news', 'bogus', 'news', 'today'],
-      hidden: ['meetups', 'bogus'],
+      order: ['news', 'bogus', 'news', 'question'],
+      hidden: ['challenges', 'bogus'],
     }));
-    expect(parsed.order.slice(0, 2)).toEqual(['news', 'today']);
+    expect(parsed.order.slice(0, 2)).toEqual(['news', 'question']);
     expect(parsed.order).toHaveLength(HOME_SECTIONS.length);
-    expect(parsed.hidden).toEqual(['meetups']);
-    expect(visibleHomeSections(parsed)).not.toContain('meetups');
+    expect(parsed.hidden).toEqual(['challenges']);
+    expect(visibleHomeSections(parsed)).not.toContain('challenges');
   });
 
   it('moves, hides, and never hides everything', () => {
@@ -50,7 +50,7 @@ describe('home layout', () => {
     expect(isDefaultHomeLayout(base)).toBe(true);
     const moved = moveHomeSection(base, 'news', -1);
     expect(moved.order[moved.order.length - 2]).toBe('news');
-    expect(moveHomeSection(base, 'today', -1)).toBe(base);
+    expect(moveHomeSection(base, 'question', -1)).toBe(base);
     let layout = base;
     for (const id of visibleHomeSections(base)) {
       layout = toggleHomeSection(layout, id);

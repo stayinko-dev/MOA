@@ -12,10 +12,10 @@ import {
  */
 
 export type HomeSectionId =
-  | 'today' | 'question' | 'weekly' | 'schedule' | 'interests' | 'meetups' | 'challenges' | 'news';
+  | 'question' | 'interests' | 'challenges' | 'news';
 
 export const HOME_SECTIONS: HomeSectionId[] = [
-  'today', 'question', 'weekly', 'schedule', 'interests', 'meetups', 'challenges', 'news',
+  'question', 'interests', 'challenges', 'news',
 ];
 
 // v2: home simplified to today/schedule/meetups by default; the
@@ -23,7 +23,7 @@ export const HOME_SECTIONS: HomeSectionId[] = [
 export const HOME_LAYOUT_KEY = 'moa-home-layout-v2';
 
 export const DEFAULT_HIDDEN_HOME_SECTIONS: HomeSectionId[] = [
-  'question', 'weekly', 'interests', 'challenges', 'news',
+  'question', 'interests', 'challenges',
 ];
 
 export type HomeLayout = {

@@ -117,8 +117,8 @@ export function RoomSpecPanels({ group, onChanged }: {
       }}>{r.copyRoomUrl}</button>
       <h3>{r.enabledMenus}</h3>
       <div className="feed-chips" aria-label={r.enabledMenus}>
-        {ROOM_FEATURE_KEYS.filter((key) =>
-          normalizeRoomFeatures(group.roomFeatures, group)[key])
+        {ROOM_FEATURE_KEYS.filter((key) => key !== 'calendar' && key !== 'offlineMeetups'
+          && normalizeRoomFeatures(group.roomFeatures, group)[key])
           .map((key) => (
             <span key={key} className="feed-chip is-on"
               style={{ borderColor: group.accentColor ?? undefined }}>
@@ -144,7 +144,7 @@ export function RoomSpecPanels({ group, onChanged }: {
         <>
           <h3>{r.featureSettings}</h3>
           <div className="feed-chips">
-            {ROOM_FEATURE_KEYS.map((key: RoomFeatureKey) => (
+            {ROOM_FEATURE_KEYS.filter((key) => key !== 'calendar' && key !== 'offlineMeetups').map((key: RoomFeatureKey) => (
               <span key={key}>{toggle(r.features[key], flags[key],
                 (v) => setFlags((prev) => ({ ...prev, [key]: v })))}</span>
             ))}

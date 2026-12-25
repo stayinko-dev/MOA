@@ -48,7 +48,7 @@ function post(overrides: Partial<FeedPost> = {}): FeedPost {
 describe('parseCommunitySub', () => {
   it('restores a remembered subtab and defaults unknown values', () => {
     expect(parseCommunitySub('groups')).toBe('groups');
-    expect(parseCommunitySub('meetups')).toBe('meetups');
+    expect(parseCommunitySub('meetups')).toBe('groups');
     expect(parseCommunitySub('nope')).toBe('groups');
     expect(parseCommunitySub(null)).toBe('groups');
   });

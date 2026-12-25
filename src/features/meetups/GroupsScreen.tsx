@@ -40,7 +40,6 @@ import {
 import { GroupActivityPicks } from '../batch/Batch3Panels';
 import { GroupNewPostBadge } from '../batch/Batch6Panels';
 import { getGroupNewPostCounts, markGroupOpened } from '../batch/batch6Api';
-import { GroupSchedulePanel } from '../batch/Batch10Panels';
 import { GroupMemberRankingPanel } from '../batch/Batch12Panels';
 import { GroupWelcomeCard } from '../batch/Batch14Panels';
 import { WelcomeTemplatePanel } from '../batch/Batch37Panels';
@@ -584,7 +583,7 @@ export function GroupsScreen({ focusGroupId, startCreating = false, onOpenMeetup
         </div>
         <p className="feed-field-label">{copy.roomSpec.featurePreset}</p>
         <div className="feed-chips feed-topic-picker">
-          {ROOM_FEATURE_KEYS.map((key) => (
+          {ROOM_FEATURE_KEYS.filter((key) => key !== 'calendar' && key !== 'offlineMeetups').map((key) => (
             <button key={key} type="button" aria-pressed={roomFlags[key]}
               className={roomFlags[key] ? 'feed-chip is-on' : 'feed-chip'}
               onClick={() => {
@@ -640,9 +639,6 @@ export function GroupsScreen({ focusGroupId, startCreating = false, onOpenMeetup
           {selected.memberCount !== null && selected.memberCount > 0 && (
             <>{g.membersCount.replace('{count}', String(selected.memberCount))} · </>
           )}
-          {selected.upcomingCount > 0
-            ? g.upcomingCount.replace('{count}', String(selected.upcomingCount))
-            : g.noUpcoming}
         </p>
         {selected.description && <p className="profile-bio">{selected.description}</p>}
         <section className="group-detail-info" aria-label={gd.infoTitle}>
@@ -652,9 +648,6 @@ export function GroupsScreen({ focusGroupId, startCreating = false, onOpenMeetup
             [gd.joinPolicy, selected.joinPolicy === 'approval' ? m.approvalBadge : m.openBadge],
             [gd.members, selected.memberCount !== null && selected.memberCount > 0
               ? String(selected.memberCount) : '—'],
-            [gd.nextMeetup, selected.nextStartsAt
-              ? formatDateTime(selected.nextStartsAt, locale, viewerTimeZone())
-              : gd.noNextMeetup],
             [gd.myRole, selected.myStatus === 'pending'
               ? gd.rolePending
               : selected.myRole === 'host' ? m.roleHost
@@ -784,7 +777,6 @@ export function GroupsScreen({ focusGroupId, startCreating = false, onOpenMeetup
       </div>
       <p className="feed-composer-subtitle">{g.subtitle}</p>
 
-      {!isSample && <GroupSchedulePanel onOpenMeetup={onOpenMeetup} />}
       {!isSample && groups && (
         <GroupCategoryStatsPanel groups={groups} />
       )}
@@ -886,9 +878,6 @@ export function GroupsScreen({ focusGroupId, startCreating = false, onOpenMeetup
                 {x.memberCount !== null && x.memberCount > 0 && (
                   <>{g.membersCount.replace('{count}', String(x.memberCount))} · </>
                 )}
-                {x.nextStartsAt
-                  ? g.nextMeetup.replace('{date}', formatDateTime(x.nextStartsAt, locale, viewerTimeZone()))
-                  : g.noUpcoming}
               </p>
             </article>
           ))}
@@ -1599,7 +1588,7 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
         </Suspense>
       )}
 
-      <section className="meetup-section" hidden={!roomFlags.calendar && !roomFlags.offlineMeetups}>
+      <section className="meetup-section" hidden>
         <h3>{g.upcomingMeetups}</h3>
         {meetups === null ? (
           <p className="feed-empty" role="status">{m.loadingSection}</p>
@@ -1667,7 +1656,7 @@ function GroupSections({ group, onOpenMeetup, onOpenMember, onMeetupCreated, onD
         )}
       </section>
 
-      <section className="meetup-section" hidden={!roomFlags.calendar && !roomFlags.offlineMeetups}>
+      <section className="meetup-section" hidden>
         <h3>{g.pastMeetups}</h3>
         {meetups === null ? (
           <p className="feed-empty" role="status">{m.loadingSection}</p>

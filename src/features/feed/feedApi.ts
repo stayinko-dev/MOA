@@ -192,8 +192,7 @@ export const POST_TOPICS = [
   'Travel', 'Art', 'Fitness', 'Pets', 'Volunteering',
   // Batch 169: life help is a meetup topic, know-how is a post topic.
   'Language help', 'Hospital help', 'Public office', 'Documents',
-  'Housing help', 'Know-how', 'Ballet', 'Yoga', 'Cooking know-how',
-  'Language know-how', 'Life skills',
+  'Housing help', 'Ballet', 'Yoga',
 ] as const;
 
 type SupabaseLike = NonNullable<ReturnType<typeof getSupabaseClient>>;
