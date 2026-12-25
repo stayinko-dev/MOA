@@ -41,7 +41,6 @@ export function buildRobotsTxt(siteUrl: string = SITE_URL): string {
     'User-agent: *',
     'Allow: /',
     'Disallow: /MOA/admin-demo.html',
-    'Disallow: /MOA/moa-prototype.html',
     'Disallow: /MOA/offline.html',
     '',
     `Sitemap: ${base}sitemap.xml`,

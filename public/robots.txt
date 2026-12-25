@@ -6,7 +6,6 @@
 User-agent: *
 Allow: /
 Disallow: /MOA/admin-demo.html
-Disallow: /MOA/moa-prototype.html
 Disallow: /MOA/offline.html
 
 Sitemap: https://stayinko-dev.github.io/MOA/sitemap.xml

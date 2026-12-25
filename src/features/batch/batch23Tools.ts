@@ -2,8 +2,8 @@
  * Batch unit 23, no migration: per-screen CSS split, accessibility
  * recheck and error-boundary / empty-state recheck.
  *
- * CSS: admin and demo rules moved out of global.css into files the
- * lazy admin chunk / demo app import themselves, so the first screen
+ * CSS: admin rules moved out of global.css into a file the
+ * lazy admin chunk imports itself, so the first screen
  * no longer downloads them (docs/performance.md step 3). Shorts was
  * already split the same way. The seed-card rules stay in global.css
  * on purpose: the error boundary renders them when a lazy chunk is
@@ -15,15 +15,14 @@
  */
 
 export type CssSplit = {
-  id: 'admin' | 'demo' | 'shorts' | 'feed';
+  id: 'admin' | 'shorts' | 'feed';
   file: string;
   /** Which bundle pays for the file after the split. */
-  loadedWith: 'admin-chunk' | 'demo-only' | 'shorts-chunk' | 'feed-chunk';
+  loadedWith: 'admin-chunk' | 'shorts-chunk' | 'feed-chunk';
 };
 
 export const CSS_SPLITS: readonly CssSplit[] = [
   { id: 'admin', file: 'src/features/admin/admin.css', loadedWith: 'admin-chunk' },
-  { id: 'demo', file: 'src/features/demo/demo.css', loadedWith: 'demo-only' },
   { id: 'shorts', file: 'src/features/shorts/shorts.css', loadedWith: 'shorts-chunk' },
   // Batch unit 39: batch 30-38 member-app styles moved out of
   // global.css; they load with the lazy feed chunk after sign-in.
